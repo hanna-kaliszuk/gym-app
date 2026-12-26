@@ -72,6 +72,21 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.getByRole('button', { name: 'Plank: przerwa: mniej' }).click();
   await expect(page.getByRole('group', { name: 'Plank: serie' })).toContainText('2');
   await expect(page.getByRole('group', { name: 'Plank: przerwa' })).toContainText('1:00');
+  // The screen updates before the save finishes (optimistic); reload only once it is stored.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const open = indexedDB.open('gym-app');
+        const db: IDBDatabase = await new Promise((r) => (open.onsuccess = () => r(open.result)));
+        const plans: { items: { sets: number; restSec: number }[] }[] = await new Promise((r) => {
+          const req = db.transaction('plans').objectStore('plans').getAll();
+          req.onsuccess = () => r(req.result);
+        });
+        db.close();
+        return plans.some((p) => p.items.some((i) => i.sets === 2 && i.restSec === 60));
+      }),
+    )
+    .toBe(true);
   await page.reload(); // saved, not just shown (the app reopens on Trening)
   await tab(page, 'Plan').click();
   await page.getByRole('button', { name: /Push/ }).click();

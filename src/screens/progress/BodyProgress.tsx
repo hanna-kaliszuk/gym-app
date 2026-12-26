@@ -118,6 +118,7 @@ function MeasurementForm({ metrics }: { metrics: Metric[] }) {
   const [date, setDate] = useState(() => dateKey(new Date()));
   const [values, setValues] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ error: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
 
   async function save() {
     const entries = Object.entries(values).filter(([, v]) => v.trim() !== '');
@@ -125,12 +126,16 @@ function MeasurementForm({ metrics }: { metrics: Metric[] }) {
     const parsed = entries.map(([id, v]) => [id, parseNumber(v)] as const);
     const bad = parsed.find(([, v]) => v === null || v <= 0);
     if (bad) return setMsg({ error: true, text: `Zła wartość: ${metrics.find((m) => m.id === bad[0])?.name}` });
+    setBusy(true);
     try {
       for (const [id, v] of parsed) await saveMeasurement(db, id, date, v!);
-      setValues({});
+      // Clear only what was saved: anything typed while saving stays.
+      setValues((cur) => Object.fromEntries(Object.entries(cur).filter(([id, v]) => v !== values[id])));
       setMsg({ error: false, text: `Zapisano ${parsed.length} ${plural(parsed.length, 'pomiar', 'pomiary', 'pomiarów')}.` });
     } catch (e) {
       setMsg({ error: true, text: e instanceof Error ? e.message : 'Błąd' });
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -158,7 +163,7 @@ function MeasurementForm({ metrics }: { metrics: Metric[] }) {
       </div>
       <p className="muted small">Puste pola są pomijane. Ponowny wpis z tą samą datą zastępuje poprzedni.</p>
       {msg && <p className={msg.error ? 'error small' : 'small'}>{msg.text}</p>}
-      <button className="btn" onClick={save}>
+      <button className="btn" onClick={save} disabled={busy}>
         Zapisz pomiary
       </button>
     </div>

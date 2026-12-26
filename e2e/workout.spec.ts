@@ -66,6 +66,8 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
 
   // Set 2, with a reload in the middle of the set
   await page.getByRole('button', { name: 'Start serii' }).click();
+  // Wait until the set is shown as started (= saved) before "closing the app".
+  await expect(page.locator('.timer-label')).toHaveText('Seria');
   await page.clock.fastForward('00:20');
   await page.reload();
   await page.clock.fastForward('00:15');
