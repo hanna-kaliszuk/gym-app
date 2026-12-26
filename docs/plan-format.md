@@ -1,58 +1,59 @@
-# Format pliku planu (`.md`)
+# Plan file format (`.md`)
 
-Aplikacja nie ma wbudowanego planu. Plan importuje się z pliku Markdown:
-**Trening → „Importuj plan z pliku .md”** (pierwsze uruchomienie) albo **Ustawienia → Plan z pliku**.
-Przed zapisem aplikacja pokazuje podgląd zmian.
+The app has no built-in plan. A plan is imported from a Markdown file:
+**Trening → „Importuj plan z pliku .md”** (first launch) or **Ustawienia → Plan z pliku**.
+Before saving, the app shows a preview of the changes.
 
-Plik może mieć trzy tabele. Kolejność i nagłówki sekcji (`##`) nie mają znaczenia — tabela jest
-rozpoznawana po nagłówkach kolumn. Wielkość liter i polskie znaki w nagłówkach, dniach i typach są
-dowolne.
+The file can have three tables. The order and the section headings (`##`) do not matter — a table is
+recognized by its column headers. The headers, days and types are written **in Polish**, as below;
+upper or lower case and Polish diacritics in them do not matter.
 
-## 1. Plany (wymagana)
+## 1. Plans (required)
 
-| Kolumna | Przykład | Znaczenie |
+| Column | Example | Meaning |
 |---|---|---|
-| Plan | `Góra` | nazwa planu; wiersze z tą samą nazwą tworzą jeden plan, w kolejności z pliku |
-| Ćwiczenie | `Goblet squat (start ok. 16 kg)` | nazwa (po angielsku) + opcjonalne dopiski |
-| Serie | `3` | liczba serii w tym planie |
-| Limit | `8-12` lub `40-60 s` | dolny i górny limit powtórzeń (albo sekund) |
-| Skok | `2,5 kg` | skok progresji |
-| Typ | `ciężar` | `ciężar`, `wspomaganie`, `powtórzenia` (bez ciężaru) albo `czas` |
-| Przerwa | `90 s` | sugerowana przerwa: `90 s`, `90`, `2 min` albo `2:00` |
+| Plan | `Góra` | plan name; rows with the same name make one plan, in the order of the file |
+| Ćwiczenie | `Goblet squat (start ok. 16 kg)` | exercise name (in English) + optional notes |
+| Serie | `3` | number of sets in this plan |
+| Limit | `8-12` or `40-60 s` | lower and upper limit of reps (or seconds) |
+| Skok | `2,5 kg` | progression step |
+| Typ | `ciężar` | `ciężar` (weight), `wspomaganie` (assistance), `powtórzenia` (reps, no weight) or `czas` (time) |
+| Przerwa | `90 s` | suggested rest: `90 s`, `90`, `2 min` or `2:00` |
 
-Dopiski w nazwie ćwiczenia (usuwane z nazwy):
-- `(jednostronne)` — ćwiczenie jednostronne,
-- `(start ok. 16 kg)` — ciężar startowy, wpisany w pierwszym treningu.
+Notes in the exercise name (removed from the name):
+- `(jednostronne)` — a one-sided exercise,
+- `(start ok. 16 kg)` — starting weight, filled in at the first workout.
 
-Inne nawiasy, np. `(DL)`, zostają częścią nazwy.
+Other brackets, e.g. `(DL)`, stay part of the name.
 
-To samo ćwiczenie w kilku planach to **jedno** ćwiczenie ze wspólną historią. Limity i skok należą do
-ćwiczenia (obowiązują pierwsze z pliku), a serie i przerwa — do planu.
+The same exercise in several plans is **one** exercise with a shared history. The limits and the step
+belong to the exercise (the first ones in the file apply), the sets and the rest — to the plan.
 
-## 2. Dni (opcjonalna)
+## 2. Days (optional)
 
 | Plan | Dzień |
 |---|---|
 | Góra | poniedziałek |
 
-Plany z dniem tworzą kolejkę w kolejności dni tygodnia (od poniedziałku). Plan bez dnia można
-uruchomić ręcznie i nie przesuwa on kolejki.
+Plans with a day form a queue in the order of the weekdays (from Monday, `poniedziałek`). A plan
+without a day can be started by hand and does not move the queue.
 
-## 3. Aktywności (opcjonalna)
+## 3. Activities (optional)
 
 | Dzień | Aktywność | Czas |
 |---|---|---|
 | wtorek | Yoga | 30 min |
 
-Aktywności do odhaczenia, bez timera. Ta sama aktywność w kilku dniach to jeden wpis z kilkoma dniami.
+Activities to tick off, without a timer. The same activity on several days is one entry with several
+days.
 
-## Ponowny import
+## Importing again
 
-- Ćwiczenia są dopasowywane po nazwie: historia zostaje, limity i skok się aktualizują.
-- Plany o tej samej nazwie dostają nową listę ćwiczeń.
-- Nowe plany, ćwiczenia i aktywności są dodawane.
-- **Nic nie jest usuwane.**
+- Exercises are matched by name: the history stays, the limits and the step are updated.
+- Plans with the same name get the new list of exercises.
+- New plans, exercises and activities are added.
+- **Nothing is deleted.**
 
-## Pełny przykład
+## Full example
 
-Zmyślony plan: [`tests/fixtures/example-plan.md`](../tests/fixtures/example-plan.md).
+A made-up plan: [`tests/fixtures/example-plan.md`](../tests/fixtures/example-plan.md).

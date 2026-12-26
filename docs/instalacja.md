@@ -1,41 +1,42 @@
-# Publikacja i instalacja na iPhonie
+# Publishing and installing on an iPhone
 
-Aplikacja to zwykła strona internetowa, którą dodaje się do ekranu głównego. GitHub Pages
-publikuje **tylko zbudowaną aplikację** (`dist`). Twoje dane i zdjęcia nigdy tam nie trafiają —
-są wyłącznie w telefonie.
+The app is an ordinary web page that you add to the home screen. GitHub Pages publishes **only the
+built app** (`dist`). Your data and photos never go there — they are only on the phone.
 
-## 1. Publikacja (jednorazowo)
+The app itself is in Polish, so the names of its buttons are given as you see them.
 
-1. Na GitHubie: repozytorium → **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Wypchnij zmiany na gałąź `main`. Workflow **CI** sprawdza wszystko (skan bezpieczeństwa, testy)
-   i dopiero wtedy publikuje aplikację (zadanie `deploy`).
-3. Adres aplikacji: `https://<nazwa-użytkownika>.github.io/<nazwa-repozytorium>/`
-   (widać go też w zakładce **Actions** przy zadaniu `deploy`).
+## 1. Publishing (once)
 
-Każde kolejne wypchnięcie na `main` publikuje nową wersję — tylko jeśli wszystkie testy przeszły.
+1. On GitHub: repository → **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Push your changes to the `main` branch. The **CI** workflow checks everything (security scan,
+   tests) and only then publishes the app (the `deploy` job).
+3. The app's address: `https://<user-name>.github.io/<repository-name>/`
+   (also shown in the **Actions** tab, at the `deploy` job).
 
-## 2. Instalacja na iPhonie
+Every later push to `main` publishes a new version — only if all tests passed.
 
-1. Otwórz adres aplikacji w **Safari** (nie w innej przeglądarce — tylko Safari umie dodać
-   aplikację do ekranu głównego ze wszystkimi funkcjami).
-2. Stuknij **Udostępnij** (kwadrat ze strzałką) → **Dodaj do ekranu początkowego** → **Dodaj**.
-3. Od teraz otwieraj aplikację **ikoną z ekranu głównego**. Działa na pełnym ekranie i bez
-   internetu (po pierwszym uruchomieniu).
+## 2. Installing on an iPhone
 
-## 3. Przeniesienie danych z wersji testowej
+1. Open the app's address in **Safari** (not in another browser — only Safari can add the app to
+   the home screen with all its features).
+2. Tap **Share** (the square with an arrow) → **Add to Home Screen** → **Add**.
+3. From now on open the app **with its home screen icon**. It runs full screen and without the
+   internet (after the first launch).
 
-Aplikacja na ekranie głównym ma **własne, osobne dane** — nie widzi tego, co wpisano w Safari ani
-w wersji testowej (`npm run dev`). Żeby przenieść dane:
+## 3. Moving data from a test version
 
-1. W wersji testowej: **Ustawienia → Kopia zapasowa → Eksportuj kopię** → **Zapisz w Plikach**.
-2. W aplikacji z ekranu głównego: **Ustawienia → Kopia zapasowa → Przywróć z kopii…** → wybierz
-   plik → sprawdź podsumowanie → **Zastąp moje dane**.
+The app on the home screen has **its own, separate data** — it does not see what was entered in
+Safari or in the test version (`npm run dev`). To move the data:
 
-## 4. Ważne
+1. In the test version: **Ustawienia → Kopia zapasowa → Eksportuj kopię** → **Save to Files**.
+2. In the app on the home screen: **Ustawienia → Kopia zapasowa → Przywróć z kopii…** → choose the
+   file → check the summary → **Zastąp moje dane**.
 
-- **Usunięcie ikony z ekranu głównego usuwa wszystkie dane aplikacji.** Przed usunięciem zrób kopię.
-- **Kopia zapasowa:** aplikacja przypomina o niej, jeśli ostatnia była ponad 30 dni temu. Plik
-  zapisz w Plikach lub na iCloud Drive — w telefonie zostaje tylko tam, gdzie go zapiszesz.
-- **Aktualizacje:** po publikacji nowej wersji aplikacja pokaże „Dostępna nowa wersja” →
-  **Zaktualizuj**. Dane zostają (aktualizacja zmienia tylko kod aplikacji).
-- **Offline:** po pierwszym otwarciu aplikacja działa bez internetu (np. w trybie samolotowym).
+## 4. Important
+
+- **Removing the icon from the home screen deletes all the app's data.** Make a backup first.
+- **Backup:** the app reminds you if the last one was more than 30 days ago. Save the file in Files
+  or on iCloud Drive — it is kept only where you save it.
+- **Updates:** after a new version is published the app shows „Dostępna nowa wersja” →
+  **Zaktualizuj**. Your data stays (an update changes only the app's code).
+- **Offline:** after the first launch the app works without the internet (e.g. in airplane mode).

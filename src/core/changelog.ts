@@ -1,6 +1,6 @@
 /**
  * What changed in each published version, newest first — shown by "Sprawdź aktualizacje".
- * Add an entry (new `version`, Polish, user-facing) with every change that gets published.
+ * Add an entry (new `version`, in English, user-facing) with every change that gets published.
  * The build copies this into `version.json`, which the installed app compares with its own.
  */
 export interface Release {
@@ -16,48 +16,48 @@ export const CHANGELOG: Release[] = [
     version: '2026-12-26.6',
     date: '2026-12-26',
     changes: [
-      'Nowy wygląd: cieplejsze kolory, lepszy kontrast i większe przyciski, w jasnym i ciemnym motywie.',
-      'Trening: główny przycisk zawsze w tym samym miejscu, szybszy wpis ciężaru i powtórzeń, wyniki z ostatniego razu obok dzisiejszych.',
-      'Postępy zaczynają się od przeglądu: cel na ten tydzień, kalendarz, liczba treningów i nowe rekordy.',
-      'Kalendarz: tydzień, miesiąc, 3 miesiące lub rok. Stuknij zielony dzień, żeby zobaczyć trening.',
-      'Szczegóły ćwiczenia: wykres i historia z wybranego okresu.',
-      'Jasny lub ciemny motyw zmienisz ikoną u góry, obok ustawień.',
+      'New look: warmer colors, better contrast and bigger buttons, in the light and dark theme.',
+      "Workout: the main button always in the same place, faster entry of weight and reps, last time's results next to today's.",
+      '„Postępy” opens with an overview: the goal for this week, a calendar, the number of workouts and new records.',
+      'Calendar: a week, a month, 3 months or a year. Tap a green day to see the workout.',
+      'Exercise details: chart and history for the chosen period.',
+      'Switch between the light and dark theme with the icon at the top, next to settings.',
     ],
   },
   {
     version: '2026-12-26.5',
     date: '2026-12-26',
     changes: [
-      'Naprawa: po aktualizacji aplikacja mogła pokazywać pusty ekran. Teraz naprawia się sama po otwarciu (dane zostają), a niepełna aktualizacja nie zostanie zainstalowana.',
+      'Fix: after an update the app could show a blank screen. Now it repairs itself when opened (your data stays), and an incomplete update is not installed.',
     ],
   },
   {
     version: '2026-12-26.4',
     date: '2026-12-26',
     changes: [
-      'Edycja zdjęć: stuknij zdjęcie, żeby zmienić ujęcie lub datę, podmienić je na inne albo usunąć.',
+      'Photo editing: tap a photo to change its pose or date, replace it or delete it.',
     ],
   },
   {
     version: '2026-12-26.3',
     date: '2026-12-26',
     changes: [
-      'Pauza treningu: zatrzymuje wszystkie zegary, czas pauzy nie wlicza się do treningu, serii ani przerw.',
-      'Ustawienia → „Sprawdź aktualizacje”: pokazuje, co nowego, i instaluje nową wersję.',
+      'Pausing a workout: stops all clocks; the pause does not count towards the workout, sets or rests.',
+      "„Ustawienia” → „Sprawdź aktualizacje”: shows what's new and installs the new version.",
     ],
   },
   {
     version: '2026-12-26.2',
     date: '2026-12-26',
     changes: [
-      'Usuwanie zakończonego treningu (np. zakończonego przez pomyłkę).',
-      'Postępy → Treningi: lista wszystkich zakończonych treningów.',
+      'Deleting a finished workout (e.g. one finished by mistake).',
+      '„Postępy” → „Treningi”: a list of all finished workouts.',
     ],
   },
   {
     version: '2026-12-26.1',
     date: '2026-12-26',
-    changes: ['Pierwsza wersja: plany, trening, postępy, zdjęcia, kopia zapasowa, działanie offline.'],
+    changes: ['First version: plans, workouts, progress, photos, backup, works offline.'],
   },
 ];
 
