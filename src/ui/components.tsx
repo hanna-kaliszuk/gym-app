@@ -155,46 +155,6 @@ export function MiniStepper({
   );
 }
 
-export function WeekdaySelect({
-  value,
-  onChange,
-  label = 'Dzień tygodnia',
-  className = '',
-  ariaLabel,
-  noneLabel = 'bez dnia (poza kolejką)',
-}: {
-  value: Weekday | null;
-  onChange: (d: Weekday | null) => void;
-  label?: string;
-  className?: string;
-  ariaLabel?: string;
-  noneLabel?: string;
-}) {
-  const [shown, setShown] = useOptimistic(value);
-  return (
-    <label className={`field ${className}`}>
-      <span>{label}</span>
-      <select
-        className="select"
-        aria-label={ariaLabel}
-        value={shown === null ? '' : String(shown)}
-        onChange={(e) => {
-          const d = e.target.value === '' ? null : (Number(e.target.value) as Weekday);
-          setShown(d);
-          onChange(d);
-        }}
-      >
-        <option value="">{noneLabel}</option>
-        {WEEKDAY_NAMES.map((n, i) => (
-          <option key={i} value={i}>
-            {n}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 /** Multi-select of weekdays as 7 toggle chips. */
 export function WeekdayChips({ value, onChange }: { value: Weekday[]; onChange: (d: Weekday[]) => void }) {
   return (

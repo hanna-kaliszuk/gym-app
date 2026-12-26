@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { setActivityDone, startWorkout, useTrainingHome, WEEKDAY_NAMES, type Activity, type Plan, type TrainingHome } from '../../core';
 import { WeekBars } from '../charts/WeekBars';
-import { formatResult } from '../format';
+import { formatResult, formatWeekdays } from '../format';
 import { ImportPlan } from './ImportPlan';
 import { ActiveWorkout } from './workout/ActiveWorkout';
 import { WorkoutSummary } from './workout/WorkoutSummary';
@@ -87,7 +87,7 @@ export function TrainingScreen({
                 <span>
                   {p.name}{' '}
                   <span className="muted small">
-                    {p.weekday === null ? 'bez dnia' : WEEKDAY_NAMES[p.weekday]}
+                    {formatWeekdays(p.weekdays)}
                     {inQueue ? ' · w kolejce' : ' · poza kolejką'}
                   </span>
                 </span>

@@ -4,7 +4,8 @@ import * as p from '../db/plans';
 import { proposeTarget } from '../db/repo';
 import type { Exercise, Plan, PlanItem, Target, Weekday } from '../db/types';
 import { normalize } from '../import/planMarkdown';
-import { nextQueuedPlan, queueCycle } from '../domain/queue';
+import { planTime, type PlanTime } from '../domain/planTime';
+import { nextQueuedPlan, plansByDay } from '../domain/queue';
 
 // --- Plans -------------------------------------------------------------------------------------
 
@@ -26,17 +27,26 @@ export interface PlanList {
 export function usePlanList(): PlanList | undefined {
   const data = useLiveQuery(async () => ({ plans: await db.plans.toArray(), sessions: await db.sessions.toArray() }));
   if (!data) return undefined;
-  const days = data.plans.filter((x) => x.weekday !== null).map((x) => x.weekday!);
+  const days = data.plans.flatMap((x) => x.weekdays);
   return {
     plans: data.plans,
-    ordered: [...queueCycle(data.plans), ...data.plans.filter((x) => x.weekday === null)],
+    ordered: plansByDay(data.plans),
     nextPlanId: nextQueuedPlan(data.plans, data.sessions)?.id ?? null,
     clashDays: new Set(days.filter((d, i) => days.indexOf(d) !== i)),
   };
 }
 
+/** All plans in the order of their days, each with the time it usually takes. */
+export function usePlanTimes(): { plan: Plan; time: PlanTime }[] | undefined {
+  return useLiveQuery(async () => {
+    const [plans, sessions] = [await db.plans.toArray(), await db.sessions.toArray()];
+    return plansByDay(plans).map((plan) => ({ plan, time: planTime(plan.id, sessions) }));
+  });
+}
+
 export interface PlanEditorData {
   plan: Plan;
+  time: PlanTime;
   /** `index` = position in the plan (for moving/changing); items whose exercise is gone are left out. */
   items: { item: PlanItem; index: number; exercise: Exercise; target: Target | undefined }[];
   /** The plan is in an unfinished workout — its order cannot change now. */
@@ -55,7 +65,7 @@ export function usePlanEditor(planId: string): PlanEditorData | null | undefined
       if (exercise) items.push({ item, index, exercise, target: await proposeTarget(db, exercise) });
     }
     const active = await db.sessions.where('status').equals('active').first();
-    return { plan, items, locked: active?.planId === planId };
+    return { plan, time: planTime(planId, await db.sessions.toArray()), items, locked: active?.planId === planId };
   }, [planId]);
 }
 
@@ -64,7 +74,8 @@ export const createPlan = (name: string) => p.createPlan(db, name);
 export const renamePlan = (planId: string, name: string) => p.renamePlan(db, planId, name);
 /** The workouts and exercises stay. */
 export const deletePlan = (planId: string) => p.deletePlan(db, planId);
-export const setPlanWeekday = (planId: string, weekday: Weekday | null) => p.setPlanWeekday(db, planId, weekday);
+/** Any number of days; none = outside the queue. */
+export const setPlanWeekdays = (planId: string, weekdays: Weekday[]) => p.setPlanWeekdays(db, planId, weekdays);
 export const addExerciseToPlan = (planId: string, exerciseId: string) => p.addPlanItem(db, planId, exerciseId);
 export const movePlanItem = (planId: string, from: number, to: number) => p.movePlanItem(db, planId, from, to);
 export const updatePlanItem = (planId: string, index: number, changes: { sets?: number; restSec?: number }) =>

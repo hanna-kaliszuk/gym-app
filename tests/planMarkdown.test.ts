@@ -14,9 +14,9 @@ describe('parsePlanMarkdown — example file', () => {
   });
 
   it('reads plans in order, with days', () => {
-    expect(r.plans.map((p) => [p.name, p.weekday, p.items.length])).toEqual([
-      ['Góra', 0, 3],
-      ['Dół', 4, 4],
+    expect(r.plans.map((p) => [p.name, p.weekdays, p.items.length])).toEqual([
+      ['Góra', [0], 3],
+      ['Dół', [4], 4],
       ['Extra', undefined, 1],
     ]);
   });
@@ -106,6 +106,16 @@ describe('errors', () => {
     expect(r.warnings[0]!.message).toMatch(/nie ma planu „Q”/);
   });
 
+  it('several days for a plan: in one cell or in several rows', () => {
+    const r = parsePlanMarkdown(
+      header +
+        '| P | X | 3 | 8-12 | 2,5 kg | ciężar | 90 s |\n| Q | X | 3 | 8-12 | 2,5 kg | ciężar | 90 s |\n\n' +
+        '| Plan | Dni |\n|---|---|\n| P | niedziela, czwartek |\n| Q | wtorek |\n| Q | sobota |\n| Q | wtorek |\n',
+    );
+    expect(r.errors).toEqual([]);
+    expect(r.plans.map((p) => p.weekdays)).toEqual([[3, 6], [1, 5]]);
+  });
+
   it('conflicting settings for the same exercise → warning, first wins', () => {
     const r = parsePlanMarkdown(
       header + '| P | X | 3 | 8-12 | 2,5 kg | ciężar | 90 s |\n| Q | x | 3 | 6-8 | 2,5 kg | ciężar | 90 s |\n',
@@ -125,7 +135,7 @@ describe.skipIf(!existsSync(local))('local moj-plan.md (not in git)', () => {
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
     expect(r.plans.length).toBeGreaterThan(0);
-    expect(r.plans.every((p) => p.weekday !== undefined)).toBe(true);
+    expect(r.plans.every((p) => p.weekdays !== undefined)).toBe(true);
     expect(r.exercises.every((e) => !/jednostronne|start/i.test(e.name))).toBe(true);
   });
 });

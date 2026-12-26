@@ -29,7 +29,10 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.getByRole('button', { name: '+ Nowy plan' }).click();
   await page.getByLabel('Nazwa nowego planu').fill('Push');
   await page.getByRole('button', { name: 'Utwórz' }).click();
-  await page.getByLabel('Dzień tygodnia').selectOption({ label: 'poniedziałek' });
+  await page.getByRole('button', { name: /^Dni treningowe/ }).click();
+  await page.getByRole('button', { name: 'poniedziałek' }).click();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('poniedziałek');
   await expect(page.getByLabel('Nazwa planu')).toHaveValue('Push');
   // Rename (saved on Enter/blur) and rename back
   await page.getByLabel('Nazwa planu').fill('Push day');
@@ -155,10 +158,16 @@ test('activities and training days in settings', async ({ page }) => {
   await newExercise(page, { name: 'Goblet squat', lower: '8', upper: '12' });
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: /^Dni treningowe/ }).click();
-  await page.getByLabel('Dzień planu Legs').selectOption({ label: 'czwartek' });
-  await expect(page.getByText('Zapisano: Legs – czwartek.')).toBeVisible();
+  const legs = page.getByRole('button', { name: /^Legs/ });
+  await expect(legs).toContainText('(60 min)'); // no workouts yet
+  await expect(legs).toContainText('bez dnia');
+  await legs.click();
+  await page.getByRole('button', { name: 'niedziela' }).click();
+  await page.getByRole('button', { name: 'czwartek' }).click();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(legs).toContainText('Cz, Nd');
   await page.getByRole('button', { name: '‹ Ustawienia' }).click();
-  await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('Legs Cz');
+  await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('Legs Cz, Nd');
 
   await tab(page, 'Trening').click();
   await expect(page.getByText(/Za 2 dni/)).toBeVisible();

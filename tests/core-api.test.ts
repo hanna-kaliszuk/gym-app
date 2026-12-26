@@ -99,10 +99,10 @@ describe('workout summary', () => {
 
 describe('training start screen', () => {
   const now = new Date(2027, 0, 5, 9); // Tuesday
-  const plan = (id: string, weekday: Plan['weekday'], items = 1): Plan =>
-    ({ id, name: id.toUpperCase(), weekday, items: Array.from({ length: items }, () => ({ exerciseId: 'e1', sets: 3, restSec: 90 })) }) as Plan;
+  const plan = (id: string, weekdays: Plan['weekdays'], items = 1): Plan =>
+    ({ id, name: id.toUpperCase(), weekdays, items: Array.from({ length: items }, () => ({ exerciseId: 'e1', sets: 3, restSec: 90 })) }) as Plan;
   const base = {
-    plans: [plan('a', 0), plan('b', 3), plan('c', null), plan('empty', 5, 0)],
+    plans: [plan('a', [0, 6]), plan('b', [3]), plan('c', []), plan('empty', [5], 0)],
     sessions: [] as Session[],
     activities: [
       { id: 'walk', name: 'Spacer', weekdays: [1], archived: false } as Activity,

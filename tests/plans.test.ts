@@ -16,7 +16,7 @@ import {
   removePlanItem,
   renamePlan,
   restoreExercise,
-  setPlanWeekday,
+  setPlanWeekdays,
   updateActivity,
   updateExercise,
   updatePlanItem,
@@ -73,8 +73,8 @@ describe('exercise validation', () => {
 
 describe('exercise library', () => {
   it('creates an exercise and adds it to chosen plans', async () => {
-    const a = await createPlan(db, 'A', 1);
-    const b = await createPlan(db, 'B', 3);
+    const a = await createPlan(db, 'A', [1]);
+    const b = await createPlan(db, 'B', [3]);
     const ex = await createExercise(db, input({ name: '  Cable   fly ' }), [
       { planId: a.id },
       { planId: b.id, sets: 4, restSec: 60 },
@@ -151,14 +151,14 @@ describe('plans', () => {
   });
 
   it('weekdays put plans into the queue in weekday order', async () => {
-    const a = await createPlan(db, 'A', 1);
-    const c = await createPlan(db, 'C', 6);
+    const a = await createPlan(db, 'A', [1]);
+    const c = await createPlan(db, 'C', [6]);
     const x = await createPlan(db, 'X');
     expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(a.id);
-    await setPlanWeekday(db, x.id, 0); // Monday → now first in the queue
+    await setPlanWeekdays(db, x.id, [0]); // Monday → now first in the queue
     expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(x.id);
-    await setPlanWeekday(db, x.id, null);
-    await setPlanWeekday(db, a.id, null);
+    await setPlanWeekdays(db, x.id, []);
+    await setPlanWeekdays(db, a.id, []);
     expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(c.id);
   });
 
@@ -201,7 +201,7 @@ describe('plans', () => {
   });
 
   it('deleting a plan keeps past workouts and their sets', async () => {
-    const p = await createPlan(db, 'P', 2);
+    const p = await createPlan(db, 'P', [2]);
     const e = await createExercise(db, input(), [{ planId: p.id }]);
     const s = await startSession(db, (await db.plans.get(p.id))!, 0);
     await logSet(db, { sessionId: s.id, exerciseId: e.id, startedAt: 0, endedAt: 30, load: 20, value: 9 });

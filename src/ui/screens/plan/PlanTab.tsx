@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { createPlan, useExercise, usePlanList, WEEKDAY_NAMES } from '../../../core';
+import { createPlan, useExercise, usePlanList } from '../../../core';
+import { formatWeekdays } from '../../format';
 import { ExerciseForm } from './ExerciseForm';
 import { ExerciseLibrary } from './ExerciseLibrary';
 import { PlanEditor } from './PlanEditor';
@@ -107,8 +108,8 @@ function PlanList({ onOpen }: { onOpen: (id: string) => void }) {
             {p.id === nextPlanId && <span className="tag">następny</span>}
             <br />
             <span className="muted small">
-              {p.weekday === null ? 'bez dnia' : WEEKDAY_NAMES[p.weekday]}
-              {p.weekday !== null && clash.has(p.weekday) ? ' · ten sam dzień co inny plan' : ''} · {p.items.length}{' '}
+              {formatWeekdays(p.weekdays)}
+              {p.weekdays.some((d) => clash.has(d)) ? ' · ten sam dzień co inny plan' : ''} · {p.items.length}{' '}
               {p.items.length === 1 ? 'ćwiczenie' : p.items.length >= 2 && p.items.length <= 4 ? 'ćwiczenia' : 'ćwiczeń'}
             </span>
           </span>

@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import type { GymDB } from '../db/db';
+import { planToV2 } from '../db/migrations';
 import type { Photo } from '../db/types';
 
 /*
@@ -78,7 +79,7 @@ type FieldType = 'string' | 'number' | 'boolean' | 'array' | 'nullable-number';
 /** Fields the app relies on, per table. A row missing one would break screens, so it is refused. */
 const REQUIRED: Record<TableName, Record<string, FieldType>> = {
   exercises: { id: 'string', name: 'string', type: 'string', lower: 'number', upper: 'number', increment: 'number', archived: 'boolean' },
-  plans: { id: 'string', name: 'string', items: 'array' },
+  plans: { id: 'string', name: 'string', weekdays: 'array', items: 'array' },
   sessions: { id: 'string', planName: 'string', status: 'string', startedAt: 'number', exercises: 'array' },
   sets: { id: 'string', sessionId: 'string', exerciseId: 'string', idx: 'number', endedAt: 'number', load: 'nullable-number', value: 'number' },
   activities: { id: 'string', name: 'string', weekdays: 'array', archived: 'boolean' },
@@ -132,6 +133,8 @@ export function parseBackup(bytes: Uint8Array, appSchemaVersion: number): Parsed
     if (!Array.isArray(rows)) throw new BackupError(`Plik kopii jest uszkodzony (brak tabeli ${name}).`);
     rows.forEach((row, i) => {
       if (typeof row !== 'object' || row === null) throw new BackupError(`Plik kopii jest uszkodzony (${name}, wiersz ${i + 1}).`);
+      // Made before plans could have several days.
+      if (name === 'plans' && !(json.schemaVersion >= 2)) planToV2(row);
       for (const [field, type] of Object.entries(REQUIRED[name])) {
         if (!hasType(row[field], type))
           throw new BackupError(`Plik kopii jest uszkodzony (${name}, wiersz ${i + 1}, pole ${field}).`);

@@ -1,5 +1,5 @@
 import { useLayoutEffect, type ReactNode } from 'react';
-import { APP_VERSION, useActivities, useLastExport, usePlans, useTrainingHome, useUpdateReady } from '../../core';
+import { APP_VERSION, useActivities, useLastExport, usePlanTimes, useTrainingHome, useUpdateReady } from '../../core';
 import { BackLink, ListRow, WarningIcon, WEEKDAY_SHORT } from '../components';
 import { ImportPlan } from './ImportPlan';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
@@ -34,7 +34,7 @@ export function SettingsScreen({ page, onPage }: { page: SettingsPage; onPage: (
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
 function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
-  const plans = usePlans();
+  const plans = usePlanTimes();
   const activities = useActivities();
   const lastExport = useLastExport();
   const home = useTrainingHome();
@@ -42,9 +42,8 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
   if (!plans || !activities || lastExport === undefined || !home) return null;
 
   const days = plans
-    .filter((p) => p.weekday !== null)
-    .sort((a, b) => a.weekday! - b.weekday! || a.name.localeCompare(b.name))
-    .map((p) => `${p.name} ${WEEKDAY_SHORT[p.weekday!]}`);
+    .filter(({ plan }) => plan.weekdays.length > 0)
+    .map(({ plan }) => `${plan.name} ${plan.weekdays.map((d) => WEEKDAY_SHORT[d]).join(', ')}`);
 
   return (
     <>

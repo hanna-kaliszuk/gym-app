@@ -19,8 +19,8 @@ export interface ParsedPlanItem {
 
 export interface ParsedPlan {
   name: string;
-  /** undefined = the file has no day for this plan. */
-  weekday?: Weekday;
+  /** undefined = the file has no days for this plan. */
+  weekdays?: Weekday[];
   items: ParsedPlanItem[];
 }
 
@@ -262,12 +262,12 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
       const cp = col(h, 'plan');
       const cd = col(h, 'dzien', 'dni');
       for (const { line, cells } of table.rows) {
-        const weekday = parseWeekday(cells[cd] ?? '');
-        if (weekday === null) {
-          errors.push({ line, message: `Nieznany dzień „${cells[cd] ?? ''}”` });
-          continue;
+        // One day, or several: "czwartek, niedziela".
+        for (const day of (cells[cd] ?? '').split(',')) {
+          const weekday = parseWeekday(day);
+          if (weekday === null) errors.push({ line, message: `Nieznany dzień „${day.trim()}”` });
+          else dayRows.push({ plan: cells[cp] ?? '', weekday, line });
         }
-        dayRows.push({ plan: cells[cp] ?? '', weekday, line });
       }
     } else if (h.includes('aktywnosc')) {
       const cd = col(h, 'dzien');
@@ -302,7 +302,7 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
 
   for (const { plan, weekday, line } of dayRows) {
     const p = plans.get(nameKey(plan));
-    if (p) p.weekday = weekday;
+    if (p) p.weekdays = [...new Set([...(p.weekdays ?? []), weekday])].sort((a, b) => a - b);
     else warnings.push({ line, message: `Dni: nie ma planu „${plan}” w pliku` });
   }
   for (const a of activities.values()) a.weekdays.sort((x, y) => x - y);

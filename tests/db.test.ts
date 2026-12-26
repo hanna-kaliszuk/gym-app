@@ -48,7 +48,7 @@ describe('database', () => {
     expect(await db.exercises.count()).toBe(7);
     expect(await db.activities.count()).toBe(2);
     const dol = await planByName('Dół');
-    expect(dol.weekday).toBe(4);
+    expect(dol.weekdays).toEqual([4]);
     expect(dol.items).toHaveLength(4);
   });
 
@@ -108,7 +108,7 @@ describe('database', () => {
     await finishSession(db, s.id, 900_000);
 
     // Manually added data must survive the re-import.
-    await db.plans.add({ id: 'mine', name: 'Mój', weekday: null, items: [], createdAt: 0 });
+    await db.plans.add({ id: 'mine', name: 'Mój', weekdays: [], items: [], createdAt: 0 });
     await db.exercises.update(pulldown.id, { archived: true });
 
     const changed = fixture

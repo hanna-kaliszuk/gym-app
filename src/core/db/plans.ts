@@ -11,6 +11,9 @@ import { nameKey } from '../import/planMarkdown';
 export const DEFAULT_SETS = 3;
 export const DEFAULT_REST_SEC = 90;
 
+/** Each day once, Monday first. */
+const sortedDays = (days: Weekday[]): Weekday[] => [...new Set(days)].sort((a, b) => a - b);
+
 // --- Exercises ----------------------------------------------------------------------------
 
 export interface ExerciseInput {
@@ -127,11 +130,11 @@ export function validatePlanName(name: string, plans: Pick<Plan, 'id' | 'name'>[
   return null;
 }
 
-export async function createPlan(db: GymDB, name: string, weekday: Weekday | null = null): Promise<Plan> {
+export async function createPlan(db: GymDB, name: string, weekdays: Weekday[] = []): Promise<Plan> {
   return db.transaction('rw', db.plans, async () => {
     const err = validatePlanName(name, await db.plans.toArray());
     if (err) throw new Error(err);
-    const plan: Plan = { id: newId(), name: name.trim(), weekday, items: [], createdAt: Date.now() };
+    const plan: Plan = { id: newId(), name: name.trim(), weekdays: sortedDays(weekdays), items: [], createdAt: Date.now() };
     await db.plans.add(plan);
     return plan;
   });
@@ -145,9 +148,12 @@ export async function renamePlan(db: GymDB, id: string, name: string): Promise<v
   });
 }
 
-/** Assigns a day (or none). Plans with a day join the queue in weekday order (spec §8). */
-export async function setPlanWeekday(db: GymDB, id: string, weekday: Weekday | null): Promise<void> {
-  await db.plans.update(id, { weekday });
+/** Assigns days (or none). Plans with days join the queue in weekday order (spec §8). */
+export async function setPlanWeekdays(db: GymDB, id: string, weekdays: Weekday[]): Promise<void> {
+  await db.transaction('rw', db.plans, async () => {
+    if (!(await db.plans.get(id))) throw new Error('Nie ma takiego planu');
+    await db.plans.update(id, { weekdays: sortedDays(weekdays) });
+  });
 }
 
 /** Deletes a plan. Past workouts keep their copy of the plan name and their sets. */
@@ -246,7 +252,7 @@ export function validateActivity(input: ActivityInput, existing: Pick<Activity, 
 }
 
 function cleanActivity(input: ActivityInput): Omit<Activity, 'id' | 'archived'> {
-  const weekdays = [...new Set(input.weekdays)].sort((a, b) => a - b) as Weekday[];
+  const weekdays = sortedDays(input.weekdays);
   return {
     name: input.name.trim(),
     weekdays,

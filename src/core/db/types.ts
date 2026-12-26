@@ -36,7 +36,8 @@ export interface PlanItem {
 export interface Plan {
   id: string;
   name: string;
-  weekday: Weekday | null;
+  /** Training days, Monday first; empty = no day (outside the queue). */
+  weekdays: Weekday[];
   /** Ordered list — array order is exercise order. */
   items: PlanItem[];
   createdAt: number;
@@ -94,7 +95,7 @@ export interface Session {
   planName: string;
   /** True only if the plan was next in the queue when started. */
   inQueue: boolean;
-  /** The plan's weekday at start time (for queue position). */
+  /** The day whose turn it was in the queue; null outside the queue. */
   queueWeekday: Weekday | null;
   status: SessionStatus;
   endedEarly?: boolean;

@@ -1,22 +1,33 @@
 import type { Plan, Session, Weekday } from '../db/types';
 import { addDays, sameDay, startOfDay, weekdayOf } from './dates';
 
-type QueuePlan = Pick<Plan, 'id' | 'name' | 'weekday' | 'createdAt'>;
+type QueuePlan = Pick<Plan, 'id' | 'name' | 'weekdays' | 'createdAt'>;
 type QueueSession = Pick<Session, 'planId' | 'inQueue' | 'queueWeekday' | 'status' | 'startedAt'>;
 
-/** Plans that have a weekday form the cycle, ordered Monday → Sunday. */
-export function queueCycle<P extends QueuePlan>(plans: P[]): P[] {
+/** One turn in the queue: a plan on one of its days. A plan with two days has two turns. */
+export interface QueueTurn<P> {
+  plan: P;
+  weekday: Weekday;
+}
+
+/** All turns of a week, Monday → Sunday: the cycle the queue goes through. */
+export function queueCycle<P extends QueuePlan>(plans: P[]): QueueTurn<P>[] {
   return plans
-    .filter((p) => p.weekday !== null)
-    .sort((a, b) => a.weekday! - b.weekday! || a.createdAt - b.createdAt || a.name.localeCompare(b.name));
+    .flatMap((plan) => plan.weekdays.map((weekday) => ({ plan, weekday })))
+    .sort((a, b) => a.weekday - b.weekday || a.plan.createdAt - b.plan.createdAt || a.plan.name.localeCompare(b.plan.name));
+}
+
+/** Every plan once, in the order of its first day; plans without a day last. */
+export function plansByDay<P extends QueuePlan>(plans: P[]): P[] {
+  return [...new Set([...queueCycle(plans).map((t) => t.plan), ...plans])];
 }
 
 /**
- * The plan that is next in the queue. Only finished workouts that were started as the
+ * The turn that is next in the queue. Only finished workouts that were started as the
  * queued plan move the queue (spec §8): skipped days don't, out-of-order plans don't,
  * plans without a day don't.
  */
-export function nextQueuedPlan<P extends QueuePlan>(plans: P[], sessions: QueueSession[]): P | null {
+export function nextInQueue<P extends QueuePlan>(plans: P[], sessions: QueueSession[]): QueueTurn<P> | null {
   const cycle = queueCycle(plans);
   if (cycle.length === 0) return null;
 
@@ -26,21 +37,23 @@ export function nextQueuedPlan<P extends QueuePlan>(plans: P[], sessions: QueueS
   }
   if (!last) return cycle[0]!;
 
-  const idx = cycle.findIndex((p) => p.id === last.planId);
-  if (idx >= 0) return cycle[(idx + 1) % cycle.length]!;
+  const { planId, queueWeekday } = last;
+  const own = cycle.filter((t) => t.plan.id === planId);
+  // The same turn; or the plan's only day, if it was moved to another one since.
+  const done = own.find((t) => t.weekday === queueWeekday) ?? (own.length === 1 ? own[0] : undefined);
+  if (done) return cycle[(cycle.indexOf(done) + 1) % cycle.length]!;
 
-  // The last queued plan was deleted or lost its day: continue after its old weekday.
-  const lastDay = last.queueWeekday ?? -1;
-  return cycle.find((p) => p.weekday! > lastDay) ?? cycle[0]!;
+  // That turn is gone (plan deleted, its days changed): continue after its old weekday.
+  const lastDay = queueWeekday ?? -1;
+  return cycle.find((t) => t.weekday > lastDay) ?? cycle[0]!;
 }
 
-/** True if starting `planId` now counts as doing the queued workout. */
-export function isQueuedPlan(planId: string, plans: QueuePlan[], sessions: QueueSession[]): boolean {
-  return nextQueuedPlan(plans, sessions)?.id === planId;
+export function nextQueuedPlan<P extends QueuePlan>(plans: P[], sessions: QueueSession[]): P | null {
+  return nextInQueue(plans, sessions)?.plan ?? null;
 }
 
 export function trainingWeekdays(plans: QueuePlan[]): Set<Weekday> {
-  return new Set(plans.filter((p) => p.weekday !== null).map((p) => p.weekday!));
+  return new Set(plans.flatMap((p) => p.weekdays));
 }
 
 /**

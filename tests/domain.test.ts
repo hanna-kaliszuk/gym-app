@@ -93,9 +93,9 @@ describe('chart series (decision 9)', () => {
 
 describe('week summary (decision 14)', () => {
   const plans: Plan[] = [
-    { id: 'A', name: 'A', weekday: 1, items: [], createdAt: 0 },
-    { id: 'B', name: 'B', weekday: 3, items: [], createdAt: 0 },
-    { id: 'X', name: 'X', weekday: null, items: [], createdAt: 0 },
+    { id: 'A', name: 'A', weekdays: [1], items: [], createdAt: 0 },
+    { id: 'B', name: 'B', weekdays: [3], items: [], createdAt: 0 },
+    { id: 'X', name: 'X', weekdays: [], items: [], createdAt: 0 },
   ];
   const session = (startedAt: Date, planId = 'A', inQueue = true): Session => ({
     id: String(startedAt.getTime()),

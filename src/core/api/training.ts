@@ -5,7 +5,7 @@ import { startSession } from '../db/repo';
 import type { Activity, ActivityCheck, Exercise, Plan, Session, SetLog, Weekday } from '../db/types';
 import { dateKey, startOfDay, weekdayOf } from '../domain/dates';
 import { latestPerExercise, recentRecords, type RecordEvent } from '../domain/progress';
-import { nextTrainingDate, queueCycle } from '../domain/queue';
+import { nextTrainingDate, plansByDay } from '../domain/queue';
 import { weekSummary, workoutsPerWeek, type WeekSummary } from '../domain/weekSummary';
 
 /** Everything the "Trening" start screen shows. */
@@ -47,7 +47,6 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
   const checked = new Set(d.checks.filter((c) => c.date === dateKey(now)).map((c) => c.activityId));
   const startable = d.plans.filter((p) => p.items.length > 0);
   const defaultPlan = week.nextPlan && week.nextPlan.items.length > 0 ? week.nextPlan : (startable[0] ?? null);
-  const others = [...queueCycle(startable), ...startable.filter((p) => p.weekday === null)];
   return {
     activeWorkout: d.sessions.find((s) => s.status === 'active') ?? null,
     hasPlans: d.plans.length > 0,
@@ -60,7 +59,7 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
         }
       : null,
     defaultPlan,
-    otherPlans: others.map((plan) => ({ plan, inQueue: plan.id === week.nextPlan?.id })),
+    otherPlans: plansByDay(startable).map((plan) => ({ plan, inQueue: plan.id === week.nextPlan?.id })),
     week,
     weeks: workoutsPerWeek(d.sessions, 8, now),
     records: latestPerExercise(recentRecords(d.exercises, d.sets, d.sessions, now.getTime() - 30 * 86_400_000)).slice(0, 5),

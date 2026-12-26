@@ -35,7 +35,10 @@ belong to the exercise (the first ones in the file apply), the sets and the rest
 |---|---|
 | Góra | poniedziałek |
 
-Plans with a day form a queue in the order of the weekdays (from Monday, `poniedziałek`). A plan
+A plan can have several days: `czwartek, niedziela` in one cell, or one row per day.
+
+Plans with a day form a queue in the order of the weekdays (from Monday, `poniedziałek`). A plan on
+several days has a turn on each of them. A plan
 without a day can be started by hand and does not move the queue.
 
 ## 3. Activities (optional)

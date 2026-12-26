@@ -3,7 +3,7 @@ import { activeMs, type Pause } from '../domain/pauses';
 import { newId } from './db';
 import type { Exercise, Plan, Session, SessionExercise, SetLog } from './types';
 import { nextTarget, type LastPerformance, type ProposedTarget } from '../domain/progression';
-import { nextQueuedPlan } from '../domain/queue';
+import { nextInQueue } from '../domain/queue';
 
 /**
  * The most recent finished workout that has logged sets for this exercise — from any plan,
@@ -41,7 +41,8 @@ export async function startSession(db: GymDB, plan: Plan, now = Date.now()): Pro
   return db.transaction('rw', [db.sessions, db.sets, db.plans, db.exercises], async () => {
     if (await getActiveSession(db)) throw new Error('Trening jest już w toku');
     const [plans, sessions] = await Promise.all([db.plans.toArray(), db.sessions.toArray()]);
-    const inQueue = plan.weekday !== null && nextQueuedPlan(plans, sessions)?.id === plan.id;
+    const next = nextInQueue(plans, sessions);
+    const inQueue = next?.plan.id === plan.id;
 
     const exercises: SessionExercise[] = [];
     for (const item of plan.items) {
@@ -62,7 +63,7 @@ export async function startSession(db: GymDB, plan: Plan, now = Date.now()): Pro
       planId: plan.id,
       planName: plan.name,
       inQueue,
-      queueWeekday: plan.weekday,
+      queueWeekday: inQueue ? next.weekday : null,
       status: 'active',
       startedAt: now,
       warmupStartedAt: now,

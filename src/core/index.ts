@@ -45,7 +45,8 @@ export {
   createPlan,
   renamePlan,
   deletePlan,
-  setPlanWeekday,
+  setPlanWeekdays,
+  usePlanTimes,
   addExerciseToPlan,
   movePlanItem,
   updatePlanItem,
@@ -131,6 +132,7 @@ export type {
   Weekday,
 } from './db/types';
 export type { WorkoutView } from './domain/workoutView';
+export type { PlanTime } from './domain/planTime';
 export type { ChartMetric } from './domain/records';
 export type { MetricSummary, RecordEvent } from './domain/progress';
 export type { WeekSummary } from './domain/weekSummary';

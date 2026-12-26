@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { planToV2 } from './migrations';
 import type {
   Activity,
   ActivityCheck,
@@ -56,6 +57,11 @@ export class GymDB extends Dexie {
       photos: 'id, date, [pose+date]',
       settings: 'key',
     });
+
+    // A plan can have several days.
+    this.version(2)
+      .stores({ plans: 'id' })
+      .upgrade((tx) => tx.table('plans').toCollection().modify(planToV2));
 
     this.on('populate', (tx) => {
       tx.table('metrics').bulkAdd(BUILTIN_METRICS.map((m) => ({ ...m, archived: false })));

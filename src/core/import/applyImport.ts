@@ -129,9 +129,9 @@ export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.
       }));
       const e = planByKey.get(nameKey(p.name));
       if (e) {
-        await db.plans.update(e.id, { items, ...(p.weekday !== undefined ? { weekday: p.weekday } : {}) });
+        await db.plans.update(e.id, { items, ...(p.weekdays ? { weekdays: p.weekdays } : {}) });
       } else {
-        await db.plans.add({ id: newId(), name: p.name, weekday: p.weekday ?? null, items, createdAt: now });
+        await db.plans.add({ id: newId(), name: p.name, weekdays: p.weekdays ?? [], items, createdAt: now });
       }
     }
 

@@ -5,12 +5,12 @@ import {
   movePlanItem,
   removePlanItem,
   renamePlan,
-  setPlanWeekday,
   updatePlanItem,
   usePlanEditor,
 } from '../../../core';
-import { formatResult } from '../../format';
-import { BackLink, ConfirmButton, formatRest, MiniStepper, WeekdaySelect } from '../../components';
+import { formatResult, formatWeekdays } from '../../format';
+import { BackLink, ConfirmButton, formatRest, ListRow, MiniStepper } from '../../components';
+import { PlanDaysSheet } from './PlanDaysSheet';
 
 /** Edit one plan: name, day, exercises (order, sets, rest). Changes save immediately. */
 export function PlanEditor({
@@ -26,6 +26,7 @@ export function PlanEditor({
 }) {
   const data = usePlanEditor(planId);
   const [error, setError] = useState<string | null>(null);
+  const [editingDays, setEditingDays] = useState(false);
 
   if (data === undefined) return null;
   if (data === null) return <BackLink onClick={onBack} label="Plany" />;
@@ -45,7 +46,14 @@ export function PlanEditor({
       <BackLink onClick={onBack} label="Plany" />
       <div className="card form">
         <PlanNameField key={plan.id} planId={plan.id} initial={plan.name} />
-        <WeekdaySelect value={plan.weekday} onChange={(d) => run(() => setPlanWeekday(plan.id, d))} />
+        <ul className="list">
+          <ListRow onClick={() => setEditingDays(true)}>
+            <strong>Dni treningowe</strong>
+            <br />
+            <span className="muted small">{formatWeekdays(plan.weekdays)}</span>
+          </ListRow>
+        </ul>
+        {editingDays && <PlanDaysSheet plan={plan} time={data.time} onClose={() => setEditingDays(false)} />}
       </div>
 
       {locked && (

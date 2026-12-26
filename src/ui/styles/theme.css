@@ -899,15 +899,6 @@ h2 .muted {
   color: var(--primary-text);
 }
 
-.day-row {
-  display: grid !important;
-  /* The day must fit next to its arrow, also on the narrowest phone. */
-  grid-template-columns: minmax(0, 1fr) minmax(160px, 1.4fr);
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px !important;
-}
-
 /* --- Stage 4: progress ------------------------------------------------------------------- */
 
 .segmented.three {
@@ -1554,15 +1545,6 @@ button.count-row:active {
   flex: none;
   width: 1.4em;
   height: 1.4em;
-}
-
-.day-row .select {
-  padding-right: 34px;
-}
-
-.save-state {
-  min-height: 1.4em;
-  margin: 12px 0 0;
 }
 
 .card .list + .btn {

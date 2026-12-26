@@ -1,28 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan, Session, Weekday } from '../src/core/db/types';
-import { isQueuedPlan, nextQueuedPlan, nextTrainingDate } from '../src/core/domain/queue';
+import { nextInQueue, nextQueuedPlan, nextTrainingDate, plansByDay } from '../src/core/domain/queue';
 import { dateKey } from '../src/core/domain/dates';
 
 // Week of Mon 2027-01-04 … Sun 2027-01-10 (local time).
 const day = (d: number, h = 18) => new Date(2027, 0, d, h);
 const MON = 4, TUE = 5, THU = 7, SUN = 10, NEXT_TUE = 12;
 
-const plan = (id: string, weekday: Weekday | null, createdAt = 0): Plan => ({
+const plan = (id: string, weekdays: Weekday[], createdAt = 0): Plan => ({
   id,
   name: id,
-  weekday,
+  weekdays,
   items: [],
   createdAt,
 });
 
 /** Simulates starting + finishing a workout the way the app does. */
 function work(plans: Plan[], sessions: Session[], p: Plan, at: Date): Session[] {
+  const next = nextInQueue(plans, sessions);
+  const inQueue = next?.plan.id === p.id;
   const s: Session = {
     id: `s${sessions.length}`,
     planId: p.id,
     planName: p.name,
-    inQueue: p.weekday !== null && isQueuedPlan(p.id, plans, sessions),
-    queueWeekday: p.weekday,
+    inQueue,
+    queueWeekday: inQueue ? next!.weekday : null,
     status: 'done',
     startedAt: at.getTime(),
     exercises: [],
@@ -30,7 +32,7 @@ function work(plans: Plan[], sessions: Session[], p: Plan, at: Date): Session[] 
   return [...sessions, s];
 }
 
-const A = plan('A', 1), B = plan('B', 3), C = plan('C', 6);
+const A = plan('A', [1]), B = plan('B', [3]), C = plan('C', [6]);
 const plans = [C, A, B]; // order in storage doesn't matter
 
 describe('queue (spec §8)', () => {
@@ -63,7 +65,7 @@ describe('queue (spec §8)', () => {
   });
 
   it('a plan without a day never moves the queue', () => {
-    const D = plan('D', null);
+    const D = plan('D', []);
     const all = [...plans, D];
     const s = work(all, [], D, day(TUE));
     expect(s[0]!.inQueue).toBe(false);
@@ -78,7 +80,7 @@ describe('queue (spec §8)', () => {
 
   it('a new plan with a day joins the cycle in weekday order', () => {
     let s = work(plans, [], A, day(TUE));
-    const W = plan('W', 2, 99); // Wednesday
+    const W = plan('W', [2], 99); // Wednesday
     const all = [...plans, W];
     expect(nextQueuedPlan(all, s)?.id).toBe('W');
     s = work(all, s, W, day(MON + 2));
@@ -92,7 +94,44 @@ describe('queue (spec §8)', () => {
   });
 
   it('no plans with days → no queue', () => {
-    expect(nextQueuedPlan([plan('X', null)], [])).toBeNull();
+    expect(nextQueuedPlan([plan('X', [])], [])).toBeNull();
+  });
+});
+
+describe('a plan on several days', () => {
+  const P = plan('P', [3, 6]), Q = plan('Q', [4]); // P: Thu + Sun, Q: Fri
+  const names = (all: Plan[], count: number) => {
+    let s: Session[] = [];
+    const out: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const next = nextQueuedPlan(all, s)!;
+      out.push(next.id);
+      s = work(all, s, next, day(MON + i));
+    }
+    return out;
+  };
+
+  it('has a turn on each of its days', () => {
+    expect(names([Q, P], 6)).toEqual(['P', 'Q', 'P', 'P', 'Q', 'P']); // Thu Fri Sun | Thu Fri Sun
+  });
+
+  it('a single plan on two days is always next', () => {
+    expect(names([P], 3)).toEqual(['P', 'P', 'P']);
+  });
+
+  it('adding a day does not lose the place in the queue', () => {
+    const s = work([plan('P', [3]), Q], [], plan('P', [3]), day(THU));
+    expect(nextInQueue([P, Q], s)).toMatchObject({ plan: { id: 'Q' }, weekday: 4 });
+  });
+
+  it('when the day done last is taken away, continues after it', () => {
+    const s = work([P, Q], [], P, day(THU)); // Thursday's turn
+    expect(nextInQueue([plan('P', [0, 6]), Q], s)).toMatchObject({ plan: { id: 'Q' } });
+  });
+
+  it('each day counts as a training day; plans are listed once', () => {
+    expect(dateKey(nextTrainingDate([P, Q], [], day(9))!)).toBe('2027-01-10'); // Saturday → Sunday
+    expect(plansByDay([plan('X', []), Q, P]).map((p) => p.id)).toEqual(['P', 'Q', 'X']);
   });
 });
 
