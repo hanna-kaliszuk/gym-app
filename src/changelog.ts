@@ -1,0 +1,44 @@
+/**
+ * What changed in each published version, newest first — shown by "Sprawdź aktualizacje".
+ * Add an entry (new `version`, Polish, user-facing) with every change that gets published.
+ * The build copies this into `version.json`, which the installed app compares with its own.
+ */
+export interface Release {
+  /** Unique, increasing: date + number of the release that day. */
+  version: string;
+  /** 'YYYY-MM-DD' */
+  date: string;
+  changes: string[];
+}
+
+export const CHANGELOG: Release[] = [
+  {
+    version: '2026-12-26.3',
+    date: '2026-12-26',
+    changes: [
+      'Pauza treningu: zatrzymuje wszystkie zegary, czas pauzy nie wlicza się do treningu, serii ani przerw.',
+      'Ustawienia → „Sprawdź aktualizacje”: pokazuje, co nowego, i instaluje nową wersję.',
+    ],
+  },
+  {
+    version: '2026-12-26.2',
+    date: '2026-12-26',
+    changes: [
+      'Usuwanie zakończonego treningu (np. zakończonego przez pomyłkę).',
+      'Postępy → Treningi: lista wszystkich zakończonych treningów.',
+    ],
+  },
+  {
+    version: '2026-12-26.1',
+    date: '2026-12-26',
+    changes: ['Pierwsza wersja: plany, trening, postępy, zdjęcia, kopia zapasowa, działanie offline.'],
+  },
+];
+
+export const CURRENT = CHANGELOG[0]!;
+
+/** Releases newer than `version` (all listed ones if it is unknown), newest first. */
+export function changesSince(remote: Release[], version: string): Release[] {
+  const i = remote.findIndex((r) => r.version === version);
+  return i === -1 ? remote : remote.slice(0, i);
+}

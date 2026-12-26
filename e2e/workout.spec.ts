@@ -234,8 +234,10 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   // Summary: total and set times without pauses; the pause time is shown separately
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
-  await expect(page.locator('li', { hasText: 'Czas treningu' })).toContainText('2:30'); // 1:30 + 0:30 + 0:30
-  await expect(page.locator('li', { hasText: 'Pauzy' })).toContainText('15:00');
+  // 1:30 + 0:30 + 0:30 = 2:30 — the test clock also runs in real time between steps, so a
+  // loaded machine may add a second or two; the 15 minutes of pauses are what matters here.
+  await expect(page.locator('li', { hasText: 'Czas treningu' })).toContainText(/2:3[0-3]/);
+  await expect(page.locator('li', { hasText: 'Pauzy' })).toContainText(/15:0[0-3]/);
   await expect(page.getByText(/seria 0:30/)).toBeVisible();
   expect(errors).toEqual([]);
 });

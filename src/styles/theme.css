@@ -928,3 +928,12 @@ select {
 .timer.paused .timer-label {
   font-weight: 700;
 }
+
+.changes {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.changes li {
+  margin-bottom: 4px;
+}

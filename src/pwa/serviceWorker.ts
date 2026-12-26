@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
  */
 
 let waiting: ServiceWorker | null = null;
+let registration: ServiceWorkerRegistration | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
@@ -26,6 +27,7 @@ export function registerServiceWorker(): void {
   void navigator.serviceWorker
     .register('./sw.js')
     .then((reg) => {
+      registration = reg;
       const check = () => {
         if (reg.waiting && navigator.serviceWorker.controller) {
           waiting = reg.waiting;
@@ -61,4 +63,35 @@ export function useUpdateReady(): boolean {
     },
     () => waiting !== null,
   );
+}
+
+export type UpdateCheck = 'available' | 'latest' | 'unsupported';
+
+/**
+ * "Sprawdź aktualizacje": asks for the published service worker now and waits until a new
+ * version (if any) has been downloaded. Rejects when offline.
+ */
+export async function checkForUpdate(): Promise<UpdateCheck> {
+  const reg = registration;
+  if (!reg) return 'unsupported';
+  await reg.update();
+  const installing = reg.installing;
+  if (installing) {
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        if (installing.state === 'installed' || installing.state === 'redundant' || installing.state === 'activated') {
+          installing.removeEventListener('statechange', done);
+          resolve();
+        }
+      };
+      installing.addEventListener('statechange', done);
+      done();
+    });
+  }
+  if (reg.waiting && navigator.serviceWorker.controller) {
+    waiting = reg.waiting;
+    notify();
+    return 'available';
+  }
+  return 'latest';
 }

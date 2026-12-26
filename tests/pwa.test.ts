@@ -47,3 +47,38 @@ describe('manifest and service worker', () => {
     expect(sw).not.toMatch(/^\s*self\.skipWaiting\(\)/m);
   });
 });
+
+describe('version info ("Sprawdź aktualizacje")', async () => {
+  const { versionJson } = await import('../build/pwa');
+  const { CHANGELOG, CURRENT, changesSince } = await import('../src/changelog');
+
+  it('version.json = newest changelog entry; never precached, always from the network', () => {
+    const v = JSON.parse(versionJson());
+    expect(v.version).toBe(CURRENT.version);
+    expect(v.changelog[0]).toEqual(CHANGELOG[0]);
+    const sw = serviceWorker(['index.html'], 'x');
+    expect(sw).not.toContain('"./version.json"');
+    expect(sw).toContain("url.pathname.endsWith('/version.json')) return;");
+  });
+
+  it('changelog: unique, newest first, non-empty', () => {
+    const versions = CHANGELOG.map((r) => r.version);
+    expect(new Set(versions).size).toBe(versions.length);
+    expect([...versions].sort().reverse()).toEqual(versions);
+    for (const r of CHANGELOG) {
+      expect(r.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(r.changes.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('changesSince: only what is newer than the installed version', () => {
+    const remote = [
+      { version: 'c', date: '2027-01-03', changes: ['3'] },
+      { version: 'b', date: '2027-01-02', changes: ['2'] },
+      { version: 'a', date: '2027-01-01', changes: ['1'] },
+    ];
+    expect(changesSince(remote, 'a').map((r) => r.version)).toEqual(['c', 'b']);
+    expect(changesSince(remote, 'c')).toEqual([]);
+    expect(changesSince(remote, 'unknown')).toHaveLength(3);
+  });
+});

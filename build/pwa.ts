@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import type { Plugin } from 'vite';
+import { CHANGELOG } from '../src/changelog.ts';
 
 /*
  * Home-screen install + offline (spec §12), with no extra dependencies and no image files in
@@ -144,6 +145,16 @@ export function manifest(): string {
   );
 }
 
+// --- Version info --------------------------------------------------------------------------
+
+/**
+ * `version.json`: the published version and its changelog. The installed app fetches it (from
+ * its own address only) to show what is new. Never cached by the service worker.
+ */
+export function versionJson(): string {
+  return JSON.stringify({ version: CHANGELOG[0]!.version, changelog: CHANGELOG.slice(0, 20) }, null, 2);
+}
+
 // --- Service worker --------------------------------------------------------------------------
 
 /**
@@ -175,7 +186,10 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Version info must always come from the network ("Sprawdź aktualizacje").
+  if (url.pathname.endsWith('/version.json')) return;
   if (request.mode === 'navigate') {
     const index = new URL('./index.html', self.registration.scope).href;
     event.respondWith(caches.match(index).then((r) => r || fetch(request)));
@@ -211,16 +225,23 @@ export function pwa(): Plugin {
         } else if (name === 'manifest.webmanifest') {
           res.setHeader('Content-Type', 'application/manifest+json');
           res.end(manifest());
+        } else if (name === 'version.json') {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(versionJson());
         } else next();
       });
     },
     generateBundle() {
       for (const [name, make] of icons) this.emitFile({ type: 'asset', fileName: name, source: make() });
       this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: manifest() });
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: versionJson() });
     },
     // After everything (incl. index.html) is written: list it all in the service worker.
     writeBundle(options, bundle) {
-      const files = Object.keys(bundle).sort();
+      // Everything is precached except version.json (always fetched fresh).
+      const files = Object.keys(bundle)
+        .filter((f) => f !== 'version.json')
+        .sort();
       const hash = createHash('sha256');
       for (const name of files) {
         const item = bundle[name]!;
