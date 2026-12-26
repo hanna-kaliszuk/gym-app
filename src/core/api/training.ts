@@ -1,0 +1,100 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { backupReminderDue, LAST_EXPORT_KEY, oldestDataAt } from '../backup/backup';
+import { db } from '../db/db';
+import { startSession } from '../db/repo';
+import type { Activity, ActivityCheck, Exercise, Plan, Session, SetLog, Weekday } from '../db/types';
+import { dateKey, startOfDay, weekdayOf } from '../domain/dates';
+import { latestPerExercise, recentRecords, type RecordEvent } from '../domain/progress';
+import { nextTrainingDate, queueCycle } from '../domain/queue';
+import { weekSummary, workoutsPerWeek, type WeekSummary } from '../domain/weekSummary';
+
+/** Everything the "Trening" start screen shows. */
+export interface TrainingHome {
+  /** An unfinished workout — the app goes straight back to it (e.g. after closing the app). */
+  activeWorkout: Session | null;
+  hasPlans: boolean;
+  /** Show the backup reminder; `everExported` = a backup was made before (but is old). */
+  backupReminder: { everExported: boolean } | null;
+  /** Next training day: in how many days (0 = today), which weekday, which plan. */
+  next: { daysAway: number; weekday: Weekday; planName: string | null } | null;
+  /** The plan the big start button starts (the next one in the queue, if it has exercises). */
+  defaultPlan: Plan | null;
+  /** "Inny plan…": every plan with exercises, queue order first; `inQueue` = it is the next one. */
+  otherPlans: { plan: Plan; inQueue: boolean }[];
+  week: WeekSummary;
+  /** Workouts per week, last 8 weeks (oldest first). */
+  weeks: { weekStart: Date; count: number }[];
+  /** Newest record per exercise in the last 30 days, at most 5. */
+  records: RecordEvent[];
+  todaysActivities: { activity: Activity; done: boolean }[];
+}
+
+interface TrainingData {
+  plans: Plan[];
+  sessions: Session[];
+  activities: Activity[];
+  checks: ActivityCheck[];
+  exercises: Exercise[];
+  sets: SetLog[];
+  lastExport: number | null;
+  oldest: number | null;
+}
+
+export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
+  const week = weekSummary(d.plans, d.sessions, d.activities, d.checks, now);
+  const next = nextTrainingDate(d.plans, d.sessions, now);
+  const today = weekdayOf(now);
+  const checked = new Set(d.checks.filter((c) => c.date === dateKey(now)).map((c) => c.activityId));
+  const startable = d.plans.filter((p) => p.items.length > 0);
+  const defaultPlan = week.nextPlan && week.nextPlan.items.length > 0 ? week.nextPlan : (startable[0] ?? null);
+  const others = [...queueCycle(startable), ...startable.filter((p) => p.weekday === null)];
+  return {
+    activeWorkout: d.sessions.find((s) => s.status === 'active') ?? null,
+    hasPlans: d.plans.length > 0,
+    backupReminder: backupReminderDue(d.lastExport, d.oldest, now.getTime()) ? { everExported: d.lastExport !== null } : null,
+    next: next
+      ? {
+          daysAway: Math.round((next.getTime() - startOfDay(now).getTime()) / 86_400_000),
+          weekday: weekdayOf(next),
+          planName: week.nextPlan?.name ?? null,
+        }
+      : null,
+    defaultPlan,
+    otherPlans: others.map((plan) => ({ plan, inQueue: plan.id === week.nextPlan?.id })),
+    week,
+    weeks: workoutsPerWeek(d.sessions, 8, now),
+    records: latestPerExercise(recentRecords(d.exercises, d.sets, d.sessions, now.getTime() - 30 * 86_400_000)).slice(0, 5),
+    todaysActivities: d.activities
+      .filter((a) => !a.archived && a.weekdays.includes(today))
+      .map((activity) => ({ activity, done: checked.has(activity.id) })),
+  };
+}
+
+/** Live: updates by itself whenever the data changes. `undefined` while loading. */
+export function useTrainingHome(): TrainingHome | undefined {
+  const data = useLiveQuery(
+    async (): Promise<TrainingData> => ({
+      plans: await db.plans.toArray(),
+      sessions: await db.sessions.toArray(),
+      activities: await db.activities.toArray(),
+      checks: await db.activityChecks.toArray(),
+      exercises: await db.exercises.toArray(),
+      sets: await db.sets.toArray(),
+      lastExport: ((await db.settings.get(LAST_EXPORT_KEY))?.value as number | undefined) ?? null,
+      oldest: await oldestDataAt(db),
+    }),
+  );
+  return data && buildTrainingHome(data, new Date());
+}
+
+/** Starts a workout of `plan` (the queue moves on only if it was the queued plan). */
+export async function startWorkout(plan: Plan): Promise<void> {
+  await startSession(db, plan);
+}
+
+/** Ticks an activity off for today (or un-ticks it). */
+export async function setActivityDone(activityId: string, done: boolean): Promise<void> {
+  const date = dateKey(new Date());
+  if (done) await db.activityChecks.put({ activityId, date, checkedAt: Date.now() });
+  else await db.activityChecks.delete([activityId, date]);
+}

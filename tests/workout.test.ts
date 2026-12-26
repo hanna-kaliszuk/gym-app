@@ -2,8 +2,8 @@ import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GymDB } from '../src/db/db';
-import { getActiveSession, proposeTarget, startSession } from '../src/db/repo';
+import { GymDB } from '../src/core/db/db';
+import { getActiveSession, proposeTarget, startSession } from '../src/core/db/repo';
 import {
   addRest,
   deleteWorkout,
@@ -17,13 +17,13 @@ import {
   skipExercise,
   startSet,
   updateSet,
-} from '../src/db/workout';
-import type { Session } from '../src/db/types';
-import { activeMs, isPaused, pausedMs } from '../src/domain/pauses';
-import { nextQueuedPlan } from '../src/domain/queue';
-import { workoutView } from '../src/domain/workoutView';
-import { applyImport } from '../src/import/applyImport';
-import { parsePlanMarkdown } from '../src/import/planMarkdown';
+} from '../src/core/db/workout';
+import type { Session } from '../src/core/db/types';
+import { activeMs, isPaused, pausedMs } from '../src/core/domain/pauses';
+import { nextQueuedPlan } from '../src/core/domain/queue';
+import { workoutView } from '../src/core/domain/workoutView';
+import { applyImport } from '../src/core/import/applyImport';
+import { parsePlanMarkdown } from '../src/core/import/planMarkdown';
 
 const fixture = readFileSync(fileURLToPath(new URL('./fixtures/example-plan.md', import.meta.url)), 'utf8');
 

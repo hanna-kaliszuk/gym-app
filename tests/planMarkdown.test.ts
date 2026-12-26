@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseExerciseName, parsePlanMarkdown, parseWeekday } from '../src/import/planMarkdown';
+import { parseExerciseName, parsePlanMarkdown, parseWeekday } from '../src/core/import/planMarkdown';
 
 const fixture = readFileSync(fileURLToPath(new URL('./fixtures/example-plan.md', import.meta.url)), 'utf8');
 

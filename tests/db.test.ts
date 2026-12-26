@@ -2,11 +2,11 @@ import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GymDB } from '../src/db/db';
-import { getActiveSession, logSet, proposeTarget, startSession } from '../src/db/repo';
-import { finishWorkout as finishSession } from '../src/db/workout';
-import { applyImport, buildImportPreview } from '../src/import/applyImport';
-import { parsePlanMarkdown } from '../src/import/planMarkdown';
+import { GymDB } from '../src/core/db/db';
+import { getActiveSession, logSet, proposeTarget, startSession } from '../src/core/db/repo';
+import { finishWorkout as finishSession } from '../src/core/db/workout';
+import { applyImport, buildImportPreview } from '../src/core/import/applyImport';
+import { parsePlanMarkdown } from '../src/core/import/planMarkdown';
 
 const fixture = readFileSync(fileURLToPath(new URL('./fixtures/example-plan.md', import.meta.url)), 'utf8');
 

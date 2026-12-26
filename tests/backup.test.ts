@@ -12,12 +12,12 @@ import {
   parseBackup,
   restoreBackup,
   TABLES,
-} from '../src/backup/backup';
-import { addPhoto, saveMeasurement } from '../src/db/body';
-import { GymDB } from '../src/db/db';
-import { createExercise, createPlan, addPlanItem } from '../src/db/plans';
-import { startSession } from '../src/db/repo';
-import { endSet, endWarmup, finishWorkout, saveSet, startSet } from '../src/db/workout';
+} from '../src/core/backup/backup';
+import { addPhoto, saveMeasurement } from '../src/core/db/body';
+import { GymDB } from '../src/core/db/db';
+import { createExercise, createPlan, addPlanItem } from '../src/core/db/plans';
+import { startSession } from '../src/core/db/repo';
+import { endSet, endWarmup, finishWorkout, saveSet, startSet } from '../src/core/db/workout';
 
 let db: GymDB;
 let n = 0;

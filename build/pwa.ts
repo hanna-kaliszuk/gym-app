@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import type { Plugin } from 'vite';
-import { CHANGELOG } from '../src/changelog.ts';
+import { CHANGELOG } from '../src/core/changelog.ts';
 
 /*
  * Home-screen install + offline (spec §12), with no extra dependencies and no image files in

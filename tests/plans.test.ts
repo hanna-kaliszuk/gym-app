@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GymDB } from '../src/db/db';
+import { GymDB } from '../src/core/db/db';
 import {
   addPlanItem,
   archiveActivity,
@@ -22,10 +22,10 @@ import {
   updatePlanItem,
   validateExercise,
   type ExerciseInput,
-} from '../src/db/plans';
-import { logSet, proposeTarget, startSession } from '../src/db/repo';
-import { finishWorkout } from '../src/db/workout';
-import { nextQueuedPlan } from '../src/domain/queue';
+} from '../src/core/db/plans';
+import { logSet, proposeTarget, startSession } from '../src/core/db/repo';
+import { finishWorkout } from '../src/core/db/workout';
+import { nextQueuedPlan } from '../src/core/domain/queue';
 
 let db: GymDB;
 let n = 0;

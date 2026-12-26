@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Exercise, SessionExercise, SetLog, Target } from '../src/db/types';
-import { nextTarget } from '../src/domain/progression';
+import type { Exercise, SessionExercise, SetLog, Target } from '../src/core/db/types';
+import { nextTarget } from '../src/core/domain/progression';
 
 type Ex = Pick<Exercise, 'type' | 'lower' | 'upper' | 'increment' | 'startLoad'>;
 

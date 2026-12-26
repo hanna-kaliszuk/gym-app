@@ -1,0 +1,187 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
+import type { Exercise, Session, SetLog, Target } from '../db/types';
+import * as w from '../db/workout';
+import { parseNumber } from '../domain/numbers';
+import { activeMs, pausedMs } from '../domain/pauses';
+import { recordSetIds } from '../domain/records';
+import { workoutView, type WorkoutView } from '../domain/workoutView';
+
+/** The result of one set: load (kg; null only before it is known) and reps or seconds. */
+export interface SetResult {
+  load: number | null;
+  value: number;
+}
+
+// --- Active workout ----------------------------------------------------------------------------
+
+export interface WorkoutScreen {
+  /** Phase, clocks, set numbers — see WorkoutView. */
+  view: WorkoutView;
+  /** Missing only if the exercise was deleted from the database. */
+  exercise: Exercise | undefined;
+  nextExercise: Exercise | undefined;
+  /** Target to show; on a first time (no proposed load) the load used in the last set. */
+  shownTarget: Target;
+  /** Pre-filled values for entering the set: the proposal, or the load used last (fewer taps). */
+  entryInitial: SetResult;
+  /** The primary button starts a set of the next exercise. */
+  startsNextExercise: boolean;
+}
+
+/**
+ * The active-workout screen. `now` drives the clocks (pass a ticking time); everything is
+ * computed from saved timestamps, so closing the app loses nothing.
+ * `undefined` while loading, `null` if there is nothing to show.
+ */
+export function useWorkoutScreen(session: Session, now: number): WorkoutScreen | null | undefined {
+  const data = useLiveQuery(
+    async () => ({
+      sets: await db.sets.where('sessionId').equals(session.id).toArray(),
+      exercises: new Map((await db.exercises.toArray()).map((e) => [e.id, e])),
+    }),
+    [session.id],
+  );
+  if (!data) return undefined;
+  const view = workoutView(session, data.sets, now);
+  if (!view) return null;
+  const usedLoad = view.setsDone[view.setsDone.length - 1]?.load;
+  return {
+    view,
+    exercise: data.exercises.get(view.exercise.exerciseId),
+    nextExercise: view.nextExercise ? data.exercises.get(view.nextExercise.exerciseId) : undefined,
+    shownTarget: view.target.load === null && usedLoad != null ? { ...view.target, load: usedLoad } : view.target,
+    entryInitial: { load: usedLoad !== undefined ? usedLoad : view.target.load, value: view.target.value },
+    startsNextExercise: view.nextSetExIdx !== null && view.nextSetExIdx !== view.exIdx,
+  };
+}
+
+// Every step of a workout. Times are taken at the moment of the call.
+export const endWarmup = (sessionId: string) => w.endWarmup(db, sessionId, Date.now());
+export const startSet = (sessionId: string, opts: { extra?: boolean } = {}) => w.startSet(db, sessionId, Date.now(), opts);
+export const endSet = (sessionId: string) => w.endSet(db, sessionId, Date.now());
+export const saveSet = (sessionId: string, result: SetResult) => w.saveSet(db, sessionId, result);
+/** +10 s to the current rest only. */
+export const addRest = (sessionId: string) => w.addRest(db, sessionId);
+export const skipExercise = (sessionId: string) => w.skipExercise(db, sessionId);
+export const pauseWorkout = (sessionId: string) => w.pauseWorkout(db, sessionId, Date.now());
+export const resumeWorkout = (sessionId: string) => w.resumeWorkout(db, sessionId, Date.now());
+export const finishWorkout = (sessionId: string) => w.finishWorkout(db, sessionId, Date.now());
+/** Throws the whole unfinished workout away (its sets too). */
+export const discardWorkout = (sessionId: string) => w.discardWorkout(db, sessionId);
+/** Deletes a finished workout; queue, proposals and records go back to how they were. */
+export const deleteWorkout = (sessionId: string) => w.deleteWorkout(db, sessionId);
+/** Corrects a saved set (during or after the workout). */
+export const correctSet = (setId: string, result: SetResult) => w.updateSet(db, setId, result);
+
+// --- Entering a set ------------------------------------------------------------------------------
+
+export interface SetEntryRules {
+  /** The load field may stay empty (= 0 kg): bodyweight and time exercises. */
+  loadOptional: boolean;
+  /** What the second number is. */
+  valueKind: 'reps' | 'seconds';
+  /** ± step for the load (the exercise's increment) and for the value. */
+  loadStep: number;
+  valueStep: number;
+}
+
+export function setEntryRules(exercise: Exercise): SetEntryRules {
+  return {
+    loadOptional: exercise.type === 'bodyweight' || exercise.type === 'time',
+    valueKind: exercise.type === 'time' ? 'seconds' : 'reps',
+    loadStep: exercise.increment || 1,
+    valueStep: exercise.type === 'time' ? 5 : 1,
+  };
+}
+
+/** Checks what was typed ("42,5" or "42.5"). Errors are Polish, ready to show. */
+export function checkSetEntry(
+  exercise: Exercise,
+  loadText: string,
+  valueText: string,
+): { ok: true; result: SetResult } | { ok: false; error: string } {
+  const rules = setEntryRules(exercise);
+  const value = parseNumber(valueText);
+  const load = loadText.trim() === '' ? (rules.loadOptional ? 0 : null) : parseNumber(loadText);
+  if (load === null || load < 0) return { ok: false, error: 'Wpisz ciężar' };
+  if (value === null || value < 0 || !Number.isInteger(value))
+    return { ok: false, error: `Wpisz ${rules.valueKind === 'seconds' ? 'sekundy' : 'powtórzenia'} (liczba całkowita)` };
+  return { ok: true, result: { load, value } };
+}
+
+// --- Finished workouts ---------------------------------------------------------------------------
+
+export interface WorkoutSummaryView {
+  session: Session;
+  /** Durations in seconds, always without pauses; null if not recorded. */
+  totalSec: number | null;
+  warmupSec: number | null;
+  pausedSec: number;
+  setCount: number;
+  newRecordCount: number;
+  exercises: {
+    exercise: Exercise;
+    skipped: boolean;
+    durationSec: number | null;
+    sets: { set: SetLog; isRecord: boolean; durationSec: number; extra: boolean }[];
+  }[];
+}
+
+export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises: Map<string, Exercise>, records: Set<string>): WorkoutSummaryView {
+  const secs = (a?: number, b?: number) => (a !== undefined && b !== undefined ? Math.round(activeMs(session.pauses, a, b) / 1000) : null);
+  return {
+    session,
+    totalSec: secs(session.startedAt, session.endedAt),
+    warmupSec: secs(session.warmupStartedAt, session.warmupEndedAt),
+    pausedSec: session.endedAt !== undefined ? Math.round(pausedMs(session.pauses, session.startedAt, session.endedAt) / 1000) : 0,
+    setCount: sets.length,
+    newRecordCount: sets.filter((s) => records.has(s.id)).length,
+    exercises: session.exercises.flatMap((se) => {
+      const exercise = exercises.get(se.exerciseId);
+      if (!exercise) return [];
+      const own = sets.filter((s) => s.exerciseId === se.exerciseId).sort((a, b) => a.idx - b.idx);
+      return [
+        {
+          exercise,
+          skipped: !!se.skipped,
+          durationSec: secs(se.startedAt, se.endedAt),
+          sets: own.map((set, i) => ({
+            set,
+            isRecord: records.has(set.id),
+            durationSec: secs(set.startedAt, set.endedAt)!,
+            extra: i >= se.plannedSets,
+          })),
+        },
+      ];
+    }),
+  };
+}
+
+/** One workout's summary. `undefined` while loading, `null` if it does not exist. */
+export function useWorkoutSummary(sessionId: string): WorkoutSummaryView | null | undefined {
+  return useLiveQuery(async () => {
+    const session = await db.sessions.get(sessionId);
+    if (!session) return null;
+    const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+    const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
+    const records = new Set<string>();
+    for (const se of session.exercises) {
+      const ex = exercises.get(se.exerciseId);
+      if (!ex) continue;
+      const history = await db.sets.where('[exerciseId+endedAt]').between([ex.id, -Infinity], [ex.id, Infinity]).toArray();
+      for (const id of recordSetIds(ex.type, history)) records.add(id);
+    }
+    return buildWorkoutSummary(session, sets, exercises, records);
+  }, [sessionId]);
+}
+
+/** All finished workouts, newest first — also ones without any set. */
+export function useWorkoutHistory(): { session: Session; setCount: number }[] | undefined {
+  return useLiveQuery(async () => {
+    const sessions = (await db.sessions.where('status').equals('done').toArray()).sort((a, b) => b.startedAt - a.startedAt);
+    const counts = new Map<string, number>();
+    for (const s of await db.sets.toArray()) counts.set(s.sessionId, (counts.get(s.sessionId) ?? 0) + 1);
+    return sessions.map((session) => ({ session, setCount: counts.get(session.id) ?? 0 }));
+  });
+}

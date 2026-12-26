@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Activity, ActivityCheck, Plan, Session } from '../src/db/types';
-import { formatDuration, formatNumber, parseNumber } from '../src/domain/numbers';
-import { chartSeries, recordSetIds } from '../src/domain/records';
-import { weekSummary, workoutsPerWeek } from '../src/domain/weekSummary';
+import type { Activity, ActivityCheck, Plan, Session } from '../src/core/db/types';
+import { formatDuration, formatNumber, parseNumber } from '../src/core/domain/numbers';
+import { chartSeries, recordSetIds } from '../src/core/domain/records';
+import { weekSummary, workoutsPerWeek } from '../src/core/domain/weekSummary';
 
 describe('numbers', () => {
   it.each([
@@ -136,7 +136,7 @@ describe('week summary (decision 14)', () => {
 
 describe('newId', () => {
   it('works without crypto.randomUUID (plain http on the local network)', async () => {
-    const { newId } = await import('../src/db/db');
+    const { newId } = await import('../src/core/db/db');
     const original = crypto.randomUUID;
     Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
     try {
@@ -150,7 +150,7 @@ describe('newId', () => {
 });
 
 describe('Polish plurals', async () => {
-  const { plural } = await import('../src/domain/numbers');
+  const { plural } = await import('../src/core/domain/numbers');
   it.each([
     [0, 'treningów'], [1, 'trening'], [2, 'treningi'], [4, 'treningi'], [5, 'treningów'],
     [12, 'treningów'], [14, 'treningów'], [22, 'treningi'], [25, 'treningów'], [112, 'treningów'], [123, 'treningi'],

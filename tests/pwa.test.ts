@@ -50,7 +50,7 @@ describe('manifest and service worker', () => {
 
 describe('version info ("Sprawdź aktualizacje")', async () => {
   const { versionJson } = await import('../build/pwa');
-  const { CHANGELOG, CURRENT, changesSince } = await import('../src/changelog');
+  const { CHANGELOG, CURRENT, changesSince } = await import('../src/core/changelog');
 
   it('version.json = newest changelog entry; never precached, always from the network', () => {
     const v = JSON.parse(versionJson());

@@ -1,0 +1,137 @@
+/**
+ * The app's core: data, rules and features — everything except how it looks.
+ *
+ * This file is the ONLY thing the UI (src/ui) may import from the core. Screens get their
+ * data from the `use…` hooks here (they update by themselves when data changes) and change
+ * data only through the actions here. Storage, progression, the queue, records, backups,
+ * updates… all stay behind this line, so the UI can be redesigned freely without touching
+ * them (tests/architecture.test.ts enforces it). See docs/architecture.md.
+ */
+
+// Starting the app
+export { startCore } from './api/settings';
+
+// Trening: start screen, active workout, finished workouts
+export { useTrainingHome, startWorkout, setActivityDone, type TrainingHome } from './api/training';
+export {
+  useWorkoutScreen,
+  endWarmup,
+  startSet,
+  endSet,
+  saveSet,
+  addRest,
+  skipExercise,
+  pauseWorkout,
+  resumeWorkout,
+  finishWorkout,
+  discardWorkout,
+  deleteWorkout,
+  correctSet,
+  setEntryRules,
+  checkSetEntry,
+  useWorkoutSummary,
+  useWorkoutHistory,
+  type SetResult,
+  type SetEntryRules,
+  type WorkoutScreen,
+  type WorkoutSummaryView,
+} from './api/workout';
+
+// Plan: plans and the exercise library
+export {
+  usePlans,
+  usePlanList,
+  usePlanEditor,
+  createPlan,
+  renamePlan,
+  deletePlan,
+  setPlanWeekday,
+  addExerciseToPlan,
+  movePlanItem,
+  updatePlanItem,
+  removePlanItem,
+  useExercise,
+  useExerciseLibrary,
+  useExerciseUsage,
+  matchesSearch,
+  saveExercise,
+  archiveExercise,
+  restoreExercise,
+  deleteExercise,
+  DEFAULT_SETS,
+  DEFAULT_REST_SEC,
+  type ExerciseInput,
+  type PlanList,
+  type PlanEditorData,
+} from './api/plans';
+
+// Postępy: exercises, body, photos
+export {
+  useExerciseList,
+  useExerciseProgress,
+  useBody,
+  saveMeasurements,
+  deleteMeasurement,
+  createMetric,
+  archiveMetric,
+  usePhotos,
+  addPhoto,
+  updatePhoto,
+  replacePhoto,
+  deletePhoto,
+  nearestPhoto,
+  nowVsThreeMonths,
+  type ExerciseProgressData,
+  type BodyData,
+} from './api/progress';
+
+// Ustawienia: activities, theme, plan import, backup, updates
+export {
+  useActivities,
+  saveActivity,
+  archiveActivity,
+  saveTheme,
+  readPlanFile,
+  importPlan,
+  useLastExport,
+  exportBackup,
+  readBackupFile,
+  restoreFromBackup,
+  APP_VERSION,
+  checkForUpdates,
+  applyUpdate,
+  useUpdateReady,
+  type ActivityInput,
+  type Theme,
+  type PlanFile,
+  type ParsedBackup,
+  type Release,
+  type UpdateStatus,
+} from './api/settings';
+
+// Helpers for showing values (numbers in Polish format, dates, plurals)
+export { parseNumber, formatNumber, roundLoad, formatDuration, plural } from './domain/numbers';
+export { dateKey, WEEKDAY_NAMES } from './domain/dates';
+export { isPaused } from './domain/pauses';
+
+// Data types
+export type {
+  Activity,
+  Exercise,
+  ExerciseType,
+  Measurement,
+  Metric,
+  Photo,
+  PhotoPose,
+  Plan,
+  PlanItem,
+  Session,
+  SetLog,
+  Target,
+  Weekday,
+} from './db/types';
+export type { WorkoutView } from './domain/workoutView';
+export type { ChartMetric } from './domain/records';
+export type { MetricSummary, RecordEvent } from './domain/progress';
+export type { WeekSummary } from './domain/weekSummary';
+export type { ImportPreview } from './import/applyImport';

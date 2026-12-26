@@ -1,0 +1,151 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import type { Activity, Exercise, Plan, Session, SetLog } from '../src/core';
+import { buildTrainingHome } from '../src/core/api/training';
+import { buildWorkoutSummary, checkSetEntry, setEntryRules } from '../src/core/api/workout';
+import { matchesSearch } from '../src/core/api/plans';
+
+/* The core API the screens use (src/core/index.ts): view data and input rules. */
+
+const ex = (over: Partial<Exercise> = {}): Exercise => ({
+  id: 'e1',
+  name: 'Bench press',
+  type: 'weight',
+  unilateral: false,
+  lower: 8,
+  upper: 12,
+  increment: 2.5,
+  archived: false,
+  createdAt: 0,
+  ...over,
+});
+const MIN = 60_000;
+
+describe('entering a set', () => {
+  it('rules per exercise type', () => {
+    expect(setEntryRules(ex())).toEqual({ loadOptional: false, valueKind: 'reps', loadStep: 2.5, valueStep: 1 });
+    expect(setEntryRules(ex({ type: 'time', increment: 0 }))).toEqual({ loadOptional: true, valueKind: 'seconds', loadStep: 1, valueStep: 5 });
+    expect(setEntryRules(ex({ type: 'bodyweight' })).loadOptional).toBe(true);
+  });
+
+  it('accepts Polish decimals; empty load only where optional; whole reps/seconds', () => {
+    expect(checkSetEntry(ex(), '42,5', '10')).toEqual({ ok: true, result: { load: 42.5, value: 10 } });
+    expect(checkSetEntry(ex(), '', '10')).toEqual({ ok: false, error: 'Wpisz ciężar' });
+    expect(checkSetEntry(ex({ type: 'bodyweight' }), '', '12')).toEqual({ ok: true, result: { load: 0, value: 12 } });
+    expect(checkSetEntry(ex(), '40', '8,5')).toEqual({ ok: false, error: 'Wpisz powtórzenia (liczba całkowita)' });
+    expect(checkSetEntry(ex({ type: 'time' }), '', 'x')).toEqual({ ok: false, error: 'Wpisz sekundy (liczba całkowita)' });
+    expect(checkSetEntry(ex(), '-5', '8')).toEqual({ ok: false, error: 'Wpisz ciężar' });
+  });
+});
+
+describe('workout summary', () => {
+  const t0 = Date.UTC(2027, 0, 4, 17);
+  const session: Session = {
+    id: 's1',
+    planId: 'p1',
+    planName: 'Góra',
+    inQueue: true,
+    queueWeekday: 0,
+    status: 'done',
+    startedAt: t0,
+    endedAt: t0 + 40 * MIN,
+    warmupStartedAt: t0,
+    warmupEndedAt: t0 + 5 * MIN,
+    pauses: [{ from: t0 + 10 * MIN, to: t0 + 20 * MIN }],
+    exercises: [
+      { exerciseId: 'e1', plannedSets: 1, restSec: 90, target: { load: 40, value: 8 }, firstTime: false, startedAt: t0 + 5 * MIN, endedAt: t0 + 30 * MIN },
+      { exerciseId: 'gone', plannedSets: 1, restSec: 90, target: { load: 10, value: 8 }, firstTime: false },
+      { exerciseId: 'e2', plannedSets: 2, restSec: 90, target: { load: 5, value: 8 }, firstTime: false, skipped: true },
+    ],
+  };
+  const set = (id: string, idx: number, from: number, to: number): SetLog => ({
+    id,
+    sessionId: 's1',
+    exerciseId: 'e1',
+    idx,
+    startedAt: from,
+    endedAt: to,
+    load: 40,
+    value: 8,
+    restBeforeSec: null,
+  });
+  // the second set spans the pause: 9–21 min = 12 min minus 10 min of pause
+  const sets = [set('b', 1, t0 + 9 * MIN, t0 + 21 * MIN), set('a', 0, t0 + 6 * MIN, t0 + 7 * MIN)];
+  const exercises = new Map([
+    ['e1', ex()],
+    ['e2', ex({ id: 'e2', name: 'Row' })],
+  ]);
+  const v = buildWorkoutSummary(session, sets, exercises, new Set(['b']));
+
+  it('times leave out pauses; pause time shown separately', () => {
+    expect(v.totalSec).toBe(30 * 60);
+    expect(v.pausedSec).toBe(10 * 60);
+    expect(v.warmupSec).toBe(5 * 60);
+    expect(v.exercises[0]!.durationSec).toBe(15 * 60);
+    expect(v.exercises[0]!.sets.map((s) => s.durationSec)).toEqual([60, 2 * 60]);
+  });
+
+  it('sets in order, extra sets and records marked; missing exercises left out', () => {
+    expect(v.setCount).toBe(2);
+    expect(v.newRecordCount).toBe(1);
+    expect(v.exercises.map((e) => e.exercise.id)).toEqual(['e1', 'e2']);
+    expect(v.exercises[0]!.sets.map((s) => [s.set.id, s.extra, s.isRecord])).toEqual([
+      ['a', false, false],
+      ['b', true, true],
+    ]);
+    expect(v.exercises[1]).toMatchObject({ skipped: true, durationSec: null, sets: [] });
+  });
+});
+
+describe('training start screen', () => {
+  const now = new Date(2027, 0, 5, 9); // Tuesday
+  const plan = (id: string, weekday: Plan['weekday'], items = 1): Plan =>
+    ({ id, name: id.toUpperCase(), weekday, items: Array.from({ length: items }, () => ({ exerciseId: 'e1', sets: 3, restSec: 90 })) }) as Plan;
+  const base = {
+    plans: [plan('a', 0), plan('b', 3), plan('c', null), plan('empty', 5, 0)],
+    sessions: [] as Session[],
+    activities: [
+      { id: 'walk', name: 'Spacer', weekdays: [1], archived: false } as Activity,
+      { id: 'old', name: 'Stare', weekdays: [1], archived: true } as Activity,
+    ],
+    checks: [{ activityId: 'walk', date: '2027-01-05', checkedAt: 1 }],
+    exercises: [ex()],
+    sets: [] as SetLog[],
+    lastExport: null,
+    oldest: null,
+  };
+
+  it('next training day, default plan, other plans with queue marking', () => {
+    const h = buildTrainingHome(base, now);
+    expect(h.activeWorkout).toBeNull();
+    expect(h.hasPlans).toBe(true);
+    // Tuesday → the next training day is Thursday; the queue's next plan is A (done on any day).
+    expect(h.next).toEqual({ daysAway: 2, weekday: 3, planName: 'A' });
+    expect(h.defaultPlan?.id).toBe('a');
+    expect(h.otherPlans.map((o) => [o.plan.id, o.inQueue])).toEqual([
+      ['a', true],
+      ['b', false],
+      ['c', false],
+    ]); // the empty plan cannot be started
+    expect(h.todaysActivities).toEqual([{ activity: base.activities[0], done: true }]);
+    expect(h.backupReminder).toBeNull(); // nothing to back up yet
+  });
+
+  it('an unfinished workout is returned; backup reminder once there is old data', () => {
+    const active = { id: 's', status: 'active' } as Session;
+    const h = buildTrainingHome({ ...base, sessions: [active], oldest: now.getTime() - 40 * 86_400_000 }, now);
+    expect(h.activeWorkout).toBe(active);
+    expect(h.backupReminder).toEqual({ everExported: false });
+    const later = buildTrainingHome({ ...base, oldest: now.getTime() - 90 * 86_400_000, lastExport: now.getTime() - 31 * 86_400_000 }, now);
+    expect(later.backupReminder).toEqual({ everExported: true });
+  });
+});
+
+describe('search', () => {
+  it('ignores case, spaces and Polish letters', () => {
+    expect(matchesSearch('Lat pulldown', 'PULL')).toBe(true);
+    expect(matchesSearch('Wiosłowanie', 'wioslo')).toBe(true);
+    expect(matchesSearch('Squat', 'press')).toBe(false);
+    expect(matchesSearch('Squat', '  ')).toBe(true);
+  });
+});

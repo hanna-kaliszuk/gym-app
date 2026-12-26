@@ -1,0 +1,133 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
+import * as p from '../db/plans';
+import { proposeTarget } from '../db/repo';
+import type { Exercise, Plan, PlanItem, Target, Weekday } from '../db/types';
+import { normalize } from '../import/planMarkdown';
+import { nextQueuedPlan, queueCycle } from '../domain/queue';
+
+// --- Plans -------------------------------------------------------------------------------------
+
+/** All plans (unsorted). `undefined` while loading. */
+export function usePlans(): Plan[] | undefined {
+  return useLiveQuery(() => db.plans.toArray());
+}
+
+export interface PlanList {
+  plans: Plan[];
+  /** Queue order (by weekday), then plans without a day. */
+  ordered: Plan[];
+  /** The plan that is next in the queue. */
+  nextPlanId: string | null;
+  /** Weekdays used by more than one plan. */
+  clashDays: Set<Weekday>;
+}
+
+export function usePlanList(): PlanList | undefined {
+  const data = useLiveQuery(async () => ({ plans: await db.plans.toArray(), sessions: await db.sessions.toArray() }));
+  if (!data) return undefined;
+  const days = data.plans.filter((x) => x.weekday !== null).map((x) => x.weekday!);
+  return {
+    plans: data.plans,
+    ordered: [...queueCycle(data.plans), ...data.plans.filter((x) => x.weekday === null)],
+    nextPlanId: nextQueuedPlan(data.plans, data.sessions)?.id ?? null,
+    clashDays: new Set(days.filter((d, i) => days.indexOf(d) !== i)),
+  };
+}
+
+export interface PlanEditorData {
+  plan: Plan;
+  /** `index` = position in the plan (for moving/changing); items whose exercise is gone are left out. */
+  items: { item: PlanItem; index: number; exercise: Exercise; target: Target | undefined }[];
+  /** The plan is in an unfinished workout — its order cannot change now. */
+  locked: boolean;
+}
+
+/** `undefined` while loading, `null` if the plan does not exist. */
+export function usePlanEditor(planId: string): PlanEditorData | null | undefined {
+  return useLiveQuery(async () => {
+    const plan = await db.plans.get(planId);
+    if (!plan) return null;
+    const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
+    const items: PlanEditorData['items'] = [];
+    for (const [index, item] of plan.items.entries()) {
+      const exercise = exercises.get(item.exerciseId);
+      if (exercise) items.push({ item, index, exercise, target: await proposeTarget(db, exercise) });
+    }
+    const active = await db.sessions.where('status').equals('active').first();
+    return { plan, items, locked: active?.planId === planId };
+  }, [planId]);
+}
+
+/** Creates a plan (unique name). Throws with a Polish message. */
+export const createPlan = (name: string) => p.createPlan(db, name);
+export const renamePlan = (planId: string, name: string) => p.renamePlan(db, planId, name);
+/** The workouts and exercises stay. */
+export const deletePlan = (planId: string) => p.deletePlan(db, planId);
+export const setPlanWeekday = (planId: string, weekday: Weekday | null) => p.setPlanWeekday(db, planId, weekday);
+export const addExerciseToPlan = (planId: string, exerciseId: string) => p.addPlanItem(db, planId, exerciseId);
+export const movePlanItem = (planId: string, from: number, to: number) => p.movePlanItem(db, planId, from, to);
+export const updatePlanItem = (planId: string, index: number, changes: { sets?: number; restSec?: number }) =>
+  p.updatePlanItem(db, planId, index, changes);
+export const removePlanItem = (planId: string, index: number) => p.removePlanItem(db, planId, index);
+
+// --- Exercises -----------------------------------------------------------------------------------
+
+export type { ExerciseInput } from '../db/plans';
+export const DEFAULT_SETS = p.DEFAULT_SETS;
+export const DEFAULT_REST_SEC = p.DEFAULT_REST_SEC;
+
+/** One exercise. `undefined` while loading (or no id), `null` if it does not exist. */
+export function useExercise(id: string | undefined): Exercise | null | undefined {
+  return useLiveQuery(async () => (id ? ((await db.exercises.get(id)) ?? null) : null), [id]);
+}
+
+/** All exercises by name, and (when picking for a plan) that plan. */
+export function useExerciseLibrary(pickForPlanId?: string): { exercises: Exercise[]; plan: Plan | undefined } | undefined {
+  return useLiveQuery(
+    async () => ({
+      exercises: (await db.exercises.toArray()).sort((a, b) => a.name.localeCompare(b.name)),
+      plan: pickForPlanId ? await db.plans.get(pickForPlanId) : undefined,
+    }),
+    [pickForPlanId],
+  );
+}
+
+/** Search as in the import: case, spaces and Polish letters do not matter. */
+export function matchesSearch(name: string, query: string): boolean {
+  const q = normalize(query);
+  return !q || normalize(name).includes(q);
+}
+
+/** For the exercise form: all plans, plans using the exercise, whether it has history. */
+export function useExerciseUsage(exerciseId: string | undefined) {
+  return useLiveQuery(
+    async () => ({
+      plans: await db.plans.toArray(),
+      usedIn: exerciseId ? (await p.plansUsing(db, exerciseId)).map((x) => x.name) : [],
+      hasHistory: exerciseId ? await p.hasHistory(db, exerciseId) : false,
+    }),
+    [exerciseId],
+  );
+}
+
+/**
+ * Saves a new exercise (optionally adding it to plans) or changes an existing one.
+ * Returns field errors (Polish) — empty when saved. Throws if saving itself fails.
+ */
+export async function saveExercise(
+  input: p.ExerciseInput,
+  opts: { id?: string; addToPlanIds?: string[] } = {},
+): Promise<Partial<Record<keyof p.ExerciseInput, string>>> {
+  const errors = p.validateExercise(input, await db.exercises.toArray(), opts.id);
+  if (Object.keys(errors).length) return errors;
+  if (opts.id) await p.updateExercise(db, opts.id, input);
+  else await p.createExercise(db, input, (opts.addToPlanIds ?? []).map((planId) => ({ planId })));
+  return {};
+}
+
+/** Hidden from the library and removed from plans; history and records stay. */
+export const archiveExercise = (id: string) => p.archiveExercise(db, id);
+export const restoreExercise = (id: string) => p.restoreExercise(db, id);
+/** Only for exercises without history. */
+export const deleteExercise = (id: string) => p.deleteExercise(db, id);

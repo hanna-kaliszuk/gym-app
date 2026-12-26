@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Plan, Session, Weekday } from '../src/db/types';
-import { isQueuedPlan, nextQueuedPlan, nextTrainingDate } from '../src/domain/queue';
-import { dateKey } from '../src/domain/dates';
+import type { Plan, Session, Weekday } from '../src/core/db/types';
+import { isQueuedPlan, nextQueuedPlan, nextTrainingDate } from '../src/core/domain/queue';
+import { dateKey } from '../src/core/domain/dates';
 
 // Week of Mon 2027-01-04 … Sun 2027-01-10 (local time).
 const day = (d: number, h = 18) => new Date(2027, 0, d, h);

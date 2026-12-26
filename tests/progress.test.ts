@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GymDB } from '../src/db/db';
+import { GymDB } from '../src/core/db/db';
 import {
   addPhoto,
   archiveMetric,
@@ -10,8 +10,8 @@ import {
   replacePhotoImage,
   saveMeasurement,
   updatePhoto,
-} from '../src/db/body';
-import type { Exercise, Session, SetLog } from '../src/db/types';
+} from '../src/core/db/body';
+import type { Exercise, Session, SetLog } from '../src/core/db/types';
 import {
   exerciseHistory,
   metricSeries,
@@ -20,8 +20,8 @@ import {
   nearestPhoto,
   nowVsThreeMonths,
   recentRecords,
-} from '../src/domain/progress';
-import { fitWithin } from '../src/photos/processImage';
+} from '../src/core/domain/progress';
+import { fitWithin } from '../src/core/photos/processImage';
 
 const ex = (id: string, type: Exercise['type'] = 'weight'): Exercise => ({
   id, name: id, type, unilateral: false, lower: 8, upper: 12, increment: 2.5, archived: false, createdAt: 0,
@@ -52,7 +52,7 @@ describe('exercise history', () => {
   });
 
   it('latest record per exercise only', async () => {
-    const { latestPerExercise } = await import('../src/domain/progress');
+    const { latestPerExercise } = await import('../src/core/domain/progress');
     const more = [...sets, set('f', 's2', 'x', 1, 207, 45, 8), set('g', 's2', 'y', 1, 208, 12, 10)];
     const recs = latestPerExercise(recentRecords([ex('x'), ex('y')], more, sessions, 0));
     expect(recs.map((r) => r.set.id)).toEqual(['g', 'f']);
@@ -188,7 +188,7 @@ describe('body data in the database', () => {
 });
 
 describe('chart scale', async () => {
-  const { niceTicks, nearestIndex, linear } = await import('../src/charts/scale');
+  const { niceTicks, nearestIndex, linear } = await import('../src/ui/charts/scale');
   it.each([
     [40, 52.5, [40, 45, 50, 55]],
     [60.9, 62, [60.5, 61, 61.5, 62]],

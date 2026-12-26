@@ -1,0 +1,73 @@
+# Architecture: look (UI) vs. logic (core)
+
+The app has two halves with one door between them.
+
+```
+src/
+  main.tsx          starts the core, then shows the UI (the only file that touches both)
+  core/             LOGIC — data, rules, features. No screens, no styles.
+    index.ts        ← the door: everything the UI may use
+    api/            what screens need: live data (use… hooks) and actions, per feature
+    db/             storage (IndexedDB via Dexie), changes to data
+    domain/         rules: progression, queue, records, week summary, pauses, numbers, dates
+    backup/  import/  photos/  pwa/   backups, .md plan import, photo processing, offline + updates
+    changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
+  ui/               LOOK — everything you see and tap
+    App.tsx         top bar, tabs, which screen is shown
+    screens/        one file per screen or card
+    components.tsx  shared pieces (back link, confirm button, steppers, weekday pickers)
+    charts/         line chart, weekly bars
+    format.ts       how results are written ("40 kg × 10")
+    hooks.ts        ticking clock, keep-screen-on
+    styles/
+      tokens.css    colors, fonts, sizes, shadows — light and dark
+      theme.css     layout and components
+```
+
+## The rule
+
+**The UI uses the core only through `src/core/index.ts`.** No screen reads or writes the
+database, and no screen implements a rule (progression, queue, records, pause times…).
+The core has no screens, styles or JSX. `tests/architecture.test.ts` checks this on every test
+run and in CI, so a slip cannot go unnoticed.
+
+What the UI gets from the core:
+
+- **Live data**: `useTrainingHome()`, `useWorkoutScreen(session, now)`, `useWorkoutSummary(id)`,
+  `usePlanList()`, `usePlanEditor(id)`, `useExerciseProgress(id)`, `useBody()`, `usePhotos()`…
+  Each returns plain data ready to show and updates by itself when the data changes
+  (`undefined` while loading; `null` when the thing does not exist).
+- **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,
+  `createPlan(name)`, `saveExercise(input)`, `addPhoto(file, date, pose)`, `exportBackup()`,
+  `checkForUpdates()`… Errors are thrown (or returned) as Polish messages, ready to show.
+- **Helpers** for showing values: `formatNumber`, `formatDuration`, `plural`, `WEEKDAY_NAMES`…
+
+The full list, grouped by feature, is in `src/core/index.ts`.
+
+## Changing the look (UI/UX)
+
+| You want to change… | Edit |
+| --- | --- |
+| Colors, fonts, sizes, shadows, dark theme | `src/ui/styles/tokens.css` |
+| Spacing, cards, buttons, layout | `src/ui/styles/theme.css` |
+| A screen's layout, texts, order, what is shown | `src/ui/screens/…` |
+| Tabs, top bar, navigation | `src/ui/App.tsx` |
+| Shared controls | `src/ui/components.tsx` |
+| Charts' look | `src/ui/charts/` |
+| How results are written | `src/ui/format.ts` |
+
+None of these can break the data or the rules: the UI can only call the core's actions, which
+check everything themselves. A redesign can even replace `src/ui` completely.
+
+## Changing a feature or rule
+
+Logic changes go in `src/core` (and its unit tests in `tests/`). If a screen needs something
+new — more data or a new action — add it to `src/core/api/…` and export it from
+`src/core/index.ts`; then use it in the screen.
+
+## Tests
+
+- `tests/` — unit tests: rules and data (core), and `architecture.test.ts` (the split).
+- `e2e/` — the real app in an iPhone browser: tap through screens like a person. They find
+  things by their visible text and role, so a new layout needs test changes only where those
+  texts change.

@@ -1,0 +1,42 @@
+/*
+ * Design tokens: the app's colors, fonts and sizes in one place. Change the look here first —
+ * every screen uses these variables (src/ui/styles/theme.css has the components).
+ * Colors from spec §2. Never put small white text on the accent colors.
+ */
+:root {
+  --bg: #f7f4f1;
+  --card: #ffffff;
+  --text: #1b3332;
+  --muted: rgba(27, 51, 50, 0.62);
+  --line: rgba(27, 51, 50, 0.12);
+  --primary-bg: #1b3332;
+  --primary-text: #f7f4f1;
+  --accent-1: #799c84;
+  --accent-2: #799c9b;
+  --accent-3: #9c807a;
+  --danger: #9c807a;
+  /* Text on the accent colors (always dark, in both themes). */
+  --on-accent: #1b3332;
+
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; /* San Francisco on iPhone */
+  --font-size: 17px;
+  --line-height: 1.4;
+
+  --radius: 16px;
+  --tab-h: 64px;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.12);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #1b3332;
+  --card: #331f1b;
+  --text: #f7f4f1;
+  --muted: rgba(247, 244, 241, 0.65);
+  --line: rgba(247, 244, 241, 0.14);
+  --primary-bg: #799c84;
+  --primary-text: #1b3332;
+  color-scheme: dark;
+}
