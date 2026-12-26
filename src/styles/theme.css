@@ -221,3 +221,153 @@ select {
   height: 28px;
   accent-color: var(--accent-1);
 }
+
+/* --- Active workout ------------------------------------------------------ */
+
+.timer-card {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 4px);
+  z-index: 2;
+  text-align: center;
+}
+
+.timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.timer-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.timer-digits {
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.timer.over .timer-digits {
+  color: var(--accent-3);
+}
+
+.ex-name {
+  font-size: 22px !important;
+  margin: 8px 0 2px !important;
+}
+
+.actions {
+  margin-bottom: 12px;
+}
+
+.btn.big {
+  min-height: 80px;
+  font-size: 22px;
+}
+
+.btn-sub {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  align-items: center;
+}
+
+.row .btn {
+  margin-top: 0;
+  flex: 1;
+}
+
+.link {
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.link.danger {
+  color: var(--danger);
+}
+
+.btn.danger-btn {
+  background: var(--accent-3);
+  color: #1b3332;
+}
+
+.next-card {
+  border-left: 4px solid var(--accent-2);
+}
+
+.record {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--accent-1);
+  color: #1b3332;
+}
+
+/* --- Set entry ------------------------------------------------------------ */
+
+.entry .field {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.entry .field > span {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  gap: 8px;
+}
+
+.stepper button {
+  height: 60px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 28px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stepper input {
+  height: 60px;
+  min-width: 0;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  /* ≥ 16px prevents iOS from zooming into the field */
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper input:focus {
+  outline: none;
+  border-color: var(--accent-1);
+}

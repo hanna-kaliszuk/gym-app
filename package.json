@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "prepare": "git config core.hooksPath .githooks",
     "check:publish": "scripts/check-publish.sh worktree",
-    "check:dist": "npm run build && scripts/check-publish.sh dir dist"
+    "check:dist": "npm run build && scripts/check-publish.sh dir dist",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -22,6 +23,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

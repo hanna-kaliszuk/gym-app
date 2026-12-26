@@ -76,6 +76,10 @@ check_personal() { # $1 = file, $2 = description
 $(printf '%s\n' "$hits" | sed 's/^/    /')"
 }
 
+# Strings allowed in commit identity only (e.g. a GitHub username that contains a surname).
+# One per line in .git/info/sensitive-allow-identity; removed before the personal check.
+allow_identity="$(git rev-parse --git-common-dir)/info/sensitive-allow-identity"
+
 check_identity() { # $1 = "Name <email>" line(s), $2 = description
   printf '%s\n' "$1" > "$tmp/ident"
   emails=$(grep -o -E '<[^>]*>' "$tmp/ident" | tr -d '<>' | sort -u)
@@ -86,6 +90,20 @@ check_identity() { # $1 = "Name <email>" line(s), $2 = description
     git config user.email '<id>+<username>@users.noreply.github.com'" ;;
     esac
   done
+  if [ -s "$allow_identity" ]; then
+    # Literal (non-regex) removal of each allowed string.
+    awk 'NR == FNR { if ($0 !~ /^[[:space:]]*(#|$)/) allow[++n] = $0; next }
+         { line = $0
+           for (i = 1; i <= n; i++) {
+             out = ""
+             while ((p = index(tolower(line), tolower(allow[i]))) > 0) {
+               out = out substr(line, 1, p - 1); line = substr(line, p + length(allow[i]))
+             }
+             line = out line
+           }
+           print line }' "$allow_identity" "$tmp/ident" > "$tmp/ident.filtered"
+    mv "$tmp/ident.filtered" "$tmp/ident"
+  fi
   check_personal "$tmp/ident" "$2"
 }
 

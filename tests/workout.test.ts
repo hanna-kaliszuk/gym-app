@@ -1,0 +1,261 @@
+import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GymDB } from '../src/db/db';
+import { getActiveSession, proposeTarget, startSession } from '../src/db/repo';
+import {
+  addRest,
+  discardWorkout,
+  endSet,
+  endWarmup,
+  finishWorkout,
+  saveSet,
+  skipExercise,
+  startSet,
+  updateSet,
+} from '../src/db/workout';
+import type { Session } from '../src/db/types';
+import { workoutView } from '../src/domain/workoutView';
+import { applyImport } from '../src/import/applyImport';
+import { parsePlanMarkdown } from '../src/import/planMarkdown';
+
+const fixture = readFileSync(fileURLToPath(new URL('./fixtures/example-plan.md', import.meta.url)), 'utf8');
+
+// Plan "Góra": Lat pulldown 3×8-12 rest 90 s · Assisted dip 3×6-10 rest 120 s · Push-up 2×10-20 rest 60 s
+let db: GymDB;
+let name: string;
+let n = 0;
+const T0 = Date.UTC(2027, 0, 4, 17, 0, 0);
+const at = (sec: number) => T0 + sec * 1000;
+
+beforeEach(async () => {
+  name = `workout-${n++}`;
+  db = new GymDB(name);
+  await db.open();
+  await applyImport(db, parsePlanMarkdown(fixture));
+});
+afterEach(async () => {
+  db.close();
+  await db.delete();
+});
+
+const plan = async (p: string) => (await db.plans.toArray()).find((x) => x.name === p)!;
+const session = async (id: string) => (await db.sessions.get(id))!;
+const view = async (id: string, nowSec: number) =>
+  workoutView(await session(id), await db.sets.where('sessionId').equals(id).toArray(), at(nowSec))!;
+
+/** Runs one set: start at `s`, end after `dur`, save result. */
+async function doSet(id: string, s: number, dur: number, load: number | null, value: number) {
+  await startSet(db, id, at(s));
+  await endSet(db, id, at(s + dur));
+  await saveSet(db, id, { load, value });
+}
+
+describe('active workout (spec §7)', () => {
+  it('warm-up → sets with rest → next exercise → summary, all times recorded', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    expect((await view(s.id, 30)).phase).toBe('warmup');
+    expect((await view(s.id, 30)).phaseElapsedSec).toBe(30);
+
+    await endWarmup(db, s.id, at(300));
+    let v = await view(s.id, 310);
+    expect(v.phase).toBe('ready');
+    expect(v.setNumber).toBe(1);
+    expect(v.target).toEqual({ load: null, value: 8 });
+
+    await startSet(db, s.id, at(320));
+    v = await view(s.id, 345);
+    expect(v.phase).toBe('set');
+    expect(v.phaseElapsedSec).toBe(25);
+
+    await endSet(db, s.id, at(360));
+    v = await view(s.id, 370);
+    expect(v.phase).toBe('entry');
+    expect(v.restLeftSec).toBe(80); // rest already counts from the end of the set
+
+    await saveSet(db, s.id, { load: 40, value: 9 });
+    v = await view(s.id, 380);
+    expect(v.phase).toBe('rest');
+    expect(v.restLeftSec).toBe(70);
+    expect(v.setNumber).toBe(2);
+
+    await doSet(s.id, 460, 40, 40, 9); // rest 100 s (10 s overtime)
+    await doSet(s.id, 600, 40, 40, 8);
+    v = await view(s.id, 650);
+    expect(v.plannedDone).toBe(true);
+    expect(v.restLeftSec).toBe(120 - 10); // between exercises: next exercise's rest
+    expect(v.nextSetExIdx).toBe(1);
+
+    await startSet(db, s.id, at(760)); // moves on to Assisted dip
+    v = await view(s.id, 761);
+    expect(v.exercise.exerciseId).toBe(s.exercises[1]!.exerciseId);
+    expect(v.setNumber).toBe(1);
+    await endSet(db, s.id, at(790));
+    await saveSet(db, s.id, { load: 30, value: 6 });
+
+    await finishWorkout(db, s.id, at(900));
+    const done = await session(s.id);
+    expect(done.status).toBe('done');
+    expect(done.live).toBeUndefined();
+    expect(done.endedEarly).toBe(true);
+    expect(done.warmupEndedAt! - done.warmupStartedAt!).toBe(300_000);
+    expect(done.endedAt! - done.startedAt).toBe(900_000);
+    expect(done.exercises[0]).toMatchObject({ startedAt: at(320), endedAt: at(640) });
+    expect(done.exercises[2]!.skipped).toBe(true);
+
+    const sets = (await db.sets.where('sessionId').equals(s.id).toArray()).sort((a, b) => a.endedAt - b.endedAt);
+    expect(sets.map((x) => [x.endedAt - x.startedAt, x.restBeforeSec])).toEqual([
+      [40_000, null],
+      [40_000, 100],
+      [40_000, 100],
+      [30_000, 120],
+    ]);
+  });
+
+  it('+10 s can be tapped repeatedly, only for the current rest; overtime goes negative', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s.id, at(60));
+    await doSet(s.id, 60, 30, 40, 9);
+    await addRest(db, s.id);
+    await addRest(db, s.id);
+    expect((await view(s.id, 90)).restLeftSec).toBe(110);
+    expect((await view(s.id, 220)).restLeftSec).toBe(-20);
+
+    await doSet(s.id, 220, 30, 40, 9);
+    expect((await view(s.id, 250)).restLeftSec).toBe(90); // back to the plan's rest
+  });
+
+  it('"Pomiń przerwę" = start the next set at any moment; rest saved = real time', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s.id, at(60));
+    await doSet(s.id, 60, 30, 40, 9);
+    await startSet(db, s.id, at(105)); // skip after 15 s of a 90 s rest
+    await endSet(db, s.id, at(130));
+    await saveSet(db, s.id, { load: 40, value: 9 });
+    const sets = (await db.sets.where('sessionId').equals(s.id).sortBy('endedAt'));
+    expect(sets[1]!.restBeforeSec).toBe(15);
+  });
+
+  it('extra sets beyond the plan; they do not change progression (decision 4A)', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s.id, at(0));
+    for (let i = 0; i < 3; i++) await doSet(s.id, 100 * i, 30, 40, 12);
+    expect((await view(s.id, 300)).plannedDone).toBe(true);
+
+    await startSet(db, s.id, at(400), { extra: true });
+    let v = await view(s.id, 401);
+    expect(v.exIdx).toBe(0);
+    expect(v.setNumber).toBe(4);
+    await endSet(db, s.id, at(430));
+    await saveSet(db, s.id, { load: 40, value: 7 });
+    v = await view(s.id, 431);
+    expect(v.setsDone).toHaveLength(4);
+
+    await finishWorkout(db, s.id, at(500));
+    const ex = (await db.exercises.toArray()).find((e) => e.name === 'Lat pulldown')!;
+    expect(await proposeTarget(db, ex)).toMatchObject({ load: 42.5, value: 8 });
+  });
+
+  it('skipping an exercise', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s.id, at(10));
+    await skipExercise(db, s.id);
+    let v = await view(s.id, 20);
+    expect(v.exIdx).toBe(1);
+    expect(v.phase).toBe('ready');
+    expect((await session(s.id)).exercises[0]!.skipped).toBe(true);
+
+    // Skipping during a rest keeps the break running, with the next exercise's rest.
+    await doSet(s.id, 20, 30, 30, 6);
+    await skipExercise(db, s.id);
+    v = await view(s.id, 60);
+    expect(v.exIdx).toBe(2);
+    expect(v.phase).toBe('rest');
+    expect(v.restLeftSec).toBe(60 - 10);
+    expect((await session(s.id)).exercises[1]!.skipped).toBeUndefined(); // it has a set
+
+    // Not possible during a set, and not on the last exercise.
+    await startSet(db, s.id, at(70));
+    await skipExercise(db, s.id);
+    expect((await view(s.id, 71)).exIdx).toBe(2);
+  });
+
+  it('nothing to start after the last planned set → finish (or an extra set)', async () => {
+    const s = await startSession(db, await plan('Extra'), at(0)); // 1 exercise, 2 sets
+    await doSet(s.id, 10, 30, 0, 25); // starting from warm-up ends the warm-up
+    expect((await session(s.id)).warmupEndedAt).toBe(at(10));
+    await doSet(s.id, 100, 30, 0, 25);
+    const v = await view(s.id, 140);
+    expect(v.nextSetExIdx).toBeNull();
+    expect(v.restLeftSec).toBeNull();
+    await startSet(db, s.id, at(150));
+    expect((await view(s.id, 151)).phase).toBe('rest');
+  });
+
+  it('correcting a saved set', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await doSet(s.id, 10, 30, 40, 9);
+    const [set] = await db.sets.where('sessionId').equals(s.id).toArray();
+    await updateSet(db, set!.id, { load: 42.5, value: 8 });
+    expect(await db.sets.get(set!.id)).toMatchObject({ load: 42.5, value: 8 });
+  });
+
+  it('finishing early discards a running set and marks the workout', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await doSet(s.id, 10, 30, 40, 9);
+    await startSet(db, s.id, at(200));
+    await finishWorkout(db, s.id, at(220));
+    expect(await db.sets.where('sessionId').equals(s.id).count()).toBe(1);
+    expect((await session(s.id)).endedEarly).toBe(true);
+  });
+
+  it('discarding a workout removes it and its sets', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await doSet(s.id, 10, 30, 40, 9);
+    await discardWorkout(db, s.id);
+    expect(await db.sessions.count()).toBe(0);
+    expect(await db.sets.count()).toBe(0);
+  });
+
+  it('closing the app mid-set loses neither sets nor time (§13)', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s.id, at(120));
+    await doSet(s.id, 130, 30, 40, 9);
+    await startSet(db, s.id, at(250));
+
+    // "Close" the app: drop the connection, then open a fresh one, like a relaunch.
+    db.close();
+    db = new GymDB(name);
+    await db.open();
+
+    const active = (await getActiveSession(db)) as Session;
+    expect(active.id).toBe(s.id);
+    // 10 minutes later (screen locked / app closed): timers are computed from timestamps.
+    const v = workoutView(active, await db.sets.where('sessionId').equals(s.id).toArray(), at(850));
+    expect(v!.phase).toBe('set');
+    expect(v!.phaseElapsedSec).toBe(600);
+    expect(v!.totalElapsedSec).toBe(850);
+    expect(v!.setsDone).toHaveLength(1);
+    expect(v!.setNumber).toBe(2);
+
+    await endSet(db, s.id, at(870));
+    await saveSet(db, s.id, { load: 40, value: 9 });
+    const sets = await db.sets.where('sessionId').equals(s.id).sortBy('endedAt');
+    expect(sets[1]).toMatchObject({ startedAt: at(250), endedAt: at(870) });
+  });
+
+  it('actions are ignored in the wrong phase (double taps are harmless)', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s.id, at(10));
+    await startSet(db, s.id, at(20));
+    await startSet(db, s.id, at(25)); // double tap
+    await endSet(db, s.id, at(50));
+    await endSet(db, s.id, at(55)); // double tap
+    await saveSet(db, s.id, { load: 40, value: 9 });
+    await saveSet(db, s.id, { load: 40, value: 9 }); // double tap
+    const sets = await db.sets.where('sessionId').equals(s.id).toArray();
+    expect(sets).toHaveLength(1);
+    expect(sets[0]).toMatchObject({ startedAt: at(20), endedAt: at(50) });
+  });
+});

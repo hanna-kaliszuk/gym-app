@@ -62,6 +62,30 @@ export interface SessionExercise {
 
 export type SessionStatus = 'active' | 'done';
 
+/**
+ * warmup – warm-up running (since = warm-up start)
+ * ready  – after warm-up, before the first set (since = warm-up end)
+ * set    – a set is running (since = set start)
+ * entry  – set ended, entering results; rest already counts (since = set end)
+ * rest   – rest between sets/exercises (since = end of the last set)
+ */
+export type WorkoutPhase = 'warmup' | 'ready' | 'set' | 'entry' | 'rest';
+
+/** Live state of an active workout, saved after every action so it can be resumed. */
+export interface LiveState {
+  /** Index into Session.exercises of the current exercise. */
+  exIdx: number;
+  phase: WorkoutPhase;
+  /** Reference timestamp of the phase (see WorkoutPhase). */
+  since: number;
+  /** Start of the set being run or entered (phases set/entry). */
+  setStartedAt?: number;
+  /** Rest countdown length in seconds, incl. +10 s taps (phases entry/rest). */
+  restSec?: number;
+  /** The running/entered set is beyond the plan. */
+  extra?: boolean;
+}
+
 export interface Session {
   id: string;
   planId: string | null;
@@ -77,6 +101,8 @@ export interface Session {
   warmupStartedAt?: number;
   warmupEndedAt?: number;
   exercises: SessionExercise[];
+  /** Present while status = 'active'. */
+  live?: LiveState;
 }
 
 export interface SetLog {

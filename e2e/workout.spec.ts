@@ -1,0 +1,136 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+const fixture = fileURLToPath(new URL('../tests/fixtures/example-plan.md', import.meta.url));
+
+/** Fails the test on any console error (incl. CSP violations) or uncaught exception. */
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+async function importExample(page: Page) {
+  await expect(page.getByText('Zacznij od planu')).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await expect(page.getByText('Podgląd importu')).toBeVisible();
+  await expect(page.getByText('Nowe plany: Góra, Dół, Extra')).toBeVisible();
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+}
+
+const timer = (page: Page) => page.locator('.timer-digits');
+
+test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary', async ({ page }) => {
+  const errors = watchErrors(page);
+  // Monday 2027-01-04 18:00 local — plan "Góra" is first in the queue.
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
+  await page.goto('/');
+  await importExample(page);
+
+  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
+  await page.clock.fastForward('05:00');
+  await expect(timer(page)).toHaveText('5:00');
+  await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+
+  // Set 1 (first time: weight is entered by hand, target = lower limit 8)
+  await expect(page.getByText('Seria 1 z 3')).toBeVisible();
+  await expect(page.getByText('cel ? kg × 8')).toBeVisible();
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.clock.fastForward('00:40');
+  await expect(timer(page)).toHaveText('0:40');
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+
+  const [load, reps] = [page.locator('.stepper input').nth(0), page.locator('.stepper input').nth(1)];
+  await expect(load).toHaveValue('');
+  await expect(reps).toHaveValue('8');
+  await load.fill('42,5'); // comma accepted
+  await page.getByRole('button', { name: 'więcej' }).nth(1).click(); // 9 reps
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+
+  // Rest: counts down from 90 s, +10 s twice, then overtime
+  await expect(timer(page)).toHaveText('1:30');
+  await page.getByRole('button', { name: '+10 s' }).click();
+  await page.getByRole('button', { name: '+10 s' }).click();
+  await expect(timer(page)).toHaveText('1:50');
+  await page.clock.fastForward('02:00');
+  await expect(timer(page)).toHaveText('+0:10');
+  await expect(page.locator('.timer-label')).toHaveText('Przerwa — ponad plan');
+
+  // "Close the app" during the rest and come back: nothing lost
+  await page.reload();
+  await expect(page.getByText('Seria 2 z 3')).toBeVisible();
+  await expect(page.getByText('cel 42,5 kg × 8')).toBeVisible(); // first time: shows the load used
+  await expect(page.getByText('1. 42,5 kg × 9')).toBeVisible();
+
+  // Set 2, with a reload in the middle of the set
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.clock.fastForward('00:20');
+  await page.reload();
+  await page.clock.fastForward('00:15');
+  await expect(page.locator('.timer-label')).toHaveText('Seria');
+  await expect(timer(page)).toHaveText('0:35');
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await expect(load).toHaveValue('42,5'); // keeps the load used in this workout
+  await expect(reps).toHaveValue('8');
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+
+  // "Pomiń przerwę" during the countdown starts set 3 right away
+  await page.clock.fastForward('00:10');
+  await page.getByRole('button', { name: /Pomiń przerwę/ }).click();
+  await expect(page.getByText('Seria 3 z 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+
+  // Planned sets done → rest uses the next exercise's rest (120 s); extra set possible
+  await expect(page.getByText('Serie 3/3 gotowe')).toBeVisible();
+  await expect(timer(page)).toHaveText('2:00');
+  await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toBeVisible();
+
+  // Correct a saved set
+  await page.getByRole('button', { name: 'Popraw' }).first().click();
+  await page.locator('.entry input').nth(1).fill('10');
+  await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
+  await expect(page.getByText('1. 42,5 kg × 10')).toBeVisible();
+
+  // Next exercise
+  await page.getByRole('button', { name: /następne ćwiczenie/ }).click();
+  await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
+
+  // Finish early
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await expect(page.getByText('Trening zakończony')).toBeVisible();
+  await expect(page.getByText(/Zakończony wcześniej/)).toBeVisible();
+  await expect(page.getByText('Lat pulldown')).toBeVisible();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+
+  await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('1 / 2');
+  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Dół');
+  expect(errors).toEqual([]);
+});
+
+test('discarding a workout', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await importExample(page);
+  await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await page.getByRole('button', { name: 'Odrzuć trening' }).click();
+  await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
+  await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
+  await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('0 / 2');
+  expect(errors).toEqual([]);
+});
+
+test('starting a plan out of order does not move the queue', async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
+  await page.goto('/');
+  await importExample(page);
+  await page.getByRole('button', { name: 'Inny plan…' }).click();
+  await page.locator('li', { hasText: 'Dół' }).getByRole('button', { name: 'Zacznij' }).click();
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
+});

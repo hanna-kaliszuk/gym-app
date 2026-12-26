@@ -66,6 +66,7 @@ export async function startSession(db: GymDB, plan: Plan, now = Date.now()): Pro
       startedAt: now,
       warmupStartedAt: now,
       exercises,
+      live: { exIdx: 0, phase: 'warmup', since: now },
     };
     await db.sessions.add(session);
     return session;
@@ -83,23 +84,17 @@ export interface LogSetInput {
 
 export async function logSet(db: GymDB, input: LogSetInput): Promise<SetLog> {
   return db.transaction('rw', db.sets, async () => {
-    const previous = await db.sets
-      .where('sessionId')
-      .equals(input.sessionId)
-      .filter((s) => s.exerciseId === input.exerciseId)
-      .toArray();
-    const prev = previous.sort((a, b) => b.idx - a.idx)[0];
+    const inSession = await db.sets.where('sessionId').equals(input.sessionId).toArray();
+    const sameExercise = inSession.filter((s) => s.exerciseId === input.exerciseId);
+    // Rest = end of the previous set in this workout (any exercise) → start of this one.
+    const prevAny = inSession.sort((a, b) => b.endedAt - a.endedAt)[0];
     const set: SetLog = {
       id: newId(),
       ...input,
-      idx: prev ? prev.idx + 1 : 0,
-      restBeforeSec: prev ? Math.max(0, Math.round((input.startedAt - prev.endedAt) / 1000)) : null,
+      idx: sameExercise.length ? Math.max(...sameExercise.map((s) => s.idx)) + 1 : 0,
+      restBeforeSec: prevAny ? Math.max(0, Math.round((input.startedAt - prevAny.endedAt) / 1000)) : null,
     };
     await db.sets.add(set);
     return set;
   });
-}
-
-export async function finishSession(db: GymDB, sessionId: string, now = Date.now(), endedEarly = false): Promise<void> {
-  await db.sessions.update(sessionId, { status: 'done', endedAt: now, endedEarly });
 }

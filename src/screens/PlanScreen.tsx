@@ -3,7 +3,7 @@ import { db } from '../db/db';
 import { proposeTarget } from '../db/repo';
 import type { Exercise, Target } from '../db/types';
 import { WEEKDAY_NAMES } from '../domain/dates';
-import { formatNumber } from '../domain/numbers';
+import { formatResult } from '../format';
 import { queueCycle } from '../domain/queue';
 
 const TYPE_LABEL: Record<Exercise['type'], string> = {
@@ -12,15 +12,6 @@ const TYPE_LABEL: Record<Exercise['type'], string> = {
   bodyweight: 'powtórzenia',
   time: 'czas',
 };
-
-export function formatTarget(ex: Exercise, t: Target): string {
-  const unit = ex.type === 'time' ? 's' : '';
-  const value = `${t.value}${unit}`;
-  if (t.load === null) return `? kg × ${value}`;
-  if ((ex.type === 'bodyweight' || ex.type === 'time') && t.load === 0) return value;
-  const prefix = ex.type === 'assisted' ? 'wsp. ' : '';
-  return `${prefix}${formatNumber(t.load)} kg × ${value}`;
-}
 
 /** Stage 1: read-only view of plans with the proposed targets. Editing comes in stage 3. */
 export function PlanScreen() {
@@ -59,7 +50,7 @@ export function PlanScreen() {
                     </span>
                   </span>
                   <span className="small" style={{ whiteSpace: 'nowrap' }}>
-                    {formatTarget(ex, data.targets.get(ex.id)!)}
+                    {formatResult(ex.type, data.targets.get(ex.id)!)}
                   </span>
                 </li>
               );

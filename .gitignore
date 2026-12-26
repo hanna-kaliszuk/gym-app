@@ -23,3 +23,5 @@ trening-kopia*.zip
 .claude/settings.local.json
 CLAUDE.local.md
 *.log
+test-results/
+playwright-report/

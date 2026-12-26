@@ -1,12 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
 import { db } from '../db/db';
+import { startSession } from '../db/repo';
+import type { Plan } from '../db/types';
 import { dateKey, startOfDay, weekdayOf, WEEKDAY_NAMES } from '../domain/dates';
-import { nextTrainingDate } from '../domain/queue';
+import { nextTrainingDate, queueCycle } from '../domain/queue';
 import { weekSummary } from '../domain/weekSummary';
 import { ImportPlan } from './ImportPlan';
+import { ActiveWorkout } from './workout/ActiveWorkout';
+import { WorkoutSummary } from './workout/WorkoutSummary';
 
-/** Stage 1: summary + empty state. The active workout comes in stage 2. */
 export function TrainingScreen() {
+  const [summaryId, setSummaryId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const data = useLiveQuery(async () => ({
     plans: await db.plans.toArray(),
     sessions: await db.sessions.toArray(),
@@ -14,6 +21,12 @@ export function TrainingScreen() {
     checks: await db.activityChecks.toArray(),
   }));
   if (!data) return null;
+
+  if (summaryId) return <WorkoutSummary sessionId={summaryId} onClose={() => setSummaryId(null)} />;
+
+  // An unfinished workout is resumed automatically (e.g. after closing the app).
+  const active = data.sessions.find((s) => s.status === 'active');
+  if (active) return <ActiveWorkout session={active} onFinished={setSummaryId} />;
 
   if (data.plans.length === 0) {
     return (
@@ -32,45 +45,66 @@ export function TrainingScreen() {
   const today = weekdayOf(now);
   const todays = data.activities.filter((a) => !a.archived && a.weekdays.includes(today));
   const checked = new Set(data.checks.filter((c) => c.date === dateKey(now)).map((c) => c.activityId));
+  const startable = data.plans.filter((p) => p.items.length > 0);
+  const defaultPlan = s.nextPlan && s.nextPlan.items.length > 0 ? s.nextPlan : startable[0];
+  const others = [...queueCycle(startable), ...startable.filter((p) => p.weekday === null)];
+
+  async function start(plan: Plan) {
+    setError(null);
+    try {
+      await startSession(db, plan);
+      setPicking(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Nie udało się rozpocząć treningu');
+    }
+  }
 
   return (
     <>
-      <div className="card">
-        <h2>Ten tydzień</h2>
-        <ul className="list">
-          <li>
-            <span>Treningi</span>
-            <strong>
-              {s.workoutsDone} / {s.workoutsPlanned}
-            </strong>
-          </li>
-          <li>
-            <span>Aktywności</span>
-            <strong>
-              {s.activitiesDone} / {s.activitiesPlanned}
-            </strong>
-          </li>
-          <li>
-            <span>Następny w kolejce</span>
-            <strong>{s.nextPlan?.name ?? '—'}</strong>
-          </li>
-        </ul>
-      </div>
-
       <div className="card">
         <h2>Następny trening</h2>
         {next && days !== null ? (
           <p>
             <strong>{days === 0 ? 'Dziś' : days === 1 ? 'Jutro' : `Za ${days} dni`}</strong>{' '}
-            <span className="muted">({WEEKDAY_NAMES[weekdayOf(next)]})</span> — plan {s.nextPlan?.name}
+            <span className="muted">({WEEKDAY_NAMES[weekdayOf(next)]})</span> — plan <strong>{s.nextPlan?.name}</strong>
           </p>
         ) : (
           <p className="muted">Żaden plan nie ma przypisanego dnia.</p>
         )}
-        <button className="btn" disabled title="Etap 2">
-          Zacznij trening
+        {defaultPlan && (
+          <button className="btn big" onClick={() => start(defaultPlan)}>
+            Zacznij trening — {defaultPlan.name}
+          </button>
+        )}
+        <button className="btn secondary" onClick={() => setPicking(!picking)}>
+          {picking ? 'Ukryj' : 'Inny plan…'}
         </button>
-        <p className="muted small">Aktywny trening pojawi się w etapie 2.</p>
+        {picking && (
+          <ul className="list">
+            {others.map((p) => (
+              <li key={p.id}>
+                <span>
+                  {p.name}{' '}
+                  <span className="muted small">
+                    {p.weekday === null ? 'bez dnia' : WEEKDAY_NAMES[p.weekday]}
+                    {p.id === s.nextPlan?.id ? ' · w kolejce' : ' · poza kolejką'}
+                  </span>
+                </span>
+                <button className="link" onClick={() => start(p)}>Zacznij</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && <p className="error small">{error}</p>}
+      </div>
+
+      <div className="card">
+        <h2>Ten tydzień</h2>
+        <ul className="list">
+          <li><span>Treningi</span><strong>{s.workoutsDone} / {s.workoutsPlanned}</strong></li>
+          <li><span>Aktywności</span><strong>{s.activitiesDone} / {s.activitiesPlanned}</strong></li>
+          <li><span>Następny w kolejce</span><strong>{s.nextPlan?.name ?? '—'}</strong></li>
+        </ul>
       </div>
 
       {todays.length > 0 && (

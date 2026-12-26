@@ -1,0 +1,176 @@
+import type { GymDB } from './db';
+import { logSet } from './repo';
+import type { LiveState, Session, SetLog } from './types';
+import { restAfterSet } from '../domain/workoutView';
+
+/*
+ * Active-workout actions. Each one runs in a single transaction and saves the new live state
+ * immediately, so closing the app at any point loses nothing (spec §7). All times come from
+ * the `now` timestamp passed in — never from timers.
+ */
+
+async function load(db: GymDB, sessionId: string): Promise<{ session: Session; live: LiveState }> {
+  const session = await db.sessions.get(sessionId);
+  if (!session || session.status !== 'active' || !session.live) throw new Error('Brak aktywnego treningu');
+  return { session, live: session.live };
+}
+
+async function setsFor(db: GymDB, sessionId: string, exerciseId: string): Promise<SetLog[]> {
+  return (await db.sets.where('sessionId').equals(sessionId).toArray())
+    .filter((s) => s.exerciseId === exerciseId)
+    .sort((a, b) => a.idx - b.idx);
+}
+
+function tx<T>(db: GymDB, fn: () => Promise<T>): Promise<T> {
+  return db.transaction('rw', [db.sessions, db.sets], fn);
+}
+
+export function endWarmup(db: GymDB, sessionId: string, now: number) {
+  return tx(db, async () => {
+    const { live } = await load(db, sessionId);
+    if (live.phase !== 'warmup') return;
+    await db.sessions.update(sessionId, {
+      warmupEndedAt: now,
+      live: { exIdx: live.exIdx, phase: 'ready', since: now },
+    });
+  });
+}
+
+/**
+ * "Start serii" (also "Pomiń przerwę"). When the current exercise's planned sets are done,
+ * starts the first set of the next exercise, unless `extra` is set (a set beyond the plan).
+ */
+export function startSet(db: GymDB, sessionId: string, now: number, opts: { extra?: boolean } = {}) {
+  return tx(db, async () => {
+    const { session, live } = await load(db, sessionId);
+    if (live.phase === 'set' || live.phase === 'entry') return;
+    let exIdx = live.exIdx;
+    if (live.phase === 'warmup') {
+      await db.sessions.update(sessionId, { warmupEndedAt: now });
+    }
+    const current = session.exercises[exIdx]!;
+    const done = (await setsFor(db, sessionId, current.exerciseId)).length;
+    let extra = false;
+    if (done >= current.plannedSets) {
+      if (opts.extra) extra = true;
+      else if (exIdx < session.exercises.length - 1) exIdx++;
+      else return; // nothing left: the screen offers "Zakończ trening"
+    }
+    await db.sessions.update(sessionId, {
+      live: { exIdx, phase: 'set', since: now, setStartedAt: now, ...(extra ? { extra } : {}) },
+    });
+  });
+}
+
+/** "Koniec serii": the set ends now and the rest starts counting from here. */
+export function endSet(db: GymDB, sessionId: string, now: number) {
+  return tx(db, async () => {
+    const { session, live } = await load(db, sessionId);
+    if (live.phase !== 'set') return;
+    const ex = session.exercises[live.exIdx]!;
+    const doneAfter = (await setsFor(db, sessionId, ex.exerciseId)).length + 1;
+    const restSec = restAfterSet(session, live.exIdx, doneAfter);
+    await db.sessions.update(sessionId, {
+      live: {
+        ...live,
+        phase: 'entry',
+        since: now,
+        setStartedAt: live.setStartedAt ?? live.since,
+        ...(restSec !== undefined ? { restSec } : {}),
+      },
+    });
+  });
+}
+
+/** Saves the entered result; the rest keeps counting from the end of the set. */
+export function saveSet(db: GymDB, sessionId: string, result: { load: number | null; value: number }) {
+  return tx(db, async () => {
+    const { session, live } = await load(db, sessionId);
+    if (live.phase !== 'entry') return;
+    const ex = session.exercises[live.exIdx]!;
+    await logSet(db, {
+      sessionId,
+      exerciseId: ex.exerciseId,
+      startedAt: live.setStartedAt ?? live.since,
+      endedAt: live.since,
+      load: result.load,
+      value: result.value,
+    });
+    const rest: LiveState = { exIdx: live.exIdx, phase: 'rest', since: live.since };
+    if (live.restSec !== undefined) rest.restSec = live.restSec;
+    await db.sessions.update(sessionId, { live: rest });
+  });
+}
+
+/** "+10 s": lengthens only the current rest. */
+export function addRest(db: GymDB, sessionId: string, seconds = 10) {
+  return tx(db, async () => {
+    const { live } = await load(db, sessionId);
+    if ((live.phase !== 'rest' && live.phase !== 'entry') || live.restSec === undefined) return;
+    await db.sessions.update(sessionId, { live: { ...live, restSec: live.restSec + seconds } });
+  });
+}
+
+/** "Pomiń ćwiczenie": moves on to the next exercise (not available during a set). */
+export function skipExercise(db: GymDB, sessionId: string) {
+  return tx(db, async () => {
+    const { session, live } = await load(db, sessionId);
+    if (live.phase === 'set' || live.phase === 'entry') return;
+    if (live.exIdx >= session.exercises.length - 1) return;
+    const ex = session.exercises[live.exIdx]!;
+    const done = (await setsFor(db, sessionId, ex.exerciseId)).length;
+    const exercises = session.exercises.map((e, i) => (i === live.exIdx && done === 0 ? { ...e, skipped: true } : e));
+    const exIdx = live.exIdx + 1;
+    const next = exercises[exIdx]!;
+    // Keep counting the break; its suggested length becomes the next exercise's rest.
+    const newLive: LiveState =
+      live.phase === 'rest'
+        ? { exIdx, phase: 'rest', since: live.since, restSec: next.restSec }
+        : { exIdx, phase: live.phase, since: live.since };
+    await db.sessions.update(sessionId, { exercises, live: newLive });
+  });
+}
+
+/** Corrects a saved set (spec §7: "Mogę poprawić zapisaną serię"). Works after the workout too. */
+export async function updateSet(db: GymDB, setId: string, result: { load: number | null; value: number }) {
+  await db.sets.update(setId, { load: result.load, value: result.value });
+}
+
+/**
+ * Ends the workout. A set that is running or not yet entered is discarded. Exercise times
+ * (first set start → last set end) are stored on the session.
+ */
+export function finishWorkout(db: GymDB, sessionId: string, now: number) {
+  return tx(db, async () => {
+    const { session } = await load(db, sessionId);
+    const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+    let allPlannedDone = true;
+    const exercises = session.exercises.map((e) => {
+      const own = sets.filter((s) => s.exerciseId === e.exerciseId);
+      if (own.length < e.plannedSets) allPlannedDone = false;
+      if (own.length === 0) return { ...e, skipped: true };
+      return {
+        ...e,
+        startedAt: Math.min(...own.map((s) => s.startedAt)),
+        endedAt: Math.max(...own.map((s) => s.endedAt)),
+      };
+    });
+    const { live: _drop, ...rest } = session;
+    await db.sessions.put({
+      ...rest,
+      exercises,
+      status: 'done',
+      endedAt: now,
+      endedEarly: !allPlannedDone,
+      ...(session.warmupEndedAt === undefined ? { warmupEndedAt: now } : {}),
+    });
+  });
+}
+
+/** Throws away an active workout and its sets (e.g. started by mistake). */
+export function discardWorkout(db: GymDB, sessionId: string) {
+  return tx(db, async () => {
+    await db.sets.where('sessionId').equals(sessionId).delete();
+    await db.sessions.delete(sessionId);
+  });
+}

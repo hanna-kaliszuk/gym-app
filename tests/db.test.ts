@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GymDB } from '../src/db/db';
-import { finishSession, getActiveSession, logSet, proposeTarget, startSession } from '../src/db/repo';
+import { getActiveSession, logSet, proposeTarget, startSession } from '../src/db/repo';
+import { finishWorkout as finishSession } from '../src/db/workout';
 import { applyImport, buildImportPreview } from '../src/import/applyImport';
 import { parsePlanMarkdown } from '../src/import/planMarkdown';
 

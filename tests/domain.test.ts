@@ -133,3 +133,18 @@ describe('week summary (decision 14)', () => {
     expect(workoutsPerWeek(sessions, 3, now).map((w) => w.count)).toEqual([0, 1, 2]);
   });
 });
+
+describe('newId', () => {
+  it('works without crypto.randomUUID (plain http on the local network)', async () => {
+    const { newId } = await import('../src/db/db');
+    const original = crypto.randomUUID;
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+    try {
+      const ids = new Set(Array.from({ length: 1000 }, () => newId()));
+      expect(ids.size).toBe(1000);
+      for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { value: original, configurable: true });
+    }
+  });
+});
