@@ -1515,10 +1515,32 @@ button.count-row:active {
 
 /* --- Ustawienia ------------------------------------------------------------ */
 
+/* Second after the screen title; the rows below are quieter. */
 .group-title {
-  margin: 0 0 6px 16px;
-  font-size: var(--text-label);
-  color: var(--muted);
+  margin: 0 0 8px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+  font-size: var(--text-xl);
+  line-height: 1.25;
+}
+
+.settings .chevron,
+.warning-icon {
+  color: var(--accent);
+}
+
+.ok-mark {
+  color: var(--positive);
+  font-weight: 700;
+}
+
+/* Closer to its own card than to the one above (which adds --gap). */
+.settings-group + .settings-group {
+  margin-top: 24px;
+}
+
+.card.rows strong {
+  font-weight: 400;
 }
 
 /* A page's card without a heading starts with a text. */
@@ -1573,4 +1595,11 @@ button.count-row:active {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+/* The narrowest phones: "Kopia zapasowa" stays on one line next to the icons. */
+@media (max-width: 350px) {
+  .topbar h1 {
+    font-size: 1.5rem;
+  }
 }

@@ -9,6 +9,9 @@ import { UpdatesCard } from './settings/UpdatesCard';
 
 export type SettingsPage = 'list' | 'days' | 'activities' | 'import' | 'backup' | 'updates';
 
+/** Title at the top of the screen. */
+export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 'Ustawienia' : PAGES[page].title);
+
 const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: () => ReactNode }> = {
   days: { title: 'Dni treningowe', content: () => <TrainingDays /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
@@ -21,13 +24,11 @@ const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: () 
 export function SettingsScreen({ page, onPage }: { page: SettingsPage; onPage: (page: SettingsPage) => void }) {
   useLayoutEffect(() => window.scrollTo(0, 0), [page]);
   if (page === 'list') return <SettingsList onPage={onPage} />;
-  const { title, content } = PAGES[page];
   return (
-    <>
+    <div className="settings">
       <BackLink onClick={() => onPage('list')} label="Ustawienia" />
-      <h2 className="section-title">{title}</h2>
-      {content()}
-    </>
+      {PAGES[page].content()}
+    </div>
   );
 }
 
@@ -46,7 +47,7 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
     .map(({ plan }) => `${plan.name} ${plan.weekdays.map((d) => WEEKDAY_SHORT[d]).join(', ')}`);
 
   return (
-    <>
+    <div className="settings">
       <Group title="Trening">
         <Row title="Dni treningowe" onClick={() => onPage('days')}>
           {days.length > 0 ? days.join(' · ') : plans.length > 0 ? 'żaden plan nie ma dnia' : 'nie masz jeszcze planu'}
@@ -59,7 +60,7 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
         </Row>
       </Group>
       <Group title="Dane">
-        <Row title="Kopia zapasowa" onClick={() => onPage('backup')} warning={lastExport === null || home.backupReminder !== null}>
+        <Row title="Kopia zapasowa" onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : 'ok'}>
           {lastExport === null ? 'nie masz jeszcze kopii' : `ostatnia: ${DATE.format(lastExport)}`}
         </Row>
       </Group>
@@ -68,13 +69,13 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
           {updateReady ? 'dostępna nowa wersja' : `wersja ${APP_VERSION.version}`}
         </Row>
       </Group>
-    </>
+    </div>
   );
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
+    <section className="settings-group">
       <h2 className="group-title">{title}</h2>
       <div className="card rows">
         <ul className="list">{children}</ul>
@@ -83,13 +84,18 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** What it is, and its state now. `warning` = needs attention: an icon and stronger text. */
-function Row({ title, onClick, warning = false, children }: { title: string; onClick: () => void; warning?: boolean; children: ReactNode }) {
+/** What it is, and its state now. `mark`: "warning" = needs attention (icon, stronger text), "ok" = a green tick. */
+function Row({ title, onClick, mark, children }: { title: string; onClick: () => void; mark?: 'warning' | 'ok'; children: ReactNode }) {
   return (
     <ListRow onClick={onClick}>
       <strong>{title}</strong>
-      <span className={`row-state small ${warning ? 'warning' : 'muted'}`}>
-        {warning && <WarningIcon />}
+      <span className={`row-state small ${mark === 'warning' ? 'warning' : 'muted'}`}>
+        {mark === 'warning' && <WarningIcon />}
+        {mark === 'ok' && (
+          <span className="ok-mark" aria-hidden="true">
+            ✓
+          </span>
+        )}
         <span>{children}</span>
       </span>
     </ListRow>

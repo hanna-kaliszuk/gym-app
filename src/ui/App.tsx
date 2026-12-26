@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
-import { SettingsScreen, type SettingsPage } from './screens/SettingsScreen';
+import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
 import { TrainingScreen } from './screens/TrainingScreen';
 import { applyUpdate, useUpdateReady } from '../core';
 import { applyTheme, useTheme } from './theme';
@@ -29,7 +29,7 @@ export function App() {
     <>
       <main className="app">
         <header className="topbar">
-          <h1>{settings ? 'Ustawienia' : TITLES[tab]}</h1>
+          <h1>{settings ? settingsTitle(settings) : TITLES[tab]}</h1>
           <div className="topbar-actions">
             <button
               className="icon-btn"

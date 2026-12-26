@@ -13,6 +13,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-26.7',
+    date: '2026-12-26',
+    changes: [
+      'A plan can be done on several days, e.g. Thursday and Sunday. Each day is its own turn in the queue.',
+      'Every plan shows how long it takes, worked out from its last workouts (1 hour until there are any).',
+      '„Ustawienia” is now a short list with the current state; each item opens its own page.',
+      'Backup: a clear warning when there is none or it is over 30 days old.',
+      'Importing a plan again warns which plans will get their list of exercises replaced.',
+    ],
+  },
+  {
     version: '2026-12-26.6',
     date: '2026-12-26',
     changes: [

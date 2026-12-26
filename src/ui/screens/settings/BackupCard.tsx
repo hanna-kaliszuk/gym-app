@@ -71,7 +71,7 @@ export function BackupCard() {
     <div className="card form">
       {lastExport !== undefined && reminder !== undefined && (
         <p className={`backup-state ${lastExport === null || reminder ? 'warning' : ''}`}>
-          {lastExport === null || reminder ? <WarningIcon /> : <span aria-hidden="true">✓</span>}
+          {lastExport === null || reminder ? <WarningIcon /> : <span className="ok-mark" aria-hidden="true">✓</span>}
           <span>
             {lastExport === null ? (
               'Nie masz jeszcze kopii zapasowej.'
