@@ -29,7 +29,7 @@ report() { echo "✗ $1"; fail=1; }
 # --- Rules ------------------------------------------------------------------------------
 
 # File names that must never be published.
-blocked_names='(^|/)\.env($|\.)|\.(pem|key|p12|pfx|keystore|jks|mobileprovision|cer|crt|der|kdbx|sqlite|sqlite3|db)$|(^|/)id_(rsa|dsa|ecdsa|ed25519)|(^|/)(credentials|secrets?|service-account)[^/]*$|(^|/)\.npmrc$|(^|/)\.netrc$|(^|/)\.git-credentials$|(^|/)moj-plan\.md$|(^|/)prompt_claude_code\.md$|(^|/)\.claude/settings\.local\.json$|(^|/)CLAUDE\.local\.md$|\.(jpe?g|heic|heif|mov|mp4|zip|gz|tar|7z|rar|pdf|docx?|xlsx?|csv)$'
+blocked_names='(^|/)\.env($|\.)|\.(pem|key|p12|pfx|keystore|jks|mobileprovision|cer|crt|der|kdbx|sqlite|sqlite3|db)$|(^|/)id_(rsa|dsa|ecdsa|ed25519)|(^|/)(credentials|secrets?|service-account)[^/]*$|(^|/)\.npmrc$|(^|/)\.netrc$|(^|/)\.git-credentials$|(^|/)moj-plan\.md$|(^|/)prompt_claude_code\.md$|(^|/)\.claude/settings\.local\.json$|(^|/)CLAUDE\.local\.md$|\.(jpe?g|heic|heif|png|gif|webp|avif|bmp|tiff?|dng|raw|mov|mp4|m4v|zip|gz|tar|7z|rar|pdf|docx?|xlsx?|csv)$'
 allowed_names='(^|/)\.env\.example$'
 
 # Secret-looking content.
