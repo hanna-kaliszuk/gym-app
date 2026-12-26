@@ -1,20 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { lastWeeks, rangeStart, weekDays } from '../src/ui/periods';
+import { inPeriod, periodLabel, periodOf, weeksOf } from '../src/ui/periods';
 
-describe('date ranges in Postępy', () => {
-  it('weeks start on Monday and end with the current one, also on a Sunday', () => {
-    const w = lastWeeks(2, new Date(2027, 0, 10, 23, 30)); // Sunday
-    expect(w).toEqual([new Date(2026, 11, 28), new Date(2027, 0, 4)]);
-    expect(weekDays(w[1]!)[6]).toEqual(new Date(2027, 0, 10));
+const now = new Date(2027, 2, 31, 18); // Wednesday, 31 March 2027
+
+describe('periods in Postępy', () => {
+  it('current and earlier periods', () => {
+    expect(periodOf({ range: 'week', back: 0 }, now)).toEqual({ start: new Date(2027, 2, 29), end: new Date(2027, 3, 5) });
+    expect(periodOf({ range: 'week', back: 1 }, now)).toEqual({ start: new Date(2027, 2, 22), end: new Date(2027, 2, 29) });
+    // From the 31st back to a shorter month
+    expect(periodOf({ range: 'month', back: 1 }, now)).toEqual({ start: new Date(2027, 1, 1), end: new Date(2027, 2, 1) });
+    expect(periodOf({ range: 'quarter', back: 0 }, now)).toEqual({ start: new Date(2027, 0, 1), end: new Date(2027, 3, 1) });
+    expect(periodOf({ range: 'quarter', back: 1 }, now)).toEqual({ start: new Date(2026, 9, 1), end: new Date(2027, 0, 1) });
+    expect(periodOf({ range: 'year', back: 1 }, now)).toEqual({ start: new Date(2026, 0, 1), end: new Date(2027, 0, 1) });
   });
 
-  it('days stay at midnight across the clock change', () => {
-    for (const monday of lastWeeks(52, new Date(2027, 5, 1))) for (const d of weekDays(monday)) expect(d.getHours()).toBe(0);
+  it('neighbouring periods neither overlap nor leave gaps, also across clock changes', () => {
+    for (const range of ['week', 'month', 'quarter', 'year'] as const)
+      for (let back = 0; back < 30; back++)
+        expect(periodOf({ range, back: back + 1 }, now).end).toEqual(periodOf({ range, back }, now).start);
   });
 
-  it('a range starts at midnight on a Monday', () => {
-    const now = new Date(2027, 0, 12, 18); // Tuesday
-    expect(rangeStart('week', now)).toBe(new Date(2027, 0, 11).getTime());
-    expect(rangeStart('month', now)).toBe(new Date(2026, 11, 21).getTime());
+  it('the first moment belongs, the end does not', () => {
+    const p = periodOf({ range: 'month', back: 0 }, now);
+    expect(inPeriod(p, p.start.getTime())).toBe(true);
+    expect(inPeriod(p, p.end.getTime())).toBe(false);
+  });
+
+  it('labels in Polish', () => {
+    const label = (range: 'week' | 'month' | 'quarter' | 'year', back = 0) => periodLabel(range, periodOf({ range, back }, now));
+    expect(label('week', 1)).toBe('22–28 mar 2027');
+    expect(label('month', 1)).toBe('luty 2027');
+    expect(label('quarter')).toBe('sty – mar 2027');
+    expect(label('week')).toBe('29 mar – 4 kwi 2027');
+    expect(periodLabel('week', periodOf({ range: 'week', back: 0 }, new Date(2027, 0, 1)))).toBe('28 gru 2026 – 3 sty 2027');
+    expect(periodLabel('quarter', periodOf({ range: 'quarter', back: 0 }, new Date(2027, 1, 1)))).toBe('gru 2026 – lut 2027');
+    expect(label('year')).toBe('2027');
+  });
+
+  it('weeks of a month: Monday first, days of other months left out', () => {
+    const weeks = weeksOf(periodOf({ range: 'month', back: 0 }, now));
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0]![0]).toEqual(new Date(2027, 2, 1)); // a Monday
+    expect(weeks[4]!.map((d) => d?.getDate() ?? null)).toEqual([29, 30, 31, null, null, null, null]);
+    expect(weeksOf(periodOf({ range: 'year', back: 0 }, now)).flat().filter(Boolean)).toHaveLength(365);
   });
 });

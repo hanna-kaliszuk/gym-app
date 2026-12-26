@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { useExerciseList, useExerciseProgress, type ChartMetric } from '../../../core';
 import { LineChart, type LinePoint } from '../../charts/LineChart';
 import { formatResult } from '../../format';
-import { BackLink, ListRow, RangeSwitch } from '../../components';
-import { rangeStart, type Range } from '../../periods';
+import { BackLink, ListRow, PeriodPicker } from '../../components';
+import { inPeriod, periodOf, type PeriodChoice } from '../../periods';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -39,28 +38,27 @@ export function ExerciseProgressList({ onOpen }: { onOpen: (id: string) => void 
 
 export function ExerciseProgress({
   exerciseId,
-  range,
-  onRange,
+  choice,
+  onChoice,
   onBack,
   onOpenSession,
 }: {
   exerciseId: string;
   /** Period of the chart and history; the record is always the best ever. */
-  range: Range;
-  onRange: (range: Range) => void;
+  choice: PeriodChoice;
+  onChoice: (choice: PeriodChoice) => void;
   onBack: () => void;
   onOpenSession: (sessionId: string) => void;
 }) {
   const data = useExerciseProgress(exerciseId);
-  const [older, setOlder] = useState(false);
 
   if (data === undefined) return null;
   if (data === null) return <BackLink onClick={onBack} />;
   const { exercise: ex, history, best, metric, points } = data;
   const m = METRIC[metric];
-  const start = rangeStart(range, new Date());
-  const listed = older ? history : history.filter((h) => h.date >= start);
-  const linePoints: LinePoint[] = points.filter((p) => p.date >= start).map((p) => ({ id: p.sessionId, x: p.date, y: p.value, record: p.record }));
+  const period = periodOf(choice, new Date());
+  const listed = history.filter((h) => inPeriod(period, h.date));
+  const linePoints: LinePoint[] = points.filter((p) => inPeriod(period, p.date)).map((p) => ({ id: p.sessionId, x: p.date, y: p.value, record: p.record }));
 
   return (
     <>
@@ -79,13 +77,7 @@ export function ExerciseProgress({
         <p className="muted">Brak zakończonych treningów z tym ćwiczeniem.</p>
       ) : (
         <>
-          <RangeSwitch
-            value={range}
-            onChange={(r) => {
-              onRange(r);
-              setOlder(false);
-            }}
-          />
+          <PeriodPicker value={choice} onChange={onChoice} oldest={history[history.length - 1]!.date} />
           <div className="card">
             <h2>
               {m.title} {m.unit && <span className="muted small">({m.unit}{m.note ? `, ${m.note}` : ''})</span>}
@@ -102,29 +94,26 @@ export function ExerciseProgress({
             )}
           </div>
 
-          <div className="card">
-            <h2>Historia</h2>
-            <ul className="list history">
-              {listed.map((h) => (
-                <ListRow key={h.sessionId} onClick={() => onOpenSession(h.sessionId)}>
-                  <strong>{DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
-                  <br />
-                  {h.sets.map(({ set: s, isRecord }, i) => (
-                    <span key={s.id} className="set-chip">
-                      {formatResult(ex.type, s)}
-                      {isRecord ? <span className="record">rekord</span> : null}
-                      {i < h.sets.length - 1 ? ' · ' : ''}
-                    </span>
-                  ))}
-                </ListRow>
-              ))}
-            </ul>
-            {listed.length < history.length && (
-              <button className="btn secondary" onClick={() => setOlder(true)}>
-                Pokaż starsze ({history.length - listed.length})
-              </button>
-            )}
-          </div>
+          {listed.length > 0 && (
+            <div className="card">
+              <h2>Historia</h2>
+              <ul className="list history">
+                {listed.map((h) => (
+                  <ListRow key={h.sessionId} onClick={() => onOpenSession(h.sessionId)}>
+                    <strong>{DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
+                    <br />
+                    {h.sets.map(({ set: s, isRecord }, i) => (
+                      <span key={s.id} className="set-chip">
+                        {formatResult(ex.type, s)}
+                        {isRecord ? <span className="record">rekord</span> : null}
+                        {i < h.sets.length - 1 ? ' · ' : ''}
+                      </span>
+                    ))}
+                  </ListRow>
+                ))}
+              </ul>
+            </div>
+          )}
         </>
       )}
     </>

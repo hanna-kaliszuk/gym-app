@@ -4,7 +4,7 @@ import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgr
 import { Overview } from './progress/Overview';
 import { PhotoProgress } from './progress/PhotoProgress';
 import { WorkoutSummary } from './workout/WorkoutSummary';
-import type { Range } from '../periods';
+import type { PeriodChoice } from '../periods';
 
 type Section = 'overview' | 'exercises' | 'body' | 'photos';
 
@@ -29,8 +29,8 @@ export function ProgressScreen({
 }) {
   const [section, setSection] = useState<Section>('overview');
   // Kept here so that coming back from a workout shows the same view.
-  const [range, setRange] = useState<Range>('quarter');
-  const [exerciseRange, setExerciseRange] = useState<Range>('quarter');
+  const [choice, setChoice] = useState<PeriodChoice>({ range: 'quarter', back: 0 });
+  const [exerciseChoice, setExerciseChoice] = useState<PeriodChoice>({ range: 'quarter', back: 0 });
   const [listOpen, setListOpen] = useState(false);
   // A workout opened from the list or from an exercise's history; closing returns there.
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -40,8 +40,8 @@ export function ProgressScreen({
     return (
       <ExerciseProgress
         exerciseId={exerciseId}
-        range={exerciseRange}
-        onRange={setExerciseRange}
+        choice={exerciseChoice}
+        onChoice={setExerciseChoice}
         onBack={() => {
           setSection('exercises'); // "‹ Ćwiczenia" leads to the exercise list
           onExerciseChange(null);
@@ -61,8 +61,8 @@ export function ProgressScreen({
       </div>
       {section === 'overview' && (
         <Overview
-          range={range}
-          onRange={setRange}
+          choice={choice}
+          onChoice={setChoice}
           listOpen={listOpen}
           onListOpen={setListOpen}
           onOpenSession={setSessionId}

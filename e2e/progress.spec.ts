@@ -69,7 +69,13 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.getByRole('radio', { name: 'Tydzień' }).click();
   await expect(history).toHaveCount(1);
   await expect(page.locator('.chart svg .dot')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Pokaż starsze (1)' }).click();
+  await page.getByRole('button', { name: 'Wcześniejszy okres' }).click();
+  await expect(history).toHaveCount(1);
+  await expect(history).toContainText('40 kg × 10');
+  await expect(page.getByRole('button', { name: 'Wcześniejszy okres' })).toBeDisabled(); // nothing older
+  await page.getByRole('button', { name: 'Późniejszy okres' }).click();
+  await expect(history).toContainText('42,5 kg × 8');
+  await page.getByRole('radio', { name: '3 mies.' }).click();
   await expect(history).toHaveCount(2);
 
   // Back to the list; the whole row opens the exercise
@@ -81,7 +87,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await tab(page, 'Postępy');
   await expect(page.locator('.goal')).toContainText('1 z 2 treningów');
   const cal = page.locator('.card', { hasText: 'Kalendarz' });
-  await expect(cal.locator('.day')).toHaveCount(13 * 7);
+  await expect(cal.locator('.day:not(.outside)')).toHaveCount(30 + 31 + 31);
   await expect(cal.locator('.day.on')).toHaveCount(2);
   await expect(page.locator('.count-tile .stat-value')).toHaveText('2');
   await page.getByRole('radio', { name: 'Tydzień' }).click();
@@ -96,10 +102,14 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.locator('.count-tile').click();
   await expect(page.locator('.workouts li').first()).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.workouts li')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Pokaż starsze (1)' }).click();
-  await expect(page.locator('.workouts li')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Wcześniejszy okres' }).click();
+  await expect(page.locator('.period-nav')).toContainText('4–10 sty 2027');
+  await expect(cal.locator('.day.on')).toHaveText(['4']);
+  await expect(page.locator('.count-tile .stat-value')).toHaveText('1');
   await page.locator('.workouts li').first().getByRole('button').click();
+  await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
   await page.getByRole('button', { name: '‹ Wróć' }).click();
+  await expect(cal.locator('.day.on')).toHaveText(['4']); // still the earlier week
   await expect(page.locator('.workouts li')).toHaveCount(1);
   await page.getByRole('radio', { name: 'Rok' }).click();
   await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8/ }).click();

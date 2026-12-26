@@ -1310,6 +1310,10 @@ select {
   border-radius: 3px;
 }
 
+.day.outside {
+  visibility: hidden;
+}
+
 .day.future {
   opacity: 0.4;
 }
@@ -1384,4 +1388,20 @@ select {
 .segmented.range button[aria-checked='true'] {
   background: var(--text);
   color: var(--bg);
+}
+
+.range {
+  margin-bottom: 4px;
+}
+
+.period-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.period-nav .icon-btn {
+  font-size: 1.75rem;
+  line-height: 1;
 }

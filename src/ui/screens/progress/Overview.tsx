@@ -1,13 +1,12 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { dateKey, plural, useTrainingHome, useWorkoutHistory } from '../../../core';
 import { Calendar } from '../../charts/Calendar';
-import { ListRow, RangeSwitch } from '../../components';
+import { ListRow, PeriodPicker } from '../../components';
 import { formatResult } from '../../format';
-import { lastWeeks, RANGES, type Range } from '../../periods';
+import { inPeriod, periodLabel, periodOf, type PeriodChoice } from '../../periods';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const SHORT = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
-const WITH_YEAR = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const workouts = (n: number) => plural(n, 'trening', 'treningi', 'treningów');
 
@@ -16,15 +15,15 @@ const workouts = (n: number) => plural(n, 'trening', 'treningi', 'treningów');
  * period, new records. The workouts themselves open from their number.
  */
 export function Overview({
-  range,
-  onRange,
+  choice,
+  onChoice,
   listOpen,
   onListOpen,
   onOpenSession,
   onOpenExercise,
 }: {
-  range: Range;
-  onRange: (range: Range) => void;
+  choice: PeriodChoice;
+  onChoice: (choice: PeriodChoice) => void;
   /** The workouts behind the number are shown. */
   listOpen: boolean;
   onListOpen: (open: boolean) => void;
@@ -32,7 +31,6 @@ export function Overview({
   onOpenExercise: (exerciseId: string) => void;
 }) {
   const tile = useRef<HTMLButtonElement>(null);
-  const [older, setOlder] = useState(false);
   const history = useWorkoutHistory();
   const home = useTrainingHome();
   if (!history || !home) return null;
@@ -44,15 +42,12 @@ export function Overview({
       </div>
     );
 
-  const now = new Date();
-  const weeks = lastWeeks(RANGES.find((r) => r.id === range)!.weeks, now);
-  // Any workout with at least one set counts, whatever the plan; empty ones are only listed.
-  const trained = history.filter((h) => h.setCount > 0);
-  const since = (range === 'year' ? WITH_YEAR : SHORT).format(weeks[0]);
-  const inRange = trained.filter((h) => h.session.startedAt >= weeks[0]!.getTime());
-  const days = new Set(inRange.map((h) => dateKey(new Date(h.session.startedAt))));
-  // The list also has workouts without sets (e.g. finished by mistake), so they can be deleted.
-  const listed = older ? history : history.filter((h) => h.session.startedAt >= weeks[0]!.getTime());
+  const period = periodOf(choice, new Date());
+  // The list also has workouts without sets (e.g. finished by mistake), so they can be deleted;
+  // everything else counts any workout with at least one set, whatever the plan.
+  const listed = history.filter((h) => inPeriod(period, h.session.startedAt));
+  const trained = listed.filter((h) => h.setCount > 0);
+  const days = new Set(trained.map((h) => dateKey(new Date(h.session.startedAt))));
   const { workoutsDone: done, workoutsPlanned: planned } = home.week;
 
   return (
@@ -77,22 +72,11 @@ export function Overview({
         )}
       </div>
 
-      <RangeSwitch
-        value={range}
-        onChange={(r) => {
-          onRange(r);
-          setOlder(false);
-        }}
-      />
+      <PeriodPicker value={choice} onChange={onChoice} oldest={Math.min(...history.map((h) => h.session.startedAt))} />
 
       <div className="card">
-        <h2>
-          Kalendarz{' '}
-          <span className="muted small">
-            {since} – {(range === 'year' ? WITH_YEAR : SHORT).format(now)}
-          </span>
-        </h2>
-        <Calendar weeks={weeks} active={days} label={`Dni z treningiem od ${since}: ${days.size}`} />
+        <h2>Kalendarz</h2>
+        <Calendar period={period} active={days} label={`Dni z treningiem, ${periodLabel(choice.range, period)}: ${days.size}`} />
       </div>
 
       <button
@@ -107,7 +91,7 @@ export function Overview({
       >
         <span className="stat">
           <span className="muted small">Treningi w tym okresie</span>
-          <span className="stat-value">{inRange.length}</span>
+          <span className="stat-value">{trained.length}</span>
         </span>
         <span className="chevron" aria-hidden="true">
           ›
@@ -131,11 +115,6 @@ export function Overview({
               </ListRow>
             ))}
           </ul>
-          {listed.length < history.length && (
-            <button className="btn secondary" onClick={() => setOlder(true)}>
-              Pokaż starsze ({history.length - listed.length})
-            </button>
-          )}
         </div>
       )}
 
