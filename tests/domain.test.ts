@@ -148,3 +148,13 @@ describe('newId', () => {
     }
   });
 });
+
+describe('Polish plurals', async () => {
+  const { plural } = await import('../src/domain/numbers');
+  it.each([
+    [0, 'treningów'], [1, 'trening'], [2, 'treningi'], [4, 'treningi'], [5, 'treningów'],
+    [12, 'treningów'], [14, 'treningów'], [22, 'treningi'], [25, 'treningów'], [112, 'treningów'], [123, 'treningi'],
+  ])('%i → %s', (n, word) => {
+    expect(plural(n, 'trening', 'treningi', 'treningów')).toBe(word);
+  });
+});

@@ -152,12 +152,21 @@ export interface Measurement {
 
 export type PhotoPose = 'front' | 'side' | 'back';
 
+/**
+ * Image bytes are stored as ArrayBuffers, not Blobs: WebKit refuses Blobs in IndexedDB in some
+ * contexts (private browsing, some iOS versions) with "Error preparing Blob/File data".
+ */
 export interface Photo {
   id: string;
+  /** 'YYYY-MM-DD' */
   date: string;
   pose: PhotoPose;
-  blob: Blob;
-  thumb: Blob;
+  /** 'image/jpeg' */
+  mime: string;
+  /** ≤ 2000 px on the longer side. */
+  image: ArrayBuffer;
+  /** ≤ 400 px on the longer side. */
+  thumb: ArrayBuffer;
   width: number;
   height: number;
 }

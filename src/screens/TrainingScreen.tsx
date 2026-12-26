@@ -5,12 +5,15 @@ import { startSession } from '../db/repo';
 import type { Activity, Plan } from '../db/types';
 import { dateKey, startOfDay, weekdayOf, WEEKDAY_NAMES } from '../domain/dates';
 import { nextTrainingDate, queueCycle } from '../domain/queue';
-import { weekSummary } from '../domain/weekSummary';
+import { workoutsPerWeek, weekSummary } from '../domain/weekSummary';
+import { latestPerExercise, recentRecords } from '../domain/progress';
+import { WeekBars } from '../charts/WeekBars';
+import { formatResult } from '../format';
 import { ImportPlan } from './ImportPlan';
 import { ActiveWorkout } from './workout/ActiveWorkout';
 import { WorkoutSummary } from './workout/WorkoutSummary';
 
-export function TrainingScreen() {
+export function TrainingScreen({ onOpenExercise }: { onOpenExercise: (exerciseId: string) => void }) {
   const [summaryId, setSummaryId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,6 +22,8 @@ export function TrainingScreen() {
     sessions: await db.sessions.toArray(),
     activities: await db.activities.toArray(),
     checks: await db.activityChecks.toArray(),
+    exercises: await db.exercises.toArray(),
+    sets: await db.sets.toArray(),
   }));
   if (!data) return null;
 
@@ -107,6 +112,12 @@ export function TrainingScreen() {
         </ul>
       </div>
 
+      <OverallProgress
+        weeks={workoutsPerWeek(data.sessions, 8, now)}
+        records={latestPerExercise(recentRecords(data.exercises, data.sets, data.sessions, now.getTime() - 30 * 86_400_000)).slice(0, 5)}
+        onOpenExercise={onOpenExercise}
+      />
+
       {todays.length > 0 && (
         <div className="card">
           <h2>Aktywności na dziś</h2>
@@ -118,6 +129,49 @@ export function TrainingScreen() {
         </div>
       )}
     </>
+  );
+}
+
+const RECORD_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
+
+/** Spec §4: workouts in the last weeks and new records, each opening that exercise's progress. */
+function OverallProgress({
+  weeks,
+  records,
+  onOpenExercise,
+}: {
+  weeks: ReturnType<typeof workoutsPerWeek>;
+  records: ReturnType<typeof recentRecords>;
+  onOpenExercise: (id: string) => void;
+}) {
+  if (weeks.every((w) => w.count === 0)) return null;
+  return (
+    <div className="card">
+      <h2>Progres</h2>
+      <p className="muted small">Treningi w ostatnich 8 tygodniach</p>
+      <WeekBars weeks={weeks} />
+      <h3 className="subhead">Nowe rekordy (30 dni)</h3>
+      {records.length === 0 ? (
+        <p className="muted small">Brak nowych rekordów — jeszcze.</p>
+      ) : (
+        <ul className="list">
+          {records.map(({ exercise, set }) => (
+            <li key={set.id}>
+              <span>
+                {exercise.name}
+                <br />
+                <span className="muted small">
+                  {formatResult(exercise.type, set)} · {RECORD_DATE.format(set.endedAt)}
+                </span>
+              </span>
+              <button className="link" onClick={() => onOpenExercise(exercise.id)}>
+                Postęp
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

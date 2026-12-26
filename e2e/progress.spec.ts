@@ -1,0 +1,199 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+const fixture = fileURLToPath(new URL('../tests/fixtures/example-plan.md', import.meta.url));
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+const tab = (page: Page, name: string) => page.locator('.tabbar').getByRole('button', { name }).click();
+
+/** One "Góra" workout (picked from the list, whatever the queue says): a single set of Lat pulldown at `load` × `reps`, then finish early. */
+async function quickWorkout(page: Page, load: string, reps: number) {
+  await page.getByRole('button', { name: 'Inny plan…' }).click();
+  await page.locator('li', { hasText: 'Góra' }).getByRole('button', { name: 'Zacznij' }).click();
+  await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.clock.fastForward('00:30');
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await page.locator('.stepper input').nth(0).fill(load);
+  await page.locator('.stepper input').nth(1).fill(String(reps));
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+}
+
+test('exercise progress: weekly bars, new record, chart and history', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) }); // Monday
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+
+  await quickWorkout(page, '40', 10);
+  // A week later, more weight → a record (the first workout is only the baseline).
+  await page.clock.fastForward(7 * 24 * 3600 * 1000);
+  await page.reload();
+  await quickWorkout(page, '42,5', 8);
+
+  const progress = page.locator('.card', { hasText: 'Treningi w ostatnich 8 tygodniach' });
+  await expect(progress.locator('svg .bar')).toHaveCount(2); // two weeks with one workout each
+  await expect(progress.getByText('Lat pulldown')).toBeVisible();
+  await expect(progress.getByText(/42,5 kg × 8/)).toBeVisible();
+  await progress.getByRole('button', { name: 'Postęp' }).click();
+
+  // Opens Postępy → Lat pulldown
+  await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
+  await expect(page.locator('.stat-value')).toHaveText('42,5 kg × 8');
+  await expect(page.locator('.chart svg .line')).toHaveCount(1);
+  await expect(page.locator('.chart svg .dot')).toHaveCount(2); // circle + record diamond
+  await expect(page.locator('.chart svg .record-dot')).toHaveCount(1);
+  await expect(page.locator('.chart .end-label')).toHaveText('42,5');
+  const history = page.locator('.history li');
+  await expect(history).toHaveCount(2);
+  await expect(history.first()).toContainText('42,5 kg × 8');
+  await expect(history.first().locator('.record')).toHaveText('rekord');
+
+  // Readout on tap (keyboard works the same way)
+  await page.locator('.chart .hit').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.readout')).toContainText('40 kg');
+
+  // Back to the list; the tab bar also resets to the list
+  await page.getByRole('button', { name: /Ćwiczenia/ }).first().click();
+  await expect(page.getByText(/rekord 42,5 kg × 8/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('body measurements: add, replace on same day, chart, custom metric', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 9, 0, 0) });
+  await page.goto('/');
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Ciało' }).click();
+
+  const form = page.locator('.card', { hasText: 'Dodaj pomiary' });
+  const date = form.locator('input[type=date]');
+  await date.fill('2027-01-01');
+  await form.getByLabel('Waga ciała (kg)').fill('62,4');
+  await form.getByLabel('Talia (cm)').fill('70');
+  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
+  await expect(form.getByText('Zapisano 2 pomiary.')).toBeVisible();
+
+  await date.fill('2027-01-04');
+  await form.getByLabel('Waga ciała (kg)').fill('62');
+  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
+  await form.getByLabel('Waga ciała (kg)').fill('61,8'); // same day → replaces 62
+  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
+
+  const weight = page.locator('.card', { has: page.getByRole('heading', { name: 'Waga ciała' }) });
+  await expect(weight.locator('.metric-value')).toHaveText('61,8 kg');
+  await expect(weight).toContainText('−0,6 kg od poprzedniego');
+  await expect(weight.locator('svg .line')).toHaveCount(1);
+  await weight.getByRole('button', { name: 'Wpisy (2)' }).click();
+
+  await form.getByLabel('Talia (cm)').fill('abc');
+  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
+  await expect(form.getByText('Zła wartość: Talia')).toBeVisible();
+
+  await page.getByRole('button', { name: '+ Własny pomiar' }).click();
+  await page.getByLabel('Nazwa pomiaru').fill('Łydka');
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(page.locator('.card', { hasText: 'Bez pomiarów' })).toContainText('Łydka');
+  await expect(form.getByLabel('Łydka (cm)')).toBeVisible();
+
+  await page.reload();
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await expect(weight.locator('.metric-value')).toHaveText('61,8 kg');
+  expect(errors).toEqual([]);
+});
+
+/** A JPEG made in the browser, `w`×`h` px — no image files in the repo. */
+async function makeJpeg(page: Page, w: number, h: number, color: string): Promise<Buffer> {
+  const b64 = await page.evaluate(
+    ([w, h, color]) => {
+      const c = document.createElement('canvas');
+      c.width = w as number;
+      c.height = h as number;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = color as string;
+      ctx.fillRect(0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
+    },
+    [w, h, color],
+  );
+  return Buffer.from(b64, 'base64');
+}
+
+test('photos: add (scaled down), compare now vs 3 months ago, change date, delete', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 4, 1, 9, 0, 0) }); // 1 May 2027
+  await page.goto('/');
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Zdjęcia' }).click();
+
+  const add = page.locator('.card', { hasText: 'Dodaj zdjęcie' });
+  const file = add.locator('input[type=file]');
+  for (const [date, color] of [
+    ['2027-01-15', '#a33'],
+    ['2027-02-03', '#3a3'],
+    ['2027-05-01', '#33a'],
+  ] as const) {
+    await add.locator('input[type=date]').fill(date);
+    await file.setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, 2400, 3200, color) });
+    await expect(add.getByText(/^Dodano: przód/)).toBeVisible();
+  }
+  await add.getByRole('radio', { name: 'Bok' }).click();
+  await file.setInputFiles({ name: 'side.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, 600, 800, '#888') });
+  await expect(add.getByText(/^Dodano: bok/)).toBeVisible();
+
+  // Stored scaled to ≤ 2000 px with a ≤ 400 px thumbnail; small photos are not upscaled.
+  const sizes = await page.evaluate(async () => {
+    const open = indexedDB.open('gym-app');
+    const db: IDBDatabase = await new Promise((r) => (open.onsuccess = () => r(open.result)));
+    const all: { pose: string; width: number; height: number; mime: string; thumb: ArrayBuffer }[] = await new Promise((r) => {
+      const req = db.transaction('photos').objectStore('photos').getAll();
+      req.onsuccess = () => r(req.result);
+    });
+    db.close();
+    return Promise.all(
+      all.map(async (p) => {
+        const t = await createImageBitmap(new Blob([p.thumb], { type: p.mime }));
+        return `${p.pose} ${p.width}x${p.height} thumb ${t.width}x${t.height}`;
+      }),
+    );
+  });
+  expect(sizes.sort()).toEqual([
+    'front 1500x2000 thumb 300x400',
+    'front 1500x2000 thumb 300x400',
+    'front 1500x2000 thumb 300x400',
+    'side 600x800 thumb 300x400',
+  ]);
+
+  // Compare: default "now vs 3 months ago" = 1 May vs the photo nearest to 1 Feb (3 Feb).
+  const compare = page.locator('.card', { hasText: 'Porównanie' });
+  await expect(compare.locator('figcaption')).toHaveText(['3 lutego 2027', '1 maja 2027']);
+  await compare.getByLabel('Wcześniej').selectOption('2027-01-15');
+  await expect(compare.locator('figcaption').first()).toHaveText('15 stycznia 2027');
+  await compare.getByRole('button', { name: 'Teraz vs 3 miesiące temu' }).click();
+  await expect(compare.locator('figcaption').first()).toHaveText('3 lutego 2027');
+  await compare.getByRole('radio', { name: 'Bok' }).click();
+  await expect(compare.getByText(/co najmniej dwa zdjęcia/)).toBeVisible();
+
+  // Open a photo, change its date, delete it
+  await page.locator('.card', { hasText: '15 stycznia 2027' }).getByRole('button', { name: /Przód/ }).click();
+  const dateInput = page.getByLabel('Data zdjęcia');
+  await dateInput.fill('2027-01-20');
+  await dateInput.blur();
+  await expect(page.getByRole('heading', { name: /20 stycznia 2027/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Usuń zdjęcie' }).click();
+  await page.getByRole('button', { name: 'Usuń', exact: true }).click();
+  await expect(page.locator('.thumb')).toHaveCount(3);
+  expect(errors).toEqual([]);
+});

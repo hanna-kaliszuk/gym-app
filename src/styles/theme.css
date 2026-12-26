@@ -625,3 +625,256 @@ select {
   gap: 12px;
   margin-bottom: 8px !important;
 }
+
+/* --- Stage 4: progress ------------------------------------------------------------------- */
+
+.segmented.three {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.segmented button[aria-checked='true'] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.subhead {
+  font-size: 15px;
+  margin: 16px 0 4px;
+}
+
+/* Charts (dataviz spec): one series color, 2px line, ringed dots, hairline grid,
+   text in text tokens — never in the series color. */
+.chart {
+  position: relative;
+  width: 100%;
+  margin: 8px 0 4px;
+  --series: var(--accent-1);
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.chart .axis {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .end-label {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chart .line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart .dot {
+  fill: var(--series);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+
+.chart .crosshair {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.chart .bar {
+  fill: var(--series);
+}
+
+.chart .bar.on {
+  opacity: 0.75;
+}
+
+.chart .hit {
+  fill: transparent;
+  outline: none;
+}
+
+.chart .hit:focus-visible {
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.readout {
+  position: absolute;
+  top: -6px;
+  width: 140px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.readout strong {
+  font-size: 16px;
+}
+
+.readout span {
+  color: var(--muted);
+}
+
+.readout .record {
+  margin: 2px 0 0;
+  align-self: flex-start;
+  color: var(--text);
+}
+
+.legend-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.diamond {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--accent-1);
+  transform: rotate(45deg);
+}
+
+.table-view summary {
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.table-view table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-view th,
+.table-view td {
+  text-align: left;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 650;
+}
+
+.history .set-chip {
+  white-space: nowrap;
+}
+
+.metric-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.metric-head h2 {
+  margin-bottom: 0;
+}
+
+.metric-value {
+  font-size: 20px;
+  font-weight: 650;
+}
+
+/* Photos */
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.thumb {
+  border: 0;
+  padding: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+
+.thumb img,
+.thumb .img-placeholder {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--line);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.compare figure {
+  margin: 0;
+  text-align: center;
+}
+
+.compare img,
+.compare .img-placeholder {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--line);
+}
+
+.full-photo {
+  width: 100%;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.full-photo.img-placeholder {
+  aspect-ratio: 3 / 4;
+  background: var(--line);
+}
+
+@media (forced-colors: active) {
+  .chart .line {
+    stroke: CanvasText;
+  }
+  .chart .dot,
+  .chart .bar,
+  .diamond {
+    fill: CanvasText;
+    background: CanvasText;
+  }
+}

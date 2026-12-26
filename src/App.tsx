@@ -17,6 +17,7 @@ const TITLES: Record<Tab, string> = { plan: 'Plan', training: 'Trening', progres
 export function App() {
   const [tab, setTab] = useState<Tab>('training');
   const [settings, setSettings] = useState(false);
+  const [progressExercise, setProgressExercise] = useState<string | null>(null);
 
   return (
     <>
@@ -34,11 +35,16 @@ export function App() {
         {settings ? (
           <SettingsScreen />
         ) : tab === 'training' ? (
-          <TrainingScreen />
+          <TrainingScreen
+            onOpenExercise={(id) => {
+              setProgressExercise(id);
+              setTab('progress');
+            }}
+          />
         ) : tab === 'plan' ? (
           <PlanTab />
         ) : (
-          <ProgressScreen />
+          <ProgressScreen exerciseId={progressExercise} onExerciseChange={setProgressExercise} />
         )}
       </main>
       <nav className="tabbar" aria-label="Zakładki">
@@ -49,6 +55,7 @@ export function App() {
             onClick={() => {
               setTab(t.id);
               setSettings(false);
+              if (t.id === 'progress') setProgressExercise(null);
             }}
           >
             {t.label}

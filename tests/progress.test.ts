@@ -1,0 +1,180 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GymDB } from '../src/db/db';
+import { addPhoto, archiveMetric, createMetric, deleteMeasurement, deletePhoto, saveMeasurement } from '../src/db/body';
+import type { Exercise, Session, SetLog } from '../src/db/types';
+import {
+  exerciseHistory,
+  metricSeries,
+  metricSummary,
+  monthsBefore,
+  nearestPhoto,
+  nowVsThreeMonths,
+  recentRecords,
+} from '../src/domain/progress';
+import { fitWithin } from '../src/photos/processImage';
+
+const ex = (id: string, type: Exercise['type'] = 'weight'): Exercise => ({
+  id, name: id, type, unilateral: false, lower: 8, upper: 12, increment: 2.5, archived: false, createdAt: 0,
+});
+const session = (id: string, startedAt: number, status: Session['status'] = 'done'): Session => ({
+  id, planId: 'p', planName: 'Plan', inQueue: false, queueWeekday: null, status, startedAt, exercises: [],
+});
+const set = (id: string, sessionId: string, exerciseId: string, idx: number, endedAt: number, load: number, value: number): SetLog => ({
+  id, sessionId, exerciseId, idx, startedAt: endedAt - 30, endedAt, load, value, restBeforeSec: null,
+});
+
+describe('exercise history', () => {
+  const sessions = [session('s1', 100), session('s2', 200), session('s3', 300, 'active')];
+  const sets = [
+    set('a', 's1', 'x', 1, 110, 40, 9),
+    set('b', 's1', 'x', 0, 105, 40, 10),
+    set('c', 's2', 'x', 0, 205, 42.5, 8),
+    set('d', 's2', 'y', 0, 206, 10, 10),
+    set('e', 's3', 'x', 0, 305, 45, 8), // active workout → not history yet
+  ];
+
+  it('groups by finished workout, newest first, sets in order', () => {
+    const h = exerciseHistory('x', sets, sessions);
+    expect(h.map((e) => [e.sessionId, e.sets.map((s) => s.id)])).toEqual([
+      ['s2', ['c']],
+      ['s1', ['b', 'a']],
+    ]);
+  });
+
+  it('latest record per exercise only', async () => {
+    const { latestPerExercise } = await import('../src/domain/progress');
+    const more = [...sets, set('f', 's2', 'x', 1, 207, 45, 8), set('g', 's2', 'y', 1, 208, 12, 10)];
+    const recs = latestPerExercise(recentRecords([ex('x'), ex('y')], more, sessions, 0));
+    expect(recs.map((r) => r.set.id)).toEqual(['g', 'f']);
+  });
+
+  it('recent records across exercises, since a date, only finished workouts', () => {
+    const recs = recentRecords([ex('x'), ex('y')], sets, sessions, 0);
+    expect(recs.map((r) => r.set.id)).toEqual(['c']); // 'b' is the baseline, 'e' not finished, 'd' baseline
+    expect(recentRecords([ex('x')], sets, sessions, 206)).toEqual([]);
+  });
+});
+
+describe('measurements', () => {
+  it('series sorted by date; summary of changes', () => {
+    const all = [
+      { id: '1', metricId: 'weight', date: '2027-02-01', value: 61.2 },
+      { id: '2', metricId: 'weight', date: '2027-01-01', value: 62 },
+      { id: '3', metricId: 'waist', date: '2027-01-01', value: 70 },
+      { id: '4', metricId: 'weight', date: '2027-03-01', value: 60.9 },
+    ];
+    const s = metricSeries('weight', all);
+    expect(s.map((m) => m.value)).toEqual([62, 61.2, 60.9]);
+    expect(metricSummary(s)).toMatchObject({ changeSinceFirst: -1.1, changeSincePrevious: -0.3 });
+    expect(metricSummary(metricSeries('waist', all))).toMatchObject({ changeSinceFirst: null, changeSincePrevious: null });
+    expect(metricSummary([]).latest).toBeNull();
+  });
+});
+
+describe('photos: dates and matching', () => {
+  it.each([
+    ['2027-05-31', '2027-02-28'],
+    ['2028-05-31', '2028-02-29'], // leap year
+    ['2027-03-15', '2026-12-15'],
+    ['2027-01-01', '2026-10-01'],
+  ])('monthsBefore(%s, 3) = %s', (d, expected) => {
+    expect(monthsBefore(d, 3)).toBe(expected);
+  });
+
+  const photos = [
+    { id: 'f1', pose: 'front' as const, date: '2027-01-10' },
+    { id: 'f2', pose: 'front' as const, date: '2027-02-20' },
+    { id: 'f3', pose: 'front' as const, date: '2027-05-01' },
+    { id: 's1', pose: 'side' as const, date: '2027-02-01' },
+  ];
+
+  it('nearest photo of a pose; ties go to the earlier one', () => {
+    expect(nearestPhoto(photos, 'front', '2027-02-01')?.id).toBe('f2'); // 19 days vs 22
+    expect(nearestPhoto(photos, 'front', '2027-01-30')?.id).toBe('f1'); // 20 vs 21
+    expect(nearestPhoto(photos, 'back', '2027-02-01')).toBeNull();
+  });
+
+  it('"now vs 3 months ago": latest vs the photo nearest to 3 months earlier', () => {
+    const r = nowVsThreeMonths(photos, 'front');
+    expect([r?.before.id, r?.after.id]).toEqual(['f2', 'f3']); // target 2027-02-01
+    expect(nowVsThreeMonths(photos, 'side')).toBeNull(); // only one side photo
+  });
+
+  it('fitWithin keeps the aspect ratio and never upscales', () => {
+    expect(fitWithin(4032, 3024, 2000)).toEqual({ width: 2000, height: 1500 });
+    expect(fitWithin(3024, 4032, 2000)).toEqual({ width: 1500, height: 2000 });
+    expect(fitWithin(800, 600, 2000)).toEqual({ width: 800, height: 600 });
+    expect(fitWithin(4032, 3024, 400)).toEqual({ width: 400, height: 300 });
+  });
+});
+
+describe('body data in the database', () => {
+  let db: GymDB;
+  let n = 0;
+  beforeEach(async () => {
+    db = new GymDB(`body-${n++}`);
+    await db.open();
+  });
+  afterEach(async () => {
+    db.close();
+    await db.delete();
+  });
+
+  it('one value per metric per day; validation; delete', async () => {
+    await saveMeasurement(db, 'weight', '2027-01-04', 62.4);
+    await saveMeasurement(db, 'weight', '2027-01-04', 62.1); // replaces
+    await saveMeasurement(db, 'waist', '2027-01-04', 70);
+    expect((await db.measurements.toArray()).map((m) => [m.metricId, m.value]).sort()).toEqual([
+      ['waist', 70],
+      ['weight', 62.1],
+    ]);
+    await expect(saveMeasurement(db, 'weight', '2027-1-4', 60)).rejects.toThrow();
+    await expect(saveMeasurement(db, 'weight', '2027-01-05', 0)).rejects.toThrow();
+    await expect(saveMeasurement(db, 'nope', '2027-01-05', 10)).rejects.toThrow();
+    await deleteMeasurement(db, 'weight|2027-01-04');
+    expect(await db.measurements.count()).toBe(1);
+  });
+
+  it('custom metrics: unique names, archive keeps values', async () => {
+    const m = await createMetric(db, 'Łydka');
+    expect(m).toMatchObject({ unit: 'cm', builtin: false, order: 6 });
+    await expect(createMetric(db, 'lydka')).rejects.toThrow(/już istnieje/);
+    await expect(createMetric(db, 'talia')).rejects.toThrow(/już istnieje/);
+    await saveMeasurement(db, m.id, '2027-01-04', 36);
+    await archiveMetric(db, m.id);
+    expect(await db.measurements.count()).toBe(1);
+    await createMetric(db, 'Łydka'); // archived name can be reused
+  });
+
+  it('photo bytes are stored as ArrayBuffers and can be deleted', async () => {
+    const image = new Uint8Array([1, 2, 3]).buffer;
+    const thumb = new Uint8Array([4]).buffer;
+    const input = { pose: 'front' as const, mime: 'image/jpeg', image, thumb, width: 3, height: 1 };
+    const p = await addPhoto(db, { date: '2027-01-04', ...input });
+    const stored = await db.photos.get(p.id);
+    expect(new Uint8Array(stored!.image)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(new Uint8Array(stored!.thumb)).toEqual(new Uint8Array([4]));
+    await expect(addPhoto(db, { date: 'x', ...input })).rejects.toThrow();
+    await deletePhoto(db, p.id);
+    expect(await db.photos.count()).toBe(0);
+  });
+});
+
+describe('chart scale', async () => {
+  const { niceTicks, nearestIndex, linear } = await import('../src/charts/scale');
+  it.each([
+    [40, 52.5, [40, 45, 50, 55]],
+    [60.9, 62, [60.5, 61, 61.5, 62]],
+    [0, 3, [0, 1, 2, 3]],
+    [8, 8, [7, 8, 9]],
+  ])('niceTicks(%s, %s) covers the range with round steps', (min, max, expected) => {
+    expect(niceTicks(min, max, 4)).toEqual(expected);
+  });
+  it('nearestIndex / linear', () => {
+    expect(nearestIndex([0, 10, 20], 14)).toBe(1);
+    expect(nearestIndex([0, 10, 20], 16)).toBe(2);
+    expect(linear(0, 10, 100, 0)(5)).toBe(50);
+    expect(linear(3, 3, 0, 10)(3)).toBe(5);
+  });
+});

@@ -31,3 +31,14 @@ export function formatDuration(totalSec: number): string {
   const pad = (x: number) => String(x).padStart(2, '0');
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
+
+/**
+ * Polish plural form: plural(1, 'trening', 'treningi', 'treningów') → 'trening';
+ * 2–4 (but not 12–14) → 'treningi'; otherwise (0, 5–21, 25…) → 'treningów'.
+ */
+export function plural(n: number, one: string, few: string, many: string): string {
+  if (n === 1) return one;
+  const d = n % 10;
+  const dd = n % 100;
+  return d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many;
+}
