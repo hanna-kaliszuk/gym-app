@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
+import { SettingsScreen, type SettingsPage } from './screens/SettingsScreen';
 import { TrainingScreen } from './screens/TrainingScreen';
 import { applyUpdate, useUpdateReady } from '../core';
 import { applyTheme, useTheme } from './theme';
@@ -18,7 +18,7 @@ const TITLES: Record<Tab, string> = { plan: 'Plan', training: 'Trening', progres
 
 export function App() {
   const [tab, setTab] = useState<Tab>('training');
-  const [settings, setSettings] = useState(false);
+  const [settings, setSettings] = useState<SettingsPage | null>(null);
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
   const theme = useTheme();
   const updateReady = useUpdateReady();
@@ -41,7 +41,7 @@ export function App() {
             <button
               className="icon-btn"
               aria-label={settings ? 'Zamknij ustawienia' : 'Ustawienia'}
-              onClick={() => setSettings(!settings)}
+              onClick={() => setSettings(settings ? null : 'list')}
             >
               {settings ? <CloseIcon /> : <GearIcon />}
             </button>
@@ -56,14 +56,15 @@ export function App() {
           </div>
         )}
         {settings ? (
-          <SettingsScreen />
+          <SettingsScreen page={settings} onPage={setSettings} />
         ) : tab === 'training' ? (
           <TrainingScreen
             onOpenExercise={(id) => {
               setProgressExercise(id);
               setTab('progress');
             }}
-            onOpenSettings={() => setSettings(true)}
+            onOpenSettings={() => setSettings('list')}
+            onOpenBackup={() => setSettings('backup')}
           />
         ) : tab === 'plan' ? (
           <PlanTab />
@@ -78,7 +79,7 @@ export function App() {
             aria-current={!settings && tab === t.id ? 'page' : undefined}
             onClick={() => {
               setTab(t.id);
-              setSettings(false);
+              setSettings(null);
               if (t.id === 'progress') {
                 setProgressExercise(null);
                 setProgressKey((k) => k + 1);

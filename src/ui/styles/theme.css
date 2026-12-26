@@ -462,6 +462,10 @@ h2 .muted {
   color: var(--text);
 }
 
+.btn.quiet.danger-text {
+  color: var(--danger);
+}
+
 .timer {
   display: flex;
   flex-direction: column;
@@ -656,8 +660,7 @@ h2 .muted {
 
 /* --- Forms ----------------------------------------------------------------- */
 
-.form .field,
-.sub-form .field {
+.form .field {
   display: block;
   margin: 0 0 14px;
   border: 0;
@@ -665,7 +668,6 @@ h2 .muted {
 }
 
 .form .field > span,
-.sub-form .field > span,
 .field legend {
   display: block;
   font-weight: 600;
@@ -721,10 +723,6 @@ h2 .muted {
   margin-top: 2px;
   accent-color: var(--primary-bg);
   flex-shrink: 0;
-}
-
-.sub-form {
-  padding: 8px 0;
 }
 
 .confirm {
@@ -881,11 +879,12 @@ h2 .muted {
 
 .chips {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
 
 .chip {
+  padding: 0;
   min-height: var(--tap);
   border: 2px solid var(--border);
   border-radius: 10px;
@@ -902,7 +901,8 @@ h2 .muted {
 
 .day-row {
   display: grid !important;
-  grid-template-columns: 1fr 1.4fr;
+  /* The day must fit next to its arrow, also on the narrowest phone. */
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 1.4fr);
   align-items: center;
   gap: 12px;
   margin-bottom: 8px !important;
@@ -1520,4 +1520,75 @@ button.count-row:active {
 .period-nav .icon-btn {
   font-size: var(--text-2xl);
   line-height: 1;
+}
+
+/* --- Ustawienia ------------------------------------------------------------ */
+
+.group-title {
+  margin: 0 0 6px 16px;
+  font-size: var(--text-label);
+  color: var(--muted);
+}
+
+/* A page's card without a heading starts with a text. */
+.card > p:first-child {
+  margin-top: 0;
+}
+
+/* The rows bring their own space. */
+.card.rows {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.row-state {
+  display: flex;
+  gap: 6px;
+}
+
+.warning {
+  font-weight: 600;
+}
+
+.warning-icon {
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.day-row .select {
+  padding-right: 34px;
+}
+
+.save-state {
+  min-height: 1.4em;
+  margin: 12px 0 0;
+}
+
+.card .list + .btn {
+  margin-top: var(--gap);
+}
+
+.backup-state {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.version {
+  white-space: nowrap;
+}
+
+.import-preview h2 {
+  margin-top: 4px;
+}
+
+.import-preview ul {
+  padding-left: 20px;
+}
+
+.import-warning {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
 }

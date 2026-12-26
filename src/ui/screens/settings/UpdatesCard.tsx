@@ -24,9 +24,8 @@ export function UpdatesCard() {
 
   return (
     <div className="card form">
-      <h2>Aktualizacje</h2>
-      <p className="small">
-        Wersja aplikacji: <strong>{fmt(CURRENT.date)}</strong> <span className="muted">({CURRENT.version})</span>
+      <p>
+        Wersja <strong className="version">{CURRENT.version}</strong>
       </p>
       <button className="btn secondary" disabled={state.kind === 'checking'} onClick={check}>
         {state.kind === 'checking' ? 'Sprawdzanie…' : 'Sprawdź aktualizacje'}

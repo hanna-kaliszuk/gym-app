@@ -81,7 +81,8 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
   await openInstalled(page);
 
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  const card = page.locator('.card', { hasText: 'Aktualizacje' });
+  const card = page.locator('.card');
+  await page.getByRole('button', { name: /^Aktualizacje/ }).click();
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
   await expect(card.getByText('Masz najnowszą wersję.')).toBeVisible();
 
@@ -103,6 +104,7 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
 
   // Offline: a clear message, the app keeps working.
   await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Aktualizacje/ }).click();
   await context.setOffline(true);
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
   await expect(card.getByText(/Brak połączenia z internetem/)).toBeVisible();
@@ -125,7 +127,8 @@ test('a half-published update (old start page) is refused — the app keeps work
   site.stale = oldStart;
 
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  const card = page.locator('.card', { hasText: 'Aktualizacje' });
+  const card = page.locator('.card');
+  await page.getByRole('button', { name: /^Aktualizacje/ }).click();
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
   await expect(card.getByText(/Nowa wersja jest właśnie publikowana/)).toBeVisible();
   expect(await cacheNames(page)).toBe(before); // nothing replaced
@@ -135,6 +138,7 @@ test('a half-published update (old start page) is refused — the app keeps work
   // Publishing finishes (the new start page) → the update goes through.
   site.stale = oldStart.replace(`assets/${entry}`, 'assets/index-next.js');
   await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Aktualizacje/ }).click();
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
   await expect(card.getByText('Dostępna nowa wersja.')).toBeVisible();
   await Promise.all([page.waitForEvent('load'), card.getByRole('button', { name: 'Zaktualizuj teraz' }).click()]);

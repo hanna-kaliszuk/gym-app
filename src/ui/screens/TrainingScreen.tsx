@@ -9,9 +9,11 @@ import { WorkoutSummary } from './workout/WorkoutSummary';
 export function TrainingScreen({
   onOpenExercise,
   onOpenSettings,
+  onOpenBackup,
 }: {
   onOpenExercise: (exerciseId: string) => void;
   onOpenSettings: () => void;
+  onOpenBackup: () => void;
 }) {
   const [summaryId, setSummaryId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -55,7 +57,7 @@ export function TrainingScreen({
             {data.backupReminder.everExported ? 'Ostatnia kopia zapasowa ma ponad 30 dni.' : 'Nie masz jeszcze kopii zapasowej.'} Zrób kopię,
             żeby nie stracić historii i zdjęć.
           </p>
-          <button className="btn secondary" onClick={onOpenSettings}>
+          <button className="btn secondary" onClick={onOpenBackup}>
             Przejdź do kopii zapasowej
           </button>
         </div>

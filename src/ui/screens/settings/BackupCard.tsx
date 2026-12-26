@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { exportBackup, plural, readBackupFile, restoreFromBackup, useLastExport, type ParsedBackup } from '../../../core';
+import { exportBackup, plural, readBackupFile, restoreFromBackup, useLastExport, useTrainingHome, type ParsedBackup } from '../../../core';
+import { WarningIcon } from '../../components';
 import { applyTheme } from '../../theme';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -7,6 +8,7 @@ const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', y
 /** Spec §11: export everything to one file, restore from it (with confirmation). */
 export function BackupCard() {
   const lastExport = useLastExport();
+  const reminder = useTrainingHome()?.backupReminder;
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<'export' | 'read' | 'restore' | null>(null);
   const [msg, setMsg] = useState<{ error: boolean; text: string } | null>(null);
@@ -67,12 +69,22 @@ export function BackupCard() {
   const c = pending?.counts;
   return (
     <div className="card form">
-      <h2>Kopia zapasowa</h2>
+      {lastExport !== undefined && reminder !== undefined && (
+        <p className={`backup-state ${lastExport === null || reminder ? 'warning' : ''}`}>
+          {lastExport === null || reminder ? <WarningIcon /> : <span aria-hidden="true">✓</span>}
+          <span>
+            {lastExport === null ? (
+              'Nie masz jeszcze kopii zapasowej.'
+            ) : (
+              <>
+                {reminder ? 'Ostatnia kopia ma ponad 30 dni' : 'Ostatnia kopia'}: {DATE.format(lastExport)}
+              </>
+            )}
+          </span>
+        </p>
+      )}
       <p className="muted small">
         Wszystkie dane i zdjęcia w jednym pliku .zip. Plik zostaje tam, gdzie go zapiszesz — aplikacja niczego nie wysyła.
-      </p>
-      <p className="small">
-        Ostatni eksport: <strong>{lastExport ? DATE.format(lastExport) : 'nigdy'}</strong>
       </p>
       <button className="btn" disabled={busy !== null} onClick={exportNow}>
         {busy === 'export' ? 'Tworzenie kopii…' : 'Eksportuj kopię'}
@@ -119,7 +131,11 @@ export function BackupCard() {
           </div>
         </div>
       )}
-      {msg && <p className={msg.error ? 'error small' : 'small'}>{msg.text}</p>}
+      {msg && (
+        <p className={msg.error ? 'error small' : 'small'} role="status">
+          {msg.text}
+        </p>
+      )}
     </div>
   );
 }

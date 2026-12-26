@@ -62,6 +62,15 @@ export function PeriodPicker({
   );
 }
 
+/** Needs attention; always next to words that say what. */
+export function WarningIcon() {
+  return (
+    <svg className="warning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3.5 2.5 20h19zM12 10v4.5M12 17.2v.1" />
+    </svg>
+  );
+}
+
 /** A list row that opens something: the whole row is the button. */
 export function ListRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (

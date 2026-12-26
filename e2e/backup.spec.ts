@@ -65,13 +65,14 @@ test('export → wiped app → import restores workouts, measurements and photos
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // Export
-  const backup = page.locator('.card', { hasText: 'Kopia zapasowa' });
-  await expect(backup).toContainText('Ostatni eksport: nigdy');
+  await page.getByRole('button', { name: /^Kopia zapasowa/ }).click();
+  const backup = page.locator('.card');
+  await expect(backup).toContainText('Nie masz jeszcze kopii zapasowej.');
   const [download] = await Promise.all([page.waitForEvent('download'), backup.getByRole('button', { name: 'Eksportuj kopię' }).click()]);
   expect(download.suggestedFilename()).toBe('trening-kopia-2027-01-04.zip');
   const file = await download.path();
   await expect(backup).toContainText(/Kopia pobrana \(\d+,\d MB\)/);
-  await expect(backup).not.toContainText('Ostatni eksport: nigdy');
+  await expect(backup).toContainText('Ostatnia kopia: 4 stycznia 2027');
 
   // "Wiped" app: a completely new browser profile with empty storage
   const fresh = await browser.newContext();
@@ -81,7 +82,8 @@ test('export → wiped app → import restores workouts, measurements and photos
   await p2.goto('/');
   await expect(p2.getByText('Zacznij od planu')).toBeVisible();
   await p2.getByRole('button', { name: 'Ustawienia' }).click();
-  const backup2 = p2.locator('.card', { hasText: 'Kopia zapasowa' });
+  await p2.getByRole('button', { name: /^Kopia zapasowa/ }).click();
+  const backup2 = p2.locator('.card');
 
   // A wrong file is refused and nothing changes
   await backup2.locator('input[type=file]').setInputFiles({ name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') });
@@ -135,7 +137,21 @@ test('backup reminder after 30 days without an export', async ({ page }) => {
   await page.reload();
   await expect(page.getByText(/Nie masz jeszcze kopii zapasowej/)).toBeVisible();
   await page.getByRole('button', { name: 'Przejdź do kopii zapasowej' }).click();
-  await expect(page.getByRole('heading', { name: 'Kopia zapasowa' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kopia zapasowa' })).toBeVisible(); // straight to it
+});
+
+test('importing a plan again warns that its exercise list is replaced', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await expect(page.getByText(/Import zastąpi listę ćwiczeń/)).toHaveCount(0); // only new plans
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Importuj plan z pliku/ }).click();
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await expect(page.getByText('Import zastąpi listę ćwiczeń w planach: Góra, Dół, Extra.')).toBeVisible();
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await expect(page.getByText('Zaimportowano.')).toBeVisible();
 });
 
 test('works offline after the first visit (airplane mode)', async ({ page, context }) => {

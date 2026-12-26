@@ -134,6 +134,7 @@ test('activities and training days in settings', async ({ page }) => {
   await page.clock.install({ time: new Date(2027, 0, 5, 9, 0, 0) }); // Tuesday
   await page.goto('/');
   await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Aktywności/ }).click();
 
   await page.getByRole('button', { name: '+ Dodaj aktywność' }).click();
   await page.getByLabel('Nazwa').fill('Yoga');
@@ -153,7 +154,11 @@ test('activities and training days in settings', async ({ page }) => {
   await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
   await newExercise(page, { name: 'Goblet squat', lower: '8', upper: '12' });
   await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Dni treningowe/ }).click();
   await page.getByLabel('Dzień planu Legs').selectOption({ label: 'czwartek' });
+  await expect(page.getByText('Zapisano: Legs – czwartek.')).toBeVisible();
+  await page.getByRole('button', { name: '‹ Ustawienia' }).click();
+  await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('Legs Cz');
 
   await tab(page, 'Trening').click();
   await expect(page.getByText(/Za 2 dni/)).toBeVisible();
@@ -163,7 +168,8 @@ test('activities and training days in settings', async ({ page }) => {
 
   // Deleting the activity keeps today's check-off in history
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  await page.locator('li', { hasText: 'Yoga' }).getByRole('button', { name: 'Edytuj' }).click();
+  await page.getByRole('button', { name: /^Aktywności/ }).click();
+  await page.getByRole('button', { name: /^Yoga/ }).click();
   await page.getByRole('button', { name: 'Usuń aktywność' }).click();
   await page.getByRole('button', { name: 'Usuń', exact: true }).click();
   await expect(page.locator('li', { hasText: 'Yoga' })).toHaveCount(0);

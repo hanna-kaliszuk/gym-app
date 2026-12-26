@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { importPlan, readPlanFile, type PlanFile } from '../../core';
+import { WarningIcon } from '../components';
 
 type Loaded = PlanFile;
 
 /** "Importuj plan z pliku .md" — parse, show a preview, apply only after confirmation. */
-export function ImportPlan({ onDone }: { onDone?: () => void }) {
+export function ImportPlan({ onDone, secondary = false }: { onDone?: () => void; /** Quieter button, where importing is not the main thing. */ secondary?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -39,11 +40,11 @@ export function ImportPlan({ onDone }: { onDone?: () => void }) {
         }}
       />
       {!loaded && (
-        <button className="btn" onClick={() => input.current?.click()}>
+        <button className={secondary ? 'btn secondary' : 'btn'} onClick={() => input.current?.click()}>
           Importuj plan z pliku .md
         </button>
       )}
-      {status && <p className="small">{status}</p>}
+      {status && <p className="small" role="status">{status}</p>}
       {loaded && <Preview loaded={loaded} onConfirm={confirm} onCancel={() => setLoaded(null)} />}
     </div>
   );
@@ -57,7 +58,7 @@ function Preview({ loaded, onConfirm, onCancel }: { loaded: Loaded; onConfirm: (
     !p.plansToReplace.length && !p.activitiesToAdd.length && !p.activitiesToUpdate.length;
 
   return (
-    <div className="card">
+    <div className="import-preview">
       <h2>Podgląd importu</h2>
       <p className="muted small">{fileName}</p>
 
@@ -82,7 +83,6 @@ function Preview({ loaded, onConfirm, onCancel }: { loaded: Loaded; onConfirm: (
       {!hasErrors && (
         <ul className="small">
           {p.plansToAdd.length > 0 && <li>Nowe plany: {p.plansToAdd.join(', ')}</li>}
-          {p.plansToReplace.length > 0 && <li>Plany z nową listą ćwiczeń: {p.plansToReplace.join(', ')}</li>}
           {p.exercisesToAdd.length > 0 && <li>Nowe ćwiczenia: {p.exercisesToAdd.length}</li>}
           {p.exercisesToUpdate.map((c) => (
             <li key={c.existing.id}>
@@ -93,9 +93,18 @@ function Preview({ loaded, onConfirm, onCancel }: { loaded: Loaded; onConfirm: (
           {p.activitiesToAdd.length > 0 && <li>Nowe aktywności: {p.activitiesToAdd.join(', ')}</li>}
           {p.activitiesToUpdate.length > 0 && <li>Zmienione aktywności: {p.activitiesToUpdate.join(', ')}</li>}
           {nothing && <li>Brak zmian.</li>}
-          <li className="muted">Nic nie zostanie usunięte, historia zostaje.</li>
         </ul>
       )}
+      {!hasErrors && p.plansToReplace.length > 0 && (
+        <div className="import-warning small">
+          <WarningIcon />
+          <span>
+            <strong>Import zastąpi listę ćwiczeń w planach: {p.plansToReplace.join(', ')}.</strong> Zmiany zrobione w nich ręcznie
+            (dodane ćwiczenia, serie, przerwy, kolejność) przepadną.
+          </span>
+        </div>
+      )}
+      {!hasErrors && <p className="small muted">Ćwiczenia w bibliotece i historia zostaną.</p>}
 
       <button className="btn" disabled={hasErrors || nothing} onClick={onConfirm}>
         Importuj
