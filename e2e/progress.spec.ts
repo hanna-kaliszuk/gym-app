@@ -70,19 +70,30 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.getByRole('button', { name: /Lat pulldown.*rekord 42,5 kg × 8/ }).click();
   await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
 
-  // The tab bar leads to the summary: goal, calendar, tiles, chart, records, workouts
+  // The tab bar leads to the summary: goal, calendar, number of workouts, records
   await tab(page, 'Postępy');
   await expect(page.locator('.goal')).toContainText('1 z 2 treningów');
   const cal = page.locator('.card', { hasText: 'Kalendarz' });
   await expect(cal.locator('.day')).toHaveCount(13 * 7);
   await expect(cal.locator('.day.on')).toHaveCount(2);
-  await expect(page.locator('.tiles .stat-value')).toHaveText(['2', '2']);
+  await expect(page.locator('.count-tile .stat-value')).toHaveText('2');
   await page.getByRole('radio', { name: 'Tydzień' }).click();
   await expect(cal.locator('.day')).toHaveCount(7);
   await expect(cal.locator('.day.on')).toHaveText(['11']);
-  await expect(page.locator('.tiles .stat-value')).toHaveText(['1', '1']);
+  await expect(page.locator('.count-tile .stat-value')).toHaveText('1');
   await page.getByRole('radio', { name: 'Rok' }).click();
   await expect(cal.locator('.day.on')).toHaveCount(2);
+  // The workouts open from their number, for the chosen range, and stay open after a visit
+  await expect(page.locator('.workouts')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Tydzień' }).click();
+  await page.locator('.count-tile').click();
+  await expect(page.locator('.workouts li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Pokaż starsze (1)' }).click();
+  await expect(page.locator('.workouts li')).toHaveCount(2);
+  await page.locator('.workouts li').first().getByRole('button').click();
+  await page.getByRole('button', { name: '‹ Wróć' }).click();
+  await expect(page.locator('.workouts li')).toHaveCount(1);
+  await page.getByRole('radio', { name: 'Rok' }).click();
   await expect(page.locator('.card', { hasText: 'Treningi w miesiącach' }).locator('svg .bar')).toHaveCount(1);
   await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8/ }).click();
   await expect(page.locator('.section-title')).toHaveText('Lat pulldown');

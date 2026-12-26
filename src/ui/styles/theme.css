@@ -1281,10 +1281,26 @@ select {
   background: var(--chart);
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--gap);
+/* The number of workouts opens the workouts themselves. */
+.count-tile {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+}
+
+.count-tile:active {
+  opacity: 0.7;
+}
+
+.count-tile .chevron {
+  transform: rotate(90deg);
+}
+
+.count-tile[aria-expanded='true'] .chevron {
+  transform: rotate(-90deg);
 }
 
 .day {

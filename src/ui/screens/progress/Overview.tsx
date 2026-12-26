@@ -9,20 +9,30 @@ import { lastWeeks, perMonth, perWeek, RANGES, type Range } from '../../periods'
 const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const SHORT = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 const WITH_YEAR = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
-const SHOWN = 5;
 
 const workouts = (n: number) => plural(n, 'trening', 'treningi', 'treningów');
 
-/** Start page of Postępy: this week's goal, then the chosen period, records and all workouts. */
+/**
+ * Start page of Postępy: this week's goal, the calendar and number of workouts of the chosen
+ * period, new records. The workouts themselves (chart and list) open from their number.
+ */
 export function Overview({
+  range,
+  onRange,
+  listOpen,
+  onListOpen,
   onOpenSession,
   onOpenExercise,
 }: {
+  range: Range;
+  onRange: (range: Range) => void;
+  /** The workouts behind the number are shown. */
+  listOpen: boolean;
+  onListOpen: (open: boolean) => void;
   onOpenSession: (sessionId: string) => void;
   onOpenExercise: (exerciseId: string) => void;
 }) {
-  const [range, setRange] = useState<Range>('quarter');
-  const [all, setAll] = useState(false);
+  const [older, setOlder] = useState(false);
   const history = useWorkoutHistory();
   const home = useTrainingHome();
   if (!history || !home) return null;
@@ -35,7 +45,8 @@ export function Overview({
   const since = (range === 'year' ? WITH_YEAR : SHORT).format(weeks[0]);
   const inRange = trained.filter((h) => h.session.startedAt >= weeks[0]!.getTime());
   const days = new Set(inRange.map((h) => dateKey(new Date(h.session.startedAt))));
-  const sets = inRange.reduce((n, h) => n + h.setCount, 0);
+  // The list also has workouts without sets (e.g. finished by mistake), so they can be deleted.
+  const listed = older ? history : history.filter((h) => h.session.startedAt >= weeks[0]!.getTime());
   const times = trained.map((h) => h.session.startedAt);
   const { workoutsDone: done, workoutsPlanned: planned } = home.week;
 
@@ -63,7 +74,10 @@ export function Overview({
 
       <div className="segmented four range" role="radiogroup" aria-label="Zakres">
         {RANGES.map((r) => (
-          <button key={r.id} role="radio" aria-checked={range === r.id} onClick={() => setRange(r.id)}>
+          <button key={r.id} role="radio" aria-checked={range === r.id} onClick={() => {
+              onRange(r.id);
+              setOlder(false);
+            }}>
             {r.label}
           </button>
         ))}
@@ -79,22 +93,48 @@ export function Overview({
         <Calendar weeks={weeks} active={days} label={`Dni z treningiem od ${since}: ${days.size}`} />
       </div>
 
-      <div className="tiles">
-        <div className="card stat">
-          <span className="muted small">Treningi</span>
+      <button className="card count-tile" aria-expanded={listOpen} onClick={() => onListOpen(!listOpen)}>
+        <span className="stat">
+          <span className="muted small">Treningi w tym okresie</span>
           <span className="stat-value">{inRange.length}</span>
-        </div>
-        <div className="card stat">
-          <span className="muted small">Serie</span>
-          <span className="stat-value">{sets}</span>
-        </div>
-      </div>
+        </span>
+        <span className="chevron" aria-hidden="true">
+          ›
+        </span>
+      </button>
 
-      {range !== 'week' && (
-        <div className="card">
-          <h2>{range === 'year' ? 'Treningi w miesiącach' : 'Treningi w tygodniach'}</h2>
-          {range === 'year' ? <WeekBars periods={perMonth(times, now)} unit="month" /> : <WeekBars periods={perWeek(times, weeks.length, now)} />}
-        </div>
+      {listOpen && (
+        <>
+          {range !== 'week' && (
+            <div className="card">
+              <h2>{range === 'year' ? 'Treningi w miesiącach' : 'Treningi w tygodniach'}</h2>
+              {range === 'year' ? <WeekBars periods={perMonth(times, now)} unit="month" /> : <WeekBars periods={perWeek(times, weeks.length, now)} />}
+            </div>
+          )}
+
+          <div className="card">
+            <h2>Treningi</h2>
+            {listed.length === 0 && <p className="muted">W tym okresie nie było treningów.</p>}
+            <ul className="list workouts">
+              {listed.map(({ session: s, setCount }) => (
+                <ListRow key={s.id} onClick={() => onOpenSession(s.id)}>
+                  <strong>{s.planName}</strong> <span className="muted small">{DATE.format(s.startedAt)}</span>
+                  <br />
+                  <span className="muted small">
+                    {setCount} {plural(setCount, 'seria', 'serie', 'serii')}
+                    {s.endedEarly ? ' · zakończony wcześniej' : ''}
+                    {!s.inQueue ? ' · poza kolejką' : ''}
+                  </span>
+                </ListRow>
+              ))}
+            </ul>
+            {listed.length < history.length && (
+              <button className="btn secondary" onClick={() => setOlder(true)}>
+                Pokaż starsze ({history.length - listed.length})
+              </button>
+            )}
+          </div>
+        </>
       )}
 
       {home.records.length > 0 && (
@@ -115,28 +155,6 @@ export function Overview({
           </ul>
         </div>
       )}
-
-      <div className="card">
-        <h2>Treningi</h2>
-        <ul className="list workouts">
-          {(all ? history : history.slice(0, SHOWN)).map(({ session: s, setCount }) => (
-            <ListRow key={s.id} onClick={() => onOpenSession(s.id)}>
-              <strong>{s.planName}</strong> <span className="muted small">{DATE.format(s.startedAt)}</span>
-              <br />
-              <span className="muted small">
-                {setCount} {plural(setCount, 'seria', 'serie', 'serii')}
-                {s.endedEarly ? ' · zakończony wcześniej' : ''}
-                {!s.inQueue ? ' · poza kolejką' : ''}
-              </span>
-            </ListRow>
-          ))}
-        </ul>
-        {!all && history.length > SHOWN && (
-          <button className="btn secondary" onClick={() => setAll(true)}>
-            Pokaż wszystkie ({history.length})
-          </button>
-        )}
-      </div>
     </>
   );
 }
