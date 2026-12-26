@@ -9,11 +9,18 @@ import { workoutsPerWeek, weekSummary } from '../domain/weekSummary';
 import { latestPerExercise, recentRecords } from '../domain/progress';
 import { WeekBars } from '../charts/WeekBars';
 import { formatResult } from '../format';
+import { backupReminderDue, LAST_EXPORT_KEY, oldestDataAt } from '../backup/backup';
 import { ImportPlan } from './ImportPlan';
 import { ActiveWorkout } from './workout/ActiveWorkout';
 import { WorkoutSummary } from './workout/WorkoutSummary';
 
-export function TrainingScreen({ onOpenExercise }: { onOpenExercise: (exerciseId: string) => void }) {
+export function TrainingScreen({
+  onOpenExercise,
+  onOpenSettings,
+}: {
+  onOpenExercise: (exerciseId: string) => void;
+  onOpenSettings: () => void;
+}) {
   const [summaryId, setSummaryId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +31,8 @@ export function TrainingScreen({ onOpenExercise }: { onOpenExercise: (exerciseId
     checks: await db.activityChecks.toArray(),
     exercises: await db.exercises.toArray(),
     sets: await db.sets.toArray(),
+    lastExport: ((await db.settings.get(LAST_EXPORT_KEY))?.value as number | undefined) ?? null,
+    oldest: await oldestDataAt(db),
   }));
   if (!data) return null;
 
@@ -66,6 +75,17 @@ export function TrainingScreen({ onOpenExercise }: { onOpenExercise: (exerciseId
 
   return (
     <>
+      {backupReminderDue(data.lastExport, data.oldest, now.getTime()) && (
+        <div className="notice" role="status">
+          <p>
+            {data.lastExport ? 'Ostatnia kopia zapasowa ma ponad 30 dni.' : 'Nie masz jeszcze kopii zapasowej.'} Zrób kopię,
+            żeby nie stracić historii i zdjęć.
+          </p>
+          <button className="btn secondary" onClick={onOpenSettings}>
+            Przejdź do kopii zapasowej
+          </button>
+        </div>
+      )}
       <div className="card">
         <h2>Następny trening</h2>
         {next && days !== null ? (

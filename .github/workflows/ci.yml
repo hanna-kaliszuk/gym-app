@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on main halfway through a deploy; superseded PR runs may be cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -49,10 +50,38 @@ jobs:
         run: npx vite build
 
       - name: Publish scan — build output
+        # Every file that will be published. The only images allowed are the app icons, and
+        # only if they are byte-for-byte the icons drawn in code (build/pwa.ts).
         run: scripts/check-publish.sh dir dist
+
+      - name: Package the scanned build for GitHub Pages (main only)
+        # Deployed by the next job only if every check in this job passes.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
 
       - name: Install WebKit for end-to-end tests
         run: npx playwright install --with-deps webkit
 
       - name: End-to-end tests (WebKit, iPhone viewport)
         run: npm run e2e
+
+  # Publishes the app to GitHub Pages: only from main, only after all checks passed.
+  # Pages only ever gets the built app (dist) — never the source, tests or any data.
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job with write access, and only to Pages.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -878,3 +878,34 @@ select {
     background: CanvasText;
   }
 }
+
+/* --- Stage 5: backup, update banner ---------------------------------------- */
+
+.notice {
+  margin-bottom: 12px;
+}
+
+.notice p {
+  margin: 0 0 8px;
+}
+
+.notice.update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-left-color: var(--accent-1);
+}
+
+.btn.small-btn {
+  width: auto;
+  min-height: 44px;
+  padding: 0 16px;
+  margin: 0;
+}
+
+.form .notice {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent-3);
+}

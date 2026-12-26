@@ -3,6 +3,7 @@ import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TrainingScreen } from './screens/TrainingScreen';
+import { applyUpdate, useUpdateReady } from './pwa/serviceWorker';
 
 type Tab = 'plan' | 'training' | 'progress';
 
@@ -18,6 +19,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('training');
   const [settings, setSettings] = useState(false);
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
+  const updateReady = useUpdateReady();
 
   return (
     <>
@@ -32,6 +34,14 @@ export function App() {
             {settings ? <CloseIcon /> : <GearIcon />}
           </button>
         </header>
+        {updateReady && (
+          <div className="notice update" role="status">
+            <span>Dostępna nowa wersja aplikacji.</span>
+            <button className="btn small-btn" onClick={applyUpdate}>
+              Zaktualizuj
+            </button>
+          </div>
+        )}
         {settings ? (
           <SettingsScreen />
         ) : tab === 'training' ? (
@@ -40,6 +50,7 @@ export function App() {
               setProgressExercise(id);
               setTab('progress');
             }}
+            onOpenSettings={() => setSettings(true)}
           />
         ) : tab === 'plan' ? (
           <PlanTab />

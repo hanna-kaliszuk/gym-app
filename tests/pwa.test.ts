@@ -1,0 +1,49 @@
+import { inflateSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { drawIcon, encodePng, ICON_SIZES, manifest, serviceWorker } from '../build/pwa';
+
+describe('app icon (drawn in code, no image files in the repo)', () => {
+  it('is a valid opaque RGBA PNG of the right size', () => {
+    const png = Buffer.from(encodePng(180, drawIcon(180)));
+    expect([...png.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    expect(png.subarray(12, 16).toString('ascii')).toBe('IHDR');
+    expect(png.readUInt32BE(16)).toBe(180);
+    expect(png.readUInt32BE(20)).toBe(180);
+    expect(png[24]).toBe(8); // bit depth
+    expect(png[25]).toBe(6); // RGBA
+
+    // Decode the pixels back: corner = background, centre = bar, plate area = accent.
+    const idatLen = png.readUInt32BE(33);
+    expect(png.subarray(37, 41).toString('ascii')).toBe('IDAT');
+    const raw = inflateSync(png.subarray(41, 41 + idatLen));
+    const pixel = (x: number, y: number) => [...raw.subarray(y * (180 * 4 + 1) + 1 + x * 4, y * (180 * 4 + 1) + 1 + x * 4 + 4)];
+    expect(pixel(2, 2)).toEqual([0x1b, 0x33, 0x32, 255]);
+    expect(pixel(90, 90)).toEqual([0xf7, 0xf4, 0xf1, 255]);
+    expect(pixel(58, 70)).toEqual([0x79, 0x9c, 0x84, 255]);
+    expect(png.subarray(png.length - 8, png.length - 4).toString('ascii')).toBe('IEND');
+  });
+
+  it('is deterministic (the publish scan relies on that)', () => {
+    for (const size of Object.values(ICON_SIZES)) {
+      expect(Buffer.from(encodePng(size, drawIcon(size))).equals(Buffer.from(encodePng(size, drawIcon(size))))).toBe(true);
+    }
+  });
+});
+
+describe('manifest and service worker', () => {
+  it('manifest: standalone, relative paths (works under /<repo>/ on GitHub Pages)', () => {
+    const m = JSON.parse(manifest());
+    expect(m).toMatchObject({ display: 'standalone', start_url: './', scope: './', lang: 'pl' });
+    expect(m.icons.map((i: { src: string }) => i.src)).toEqual(['./icon-192.png', './icon-512.png', './icon-512.png']);
+  });
+
+  it('service worker precaches every built file and only serves its own origin', () => {
+    const sw = serviceWorker(['assets/a.js', 'index.html'], 'abc123');
+    expect(sw).toContain("const CACHE = 'gym-app-abc123';");
+    expect(sw).toContain('["./","./assets/a.js","./index.html"]');
+    expect(sw).toContain('self.location.origin');
+    expect(sw).not.toMatch(/https?:\/\//);
+    expect(sw).toContain("event.data === 'skip-waiting'"); // updates only on the user's tap
+    expect(sw).not.toMatch(/^\s*self\.skipWaiting\(\)/m);
+  });
+});

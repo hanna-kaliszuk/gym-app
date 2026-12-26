@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { pwa } from './build/pwa.ts';
 
 /**
  * Production-only Content-Security-Policy. connect-src 'self' means the app cannot send
@@ -38,7 +39,7 @@ function csp(): Plugin {
 export default defineConfig({
   // Relative base so the build works on GitHub Pages under /<repo>/.
   base: './',
-  plugins: [react(), csp()],
+  plugins: [react(), csp(), pwa()],
   build: {
     // No source maps in the published build (they would expose source paths).
     sourcemap: false,

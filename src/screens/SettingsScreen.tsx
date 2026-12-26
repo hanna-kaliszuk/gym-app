@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { db } from '../db/db';
 import { ImportPlan } from './ImportPlan';
+import { BackupCard } from './settings/BackupCard';
 import { ActivitiesEditor, TrainingDays } from './settings/ActivitiesEditor';
 
 export type Theme = 'light' | 'dark';
@@ -51,10 +52,7 @@ export function SettingsScreen() {
         </p>
         <ImportPlan />
       </div>
-      <div className="card">
-        <h2>Kopia zapasowa</h2>
-        <p className="muted small">Eksport i import pojawią się w etapie 5.</p>
-      </div>
+      <BackupCard />
     </>
   );
 }

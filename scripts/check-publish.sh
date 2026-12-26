@@ -188,7 +188,23 @@ case "$mode" in
   dir)
     [ -d "$arg" ] || { echo "usage: $0 dir PATH"; exit 2; }
     (cd "$arg" && find . -type f | sed 's|^\./||') > "$tmp/names"
-    check_names "$tmp/names"
+    # Build output only: the app icons are allowed, but ONLY if they are byte-for-byte the
+    # icons drawn in code by build/pwa.ts (so no photo or screenshot can pass as an icon).
+    root=$(git rev-parse --show-toplevel)
+    expected=$(cd "$root" && node --input-type=module -e "
+      const { ICON_SIZES, drawIcon, encodePng } = await import('./build/pwa.ts');
+      const { createHash } = await import('node:crypto');
+      for (const [name, size] of Object.entries(ICON_SIZES))
+        console.log(name + ' ' + createHash('sha256').update(encodePng(size, drawIcon(size))).digest('hex'));
+    " 2>/dev/null) || report "Could not compute the expected app icons (node + build/pwa.ts)."
+    : > "$tmp/icons-ok"
+    printf '%s\n' "$expected" | while read -r name sum; do
+      [ -n "$name" ] && [ -f "$arg/$name" ] || continue
+      actual=$(shasum -a 256 "$arg/$name" | cut -d' ' -f1)
+      [ "$actual" = "$sum" ] && echo "$name" >> "$tmp/icons-ok"
+    done
+    grep -v -x -F -f "$tmp/icons-ok" "$tmp/names" > "$tmp/names-checked" || true
+    check_names "$tmp/names-checked"
     scan_file_list "$tmp/names" "$arg"
     check_text "$tmp/content" "folder $arg"
     ;;

@@ -1,0 +1,160 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const fixture = fileURLToPath(new URL('../tests/fixtures/example-plan.md', import.meta.url));
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+const tab = (page: Page, name: string) => page.locator('.tabbar').getByRole('button', { name }).click();
+
+/** Use the download path (the iPhone share sheet can't be driven in a test browser). */
+const noShareSheet = (page: Page) =>
+  page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }));
+
+async function makeJpeg(page: Page, color: string): Promise<Buffer> {
+  const b64 = await page.evaluate((color) => {
+    const c = document.createElement('canvas');
+    c.width = 300;
+    c.height = 400;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 300, 400);
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
+  }, color);
+  return Buffer.from(b64, 'base64');
+}
+
+test('export → wiped app → import restores workouts, measurements and photos (spec §13)', async ({ page, browser }) => {
+  const errors = watchErrors(page);
+  await noShareSheet(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+
+  // A workout with one set
+  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await page.locator('.stepper input').nth(0).fill('40');
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+
+  // A measurement and a photo
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByLabel('Waga ciała (kg)').fill('62,4');
+  await page.getByRole('button', { name: 'Zapisz pomiary' }).click();
+  await page.getByRole('tab', { name: 'Zdjęcia' }).click();
+  await page.locator('input[type=file]').setInputFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, '#a55') });
+  await expect(page.getByText(/^Dodano: przód/)).toBeVisible();
+
+  // Dark theme is part of the backup too
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByLabel('Ciemny motyw').check();
+
+  // Export
+  const backup = page.locator('.card', { hasText: 'Kopia zapasowa' });
+  await expect(backup).toContainText('Ostatni eksport: nigdy');
+  const [download] = await Promise.all([page.waitForEvent('download'), backup.getByRole('button', { name: 'Eksportuj kopię' }).click()]);
+  expect(download.suggestedFilename()).toBe('trening-kopia-2027-01-04.zip');
+  const file = await download.path();
+  await expect(backup).toContainText(/Kopia pobrana \(\d+,\d MB\)/);
+  await expect(backup).not.toContainText('Ostatni eksport: nigdy');
+
+  // "Wiped" app: a completely new browser profile with empty storage
+  const fresh = await browser.newContext();
+  const p2 = await fresh.newPage();
+  const errors2 = watchErrors(p2);
+  await p2.clock.install({ time: new Date(2027, 0, 4, 19, 0, 0) });
+  await p2.goto('/');
+  await expect(p2.getByText('Zacznij od planu')).toBeVisible();
+  await p2.getByRole('button', { name: 'Ustawienia' }).click();
+  const backup2 = p2.locator('.card', { hasText: 'Kopia zapasowa' });
+
+  // A wrong file is refused and nothing changes
+  await backup2.locator('input[type=file]').setInputFiles({ name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') });
+  await expect(backup2.getByText(/nie jest plik kopii/)).toBeVisible();
+
+  await backup2.locator('input[type=file]').setInputFiles({ name: 'kopia.zip', mimeType: 'application/zip', buffer: readFileSync(file) });
+  const confirm = p2.getByRole('alertdialog', { name: 'Potwierdź przywrócenie' });
+  await expect(confirm).toContainText('1 trening, 1 seria, 3 plany, 7 ćwiczeń, 1 pomiar, 1 zdjęcie');
+  await expect(confirm).toContainText('zostaną zastąpione');
+  await confirm.getByRole('button', { name: 'Zastąp moje dane' }).click();
+  await expect(backup2.getByText('Przywrócono dane z kopii.')).toBeVisible();
+  await expect(p2.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  // Everything is back: workout, record history, measurement, photo
+  await tab(p2, 'Trening');
+  await expect(p2.locator('li', { hasText: 'Treningi' })).toContainText('1 / 2');
+  await tab(p2, 'Postępy');
+  await expect(p2.getByText('Lat pulldown')).toBeVisible();
+  await p2.getByRole('tab', { name: 'Ciało' }).click();
+  await expect(p2.locator('.metric-value').first()).toHaveText('62,4 kg');
+  await p2.getByRole('tab', { name: 'Zdjęcia' }).click();
+  const thumb = p2.locator('.thumb img');
+  await expect(thumb).toHaveCount(1);
+  await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+
+  expect(errors).toEqual([]);
+  expect(errors2).toEqual([]);
+  await fresh.close();
+});
+
+test('backup reminder after 30 days without an export', async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+  await expect(page.getByText('Nie masz jeszcze kopii zapasowej.')).toHaveCount(0); // data is new
+
+  // Set the date directly: fastForward() beyond 2^31 ms (~24.8 days) overflows Playwright's
+  // fake timers and stalls the page — a test-tool limit, not an app issue.
+  await page.clock.setSystemTime(new Date(2027, 1, 5, 18, 0, 0));
+  await page.reload();
+  await expect(page.getByText(/Nie masz jeszcze kopii zapasowej/)).toBeVisible();
+  await page.getByRole('button', { name: 'Przejdź do kopii zapasowej' }).click();
+  await expect(page.getByRole('heading', { name: 'Kopia zapasowa' })).toBeVisible();
+});
+
+test('works offline after the first visit (airplane mode)', async ({ page, context }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await expect(page.getByText('Zacznij od planu')).toBeVisible();
+  // The service worker has cached the app and controls the page.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+  });
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible(); // import saved
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
+  await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
+
+  // The icons and manifest are available offline too.
+  const ok = await page.evaluate(async () =>
+    Promise.all(['./manifest.webmanifest', './icon-180.png'].map((u) => fetch(u).then((r) => r.ok))),
+  );
+  expect(ok).toEqual([true, true]);
+  await context.setOffline(false);
+  expect(errors).toEqual([]);
+});
