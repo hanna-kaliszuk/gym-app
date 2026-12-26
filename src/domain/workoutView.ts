@@ -1,4 +1,5 @@
 import type { Session, SessionExercise, SetLog, Target } from '../db/types';
+import { activeMs, isPaused } from './pauses';
 
 export interface WorkoutView {
   phase: NonNullable<Session['live']>['phase'];
@@ -22,11 +23,16 @@ export interface WorkoutView {
   restLeftSec: number | null;
   totalElapsedSec: number;
   target: Target;
+  /** All clocks are stopped. */
+  paused: boolean;
 }
 
 const sec = (ms: number) => Math.floor(ms / 1000);
 
-/** Everything the active-workout screen shows, derived from saved timestamps only. */
+/**
+ * Everything the active-workout screen shows, derived from saved timestamps only. All times
+ * exclude pauses, so while paused every clock stands still.
+ */
 export function workoutView(session: Session, sets: SetLog[], now: number): WorkoutView | null {
   const live = session.live;
   if (session.status !== 'active' || !live) return null;
@@ -43,10 +49,9 @@ export function workoutView(session: Session, sets: SetLog[], now: number): Work
   let nextSetExIdx: number | null = live.exIdx;
   if (!inSet && plannedDone) nextSetExIdx = isLastExercise ? null : live.exIdx + 1;
 
+  const active = (from: number) => sec(activeMs(session.pauses, from, now));
   const restLeftSec =
-    (live.phase === 'rest' || live.phase === 'entry') && live.restSec !== undefined
-      ? live.restSec - sec(now - live.since)
-      : null;
+    (live.phase === 'rest' || live.phase === 'entry') && live.restSec !== undefined ? live.restSec - active(live.since) : null;
 
   return {
     phase: live.phase,
@@ -59,10 +64,11 @@ export function workoutView(session: Session, sets: SetLog[], now: number): Work
     isLastExercise,
     nextSetExIdx,
     nextExercise: session.exercises[live.exIdx + 1] ?? null,
-    phaseElapsedSec: Math.max(0, sec(now - live.since)),
+    phaseElapsedSec: active(live.since),
     restLeftSec,
-    totalElapsedSec: Math.max(0, sec(now - session.startedAt)),
+    totalElapsedSec: active(session.startedAt),
     target: exercise.target,
+    paused: isPaused(session),
   };
 }
 

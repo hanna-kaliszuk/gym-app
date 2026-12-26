@@ -1,3 +1,5 @@
+import type { Pause } from '../domain/pauses';
+
 /** Weekday index, Monday-first: 0 = poniedziałek … 6 = niedziela. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -103,6 +105,8 @@ export interface Session {
   exercises: SessionExercise[];
   /** Present while status = 'active'. */
   live?: LiveState;
+  /** Pauses (time ranges); the last one is open while the workout is paused. */
+  pauses?: Pause[];
 }
 
 export interface SetLog {

@@ -8,12 +8,15 @@ import {
   endSet,
   endWarmup,
   finishWorkout,
+  pauseWorkout,
+  resumeWorkout,
   saveSet,
   skipExercise,
   startSet,
   updateSet,
 } from '../../db/workout';
 import { formatDuration } from '../../domain/numbers';
+import { isPaused } from '../../domain/pauses';
 import { workoutView, type WorkoutView } from '../../domain/workoutView';
 import { formatResult } from '../../format';
 import { useNow, useWakeLock } from '../../hooks';
@@ -21,7 +24,8 @@ import { SetEntry } from './SetEntry';
 
 export function ActiveWorkout({ session, onFinished }: { session: Session; onFinished: (id: string) => void }) {
   const now = useNow();
-  useWakeLock(true);
+  // Paused: let the screen turn off as usual.
+  useWakeLock(!isPaused(session));
   const data = useLiveQuery(async () => ({
     sets: await db.sets.where('sessionId').equals(session.id).toArray(),
     exercises: new Map((await db.exercises.toArray()).map((e) => [e.id, e])),
@@ -73,7 +77,18 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
       </section>
 
       <section className="actions">
-        <Actions v={v} ex={ex} session={session} onFinish={finish} />
+        {v.paused ? (
+          <button className="btn big" onClick={() => resumeWorkout(db, id, t())}>
+            Wznów trening
+          </button>
+        ) : (
+          <>
+            <Actions v={v} ex={ex} session={session} onFinish={finish} />
+            <button className="btn secondary" onClick={() => pauseWorkout(db, id, t())}>
+              Pauza
+            </button>
+          </>
+        )}
       </section>
 
       {v.setsDone.length > 0 && (
@@ -160,6 +175,21 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
 }
 
 function Timer({ v }: { v: WorkoutView }) {
+  if (v.paused) {
+    // Frozen at the moment of pausing; the value shown is what continues after "Wznów".
+    const shown =
+      v.restLeftSec !== null
+        ? v.restLeftSec < 0
+          ? `+${formatDuration(-v.restLeftSec)}`
+          : formatDuration(v.restLeftSec)
+        : formatDuration(v.phaseElapsedSec);
+    return (
+      <div className="timer paused">
+        <span className="timer-label">Pauza</span>
+        <span className="timer-digits">{shown}</span>
+      </div>
+    );
+  }
   if (v.restLeftSec !== null) {
     const over = v.restLeftSec < 0;
     return (

@@ -919,3 +919,12 @@ select {
   font-size: 15px;
   padding: 0 2px;
 }
+
+/* Paused workout: the timer card looks "stopped" (label + muted digits), never color alone. */
+.timer.paused .timer-digits {
+  opacity: 0.55;
+}
+
+.timer.paused .timer-label {
+  font-weight: 700;
+}

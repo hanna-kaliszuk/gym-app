@@ -1,6 +1,7 @@
 import type { GymDB } from './db';
 import { logSet } from './repo';
 import type { LiveState, Session, SetLog } from './types';
+import { isPaused } from '../domain/pauses';
 import { restAfterSet } from '../domain/workoutView';
 
 /*
@@ -9,9 +10,15 @@ import { restAfterSet } from '../domain/workoutView';
  * the `now` timestamp passed in — never from timers.
  */
 
-async function load(db: GymDB, sessionId: string): Promise<{ session: Session; live: LiveState }> {
+async function load(
+  db: GymDB,
+  sessionId: string,
+  { allowPaused = false } = {},
+): Promise<{ session: Session; live: LiveState }> {
   const session = await db.sessions.get(sessionId);
   if (!session || session.status !== 'active' || !session.live) throw new Error('Brak aktywnego treningu');
+  // While paused, only resume, finish and discard are possible (the screen offers nothing else).
+  if (!allowPaused && isPaused(session)) throw new Error('Trening jest wstrzymany — najpierw wznów');
   return { session, live: session.live };
 }
 
@@ -88,14 +95,18 @@ export function saveSet(db: GymDB, sessionId: string, result: { load: number | n
     const { session, live } = await load(db, sessionId);
     if (live.phase !== 'entry') return;
     const ex = session.exercises[live.exIdx]!;
-    await logSet(db, {
-      sessionId,
-      exerciseId: ex.exerciseId,
-      startedAt: live.setStartedAt ?? live.since,
-      endedAt: live.since,
-      load: result.load,
-      value: result.value,
-    });
+    await logSet(
+      db,
+      {
+        sessionId,
+        exerciseId: ex.exerciseId,
+        startedAt: live.setStartedAt ?? live.since,
+        endedAt: live.since,
+        load: result.load,
+        value: result.value,
+      },
+      session.pauses,
+    );
     const rest: LiveState = { exIdx: live.exIdx, phase: 'rest', since: live.since };
     if (live.restSec !== undefined) rest.restSec = live.restSec;
     await db.sessions.update(sessionId, { live: rest });
@@ -142,7 +153,7 @@ export async function updateSet(db: GymDB, setId: string, result: { load: number
  */
 export function finishWorkout(db: GymDB, sessionId: string, now: number) {
   return tx(db, async () => {
-    const { session } = await load(db, sessionId);
+    const { session } = await load(db, sessionId, { allowPaused: true });
     const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
     let allPlannedDone = true;
     const exercises = session.exercises.map((e) => {
@@ -163,6 +174,8 @@ export function finishWorkout(db: GymDB, sessionId: string, now: number) {
       endedAt: now,
       endedEarly: !allPlannedDone,
       ...(session.warmupEndedAt === undefined ? { warmupEndedAt: now } : {}),
+      // Finished while paused: the pause ends with the workout.
+      ...(isPaused(session) ? { pauses: session.pauses!.map((p) => (p.to === undefined ? { ...p, to: now } : p)) } : {}),
     });
   });
 }
@@ -188,5 +201,24 @@ export function deleteWorkout(db: GymDB, sessionId: string) {
     if (session.status !== 'done') throw new Error('Trwający trening można tylko odrzucić');
     await db.sets.where('sessionId').equals(sessionId).delete();
     await db.sessions.delete(sessionId);
+  });
+}
+
+/** "Pauza": stops all clocks of the workout (works in every phase). */
+export function pauseWorkout(db: GymDB, sessionId: string, now: number) {
+  return tx(db, async () => {
+    const { session } = await load(db, sessionId, { allowPaused: true });
+    if (isPaused(session)) return;
+    await db.sessions.update(sessionId, { pauses: [...(session.pauses ?? []), { from: now }] });
+  });
+}
+
+/** "Wznów": the clocks continue from where they stopped. */
+export function resumeWorkout(db: GymDB, sessionId: string, now: number) {
+  return tx(db, async () => {
+    const { session } = await load(db, sessionId, { allowPaused: true });
+    if (!isPaused(session)) return;
+    const pauses = session.pauses!.map((p) => (p.to === undefined ? { ...p, to: Math.max(now, p.from) } : p));
+    await db.sessions.update(sessionId, { pauses });
   });
 }

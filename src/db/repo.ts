@@ -1,4 +1,5 @@
 import type { GymDB } from './db';
+import { activeMs, type Pause } from '../domain/pauses';
 import { newId } from './db';
 import type { Exercise, Plan, Session, SessionExercise, SetLog } from './types';
 import { nextTarget, type LastPerformance, type ProposedTarget } from '../domain/progression';
@@ -82,7 +83,8 @@ export interface LogSetInput {
   value: number;
 }
 
-export async function logSet(db: GymDB, input: LogSetInput): Promise<SetLog> {
+/** `pauses` of the workout are left out of the recorded rest. */
+export async function logSet(db: GymDB, input: LogSetInput, pauses: Pause[] = []): Promise<SetLog> {
   return db.transaction('rw', db.sets, async () => {
     const inSession = await db.sets.where('sessionId').equals(input.sessionId).toArray();
     const sameExercise = inSession.filter((s) => s.exerciseId === input.exerciseId);
@@ -92,7 +94,7 @@ export async function logSet(db: GymDB, input: LogSetInput): Promise<SetLog> {
       id: newId(),
       ...input,
       idx: sameExercise.length ? Math.max(...sameExercise.map((s) => s.idx)) + 1 : 0,
-      restBeforeSec: prevAny ? Math.max(0, Math.round((input.startedAt - prevAny.endedAt) / 1000)) : null,
+      restBeforeSec: prevAny ? Math.round(activeMs(pauses, prevAny.endedAt, input.startedAt) / 1000) : null,
     };
     await db.sets.add(set);
     return set;

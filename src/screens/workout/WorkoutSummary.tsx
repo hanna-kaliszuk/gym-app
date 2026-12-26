@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { db } from '../../db/db';
 import { deleteWorkout, updateSet } from '../../db/workout';
 import { formatDuration, plural } from '../../domain/numbers';
+import { activeMs, pausedMs } from '../../domain/pauses';
 import { recordSetIds } from '../../domain/records';
 import { formatResult } from '../../format';
 import { BackLink, ConfirmButton } from '../../ui';
 import { SetEntry } from './SetEntry';
 
-const secs = (a?: number, b?: number) => (a !== undefined && b !== undefined ? Math.round((b - a) / 1000) : null);
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -54,6 +54,10 @@ export function WorkoutSummary({
       </>
     );
   const { session, sets, exercises, records } = data;
+  // All durations without pauses.
+  const secs = (a?: number, b?: number) =>
+    a !== undefined && b !== undefined ? Math.round(activeMs(session.pauses, a, b) / 1000) : null;
+  const paused = session.endedAt !== undefined ? Math.round(pausedMs(session.pauses, session.startedAt, session.endedAt) / 1000) : 0;
   const total = secs(session.startedAt, session.endedAt);
   const warmup = secs(session.warmupStartedAt, session.warmupEndedAt);
   const newRecords = sets.filter((s) => records.has(s.id)).length;
@@ -67,6 +71,7 @@ export function WorkoutSummary({
           <li><span>Plan</span><strong>{session.planName}</strong></li>
           <li><span>Czas treningu</span><strong>{total !== null ? formatDuration(total) : '—'}</strong></li>
           <li><span>Rozgrzewka</span><strong>{warmup !== null ? formatDuration(warmup) : '—'}</strong></li>
+          {paused > 0 && <li><span>Pauzy (poza czasem treningu)</span><strong>{formatDuration(paused)}</strong></li>}
           <li><span>Serie</span><strong>{sets.length}</strong></li>
           {newRecords > 0 && <li><span>Nowe rekordy</span><strong>{newRecords}</strong></li>}
         </ul>
@@ -109,7 +114,7 @@ export function WorkoutSummary({
                         {records.has(s.id) ? <span className="record" title="Rekord">rekord</span> : null}
                         <br />
                         <span className="muted small">
-                          seria {formatDuration(Math.round((s.endedAt - s.startedAt) / 1000))}
+                          seria {formatDuration(secs(s.startedAt, s.endedAt)!)}
                           {s.restBeforeSec !== null ? ` · przerwa przed ${formatDuration(s.restBeforeSec)}` : ''}
                           {i >= se.plannedSets ? ' · dodatkowa' : ''}
                         </span>

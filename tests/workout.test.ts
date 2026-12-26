@@ -11,12 +11,15 @@ import {
   endSet,
   endWarmup,
   finishWorkout,
+  pauseWorkout,
+  resumeWorkout,
   saveSet,
   skipExercise,
   startSet,
   updateSet,
 } from '../src/db/workout';
 import type { Session } from '../src/db/types';
+import { activeMs, isPaused, pausedMs } from '../src/domain/pauses';
 import { nextQueuedPlan } from '../src/domain/queue';
 import { workoutView } from '../src/domain/workoutView';
 import { applyImport } from '../src/import/applyImport';
@@ -300,5 +303,80 @@ describe('deleting a finished workout (e.g. finished by mistake)', () => {
     await expect(deleteWorkout(db, s.id)).rejects.toThrow(/odrzucić/);
     expect(await getActiveSession(db)).toBeDefined();
     await deleteWorkout(db, 'nope');
+  });
+});
+
+describe('pause', () => {
+  it('pausedMs / activeMs: overlap with the range; an open pause lasts until "to"', () => {
+    const p = [{ from: 100, to: 200 }, { from: 500 }];
+    expect(pausedMs(p, 0, 1000)).toBe(100 + 500);
+    expect(pausedMs(p, 150, 600)).toBe(50 + 100);
+    expect(pausedMs(p, 300, 400)).toBe(0);
+    expect(activeMs(p, 0, 1000)).toBe(400);
+    expect(activeMs(undefined, 0, 1000)).toBe(1000);
+    expect(isPaused({ pauses: p })).toBe(true);
+    expect(isPaused({ pauses: [{ from: 1, to: 2 }] })).toBe(false);
+    expect(isPaused({})).toBe(false);
+  });
+
+  it('stops every clock: warm-up, set, rest countdown, total — and recorded times exclude it', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await pauseWorkout(db, s.id, at(60)); // during warm-up
+    let v = await view(s.id, 600);
+    expect(v.paused).toBe(true);
+    expect(v.phaseElapsedSec).toBe(60); // frozen
+    expect(v.totalElapsedSec).toBe(60);
+    await resumeWorkout(db, s.id, at(600));
+    expect((await view(s.id, 630)).phaseElapsedSec).toBe(90);
+
+    await endWarmup(db, s.id, at(660)); // warm-up = 120 s active
+    await startSet(db, s.id, at(670));
+    await pauseWorkout(db, s.id, at(690)); // 20 s into the set
+    expect((await view(s.id, 900)).phaseElapsedSec).toBe(20);
+    await resumeWorkout(db, s.id, at(900));
+    await endSet(db, s.id, at(910)); // set = 30 s active
+    await saveSet(db, s.id, { load: 40, value: 8 });
+
+    // Rest countdown 90 s: 30 s pass, pause 5 min, the countdown still shows 60 s
+    await pauseWorkout(db, s.id, at(940));
+    v = await view(s.id, 1240);
+    expect(v.restLeftSec).toBe(60);
+    await resumeWorkout(db, s.id, at(1240));
+    expect((await view(s.id, 1250)).restLeftSec).toBe(50);
+    await startSet(db, s.id, at(1260)); // rest = 50 s active (not 350)
+    await endSet(db, s.id, at(1290));
+    await saveSet(db, s.id, { load: 40, value: 8 });
+    const sets = (await db.sets.where('sessionId').equals(s.id).toArray()).sort((a, b) => a.idx - b.idx);
+    expect(sets[1]!.restBeforeSec).toBe(50);
+    expect(Math.round(activeMs((await session(s.id)).pauses, sets[0]!.startedAt, sets[0]!.endedAt) / 1000)).toBe(30);
+    expect((await view(s.id, 1300)).totalElapsedSec).toBe(1300 - 540 - 210 - 300);
+  });
+
+  it('while paused nothing else happens; pause/resume twice is harmless; survives a reload', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await pauseWorkout(db, s.id, at(10));
+    await pauseWorkout(db, s.id, at(20)); // already paused: no second pause
+    expect((await session(s.id)).pauses).toEqual([{ from: at(10) }]);
+    await expect(endWarmup(db, s.id, at(30))).rejects.toThrow(/wstrzymany/);
+    await expect(startSet(db, s.id, at(30))).rejects.toThrow(/wstrzymany/);
+    // "Reload": a new database connection sees the same pause
+    const again = new GymDB(name);
+    await again.open();
+    expect(isPaused((await again.sessions.get(s.id))!)).toBe(true);
+    again.close();
+    await resumeWorkout(db, s.id, at(40));
+    await resumeWorkout(db, s.id, at(50)); // not paused: no-op
+    expect((await session(s.id)).pauses).toEqual([{ from: at(10), to: at(40) }]);
+  });
+
+  it('finishing while paused closes the pause; total time excludes it', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s.id, at(60));
+    await pauseWorkout(db, s.id, at(100));
+    await finishWorkout(db, s.id, at(400));
+    const done = await session(s.id);
+    expect(done.status).toBe('done');
+    expect(done.pauses).toEqual([{ from: at(100), to: at(400) }]);
+    expect(activeMs(done.pauses, done.startedAt, done.endedAt!)).toBe(100_000);
   });
 });

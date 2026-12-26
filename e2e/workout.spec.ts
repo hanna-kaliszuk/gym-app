@@ -188,3 +188,54 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
   expect(errors).toEqual([]);
 });
+
+test('pause stops all clocks, survives closing the app, and is left out of the times', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
+  await page.goto('/');
+  await importExample(page);
+  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await page.clock.fastForward('01:00');
+  await expect(timer(page)).toHaveText('1:00');
+
+  // Pause during the warm-up: everything freezes, only resume/finish/discard are offered
+  await page.getByRole('button', { name: 'Pauza' }).click();
+  await expect(page.locator('.timer-label')).toHaveText('Pauza');
+  await expect(page.getByRole('button', { name: 'Koniec rozgrzewki' })).toHaveCount(0);
+  await page.clock.fastForward('10:00');
+  await expect(timer(page)).toHaveText('1:00');
+  await expect(page.getByText(/^Trening 1:00/)).toBeVisible();
+
+  // "Close the app" while paused: still paused
+  await page.reload();
+  await expect(page.locator('.timer-label')).toHaveText('Pauza');
+  await page.getByRole('button', { name: 'Wznów trening' }).click();
+  await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
+  await page.clock.fastForward('00:30');
+  await expect(timer(page)).toHaveText('1:30');
+  await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+
+  // Pause during the rest: the countdown waits
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.clock.fastForward('00:30');
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await page.locator('.stepper input').nth(0).fill('40');
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await expect(timer(page)).toHaveText('1:30');
+  await page.clock.fastForward('00:20');
+  await expect(timer(page)).toHaveText('1:10');
+  await page.getByRole('button', { name: 'Pauza' }).click();
+  await page.clock.fastForward('05:00');
+  await expect(timer(page)).toHaveText('1:10');
+  await page.getByRole('button', { name: 'Wznów trening' }).click();
+  await page.clock.fastForward('00:10');
+  await expect(timer(page)).toHaveText('1:00');
+
+  // Summary: total and set times without pauses; the pause time is shown separately
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await expect(page.locator('li', { hasText: 'Czas treningu' })).toContainText('2:30'); // 1:30 + 0:30 + 0:30
+  await expect(page.locator('li', { hasText: 'Pauzy' })).toContainText('15:00');
+  await expect(page.getByText(/seria 0:30/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
