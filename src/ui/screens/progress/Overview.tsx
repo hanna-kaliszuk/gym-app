@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { dateKey, plural, useTrainingHome, useWorkoutHistory, type Session } from '../../../core';
 import { Calendar } from '../../charts/Calendar';
-import { Dialog, ListRow, PeriodPicker } from '../../components';
+import { BackLink, Dialog, ListRow, PeriodPicker } from '../../components';
 import { formatResult } from '../../format';
 import { inPeriod, periodLabel, periodOf, type PeriodChoice } from '../../periods';
 
@@ -9,6 +9,11 @@ const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric'
 const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const TIME = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
 const SHORT = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
+
+const listedIn = (choice: PeriodChoice, history: { session: Session; setCount: number }[]) => {
+  const period = periodOf(choice, new Date());
+  return history.filter((h) => inPeriod(period, h.session.startedAt));
+};
 
 const workouts = (n: number) => plural(n, 'trening', 'treningi', 'treningów');
 
@@ -38,26 +43,23 @@ function WorkoutRow({
 }
 
 /**
- * Start page of Postępy: this week's goal, the calendar and number of workouts of the chosen
- * period, new records. The workouts themselves open from their number.
+ * Start page of Postępy: this week's goal; the calendar and number of workouts of the chosen
+ * period; new records. The workouts themselves open from their day or from their number.
  */
 export function Overview({
   choice,
   onChoice,
-  listOpen,
-  onListOpen,
+  onOpenList,
   onOpenSession,
   onOpenExercise,
 }: {
   choice: PeriodChoice;
   onChoice: (choice: PeriodChoice) => void;
-  /** The workouts behind the number are shown. */
-  listOpen: boolean;
-  onListOpen: (open: boolean) => void;
+  /** Shows the workouts of the chosen period. */
+  onOpenList: () => void;
   onOpenSession: (sessionId: string) => void;
   onOpenExercise: (exerciseId: string) => void;
 }) {
-  const tile = useRef<HTMLButtonElement>(null);
   // Calendar day with several workouts, open to choose one.
   const [day, setDay] = useState<string | null>(null);
   const history = useWorkoutHistory();
@@ -74,7 +76,7 @@ export function Overview({
   const period = periodOf(choice, new Date());
   // The list also has workouts without sets (e.g. finished by mistake), so they can be deleted;
   // everything else counts any workout with at least one set, whatever the plan.
-  const listed = history.filter((h) => inPeriod(period, h.session.startedAt));
+  const listed = listedIn(choice, history);
   const trained = listed.filter((h) => h.setCount > 0);
   const dayOf = (h: (typeof trained)[number]) => dateKey(new Date(h.session.startedAt));
   const days = new Set(trained.map(dayOf));
@@ -86,6 +88,12 @@ export function Overview({
     else setDay(key);
   };
   const { workoutsDone: done, workoutsPlanned: planned } = home.week;
+
+  // From a year to one of its months.
+  const openMonth = (month: Date) => {
+    const now = new Date();
+    onChoice({ range: 'month', back: (now.getFullYear() - month.getFullYear()) * 12 + now.getMonth() - month.getMonth() });
+  };
 
   return (
     <>
@@ -107,19 +115,28 @@ export function Overview({
             <span style={{ width: `${Math.min(100, (done / planned) * 100)}%` }} />
           </div>
         )}
+        {planned > 0 && done >= planned && <p className="goal-done">✓ Cel zrobiony</p>}
       </div>
 
-      <PeriodPicker value={choice} onChange={onChoice} oldest={Math.min(...history.map((h) => h.session.startedAt))} />
-
-      <div className="card">
-        <h2>Kalendarz</h2>
+      {/* Everything the period applies to is in one card. */}
+      <section className="card period" aria-label="Kalendarz treningów">
+        <PeriodPicker value={choice} onChange={onChoice} oldest={Math.min(...history.map((h) => h.session.startedAt))} />
         <Calendar
           period={period}
           active={days}
           label={`Dni z treningiem, ${periodLabel(choice.range, period)}: ${days.size}`}
           onPick={openDay}
+          onPickMonth={openMonth}
         />
-      </div>
+        {days.size > 0 && (
+          <p className="muted small cal-hint">
+            {choice.range === 'year' ? 'Stuknij miesiąc, żeby zobaczyć jego dni.' : 'Stuknij zielony dzień, żeby zobaczyć trening.'}
+          </p>
+        )}
+        <CountRow onClick={listed.length > 0 ? onOpenList : undefined}>
+          <strong>{trained.length}</strong> {workouts(trained.length)}
+        </CountRow>
+      </section>
 
       {ofDay.length > 0 && (
         <Dialog label="Treningi z tego dnia" className="sheet" onClose={() => setDay(null)}>
@@ -133,37 +150,6 @@ export function Overview({
             Zamknij
           </button>
         </Dialog>
-      )}
-
-      <button
-        ref={tile}
-        className="card count-tile"
-        aria-expanded={listOpen}
-        onClick={() => {
-          onListOpen(!listOpen);
-          // Bring the list into view: on a small phone it would open below the screen.
-          if (!listOpen) requestAnimationFrame(() => tile.current?.scrollIntoView({ block: 'start' }));
-        }}
-      >
-        <span className="stat">
-          <span className="muted small">Treningi w tym okresie</span>
-          <span className="stat-value">{trained.length}</span>
-        </span>
-        <span className="chevron" aria-hidden="true">
-          ›
-        </span>
-      </button>
-
-      {listOpen && (
-        <div className="card">
-          <h2>Treningi</h2>
-          {listed.length === 0 && <p className="muted">W tym okresie nie było treningów.</p>}
-          <ul className="list workouts">
-            {listed.map(({ session: s, setCount }) => (
-              <WorkoutRow key={s.id} session={s} setCount={setCount} when={DATE} onOpen={onOpenSession} />
-            ))}
-          </ul>
-        </div>
       )}
 
       {home.records.length > 0 && (
@@ -180,6 +166,58 @@ export function Overview({
                   {formatResult(exercise.type, set)} · {SHORT.format(set.endedAt)}
                 </span>
               </ListRow>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The number of workouts; opens their list, if there is anything to list. */
+function CountRow({ onClick, children }: { onClick?: () => void; children: ReactNode }) {
+  if (!onClick) return <p className="count-row">{children}</p>;
+  return (
+    <button className="count-row" onClick={onClick}>
+      <span>{children}</span>
+      <span className="count-more">
+        Zobacz listę <span aria-hidden="true">›</span>
+      </span>
+    </button>
+  );
+}
+
+/** Workouts of the chosen period, newest first. */
+export function WorkoutList({
+  choice,
+  scroll,
+  onBack,
+  onOpenSession,
+}: {
+  choice: PeriodChoice;
+  /** Where the list was left, to return to the same place from a workout. */
+  scroll: number;
+  onBack: () => void;
+  onOpenSession: (sessionId: string) => void;
+}) {
+  const history = useWorkoutHistory();
+  const ready = history !== undefined;
+  useLayoutEffect(() => {
+    if (ready) window.scrollTo(0, scroll);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!history) return null;
+  const listed = listedIn(choice, history);
+  return (
+    <>
+      <BackLink onClick={onBack} label="Przegląd" />
+      <h2 className="section-title">Treningi: {periodLabel(choice.range, periodOf(choice, new Date()))}</h2>
+      {listed.length === 0 ? (
+        <p className="muted">W tym okresie nie było treningów.</p>
+      ) : (
+        <div className="card">
+          <ul className="list workouts">
+            {listed.map(({ session: s, setCount }) => (
+              <WorkoutRow key={s.id} session={s} setCount={setCount} when={DATE} onOpen={onOpenSession} />
             ))}
           </ul>
         </div>

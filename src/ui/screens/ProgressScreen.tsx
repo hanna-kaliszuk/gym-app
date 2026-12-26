@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { BodyProgress } from './progress/BodyProgress';
 import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgress';
-import { Overview } from './progress/Overview';
+import { Overview, WorkoutList } from './progress/Overview';
 import { PhotoProgress } from './progress/PhotoProgress';
 import { WorkoutSummary } from './workout/WorkoutSummary';
 import type { PeriodChoice } from '../periods';
@@ -35,6 +35,12 @@ export function ProgressScreen({
   // A workout opened from the list or from an exercise's history; closing returns there.
   const [sessionId, setSessionId] = useState<string | null>(null);
 
+  const listScroll = useRef(0);
+  // A workout or an exercise opened from further down the page starts at its top.
+  useLayoutEffect(() => {
+    if (sessionId || exerciseId) window.scrollTo(0, 0);
+  }, [sessionId, exerciseId]);
+
   if (sessionId) return <WorkoutSummary sessionId={sessionId} fromHistory onClose={() => setSessionId(null)} />;
   if (exerciseId)
     return (
@@ -47,6 +53,19 @@ export function ProgressScreen({
           onExerciseChange(null);
         }}
         onOpenSession={setSessionId}
+      />
+    );
+
+  if (listOpen)
+    return (
+      <WorkoutList
+        choice={choice}
+        scroll={listScroll.current}
+        onBack={() => setListOpen(false)}
+        onOpenSession={(id) => {
+          listScroll.current = window.scrollY;
+          setSessionId(id);
+        }}
       />
     );
 
@@ -63,8 +82,10 @@ export function ProgressScreen({
         <Overview
           choice={choice}
           onChoice={setChoice}
-          listOpen={listOpen}
-          onListOpen={setListOpen}
+          onOpenList={() => {
+            listScroll.current = 0;
+            setListOpen(true);
+          }}
           onOpenSession={setSessionId}
           onOpenExercise={onExerciseChange}
         />

@@ -19,7 +19,7 @@ body {
 }
 
 body {
-  font-size: var(--font-size);
+  font-size: var(--text-body);
 }
 
 button,
@@ -50,7 +50,7 @@ select {
 }
 
 .topbar h1 {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   margin: 0;
 }
 
@@ -79,7 +79,7 @@ select {
 }
 
 .card h2 {
-  font-size: 1.1875rem;
+  font-size: var(--text-lg);
   margin: 0 0 8px;
 }
 
@@ -87,8 +87,13 @@ select {
   color: var(--muted);
 }
 
+/* A note beside a heading. */
+h2 .muted {
+  font-weight: 400;
+}
+
 .small {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .btn {
@@ -97,7 +102,7 @@ select {
   min-height: 56px;
   border: 0;
   border-radius: var(--radius-control);
-  font-size: 1.125rem;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
   background: var(--primary-bg);
@@ -150,7 +155,7 @@ select {
   height: var(--tab-h);
   border: 0;
   background: transparent;
-  font-size: 0.9375rem;
+  font-size: var(--text-label);
   font-weight: 600;
   color: var(--muted);
   display: flex;
@@ -195,7 +200,7 @@ select {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   background: var(--line);
   color: var(--text);
@@ -290,7 +295,7 @@ select {
   flex: 1;
   min-height: var(--tap);
   padding: 0 4px;
-  font-size: 1rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -317,7 +322,7 @@ select {
   }
 
   .workout .timer-digits {
-    font-size: 3.25rem;
+    font-size: var(--text-timer-small);
   }
 
   .workout .ex-name {
@@ -378,7 +383,7 @@ select {
   height: auto;
   padding-bottom: 6px;
   border-top: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--muted);
 }
@@ -412,7 +417,7 @@ select {
 
 .popup h2 {
   margin: 0 0 8px;
-  font-size: 1.375rem;
+  font-size: var(--text-xl);
   color: var(--danger);
 }
 
@@ -437,7 +442,7 @@ select {
 
 .sheet h2 {
   margin: 0 0 12px;
-  font-size: 1.1875rem;
+  font-size: var(--text-lg);
 }
 
 .dialog-body p {
@@ -460,7 +465,7 @@ select {
 }
 
 .timer-label {
-  font-size: 0.9375rem;
+  font-size: var(--text-label);
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -468,7 +473,7 @@ select {
 }
 
 .timer-digits {
-  font-size: 4.5rem;
+  font-size: var(--text-timer);
   font-weight: 700;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
@@ -481,18 +486,18 @@ select {
 }
 
 .ex-name {
-  font-size: 1.375rem !important;
+  font-size: var(--text-xl) !important;
   margin: 8px 0 2px !important;
 }
 
 .btn.big {
   min-height: 80px;
-  font-size: 1.375rem;
+  font-size: var(--text-xl);
 }
 
 .btn-sub {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
@@ -533,7 +538,7 @@ select {
   margin-left: 8px;
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   background: var(--positive);
   color: var(--on-positive);
@@ -563,7 +568,7 @@ select {
   border: 2px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--bg);
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   cursor: pointer;
 }
@@ -575,7 +580,7 @@ select {
   border-radius: var(--radius-control);
   background: var(--card);
   /* ≥ 16px prevents iOS from zooming into the field */
-  font-size: 1.625rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -621,7 +626,7 @@ select {
   border: 2px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--card);
-  font-size: 1.375rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -672,7 +677,7 @@ select {
   border: 2px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--card);
-  font-size: 1.125rem; /* ≥ 16px: no zoom on iOS */
+  font-size: var(--text-body); /* ≥ 16px: no zoom on iOS */
 }
 
 .select {
@@ -736,7 +741,7 @@ select {
 }
 
 .section-title {
-  font-size: 1.1875rem;
+  font-size: var(--text-lg);
   margin: 4px 0 12px;
 }
 
@@ -775,7 +780,7 @@ select {
   border: 0;
   text-align: left;
   cursor: pointer;
-  font-size: 1.0625rem;
+  font-size: var(--text-body);
 }
 
 .plan-card .tag {
@@ -808,7 +813,7 @@ select {
   padding-left: 0;
   text-align: left;
   text-decoration: none;
-  font-size: 1.0625rem;
+  font-size: var(--text-body);
 }
 
 .order {
@@ -821,7 +826,7 @@ select {
   height: var(--tap);
   border-radius: 10px;
   background: var(--bg);
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 
@@ -854,7 +859,7 @@ select {
   height: var(--tap);
   border: 0;
   background: transparent;
-  font-size: 1.375rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   cursor: pointer;
 }
@@ -912,7 +917,7 @@ select {
 }
 
 .subhead {
-  font-size: 0.9375rem;
+  font-size: var(--text-label);
   margin: 16px 0 4px;
 }
 
@@ -939,13 +944,13 @@ select {
 
 .chart .axis {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 
 .chart .end-label {
   fill: var(--text);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -997,12 +1002,12 @@ select {
   box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   pointer-events: none;
 }
 
 .readout strong {
-  font-size: 1rem;
+  font-size: var(--text-label);
 }
 
 .readout span {
@@ -1032,7 +1037,7 @@ select {
 
 .table-view summary {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   cursor: pointer;
   padding: 6px 0;
 }
@@ -1040,7 +1045,7 @@ select {
 .table-view table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1057,7 +1062,7 @@ select {
 }
 
 .stat-value {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   font-weight: 650;
 }
 
@@ -1080,7 +1085,7 @@ select {
 }
 
 .metric-value {
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
   font-weight: 650;
 }
 
@@ -1192,8 +1197,16 @@ select {
 }
 
 .segmented.four button {
-  font-size: 0.9375rem;
+  font-size: var(--text-label);
   padding: 0 2px;
+}
+
+/* The narrowest phones (iPhone SE 1). */
+@media (max-width: 350px) {
+  .segmented.four button {
+    font-size: var(--text-sm);
+    letter-spacing: -0.02em;
+  }
 }
 
 /* Paused workout: the timer card looks "stopped" (label + muted digits), never color alone. */
@@ -1255,7 +1268,7 @@ select {
 
 .chevron {
   color: var(--muted);
-  font-size: 1.5rem;
+  font-size: var(--text-xl);
   line-height: 1;
 }
 
@@ -1264,7 +1277,7 @@ select {
 }
 
 .goal-text strong {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
 }
 
 .goal-bar {
@@ -1279,29 +1292,6 @@ select {
   height: 100%;
   border-radius: inherit;
   background: var(--chart);
-}
-
-/* The number of workouts opens the workouts themselves. */
-.count-tile {
-  scroll-margin-top: calc(env(safe-area-inset-top) + 8px);
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-  cursor: pointer;
-}
-
-.count-tile:active {
-  opacity: 0.7;
-}
-
-.count-tile .chevron {
-  transform: rotate(90deg);
-}
-
-.count-tile[aria-expanded='true'] .chevron {
-  transform: rotate(-90deg);
 }
 
 .day {
@@ -1330,6 +1320,12 @@ button.day:active {
   opacity: 0.4;
 }
 
+/* Numbers stay readable: a quieter color, not transparency. */
+.cal-rows .day.future {
+  opacity: 1;
+  color: var(--muted);
+}
+
 .day.on {
   background: var(--chart);
 }
@@ -1340,7 +1336,7 @@ button.day:active {
 
 .cal-label {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -1370,10 +1366,6 @@ button.day:active {
   gap: 4px;
 }
 
-.cal-cols + .cal-cols {
-  margin-top: 8px;
-}
-
 .cal-week {
   display: grid;
   gap: 4px;
@@ -1383,6 +1375,91 @@ button.day:active {
 .cal-week .cal-label {
   height: 18px;
   width: 0;
+}
+
+/* A year: twelve small months, each one a button. */
+.cal-year {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.cal-month {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+button.cal-month {
+  cursor: pointer;
+}
+
+button.cal-month:active {
+  opacity: 0.7;
+}
+
+.cal-mini {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-mini .day {
+  border-radius: 2px;
+}
+
+.cal-mini .day.today {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.cal-hint {
+  margin: 12px 0 8px;
+}
+
+.count-row {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+
+p.count-row {
+  justify-content: flex-start;
+  gap: 0.3em;
+}
+
+button.count-row {
+  cursor: pointer;
+}
+
+button.count-row:active {
+  opacity: 0.7;
+}
+
+.count-row strong {
+  font-size: var(--text-xl);
+}
+
+.count-more {
+  font-weight: 600;
+}
+
+.goal-done {
+  margin: 8px 0 0;
+  color: var(--positive);
+  font-weight: 600;
 }
 
 /* Weekday names share the height of the day rows beside them. */
@@ -1396,14 +1473,37 @@ button.day:active {
   line-height: 1;
 }
 
-/* A filter, not navigation: quieter than the tabs above it. */
-.segmented.range button[aria-checked='true'] {
-  background: var(--text);
-  color: var(--bg);
+/* A filter, not navigation: only an underline, quieter than the tabs above it. */
+.range {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--line);
 }
 
-.range {
-  margin-bottom: 4px;
+.range button {
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  font-size: var(--text-label);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.range button[aria-checked='true'] {
+  border-bottom-color: var(--text);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.range button:active {
+  opacity: 0.7;
+}
+
+.card.period {
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 
 .period-nav {
@@ -1414,6 +1514,6 @@ button.day:active {
 }
 
 .period-nav .icon-btn {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   line-height: 1;
 }

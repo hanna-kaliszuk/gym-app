@@ -42,7 +42,7 @@ export function PeriodPicker({
   const move = (by: number) => onChange({ ...value, back: value.back + by });
   return (
     <>
-      <div className="segmented four range" role="radiogroup" aria-label="Zakres">
+      <div className="range" role="radiogroup" aria-label="Zakres">
         {RANGES.map((r) => (
           <button key={r.id} role="radio" aria-checked={value.range === r.id} onClick={() => onChange({ range: r.id, back: 0 })}>
             {r.label}
@@ -53,7 +53,7 @@ export function PeriodPicker({
         <button className="icon-btn" aria-label="Wcześniejszy okres" disabled={period.start.getTime() <= oldest} onClick={() => move(1)}>
           ‹
         </button>
-        <strong aria-live="polite">{periodLabel(value.range, period)}</strong>
+        <span aria-live="polite">{periodLabel(value.range, period)}</span>
         <button className="icon-btn" aria-label="Późniejszy okres" disabled={value.back === 0} onClick={() => move(-1)}>
           ›
         </button>
