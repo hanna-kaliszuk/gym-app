@@ -221,11 +221,139 @@ select {
 
 /* --- Active workout ------------------------------------------------------ */
 
+/* The screen fills the height, so the dock sits at the bottom even above short content. */
+.app:has(.workout) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--tab-h));
+}
+
+.workout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .timer-card {
-  position: sticky;
-  top: calc(env(safe-area-inset-top) + 4px);
-  z-index: 2;
   text-align: center;
+  padding: 12px 16px;
+}
+
+.timer-card p {
+  margin: 0;
+}
+
+/* What comes next, extra buttons, and the main button — always in the same place. */
+.dock {
+  position: sticky;
+  bottom: calc(env(safe-area-inset-bottom) + var(--tab-h));
+  z-index: 2;
+  margin: auto -16px 0;
+  padding: 10px 16px 12px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.dock .row {
+  margin: 8px 0 var(--gap);
+}
+
+.dock .row .btn {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: var(--tap);
+  padding: 0 10px;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+/* Locked only for a moment after a change: no flicker. */
+.dock .btn.big:disabled {
+  opacity: 1;
+}
+
+.next-line {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Typing: keep only the main button above the keyboard. */
+:root[data-keyboard] .tabbar,
+:root[data-keyboard] .dock .row,
+:root[data-keyboard] .next-line {
+  display: none;
+}
+
+.set-table {
+  width: 100%;
+  table-layout: fixed; /* columns do not jump when results appear */
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.set-table th,
+.set-table td {
+  height: var(--tap);
+  padding: 0 8px 0 0;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+
+.set-table th:first-child {
+  width: 64px;
+}
+
+.set-table thead th {
+  height: auto;
+  padding-bottom: 6px;
+  border-top: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.set-table .link {
+  padding: 0;
+  text-align: left;
+}
+
+.sheet {
+  width: 100%;
+  max-width: none;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--card);
+  color: var(--text);
+}
+
+.sheet:focus-visible {
+  outline: none;
+}
+
+.sheet::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.sheet-body {
+  padding: 20px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 16px)
+    calc(env(safe-area-inset-left) + 16px);
+}
+
+.sheet-body p {
+  margin: 0 0 16px;
+}
+
+.btn.danger-text {
+  color: var(--danger);
+}
+
+.btn.quiet {
+  background: transparent;
+  color: var(--text);
 }
 
 .timer {
@@ -257,10 +385,6 @@ select {
 .ex-name {
   font-size: 1.375rem !important;
   margin: 8px 0 2px !important;
-}
-
-.actions {
-  margin-bottom: 12px;
 }
 
 .btn.big {
@@ -305,10 +429,6 @@ select {
 .btn.danger-btn {
   background: var(--danger);
   color: var(--on-danger);
-}
-
-.next-card {
-  border-left: 4px solid var(--primary-bg);
 }
 
 .record {
@@ -366,6 +486,44 @@ select {
 .stepper input:focus {
   outline: none;
   border-color: var(--primary-bg);
+}
+
+/* Five numbers around the target; the picked one is a text field. */
+.value-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.value-row > * {
+  height: 56px;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  font-size: 1.375rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.value-row button {
+  cursor: pointer;
+}
+
+.value-row button:active {
+  opacity: 0.7;
+}
+
+.value-row input {
+  border-color: var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+}
+
+.workout .entry .field:last-child {
+  margin-bottom: 0;
 }
 
 /* --- Forms ----------------------------------------------------------------- */

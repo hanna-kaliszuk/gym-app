@@ -111,6 +111,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await expect(page.getByRole('button', { name: 'Usuń plan' })).toHaveCount(0);
 
   await tab(page, 'Trening').click();
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
 

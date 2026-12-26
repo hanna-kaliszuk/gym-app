@@ -21,8 +21,9 @@ async function quickWorkout(page: Page, load: string, reps: number) {
   await page.clock.fastForward('00:30');
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   await page.locator('.stepper input').nth(0).fill(load);
-  await page.locator('.stepper input').nth(1).fill(String(reps));
+  await page.locator('.value-row input').fill(String(reps));
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();

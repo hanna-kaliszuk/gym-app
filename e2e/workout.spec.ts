@@ -42,27 +42,28 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(timer(page)).toHaveText('0:40');
   await page.getByRole('button', { name: 'Koniec serii' }).click();
 
-  const [load, reps] = [page.locator('.stepper input').nth(0), page.locator('.stepper input').nth(1)];
+  const [load, reps] = [page.locator('.stepper input'), page.locator('.value-row input')];
   await expect(load).toHaveValue('');
   await expect(reps).toHaveValue('8');
   await load.fill('42,5'); // comma accepted
-  await page.getByRole('button', { name: 'więcej' }).nth(1).click(); // 9 reps
+  await page.getByRole('button', { name: '9', exact: true }).click(); // one tap in the row
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
   // Rest: counts down from 90 s, +10 s twice, then overtime
   await expect(timer(page)).toHaveText('1:30');
   await page.getByRole('button', { name: '+10 s' }).click();
   await page.getByRole('button', { name: '+10 s' }).click();
-  await expect(timer(page)).toHaveText('1:50');
+  // The test clock also runs in real time between steps, so allow a few seconds.
+  await expect(timer(page)).toHaveText(/1:(50|4[6-9])/);
   await page.clock.fastForward('02:00');
-  await expect(timer(page)).toHaveText('+0:10');
+  await expect(timer(page)).toHaveText(/\+0:1[0-5]/);
   await expect(page.locator('.timer-label')).toHaveText('Przerwa — ponad plan');
 
   // "Close the app" during the rest and come back: nothing lost
   await page.reload();
   await expect(page.getByText('Seria 2 z 3')).toBeVisible();
   await expect(page.getByText('cel 42,5 kg × 8')).toBeVisible(); // first time: shows the load used
-  await expect(page.getByText('1. 42,5 kg × 9')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Popraw serię 1: 42,5 kg × 9' })).toBeVisible();
 
   // Set 2, with a reload in the middle of the set
   await page.getByRole('button', { name: 'Start serii' }).click();
@@ -78,11 +79,16 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(reps).toHaveValue('8');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
+  // The load of the next set can be changed during the rest already (+2,5 kg)
+  await page.getByRole('button', { name: 'zwiększ' }).click();
+  await expect(load).toHaveValue('45');
+
   // "Pomiń przerwę" during the countdown starts set 3 right away
   await page.clock.fastForward('00:10');
   await page.getByRole('button', { name: /Pomiń przerwę/ }).click();
   await expect(page.getByText('Seria 3 z 3')).toBeVisible();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await expect(load).toHaveValue('45');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
   // Planned sets done → rest uses the next exercise's rest (120 s); extra set possible
@@ -91,16 +97,17 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toBeVisible();
 
   // Correct a saved set
-  await page.getByRole('button', { name: 'Popraw' }).first().click();
-  await page.locator('.entry input').nth(1).fill('10');
+  await page.getByRole('button', { name: 'Popraw serię 1' }).click();
+  await page.locator('.value-row input').fill('10');
   await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
-  await expect(page.getByText('1. 42,5 kg × 10')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Popraw serię 1: 42,5 kg × 10' })).toBeVisible();
 
   // Next exercise
   await page.getByRole('button', { name: /następne ćwiczenie/ }).click();
   await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
 
   // Finish early
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await expect(page.getByText('Trening zakończony')).toBeVisible();
@@ -118,6 +125,7 @@ test('discarding a workout', async ({ page }) => {
   await page.goto('/');
   await importExample(page);
   await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
   await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
@@ -131,6 +139,7 @@ test('starting a plan out of order does not move the queue', async ({ page }) =>
   await importExample(page);
   await page.getByRole('button', { name: 'Inny plan…' }).click();
   await page.locator('li', { hasText: 'Dół' }).getByRole('button', { name: 'Zacznij' }).click();
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
@@ -143,6 +152,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.goto('/');
   await importExample(page);
   const finish = async () => {
+    await page.getByRole('button', { name: 'Więcej' }).click();
     await page.getByRole('button', { name: 'Zakończ trening' }).click();
     await page.getByRole('button', { name: 'Tak, zakończ' }).click();
     await expect(page.getByText('Trening zakończony')).toBeVisible();
@@ -199,6 +209,7 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await expect(timer(page)).toHaveText('1:00');
 
   // Pause during the warm-up: everything freezes, only resume/finish/discard are offered
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Pauza' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Pauza');
   await expect(page.getByRole('button', { name: 'Koniec rozgrzewki' })).toHaveCount(0);
@@ -224,6 +235,7 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await expect(timer(page)).toHaveText('1:30');
   await page.clock.fastForward('00:20');
   await expect(timer(page)).toHaveText('1:10');
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Pauza' }).click();
   await page.clock.fastForward('05:00');
   await expect(timer(page)).toHaveText('1:10');
@@ -232,12 +244,13 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await expect(timer(page)).toHaveText('1:00');
 
   // Summary: total and set times without pauses; the pause time is shown separately
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   // 1:30 + 0:30 + 0:30 = 2:30 — the test clock also runs in real time between steps, so a
   // loaded machine may add a second or two; the 15 minutes of pauses are what matters here.
   await expect(page.locator('li', { hasText: 'Czas treningu' })).toContainText(/2:3[0-3]/);
   await expect(page.locator('li', { hasText: 'Pauzy' })).toContainText(/15:0[0-3]/);
-  await expect(page.getByText(/seria 0:30/)).toBeVisible();
+  await expect(page.getByText(/seria 0:3[0-3]/)).toBeVisible();
   expect(errors).toEqual([]);
 });

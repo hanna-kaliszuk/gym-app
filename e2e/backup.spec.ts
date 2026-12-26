@@ -45,6 +45,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   await page.locator('.stepper input').nth(0).fill('40');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
@@ -118,6 +119,7 @@ test('backup reminder after 30 days without an export', async ({ page }) => {
   await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
   await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();

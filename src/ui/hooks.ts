@@ -44,3 +44,32 @@ export function useWakeLock(active: boolean): void {
     };
   }, [active]);
 }
+
+/**
+ * Height of the on-screen keyboard in px (0 when closed). iOS lays the keyboard over the page
+ * without resizing it, so whatever should stay above it has to be moved by this much. While it
+ * is open, <html data-keyboard> hides the tab bar (theme.css).
+ */
+export function useKeyboardHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const covered = Math.round(window.innerHeight - vv.height - vv.offsetTop);
+      // Small differences are browser bars; a zoomed page is not a keyboard.
+      const open = covered > 120 && vv.scale < 1.05;
+      setHeight(open ? covered : 0);
+      document.documentElement.toggleAttribute('data-keyboard', open);
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+      document.documentElement.removeAttribute('data-keyboard');
+    };
+  }, []);
+  return height;
+}

@@ -1,39 +1,147 @@
-import { useState } from 'react';
+import { useImperativeHandle, useState, type KeyboardEvent, type Ref } from 'react';
 import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise, type SetResult } from '../../../core';
 
-function loadLabel(ex: Exercise): string {
+export function loadLabel(ex: Exercise): string {
   if (ex.type === 'assisted') return 'Wspomaganie (kg)';
   if (ex.type === 'bodyweight' || ex.type === 'time') return 'Obciążenie (kg)';
   return 'Ciężar (kg)';
 }
 
-/** Numeric entry for one set: load + reps/seconds, with big ± buttons for one-handed use. */
+/** The load as text for a field: "42,5", or empty while it is not known. */
+export const loadText = (load: number | null): string => (load === null ? '' : formatNumber(load));
+
+const onEnter = (action?: () => void) => (e: KeyboardEvent) => {
+  if (e.key === 'Enter') action?.();
+};
+
+/** Load with big − / + buttons, one exercise increment each; tapping the number opens the keyboard. */
+export function LoadStepper({
+  exercise,
+  label,
+  value,
+  onChange,
+  onSubmit,
+}: {
+  exercise: Exercise;
+  label: string;
+  value: string;
+  onChange: (text: string) => void;
+  onSubmit?: () => void;
+}) {
+  const { loadStep, loadOptional } = setEntryRules(exercise);
+  const bump = (delta: number) => onChange(formatNumber(Math.max(0, roundLoad((parseNumber(value) ?? 0) + delta))));
+  return (
+    <div className="field" role="group" aria-label={label}>
+      <span>
+        {label}
+        {exercise.unilateral ? <span className="muted"> · na stronę</span> : null}
+      </span>
+      <div className="stepper">
+        <button type="button" aria-label="zmniejsz" onClick={() => bump(-loadStep)}>−</button>
+        <input
+          aria-label={label}
+          inputMode="decimal"
+          enterKeyHint="done"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={onEnter(onSubmit)}
+          placeholder={loadOptional ? '0' : 'kg'}
+        />
+        <button type="button" aria-label="zwiększ" onClick={() => bump(loadStep)}>+</button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Five numbers around the target: one tap picks the result. The picked one is a text field, so
+ * tapping it again opens the keyboard for anything outside the row. The row itself never moves,
+ * so a number cannot slide away from under the finger.
+ */
+function ValueRow({
+  label,
+  unilateral,
+  start,
+  step,
+  value,
+  onChange,
+  onSubmit,
+}: {
+  label: string;
+  unilateral: boolean;
+  start: number;
+  step: number;
+  value: string;
+  onChange: (text: string) => void;
+  onSubmit: () => void;
+}) {
+  // How many numbers fit below the starting one (none below 1).
+  const [below] = useState(() => Math.max(0, Math.min(2, Math.floor((start - 1) / step))));
+  const [picked, setPicked] = useState(below);
+  return (
+    <div className="field" role="group" aria-label={label}>
+      <span>
+        {label}
+        {unilateral ? <span className="muted"> · na stronę</span> : null}
+      </span>
+      <div className="value-row">
+        {[0, 1, 2, 3, 4].map((i) => {
+          const n = String(start + (i - below) * step);
+          return i === picked ? (
+            <input
+              key={i}
+              aria-label={label}
+              inputMode="numeric"
+              enterKeyHint="done"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              onKeyDown={onEnter(onSubmit)}
+            />
+          ) : (
+            <button
+              key={i}
+              type="button"
+              onClick={() => {
+                setPicked(i);
+                onChange(n);
+              }}
+            >
+              {n}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export interface SetEntryHandle {
+  submit: () => void;
+}
+
+/**
+ * Entry of one set: load + reps/seconds. With `submitLabel` it has its own save button; without
+ * it the parent saves through `ref` (the active workout has one main button, in a fixed place).
+ */
 export function SetEntry({
   exercise,
   initial,
   submitLabel,
   onSubmit,
   onCancel,
+  ref,
 }: {
   exercise: Exercise;
   initial: SetResult;
-  submitLabel: string;
+  submitLabel?: string;
   onSubmit: (r: SetResult) => void;
   onCancel?: () => void;
+  ref?: Ref<SetEntryHandle>;
 }) {
   const rules = setEntryRules(exercise);
-  const loadOptional = rules.loadOptional;
-  const [load, setLoad] = useState(initial.load === null ? '' : formatNumber(initial.load));
+  const [load, setLoad] = useState(loadText(initial.load));
   const [value, setValue] = useState(String(initial.value));
   const [error, setError] = useState<string | null>(null);
-  const unit = rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia';
-  const step = rules.loadStep;
-  const valueStep = rules.valueStep;
-
-  const bump = (raw: string, delta: number, min = 0) => {
-    const n = parseNumber(raw) ?? 0;
-    return formatNumber(Math.max(min, roundLoad(n + delta)));
-  };
 
   function submit() {
     const checked = checkSetEntry(exercise, load, value);
@@ -41,35 +149,26 @@ export function SetEntry({
     setError(null);
     onSubmit(checked.result);
   }
+  useImperativeHandle(ref, () => ({ submit }));
 
   return (
     <div className="entry">
-      <label className="field">
-        <span>
-          {loadLabel(exercise)}
-          {exercise.unilateral ? <span className="muted"> · na stronę</span> : null}
-        </span>
-        <div className="stepper">
-          <button type="button" aria-label="mniej" onClick={() => setLoad(bump(load, -step))}>−</button>
-          <input inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder={loadOptional ? '0' : 'kg'} />
-          <button type="button" aria-label="więcej" onClick={() => setLoad(bump(load, step))}>+</button>
-        </div>
-      </label>
-      <label className="field">
-        <span>
-          {unit}
-          {exercise.unilateral ? <span className="muted"> · na stronę</span> : null}
-        </span>
-        <div className="stepper">
-          <button type="button" aria-label="mniej" onClick={() => setValue(bump(value, -valueStep))}>−</button>
-          <input inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
-          <button type="button" aria-label="więcej" onClick={() => setValue(bump(value, valueStep))}>+</button>
-        </div>
-      </label>
-      {error && <p className="error small">{error}</p>}
-      <button className="btn" onClick={submit}>
-        {submitLabel}
-      </button>
+      <LoadStepper exercise={exercise} label={loadLabel(exercise)} value={load} onChange={setLoad} onSubmit={submit} />
+      <ValueRow
+        label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
+        unilateral={exercise.unilateral}
+        start={initial.value}
+        step={rules.valueStep}
+        value={value}
+        onChange={setValue}
+        onSubmit={submit}
+      />
+      {error && <p className="error small" role="alert">{error}</p>}
+      {submitLabel && (
+        <button className="btn" onClick={submit}>
+          {submitLabel}
+        </button>
+      )}
       {onCancel && (
         <button className="btn secondary" onClick={onCancel}>
           Anuluj
