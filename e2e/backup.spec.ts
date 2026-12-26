@@ -61,7 +61,8 @@ test('export → wiped app → import restores workouts, measurements and photos
 
   // Dark theme is part of the backup too
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  await page.getByLabel('Ciemny motyw').check();
+  await page.getByRole('button', { name: 'Włącz ciemny motyw' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // Export
   const backup = page.locator('.card', { hasText: 'Kopia zapasowa' });
@@ -93,6 +94,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await confirm.getByRole('button', { name: 'Zastąp moje dane' }).click();
   await expect(backup2.getByText('Przywrócono dane z kopii.')).toBeVisible();
   await expect(p2.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(p2.getByRole('button', { name: 'Włącz jasny motyw' })).toBeVisible();
 
   // Everything is back: workout, record history, measurement, photo
   await tab(p2, 'Trening');

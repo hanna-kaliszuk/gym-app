@@ -49,6 +49,10 @@ select {
   margin-bottom: 8px;
 }
 
+.topbar-actions {
+  display: flex;
+}
+
 .topbar h1 {
   font-size: var(--text-2xl);
   margin: 0;

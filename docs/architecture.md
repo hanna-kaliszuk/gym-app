@@ -19,6 +19,7 @@ src/
     charts/         line chart, weekly bars
     format.ts       how results are written ("40 kg × 10")
     hooks.ts        ticking clock, keep-screen-on
+    theme.ts        light/dark switch
     styles/
       tokens.css    colors, fonts, sizes, shadows — light and dark
       theme.css     layout and components

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { exportBackup, plural, readBackupFile, restoreFromBackup, useLastExport, type ParsedBackup } from '../../../core';
-import { applyTheme } from '../SettingsScreen';
+import { applyTheme } from '../../theme';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
