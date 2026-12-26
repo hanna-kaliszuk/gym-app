@@ -113,7 +113,9 @@ function PlanList({ onOpen }: { onOpen: (id: string) => void }) {
               {p.items.length === 1 ? 'ćwiczenie' : p.items.length >= 2 && p.items.length <= 4 ? 'ćwiczenia' : 'ćwiczeń'}
             </span>
           </span>
-          <span aria-hidden="true">›</span>
+          <span className="chevron" aria-hidden="true">
+            ›
+          </span>
         </button>
       ))}
       {adding ? (

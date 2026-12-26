@@ -69,7 +69,12 @@ export function App() {
         ) : tab === 'plan' ? (
           <PlanTab />
         ) : (
-          <ProgressScreen key={progressKey} exerciseId={progressExercise} onExerciseChange={setProgressExercise} />
+          <ProgressScreen
+            key={progressKey}
+            exerciseId={progressExercise}
+            onExerciseChange={setProgressExercise}
+            onStart={() => setTab('training')}
+          />
         )}
       </main>
       <nav className="tabbar" aria-label="Zakładki">

@@ -5,7 +5,7 @@ import { BackLink, Dialog, ListRow, PeriodPicker } from '../../components';
 import { formatResult } from '../../format';
 import { inPeriod, periodLabel, periodOf, type PeriodChoice } from '../../periods';
 
-const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' }); // the year is in the heading
 const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const TIME = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
 const SHORT = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
@@ -14,6 +14,27 @@ const listedIn = (choice: PeriodChoice, history: { session: Session; setCount: n
   const period = periodOf(choice, new Date());
   return history.filter((h) => inPeriod(period, h.session.startedAt));
 };
+
+/** A hint about tapping the calendar goes away once it has been done (kept on this device). */
+function useHint(name: 'day' | 'month'): [visible: boolean, done: () => void] {
+  const key = `hint-calendar-${name}`;
+  const [visible, setVisible] = useState(() => {
+    try {
+      return localStorage.getItem(key) === null;
+    } catch {
+      return true; // private mode
+    }
+  });
+  const done = () => {
+    setVisible(false);
+    try {
+      localStorage.setItem(key, 'done');
+    } catch {
+      /* private mode */
+    }
+  };
+  return [visible, done];
+}
 
 const workouts = (n: number) => plural(n, 'trening', 'treningi', 'treningów');
 
@@ -52,6 +73,7 @@ export function Overview({
   onOpenList,
   onOpenSession,
   onOpenExercise,
+  onStart,
 }: {
   choice: PeriodChoice;
   onChoice: (choice: PeriodChoice) => void;
@@ -59,9 +81,13 @@ export function Overview({
   onOpenList: () => void;
   onOpenSession: (sessionId: string) => void;
   onOpenExercise: (exerciseId: string) => void;
+  /** Nothing here yet: goes to the Trening tab. */
+  onStart: () => void;
 }) {
   // Calendar day with several workouts, open to choose one.
   const [day, setDay] = useState<string | null>(null);
+  const [dayHint, dayHintDone] = useHint('day');
+  const [monthHint, monthHintDone] = useHint('month');
   const history = useWorkoutHistory();
   const home = useTrainingHome();
   if (!history || !home) return null;
@@ -70,6 +96,9 @@ export function Overview({
       <div className="card">
         <h2>Nie ma jeszcze zakończonych treningów.</h2>
         <p className="muted">Po pierwszym treningu zobaczysz tu cel na ten tydzień, kalendarz i nowe rekordy.</p>
+        <button className="btn" onClick={onStart}>
+          Przejdź do treningu
+        </button>
       </div>
     );
 
@@ -83,6 +112,7 @@ export function Overview({
   const ofDay = trained.filter((h) => dayOf(h) === day);
   // The only workout of a day opens at once; more of them are listed first.
   const openDay = (key: string) => {
+    dayHintDone();
     const [first, second] = trained.filter((h) => dayOf(h) === key);
     if (first && !second) onOpenSession(first.session.id);
     else setDay(key);
@@ -91,6 +121,7 @@ export function Overview({
 
   // From a year to one of its months.
   const openMonth = (month: Date) => {
+    monthHintDone();
     const now = new Date();
     onChoice({ range: 'month', back: (now.getFullYear() - month.getFullYear()) * 12 + now.getMonth() - month.getMonth() });
   };
@@ -98,18 +129,20 @@ export function Overview({
   return (
     <>
       <div className="card goal">
-        <h2>Ten tydzień</h2>
-        <p className="goal-text">
-          {planned > 0 ? (
-            <>
-              <strong>{done}</strong> z {planned} {plural(planned, 'treningu', 'treningów', 'treningów')}
-            </>
-          ) : (
-            <>
-              <strong>{done}</strong> {workouts(done)}
-            </>
-          )}
-        </p>
+        <div className="goal-head">
+          <h2>Ten tydzień</h2>
+          <p>
+            {planned > 0 ? (
+              <>
+                <strong>{done}</strong> z {planned} {plural(planned, 'treningu', 'treningów', 'treningów')}
+              </>
+            ) : (
+              <>
+                <strong>{done}</strong> {workouts(done)}
+              </>
+            )}
+          </p>
+        </div>
         {planned > 0 && (
           <div className="goal-bar" aria-hidden="true">
             <span style={{ width: `${Math.min(100, (done / planned) * 100)}%` }} />
@@ -128,7 +161,7 @@ export function Overview({
           onPick={openDay}
           onPickMonth={openMonth}
         />
-        {days.size > 0 && (
+        {days.size > 0 && (choice.range === 'year' ? monthHint : dayHint) && (
           <p className="muted small cal-hint">
             {choice.range === 'year' ? 'Stuknij miesiąc, żeby zobaczyć jego dni.' : 'Stuknij zielony dzień, żeby zobaczyć trening.'}
           </p>
@@ -158,12 +191,13 @@ export function Overview({
             Nowe rekordy <span className="muted small">ostatnie 30 dni</span>
           </h2>
           <ul className="list">
-            {home.records.map(({ exercise, set }) => (
+            {home.records.map(({ exercise, set, previous }) => (
               <ListRow key={set.id} onClick={() => onOpenExercise(exercise.id)}>
                 <strong>{exercise.name}</strong>
                 <br />
                 <span className="muted small">
-                  {formatResult(exercise.type, set)} · {SHORT.format(set.endedAt)}
+                  {formatResult(exercise.type, set)}
+                  {previous ? ` (było ${formatResult(exercise.type, previous)})` : ''} · {SHORT.format(set.endedAt)}
                 </span>
               </ListRow>
             ))}
@@ -181,7 +215,10 @@ function CountRow({ onClick, children }: { onClick?: () => void; children: React
     <button className="count-row" onClick={onClick}>
       <span>{children}</span>
       <span className="count-more">
-        Zobacz listę <span aria-hidden="true">›</span>
+        Zobacz listę{' '}
+        <span className="chevron" aria-hidden="true">
+          ›
+        </span>
       </span>
     </button>
   );

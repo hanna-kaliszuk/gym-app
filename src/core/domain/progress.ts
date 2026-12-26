@@ -34,6 +34,8 @@ export function exerciseHistory(exerciseId: string, sets: SetLog[], sessions: Se
 export interface RecordEvent {
   exercise: Exercise;
   set: SetLog;
+  /** Best result of the earlier workouts; null if there were none (the first one, beaten in itself). */
+  previous: SetLog | null;
 }
 
 /**
@@ -59,7 +61,11 @@ export function recentRecords(
     const list = byExercise.get(ex.id);
     if (!list) continue;
     const ids = recordSetIds(ex.type, list);
-    for (const s of list) if (ids.has(s.id) && s.endedAt >= since) out.push({ exercise: ex, set: s });
+    for (const s of list) {
+      if (!ids.has(s.id) || s.endedAt < since) continue;
+      const earlier = list.filter((e) => e.sessionId !== s.sessionId && e.endedAt < s.endedAt);
+      out.push({ exercise: ex, set: s, previous: bestSet(ex.type, earlier) });
+    }
   }
   return out.sort((a, b) => b.set.endedAt - a.set.endedAt);
 }

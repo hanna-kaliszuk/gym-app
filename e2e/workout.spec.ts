@@ -246,6 +246,8 @@ test('a workout finished by mistake can be deleted (right away or later from the
   // Gone everywhere; queue and counts are back
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
   await expect(page.getByText('Nie ma jeszcze zakończonych treningów.')).toBeVisible();
+  await page.getByRole('button', { name: 'Przejdź do treningu' }).click();
+  await expect(page.getByRole('heading', { name: 'Trening', exact: true })).toBeVisible();
   await page.locator('.tabbar').getByRole('button', { name: 'Trening' }).click();
   await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('0 / 2');
   await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');

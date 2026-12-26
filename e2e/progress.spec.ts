@@ -114,7 +114,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.getByRole('button', { name: '‹ Przegląd' }).click();
   await expect(cal.locator('.day.on')).toHaveText(['4']); // still the earlier week
   await page.getByRole('radio', { name: 'Rok' }).click();
-  await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8/ }).click();
+  await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8 \(było 40 kg × 10\)/ }).click();
   await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
   expect(errors).toEqual([]);
 });
@@ -138,6 +138,8 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   const sheet = page.getByRole('dialog');
   const back = page.getByRole('button', { name: '‹ Wróć' });
   await expect(page.getByText('✓ Cel osiągnięty')).toBeVisible(); // 2 of 2 this week
+  const hint = page.getByText('Stuknij zielony dzień');
+  await expect(hint).toBeVisible();
   for (const range of ['Miesiąc', '3 mies.']) {
     await page.getByRole('radio', { name: range }).click();
     // One workout: straight to it
@@ -152,6 +154,8 @@ test('calendar: a workout day opens its workout, or a list when there were more'
     await sheet.getByRole('button', { name: 'Zamknij' }).click();
     await expect(sheet).toHaveCount(0);
   }
+
+  await expect(hint).toHaveCount(0); // known by now
 
   // A year: a month opens first; months without workouts are not buttons
   await page.getByRole('radio', { name: 'Rok' }).click();

@@ -19,7 +19,7 @@
   --primary-bg: #db5e1c;
   --primary-text: #2a1209;
 
-  /* Small marks: warning icon, bar at a heading, arrows in settings. Not for text (3.0:1 on --bg, 3.5:1 on cards). */
+  /* Small marks: warning icon, bar at a heading, arrows of rows. Not for text (3.0:1 on --bg, 3.5:1 on cards). */
   --accent: #db5e1c;
 
   /* Charts and the weekly goal (on cards). */

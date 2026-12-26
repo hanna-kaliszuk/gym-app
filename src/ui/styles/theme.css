@@ -1203,7 +1203,8 @@ h2 .muted {
 
 /* Four sections (Postępy): slightly smaller labels so "Ćwiczenia" fits on a narrow phone. */
 .segmented.four {
-  grid-template-columns: repeat(4, 1fr);
+  /* Longer names get more room. */
+  grid-template-columns: repeat(4, auto);
 }
 
 .segmented.four button {
@@ -1277,16 +1278,25 @@ h2 .muted {
 }
 
 .chevron {
-  color: var(--muted);
+  color: var(--accent);
   font-size: var(--text-xl);
   line-height: 1;
 }
 
-.goal-text {
-  margin: 0 0 10px;
+.goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
-.goal-text strong {
+.goal-head h2,
+.goal-head p {
+  margin: 0;
+}
+
+.goal-head strong {
   font-size: var(--text-2xl);
 }
 
@@ -1539,7 +1549,6 @@ button.count-row:active {
   line-height: 1.25;
 }
 
-.settings .chevron,
 .warning-icon {
   color: var(--accent);
 }

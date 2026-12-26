@@ -22,10 +22,13 @@ const SECTIONS: { id: Section; label: string }[] = [
 export function ProgressScreen({
   exerciseId,
   onExerciseChange,
+  onStart,
 }: {
   /** Opened from elsewhere (e.g. a record on the Trening screen). */
   exerciseId: string | null;
   onExerciseChange: (id: string | null) => void;
+  /** Goes to the Trening tab. */
+  onStart: () => void;
 }) {
   const [section, setSection] = useState<Section>('overview');
   // Kept here so that coming back from a workout shows the same view.
@@ -88,6 +91,7 @@ export function ProgressScreen({
           }}
           onOpenSession={setSessionId}
           onOpenExercise={onExerciseChange}
+          onStart={onStart}
         />
       )}
       {section === 'exercises' && <ExerciseProgressList onOpen={onExerciseChange} />}
