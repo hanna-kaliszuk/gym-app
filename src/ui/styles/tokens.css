@@ -1,42 +1,65 @@
 /*
  * Design tokens: the app's colors, fonts and sizes in one place. Change the look here first —
  * every screen uses these variables (src/ui/styles/theme.css has the components).
- * Colors from spec §2. Never put small white text on the accent colors.
+ *
+ * Colors are named by what they are for, not by hue. Checked contrast (WCAG AA): text ≥ 4.5:1,
+ * control borders and charts ≥ 3:1, on the surfaces named next to them.
  */
 :root {
-  --bg: #f7f4f1;
-  --card: #ffffff;
-  --text: #1b3332;
-  --muted: rgba(27, 51, 50, 0.62);
-  --line: rgba(27, 51, 50, 0.12);
-  --primary-bg: #1b3332;
-  --primary-text: #f7f4f1;
-  --accent-1: #799c84;
-  --accent-2: #799c9b;
-  --accent-3: #9c807a;
-  --danger: #9c807a;
-  /* Text on the accent colors (always dark, in both themes). */
-  --on-accent: #1b3332;
+  --bg: #efe6da;
+  --card: #fbf6ee;
+  --text: #33241b;
+  --muted: #705b4c;
+  /* Hairlines and quiet fills; not for the border of something you can tap. */
+  --line: #dccdbb;
+  /* Borders of fields and secondary buttons. */
+  --border: #8f7a69;
+
+  /* The main action, the chosen item, today. The same orange in both themes. */
+  --primary-bg: #db5e1c;
+  --primary-text: #2a1209;
+
+  /* Charts and the weekly goal (on cards). */
+  --chart: #4b9f1a;
+  /* Records and other good news: small text on cards, or a fill with --on-positive. */
+  --positive: #377f0e;
+  --on-positive: #ffffff;
+
+  /* Deleting and errors: text, or a fill with --on-danger. */
+  --danger: #7a2e3a;
+  --on-danger: #fff6ee;
 
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; /* San Francisco on iPhone */
-  --font-size: 17px;
+  /* Sizes in rem, so they follow the browser's text size. 1rem = 16px by default. */
+  --font-size: 1.0625rem;
   --line-height: 1.4;
 
-  --radius: 16px;
+  /* Smallest height of anything tappable. */
+  --tap: 48px;
+  /* Space between buttons, and between cards. */
+  --gap: 12px;
+
+  --radius: 20px;
+  --radius-control: 14px;
   --tab-h: 64px;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.08);
   --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.12);
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --bg: #1b3332;
-  --card: #331f1b;
-  --text: #f7f4f1;
-  --muted: rgba(247, 244, 241, 0.65);
-  --line: rgba(247, 244, 241, 0.14);
-  --primary-bg: #799c84;
-  --primary-text: #1b3332;
+  --bg: #1f1713;
+  --card: #2e231d;
+  --text: #f2e7d8;
+  --muted: #bca692;
+  --line: #4a3a30;
+  --border: #8a7464;
+
+  --chart: #77d043;
+  --positive: #77d043;
+  --on-positive: #16210b;
+
+  --danger: #e0929f;
+  --on-danger: #2a1216;
   color-scheme: dark;
 }

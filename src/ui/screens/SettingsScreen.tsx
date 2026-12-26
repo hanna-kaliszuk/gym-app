@@ -12,7 +12,9 @@ export function currentTheme(): Theme {
 export function applyTheme(theme: Theme) {
   if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
   else delete document.documentElement.dataset.theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1B3332' : '#F7F4F1');
+  // The browser's bar takes the page background of the theme just set.
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
   try {
     localStorage.setItem('theme', theme);
   } catch {
