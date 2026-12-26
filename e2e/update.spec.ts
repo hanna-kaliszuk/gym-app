@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
@@ -19,18 +19,18 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
 };
 
-let dir: string;
-let server: Server;
-let base: string;
-
-test.beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'gym-update-'));
+/** A private copy of the build on its own server; `stale` serves a different start page. */
+async function publish() {
+  const dir = mkdtempSync(join(tmpdir(), 'gym-update-'));
   cpSync(dist, dir, { recursive: true });
-  server = createServer((req, res) => {
+  mkdirSync(join(dir, 'other-app'));
+  writeFileSync(join(dir, 'other-app', 'sw.js'), '/* another app */');
+  const site = { dir, base: '', stale: null as string | null, close: () => {} };
+  const server: Server = createServer((req, res) => {
     const path = normalize(decodeURIComponent((req.url ?? '/').split('?')[0]!)).replace(/^(\.\.[/\\])+/, '');
     const file = join(dir, path.endsWith('/') ? `${path}index.html` : path);
     try {
-      const body = readFileSync(file);
+      const body = site.stale !== null && file.endsWith('index.html') ? site.stale : readFileSync(file);
       res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
       res.end(body);
     } catch {
@@ -39,37 +39,53 @@ test.beforeAll(async () => {
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const addr = server.address();
-  base = `http://localhost:${typeof addr === 'object' && addr ? addr.port : 0}/`;
-});
+  site.base = `http://localhost:${typeof addr === 'object' && addr ? addr.port : 0}/`;
+  site.close = () => {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  };
+  return site;
+}
 
-test.afterAll(() => {
-  server?.close();
-  if (dir) rmSync(dir, { recursive: true, force: true });
+let site: Awaited<ReturnType<typeof publish>>;
+test.beforeEach(async () => {
+  site = await publish();
 });
+test.afterEach(() => site?.close());
 
-test('"Sprawdź aktualizacje": latest → new version with its changes → update; offline message', async ({ page, context }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(base);
+async function openInstalled(page: Page) {
+  await page.goto(site.base);
   await expect(page.getByText('Zacznij od planu')).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller)
       await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
   });
+}
 
-  await page.getByRole('button', { name: 'Ustawienia' }).click();
-  const card = page.locator('.card', { hasText: 'Aktualizacje' });
-  await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
-  await expect(card.getByText('Masz najnowszą wersję.')).toBeVisible();
-
-  // Publish a "new version": a changed service worker + version info with a change list.
+/** Publishes a "new version": changed service worker + version info with a change list. */
+function publishNewVersion(dir: string) {
   const sw = readFileSync(join(dir, 'sw.js'), 'utf8').replace(/const CACHE = 'gym-app-[^']+'/, "const CACHE = 'gym-app-test-new'");
   writeFileSync(join(dir, 'sw.js'), sw);
   const info = JSON.parse(readFileSync(join(dir, 'version.json'), 'utf8'));
   info.changelog.unshift({ version: '9999-01-01.1', date: '9999-01-01', changes: ['Testowa nowa funkcja'] });
   info.version = '9999-01-01.1';
   writeFileSync(join(dir, 'version.json'), JSON.stringify(info));
+}
+
+const cacheNames = (page: Page) => page.evaluate(async () => (await caches.keys()).join(',')).catch(() => 'reloading');
+
+test('"Sprawdź aktualizacje": latest → new version with its changes → update; offline message', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openInstalled(page);
+
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  const card = page.locator('.card', { hasText: 'Aktualizacje' });
+  await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
+  await expect(card.getByText('Masz najnowszą wersję.')).toBeVisible();
+
+  publishNewVersion(site.dir);
 
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
   await expect(card.getByText('Dostępna nowa wersja.')).toBeVisible();
@@ -81,7 +97,7 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
     card.getByRole('button', { name: 'Zaktualizuj teraz' }).click(),
   ]);
   await expect
-    .poll(() => page.evaluate(async () => (await caches.keys()).join(',')).catch(() => 'reloading'), { timeout: 15_000 })
+    .poll(() => cacheNames(page), { timeout: 15_000 })
     .toBe('gym-app-test-new');
   await expect(page.getByRole('heading', { name: 'Trening' })).toBeVisible();
 
@@ -92,4 +108,82 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
   await expect(card.getByText(/Brak połączenia z internetem/)).toBeVisible();
   await context.setOffline(false);
   expect(errors).toEqual([]);
+});
+
+test('a half-published update (old start page) is refused — the app keeps working, then updates', async ({ page }) => {
+  await openInstalled(page);
+  const before = await cacheNames(page);
+  const oldStart = readFileSync(join(site.dir, 'index.html'), 'utf8');
+
+  // New version on the server, but the start page served is still the old one — whose script
+  // is not part of the new version (as when a phone or the server still has the old page).
+  publishNewVersion(site.dir);
+  const entry = oldStart.match(/assets\/(index-[^"]+\.js)/)![1]!;
+  const sw = readFileSync(join(site.dir, 'sw.js'), 'utf8').replace(`"./assets/${entry}"`, '"./assets/index-next.js"');
+  writeFileSync(join(site.dir, 'sw.js'), sw);
+  cpSync(join(site.dir, 'assets', entry), join(site.dir, 'assets', 'index-next.js'));
+  site.stale = oldStart;
+
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  const card = page.locator('.card', { hasText: 'Aktualizacje' });
+  await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
+  await expect(card.getByText(/Nowa wersja jest właśnie publikowana/)).toBeVisible();
+  expect(await cacheNames(page)).toBe(before); // nothing replaced
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Trening' })).toBeVisible(); // still works
+
+  // Publishing finishes (the new start page) → the update goes through.
+  site.stale = oldStart.replace(`assets/${entry}`, 'assets/index-next.js');
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
+  await expect(card.getByText('Dostępna nowa wersja.')).toBeVisible();
+  await Promise.all([page.waitForEvent('load'), card.getByRole('button', { name: 'Zaktualizuj teraz' }).click()]);
+  await expect.poll(() => cacheNames(page), { timeout: 15_000 }).toBe('gym-app-test-new');
+  await expect(page.getByRole('heading', { name: 'Trening' })).toBeVisible();
+});
+
+test('repair: a phone left blank by the old update bug fixes itself on opening, data kept', async ({ page }) => {
+  await openInstalled(page);
+  await page.evaluate(
+    () =>
+      new Promise<void>((ok) => {
+        const r = indexedDB.open('gym-app');
+        r.onsuccess = () => {
+          const tx = r.result.transaction('settings', 'readwrite');
+          tx.objectStore('settings').put({ key: 'test-marker', value: 42 });
+          tx.oncomplete = () => (r.result.close(), ok());
+        };
+      }),
+  );
+  // Another app on the same address (as on GitHub Pages) must be left alone.
+  await page.evaluate(() => navigator.serviceWorker.register('./other-app/sw.js', { scope: './other-app/' }));
+  // The broken state: the offline copy's start page asks for an earlier version's script.
+  await page.evaluate(async () => {
+    const cache = await caches.open((await caches.keys())[0]!);
+    const page = new URL('./index.html', location.href).href;
+    const html = (await (await cache.match(page))!.text()).replace(/assets\/index-[^"]+\.js/, 'assets/index-DauCr6ql.js');
+    await cache.put(page, new Response(html, { headers: { 'Content-Type': 'text/html' } }));
+  });
+
+  await page.goto(site.base);
+  await expect(page.getByRole('heading', { name: 'Trening' })).toBeVisible({ timeout: 15_000 });
+  expect(page.url()).toContain('odswiezone=');
+  const marker = await page.evaluate(
+    () =>
+      new Promise((ok) => {
+        const r = indexedDB.open('gym-app');
+        r.onsuccess = () => {
+          const g = r.result.transaction('settings').objectStore('settings').get('test-marker');
+          g.onsuccess = () => ok(g.result?.value);
+        };
+      }),
+  );
+  expect(marker).toBe(42);
+  const scopes = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((r) => r.scope));
+  expect(scopes).toContain(new URL('other-app/', site.base).href);
+  // A fresh, working offline copy again
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await expect.poll(() => cacheNames(page), { timeout: 15_000 }).toMatch(/^gym-app-[0-9a-f]{12}$/);
 });

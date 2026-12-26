@@ -13,6 +13,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-26.5',
+    date: '2026-12-26',
+    changes: [
+      'Naprawa: po aktualizacji aplikacja mogła pokazywać pusty ekran. Teraz naprawia się sama po otwarciu (dane zostają), a niepełna aktualizacja nie zostanie zainstalowana.',
+    ],
+  },
+  {
     version: '2026-12-26.4',
     date: '2026-12-26',
     changes: [

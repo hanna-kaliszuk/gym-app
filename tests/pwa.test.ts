@@ -82,3 +82,25 @@ describe('version info ("Sprawdź aktualizacje")', async () => {
     expect(changesSince(remote, 'unknown')).toHaveLength(3);
   });
 });
+
+describe('safe updates (blank screen after an update — fixed)', async () => {
+  const { RETIRED_ENTRIES, repairScript } = await import('../build/pwa');
+
+  it('the worker saves a version only straight from the server and only if its start page matches', () => {
+    const sw = serviceWorker(['index.html', 'assets/a.js'], 'x');
+    expect(sw).toContain("fetch(file, { cache: 'reload' })");
+    expect(sw).toContain("belongs to another version");
+    expect(sw).not.toContain('addAll'); // the old, unchecked way
+  });
+
+  it('repair script: forgets only the offline copy (never the data), talks to nothing else', () => {
+    const js = repairScript();
+    expect(js).toContain('unregister()');
+    expect(js).toContain('.filter((r) => r.scope === scope)'); // never other apps on the same address
+    expect(js).toContain("k.startsWith('gym-app-')");
+    expect(js).not.toMatch(/indexedDB|localStorage|https?:\/\//);
+    expect(js).toContain('sessionStorage'); // gives up after 3 tries instead of looping
+    expect(new Set(RETIRED_ENTRIES).size).toBe(RETIRED_ENTRIES.length);
+    for (const n of RETIRED_ENTRIES) expect(n).toMatch(/^index-[\w-]+\.js$/);
+  });
+});

@@ -13,6 +13,7 @@ type State =
   | { kind: 'checking' }
   | { kind: 'latest' }
   | { kind: 'available'; changes: Release[] }
+  | { kind: 'publishing' }
   | { kind: 'offline' }
   | { kind: 'unsupported' };
 
@@ -35,10 +36,13 @@ export function UpdatesCard() {
         }),
         checkForUpdate(),
       ]);
-      if (result === 'available' || info.version !== CURRENT.version) {
+      if (result === 'available') {
         setState({ kind: 'available', changes: changesSince(info.changelog, CURRENT.version) });
       } else if (result === 'unsupported') {
         setState({ kind: 'unsupported' });
+      } else if (info.version !== CURRENT.version) {
+        // Announced, but not fully published yet (the app refuses a half-published version).
+        setState({ kind: 'publishing' });
       } else {
         setState({ kind: 'latest' });
       }
@@ -58,6 +62,9 @@ export function UpdatesCard() {
       </button>
 
       {state.kind === 'latest' && <p className="small">Masz najnowszą wersję.</p>}
+      {state.kind === 'publishing' && (
+        <p className="small">Nowa wersja jest właśnie publikowana — spróbuj ponownie za kilka minut.</p>
+      )}
       {state.kind === 'offline' && <p className="small">Brak połączenia z internetem — spróbuj później.</p>}
       {state.kind === 'unsupported' && (
         <p className="small muted">

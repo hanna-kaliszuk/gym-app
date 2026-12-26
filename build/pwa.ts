@@ -166,8 +166,30 @@ export function serviceWorker(files: string[], version: string): string {
 const CACHE = 'gym-app-${version}';
 const FILES = ${JSON.stringify(['./', ...files.map((f) => `./${f}`)])};
 
+// Saves this version for offline use — only if it is complete and consistent: every file comes
+// straight from the server (a copy kept by the browser may be from an older version), and the
+// start page must load only this version's files. Otherwise the update is skipped and the app
+// keeps working on the version it has (it tries again later).
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(
+    (async () => {
+      const responses = await Promise.all(
+        FILES.map(async (file) => {
+          const response = await fetch(file, { cache: 'reload' });
+          if (!response.ok) throw new Error(file + ': ' + response.status);
+          return [file, response];
+        }),
+      );
+      for (const [file, response] of responses) {
+        if (file !== './' && file !== './index.html') continue;
+        const used = (await response.clone().text()).match(/assets[/][^"'?#]+/g) || [];
+        if (used.length === 0 || used.some((asset) => !FILES.includes('./' + asset)))
+          throw new Error(file + ' belongs to another version');
+      }
+      const cache = await caches.open(CACHE);
+      await Promise.all(responses.map(([file, response]) => cache.put(file, response)));
+    })(),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -197,6 +219,45 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(caches.match(request, { ignoreSearch: true }).then((r) => r || fetch(request)));
 });
+`;
+}
+
+// --- Repair for an earlier bug ------------------------------------------------------------------
+
+/**
+ * Entry scripts of earlier published versions. Before the install check above existed, an update
+ * could save an older start page next to the new files; such a phone asks for one of these
+ * (long gone) scripts and shows a blank screen. Each name now serves `repairScript()`.
+ * When publishing a version, nothing needs to be added here (the install check prevents it).
+ */
+export const RETIRED_ENTRIES = ['index-DgopBh4z.js', 'index-DJ8Qr4z8.js', 'index-DauCr6ql.js', 'index-UXZFjEUX.js'];
+
+/**
+ * Forgets the broken offline copy (never the data — that lives in IndexedDB) and opens the
+ * current version from the server. Gives up after 3 tries in a row with a message.
+ */
+export function repairScript(): string {
+  return `/* Repair: a broken offline copy of the app (see build/pwa.ts). Data is not touched. */
+(async () => {
+  const tries = Number(sessionStorage.getItem('gym-app-repair') || 0);
+  if (tries >= 3) {
+    sessionStorage.removeItem('gym-app-repair');
+    document.body.textContent = 'Nie udało się odświeżyć aplikacji. Zamknij ją i otwórz ponownie za kilka minut (z internetem). Twoje dane są bezpieczne.';
+    return;
+  }
+  sessionStorage.setItem('gym-app-repair', String(tries + 1));
+  try {
+    // Only this app's worker — other apps may live on the same address (e.g. other GitHub Pages).
+    const scope = new URL('./', document.baseURI).href;
+    const registrations = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+    await Promise.all(registrations.filter((r) => r.scope === scope).map((r) => r.unregister()));
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith('gym-app-')).map((k) => caches.delete(k)));
+  } catch (e) {
+    /* nothing more to clean */
+  }
+  location.replace(new URL('./?odswiezone=' + Date.now(), document.baseURI).href);
+})();
 `;
 }
 
@@ -231,16 +292,22 @@ export function pwa(): Plugin {
         } else next();
       });
     },
-    generateBundle() {
+    generateBundle(_options, bundle) {
       for (const [name, make] of icons) this.emitFile({ type: 'asset', fileName: name, source: make() });
+      for (const name of RETIRED_ENTRIES) {
+        const fileName = `assets/${name}`;
+        if (fileName in bundle) this.error(`${fileName} is a file of this version, not a retired one`);
+        this.emitFile({ type: 'asset', fileName, source: repairScript() });
+      }
       this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: manifest() });
       this.emitFile({ type: 'asset', fileName: 'version.json', source: versionJson() });
     },
     // After everything (incl. index.html) is written: list it all in the service worker.
     writeBundle(options, bundle) {
-      // Everything is precached except version.json (always fetched fresh).
+      // Everything is precached except version.json (always fetched fresh) and the repair scripts.
+      const retired = new Set(RETIRED_ENTRIES.map((n) => `assets/${n}`));
       const files = Object.keys(bundle)
-        .filter((f) => f !== 'version.json')
+        .filter((f) => f !== 'version.json' && !retired.has(f))
         .sort();
       const hash = createHash('sha256');
       for (const name of files) {
