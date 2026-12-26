@@ -35,9 +35,24 @@ select {
   outline-offset: 2px;
 }
 
+/*
+ * iOS 26+ blurs whatever is at the top of an installed app, unless a solid, full-width, fixed
+ * element over 10px tall is there; the status bar then takes its colour. For the same reason
+ * index.html has no "black-translucent" status bar.
+ */
+.top-edge {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(env(safe-area-inset-top) + var(--top-edge));
+  background-color: var(--bg);
+}
+
 .app {
   min-height: 100dvh;
-  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 16px)
+  padding: calc(env(safe-area-inset-top) + var(--top-edge)) calc(env(safe-area-inset-right) + 16px)
     calc(env(safe-area-inset-bottom) + var(--tab-h) + 16px) calc(env(safe-area-inset-left) + 16px);
 }
 
