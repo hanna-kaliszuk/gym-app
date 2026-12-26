@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege: the workflow can only read the repository. No secrets are used.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to exact commits (not tags) so a re-tagged release can't change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history, for the publish scan
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies (exactly as in package-lock.json)
+        run: npm ci
+
+      - name: Publish scan — every commit and every file in the repository
+        # Generic checks only (secrets, e-mails, local paths, forbidden files, commit identity).
+        # The personal denylist stays on the developer's machine by design.
+        run: |
+          scripts/check-publish.sh range HEAD
+          scripts/check-publish.sh tree HEAD
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npx vite build
+
+      - name: Publish scan — build output
+        run: scripts/check-publish.sh dir dist
+
+      - name: Install WebKit for end-to-end tests
+        run: npx playwright install --with-deps webkit
+
+      - name: End-to-end tests (WebKit, iPhone viewport)
+        run: npm run e2e
