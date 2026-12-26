@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { WEEKDAY_NAMES, type Weekday } from '../core';
+import { useKeyboardHeight } from './hooks';
 
 /**
  * Local copy of a stored value that updates immediately on input and re-syncs when the stored
@@ -176,6 +177,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const keyboard = useKeyboardHeight();
   useEffect(() => {
     const d = dialog.current;
     d?.showModal();
@@ -189,6 +191,8 @@ export function Dialog({
       role={role}
       aria-label={label}
       tabIndex={-1}
+      // A sheet at the bottom has to move above the keyboard.
+      style={keyboard > 0 && className === 'sheet' ? { marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 24}px)` } : undefined}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

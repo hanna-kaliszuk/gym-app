@@ -22,7 +22,7 @@ import {
   type WorkoutView,
 } from '../../../core';
 import { Dialog } from '../../components';
-import { formatResult } from '../../format';
+import { formatResult, formatTarget } from '../../format';
 import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
 import { LoadStepper, loadLabel, loadText, SetEntry, type SetEntryHandle } from './SetEntry';
 
@@ -30,12 +30,21 @@ import { LoadStepper, loadLabel, loadText, SetEntry, type SetEntryHandle } from 
  * The workout in progress. What happens now is at the top; the main button is always in the same
  * place at the bottom, so it can be found without looking. Rare actions are under "Więcej".
  */
-export function ActiveWorkout({ session, onFinished }: { session: Session; onFinished: (id: string) => void }) {
+export function ActiveWorkout({
+  session,
+  onFinished,
+  onOpenSettings,
+}: {
+  session: Session;
+  onFinished: (id: string) => void;
+  onOpenSettings: () => void;
+}) {
   const now = useNow();
   // Paused: let the screen turn off as usual.
   useWakeLock(!isPaused(session));
   const keyboard = useKeyboardHeight();
   const screen = useWorkoutScreen(session, now);
+  const last = useExerciseProgress(screen?.exercise?.id ?? '')?.history[0]?.sets.map((x) => x.set) ?? [];
   const entry = useRef<SetEntryHandle>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [more, setMore] = useState(false);
@@ -99,7 +108,7 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
                 {' · '}
               </>
             )}
-            cel {formatResult(ex.type, screen.shownTarget)}
+            cel {formatTarget(ex.type, screen.shownTarget)}
             {ex.unilateral ? <span className="muted"> na stronę</span> : null}
           </p>
         </div>
@@ -118,6 +127,11 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
               setChosen(null);
             }}
           />
+          {last[v.setNumber - 1] && (
+            <p className="last-time">
+              <span className="muted">Ostatnio w tej serii:</span> {formatResult(ex.type, last[v.setNumber - 1]!)}
+            </p>
+          )}
         </section>
       )}
 
@@ -132,30 +146,14 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
         </section>
       )}
 
-      {edited ? (
-        <section className="card">
-          <h2>Popraw serię {v.setsDone.indexOf(edited) + 1}</h2>
-          <SetEntry
-            key={edited.id}
-            exercise={ex}
-            initial={{ load: edited.load, value: edited.value }}
-            submitLabel="Zapisz poprawkę"
-            onSubmit={async (r) => {
-              await correctSet(edited.id, r);
-              setEditing(null);
-            }}
-            onCancel={() => setEditing(null)}
-          />
-        </section>
-      ) : (
-        <SetTable exercise={ex} planned={v.plannedSets} done={v.setsDone} onEdit={setEditing} />
-      )}
+      {/* While a set is being entered, only its own result from last time: no room for more. */}
+      {v.phase !== 'entry' && <SetTable exercise={ex} planned={v.plannedSets} done={v.setsDone} last={last} onEdit={setEditing} />}
 
       <section className="dock" style={keyboard > 0 ? { bottom: keyboard } : undefined}>
         <p className="next-line small">
           {next && v.nextExercise ? (
             <>
-              <span className="muted">Następne:</span> <strong>{next.name}</strong> · {formatResult(next.type, v.nextExercise.target)}
+              <span className="muted">Następne:</span> <strong>{next.name}</strong> · {formatTarget(next.type, v.nextExercise.target, true)}
             </>
           ) : (
             <span className="muted">To ostatnie ćwiczenie.</span>
@@ -165,26 +163,42 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
           {main.label}
         </MainButton>
         <div className="row">
-          {v.restLeftSec !== null && !v.paused && (
-            <button className="btn secondary" onClick={() => addRest(id)}>
-              +10 s
-            </button>
-          )}
-          {v.plannedDone && resting && !v.paused && (
-            <button className="btn secondary" aria-label="+ Seria dodatkowa" onClick={() => startSet(id, { extra: true })}>
-              + Seria
-            </button>
-          )}
-          {!v.paused && (
-            <button className="btn secondary" onClick={() => pauseWorkout(id)}>
-              Pauza
-            </button>
-          )}
+          {/* Always the same buttons in the same places; what makes no sense now is disabled. */}
+          <button className="btn secondary" disabled={v.restLeftSec === null || v.paused} onClick={() => addRest(id)}>
+            +10 s
+          </button>
+          <button
+            className="btn secondary"
+            aria-label="+ Seria dodatkowa"
+            disabled={!v.plannedDone || !resting || v.paused}
+            onClick={() => startSet(id, { extra: true })}
+          >
+            + Seria
+          </button>
+          <button className="btn secondary" disabled={v.paused} onClick={() => pauseWorkout(id)}>
+            Pauza
+          </button>
           <button className="btn secondary" onClick={() => setMore(true)}>
             Więcej
           </button>
         </div>
       </section>
+
+      {edited && (
+        <Dialog label="Popraw serię" className="sheet" onClose={() => setEditing(null)}>
+          <h2>Popraw serię {v.setsDone.indexOf(edited) + 1}</h2>
+          <SetEntry
+            exercise={ex}
+            initial={{ load: edited.load, value: edited.value }}
+            submitLabel="Zapisz poprawkę"
+            onSubmit={async (r) => {
+              await correctSet(edited.id, r);
+              setEditing(null);
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        </Dialog>
+      )}
 
       {more && (
         <MoreSheet
@@ -193,6 +207,7 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
           onSkip={resting && !v.paused && !v.plannedDone && !v.isLastExercise ? () => skipExercise(id) : undefined}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
+          onOpenSettings={onOpenSettings}
         />
       )}
     </div>
@@ -216,26 +231,31 @@ function MainButton({ onPress, children }: { onPress: () => unknown; children: R
   );
 }
 
-/** Sets of this exercise next to the ones from the last workout. Tap a saved one to correct it. */
+/**
+ * Sets of this exercise next to the ones from the last workout (if there was one). Tap a saved
+ * one to correct it. Nothing to compare and nothing saved yet: not shown.
+ */
 function SetTable({
   exercise,
   planned,
   done,
+  last,
   onEdit,
 }: {
   exercise: Exercise;
   planned: number;
   done: SetLog[];
+  last: SetLog[];
   onEdit: (setId: string) => void;
 }) {
-  const last = useExerciseProgress(exercise.id)?.history[0]?.sets ?? [];
+  if (done.length === 0 && last.length === 0) return null;
   return (
     <section className="card">
       <table className="set-table">
         <thead>
           <tr>
             <th scope="col">Seria</th>
-            <th scope="col">Ostatnio</th>
+            {last.length > 0 && <th scope="col">Ostatnio</th>}
             <th scope="col">Dziś</th>
           </tr>
         </thead>
@@ -249,7 +269,7 @@ function SetTable({
                   {i + 1}
                   {i >= planned ? <span className="muted small"> dod.</span> : null}
                 </th>
-                <td className="muted">{before ? formatResult(exercise.type, before.set) : '–'}</td>
+                {last.length > 0 && <td className="muted">{before ? formatResult(exercise.type, before) : '–'}</td>}
                 <td>
                   {today ? (
                     <button className="link" aria-label={`Popraw serię ${i + 1}: ${formatResult(exercise.type, today)}`} onClick={() => onEdit(today.id)}>
@@ -275,12 +295,14 @@ function MoreSheet({
   onSkip,
   onFinish,
   onDiscard,
+  onOpenSettings,
 }: {
   unsaved: boolean;
   onClose: () => void;
   onSkip?: () => unknown;
   onFinish: () => unknown;
   onDiscard: () => unknown;
+  onOpenSettings: () => void;
 }) {
   const [confirm, setConfirm] = useState<'finish' | 'discard' | null>(null);
   const pick = (action: () => unknown) => () => {
@@ -295,6 +317,7 @@ function MoreSheet({
             {onSkip && <button className="btn secondary" onClick={pick(onSkip)}>Pomiń ćwiczenie</button>}
             <button className="btn secondary" onClick={() => setConfirm('finish')}>Zakończ trening</button>
             <button className="btn secondary danger-text" onClick={() => setConfirm('discard')}>Odrzuć trening</button>
+            <button className="btn secondary" onClick={pick(onOpenSettings)}>Ustawienia</button>
             <button className="btn quiet" onClick={onClose}>Zamknij</button>
           </>
         ) : (
@@ -347,7 +370,7 @@ function Timer({ v }: { v: WorkoutView }) {
       </div>
     );
   }
-  const label = { warmup: 'Rozgrzewka', ready: 'Przerwa', set: 'Seria', entry: 'Przerwa', rest: 'Przerwa' }[v.phase];
+  const label = { warmup: 'Rozgrzewka', ready: 'Gotowa?', set: 'Seria', entry: 'Przerwa', rest: 'Przerwa' }[v.phase];
   return (
     <div className="timer">
       <span className="timer-label">{label}</span>

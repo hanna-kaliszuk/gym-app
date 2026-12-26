@@ -36,7 +36,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
 
   // Set 1 (first time: weight is entered by hand, target = lower limit 8)
   await expect(page.getByText('Seria 1 z 3')).toBeVisible();
-  await expect(page.getByText('cel ? kg × 8')).toBeVisible();
+  await expect(page.getByText('cel 8 powt. · wybierz ciężar')).toBeVisible();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.clock.fastForward('00:40');
   await expect(timer(page)).toHaveText('0:40');
@@ -102,7 +102,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // Planned sets done → rest uses the next exercise's rest (120 s); extra set possible
   await expect(page.getByText('Serie 3/3 gotowe')).toBeVisible();
   await expect(timer(page)).toHaveText('2:00');
-  await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toBeEnabled();
 
   // Correct a saved set
   await page.getByRole('button', { name: 'Popraw serię 1' }).click();
@@ -133,6 +133,25 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('1 / 2');
   await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Dół');
   expect(errors).toEqual([]);
+});
+
+test('small phone: load, reps and the save button are all visible; settings are under "Więcej"', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/');
+  await importExample(page);
+  await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  const reps = (await page.locator('.value-row').boundingBox())!;
+  const dock = (await page.locator('.dock').boundingBox())!;
+  expect(reps.y + reps.height).toBeLessThanOrEqual(dock.y);
+
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zamknij ustawienia' }).click();
+  await expect(page.getByRole('button', { name: 'Zapisz serię' })).toBeVisible();
 });
 
 test('discarding a workout', async ({ page }) => {

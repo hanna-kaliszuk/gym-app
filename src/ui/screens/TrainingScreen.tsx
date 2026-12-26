@@ -22,7 +22,8 @@ export function TrainingScreen({
   if (summaryId) return <WorkoutSummary sessionId={summaryId} onClose={() => setSummaryId(null)} />;
 
   // An unfinished workout is resumed automatically (e.g. after closing the app).
-  if (data.activeWorkout) return <ActiveWorkout session={data.activeWorkout} onFinished={setSummaryId} />;
+  if (data.activeWorkout)
+    return <ActiveWorkout session={data.activeWorkout} onFinished={setSummaryId} onOpenSettings={onOpenSettings} />;
 
   if (!data.hasPlans) {
     return (
