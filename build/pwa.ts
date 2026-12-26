@@ -16,9 +16,10 @@ import { CHANGELOG } from '../src/core/changelog.ts';
 type RGB = [number, number, number];
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
 
-const BG = hex('#1B3332');
-const BAR = hex('#F7F4F1');
-const PLATE = hex('#799C84');
+// The app's own colors (src/ui/styles/tokens.css): dark background, light text, action orange.
+const BG = hex('#1F1713');
+const BAR = hex('#F2E7D8');
+const PLATE = hex('#DB5E1C');
 
 /** Rounded rectangle in unit coordinates (0..1). */
 interface Shape {
@@ -132,8 +133,8 @@ export function manifest(): string {
       scope: './',
       display: 'standalone',
       orientation: 'portrait',
-      background_color: '#F7F4F1',
-      theme_color: '#F7F4F1',
+      background_color: '#EFE6DA',
+      theme_color: '#EFE6DA',
       icons: [
         { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -17,9 +17,9 @@ describe('app icon (drawn in code, no image files in the repo)', () => {
     expect(png.subarray(37, 41).toString('ascii')).toBe('IDAT');
     const raw = inflateSync(png.subarray(41, 41 + idatLen));
     const pixel = (x: number, y: number) => [...raw.subarray(y * (180 * 4 + 1) + 1 + x * 4, y * (180 * 4 + 1) + 1 + x * 4 + 4)];
-    expect(pixel(2, 2)).toEqual([0x1b, 0x33, 0x32, 255]);
-    expect(pixel(90, 90)).toEqual([0xf7, 0xf4, 0xf1, 255]);
-    expect(pixel(58, 70)).toEqual([0x79, 0x9c, 0x84, 255]);
+    expect(pixel(2, 2)).toEqual([0x1f, 0x17, 0x13, 255]);
+    expect(pixel(90, 90)).toEqual([0xf2, 0xe7, 0xd8, 255]);
+    expect(pixel(58, 70)).toEqual([0xdb, 0x5e, 0x1c, 255]);
     expect(png.subarray(png.length - 8, png.length - 4).toString('ascii')).toBe('IEND');
   });
 

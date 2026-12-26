@@ -7,13 +7,17 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Trening" />
-    <meta name="theme-color" content="#F7F4F1" />
+    <meta name="theme-color" content="#EFE6DA" />
     <meta name="referrer" content="no-referrer" />
     <title>Trening</title>
     <script>
       // Apply the saved theme before first paint (no flash).
       try {
-        if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+          // Same as --bg of the dark theme (src/ui/styles/tokens.css).
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1F1713');
+        }
       } catch (e) {}
     </script>
   </head>
