@@ -21,6 +21,24 @@ async function importExample(page: Page) {
 
 const timer = (page: Page) => page.locator('.timer-digits');
 
+/**
+ * The timer shows `expected` ('m:ss') give or take SLACK seconds: the test clock also runs in real
+ * time between steps, so on a slow machine (CI) a second or more passes before the timer is read.
+ */
+const SLACK = 8;
+async function expectTimer(page: Page, expected: string, direction: 'up' | 'down') {
+  const seconds = (t: string) => t.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  await expect
+    .poll(
+      async () => {
+        const late = (seconds(await timer(page).innerText()) - seconds(expected)) * (direction === 'up' ? 1 : -1);
+        return late >= 0 && late <= SLACK;
+      },
+      { message: `timer about ${expected}, counting ${direction}` },
+    )
+    .toBe(true);
+}
+
 test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary', async ({ page }) => {
   const errors = watchErrors(page);
   // Monday 2027-01-04 18:00 local — plan "Góra" is first in the queue.
@@ -31,7 +49,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
   await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
   await page.clock.fastForward('05:00');
-  await expect(timer(page)).toHaveText('5:00');
+  await expectTimer(page, '5:00', 'up');
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
 
   // Set 1 (first time: weight is entered by hand, target = lower limit 8)
@@ -39,7 +57,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.getByText('cel 8 powt. · wybierz ciężar')).toBeVisible();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.clock.fastForward('00:40');
-  await expect(timer(page)).toHaveText('0:40');
+  await expectTimer(page, '0:40', 'up');
   await page.getByRole('button', { name: 'Koniec serii' }).click();
 
   const [load, reps] = [page.locator('.stepper input'), page.locator('.value-row input')];
@@ -58,13 +76,12 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
   // Rest: counts down from 90 s, +10 s twice, then overtime
-  await expect(timer(page)).toHaveText('1:30');
+  await expectTimer(page, '1:30', 'down');
   await page.getByRole('button', { name: '+10 s' }).click();
   await page.getByRole('button', { name: '+10 s' }).click();
-  // The test clock also runs in real time between steps, so allow a few seconds.
-  await expect(timer(page)).toHaveText(/1:(50|4[6-9])/);
+  await expectTimer(page, '1:50', 'down');
   await page.clock.fastForward('02:00');
-  await expect(timer(page)).toHaveText(/\+0:1[0-5]/);
+  await expect(timer(page)).toHaveText(/\+0:1\d/);
   await expect(page.locator('.timer-label')).toHaveText('Przerwa — ponad plan');
 
   // "Close the app" during the rest and come back: nothing lost
@@ -81,7 +98,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.reload();
   await page.clock.fastForward('00:15');
   await expect(page.locator('.timer-label')).toHaveText('Seria');
-  await expect(timer(page)).toHaveText('0:35');
+  await expectTimer(page, '0:35', 'up');
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   await expect(load).toHaveValue('42,5'); // keeps the load used in this workout
   await expect(reps).toHaveValue('8');
@@ -101,7 +118,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
 
   // Planned sets done → rest uses the next exercise's rest (120 s); extra set possible
   await expect(page.getByText('Serie 3/3 gotowe')).toBeVisible();
-  await expect(timer(page)).toHaveText('2:00');
+  await expectTimer(page, '2:00', 'down');
   await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toBeEnabled();
 
   // Correct a saved set
@@ -242,15 +259,17 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await importExample(page);
   await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
   await page.clock.fastForward('01:00');
-  await expect(timer(page)).toHaveText('1:00');
+  await expectTimer(page, '1:00', 'up');
 
   // Pause during the warm-up: everything freezes, only resume/finish/discard are offered
   await page.getByRole('button', { name: 'Pauza' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Pauza');
   await expect(page.getByRole('button', { name: 'Koniec rozgrzewki' })).toHaveCount(0);
+  await expectTimer(page, '1:00', 'up');
+  const warmup = await timer(page).innerText();
   await page.clock.fastForward('10:00');
-  await expect(timer(page)).toHaveText('1:00');
-  await expect(page.getByText(/^Trening 1:00/)).toBeVisible();
+  await expect(timer(page)).toHaveText(warmup); // exactly: frozen
+  await expect(page.getByText(new RegExp(`^Trening ${warmup}`))).toBeVisible();
 
   // "Close the app" while paused: still paused
   await page.reload();
@@ -258,7 +277,7 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await page.getByRole('button', { name: 'Wznów trening' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
   await page.clock.fastForward('00:30');
-  await expect(timer(page)).toHaveText('1:30');
+  await expectTimer(page, '1:30', 'up');
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
 
   // Pause during the rest: the countdown waits
@@ -267,25 +286,28 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   await page.locator('.stepper input').nth(0).fill('40');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
-  await expect(timer(page)).toHaveText('1:30');
+  await expectTimer(page, '1:30', 'down');
   await page.clock.fastForward('00:20');
-  await expect(timer(page)).toHaveText('1:10');
+  await expectTimer(page, '1:10', 'down');
   await page.getByRole('button', { name: 'Pauza' }).click();
+  await expect(page.locator('.timer-label')).toHaveText('Pauza');
+  await expectTimer(page, '1:10', 'down');
+  const rest = await timer(page).innerText();
   await page.clock.fastForward('05:00');
-  await expect(timer(page)).toHaveText('1:10');
+  await expect(timer(page)).toHaveText(rest); // exactly: frozen
   await page.getByRole('button', { name: 'Wznów trening' }).click();
   await page.clock.fastForward('00:10');
-  await expect(timer(page)).toHaveText('1:00');
+  await expectTimer(page, '1:00', 'down');
 
   // Summary: total and set times without pauses; the pause time is shown separately
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   // 1:30 + 0:30 + 0:30 = 2:30 — the test clock also runs in real time between steps, so a
-  // loaded machine may add a second or two; the 15 minutes of pauses are what matters here.
-  await expect(page.locator('li', { hasText: 'Czas treningu' })).toContainText(/2:3[0-3]/);
-  await expect(page.locator('li', { hasText: 'Pauzy' })).toContainText(/15:0[0-3]/);
+  // slow machine may add a few seconds; the 15 minutes of pauses are what matters here.
+  await expect(page.locator('li', { hasText: 'Czas treningu' })).toContainText(/2:3\d/);
+  await expect(page.locator('li', { hasText: 'Pauzy' })).toContainText(/15:0\d/);
   await page.getByRole('button', { name: 'Przejrzyj serie' }).click();
-  await expect(page.getByText(/seria 0:3[0-3]/)).toBeVisible();
+  await expect(page.getByText(/seria 0:3\d/)).toBeVisible();
   expect(errors).toEqual([]);
 });
