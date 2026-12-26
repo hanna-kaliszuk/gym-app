@@ -1226,3 +1226,145 @@ select {
   border: 0;
   background: none;
 }
+
+/* --- Postępy: summary ------------------------------------------------------ */
+
+/* A row that opens something: the whole row is the button. */
+.list li.tap-row {
+  display: block;
+  padding: 0;
+}
+
+.tap-row button {
+  display: flex;
+  width: 100%;
+  min-height: 60px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tap-row button:active {
+  opacity: 0.7;
+}
+
+.chevron {
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.goal-text {
+  margin: 0 0 10px;
+}
+
+.goal-text strong {
+  font-size: 1.75rem;
+}
+
+.goal-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.goal-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--chart);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+
+.day {
+  aspect-ratio: 1;
+  background: var(--line);
+  border-radius: 3px;
+}
+
+.day.future {
+  opacity: 0.4;
+}
+
+.day.on {
+  background: var(--chart);
+}
+
+.day.today {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text);
+}
+
+.cal-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.cal-rows {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.cal-rows .day {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-rows .day.on {
+  background: var(--positive);
+  color: var(--on-positive);
+  font-weight: 700;
+}
+
+.cal-cols {
+  display: grid;
+  gap: 4px;
+}
+
+.cal-cols + .cal-cols {
+  margin-top: 8px;
+}
+
+.cal-week {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cal-week .cal-label {
+  height: 18px;
+  width: 0;
+}
+
+/* Weekday names share the height of the day rows beside them. */
+.cal-names {
+  grid-template-rows: 18px repeat(7, 1fr);
+}
+
+.cal-names .cal-label {
+  height: auto;
+  align-self: center;
+  line-height: 1;
+}
+
+/* A filter, not navigation: quieter than the tabs above it. */
+.segmented.range button[aria-checked='true'] {
+  background: var(--text);
+  color: var(--bg);
+}

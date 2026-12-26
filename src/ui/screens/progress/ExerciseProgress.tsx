@@ -1,7 +1,7 @@
 import { useExerciseList, useExerciseProgress, type ChartMetric } from '../../../core';
 import { LineChart, type LinePoint } from '../../charts/LineChart';
 import { formatResult } from '../../format';
-import { BackLink } from '../../components';
+import { BackLink, ListRow } from '../../components';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -21,19 +21,14 @@ export function ExerciseProgressList({ onOpen }: { onOpen: (id: string) => void 
     <div className="card">
       <ul className="list">
         {data.map(({ exercise: ex, best, lastAt: last }) => (
-          <li key={ex.id}>
-            <span>
-              {ex.name}
-              {ex.archived ? <span className="muted small"> · archiwum</span> : null}
-              <br />
-              <span className="muted small">
-                rekord {formatResult(ex.type, best)} · ostatnio {DATE.format(last)}
-              </span>
+          <ListRow key={ex.id} onClick={() => onOpen(ex.id)}>
+            <strong>{ex.name}</strong>
+            {ex.archived ? <span className="muted small"> · archiwum</span> : null}
+            <br />
+            <span className="muted small">
+              rekord {formatResult(ex.type, best)} · ostatnio {DATE.format(last)}
             </span>
-            <button className="link" onClick={() => onOpen(ex.id)}>
-              Szczegóły
-            </button>
-          </li>
+          </ListRow>
         ))}
       </ul>
     </div>
@@ -88,22 +83,17 @@ export function ExerciseProgress({
             <h2>Historia</h2>
             <ul className="list history">
               {history.map((h) => (
-                <li key={h.sessionId}>
-                  <span>
-                    <strong>{DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
-                    <br />
-                    {h.sets.map(({ set: s, isRecord }, i) => (
-                      <span key={s.id} className="set-chip">
-                        {formatResult(ex.type, s)}
-                        {isRecord ? <span className="record">rekord</span> : null}
-                        {i < h.sets.length - 1 ? ' · ' : ''}
-                      </span>
-                    ))}
-                  </span>
-                  <button className="link" onClick={() => onOpenSession(h.sessionId)}>
-                    Trening
-                  </button>
-                </li>
+                <ListRow key={h.sessionId} onClick={() => onOpenSession(h.sessionId)}>
+                  <strong>{DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
+                  <br />
+                  {h.sets.map(({ set: s, isRecord }, i) => (
+                    <span key={s.id} className="set-chip">
+                      {formatResult(ex.type, s)}
+                      {isRecord ? <span className="record">rekord</span> : null}
+                      {i < h.sets.length - 1 ? ' · ' : ''}
+                    </span>
+                  ))}
+                </ListRow>
               ))}
             </ul>
           </div>

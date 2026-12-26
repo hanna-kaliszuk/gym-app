@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { BodyProgress } from './progress/BodyProgress';
 import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgress';
+import { Overview } from './progress/Overview';
 import { PhotoProgress } from './progress/PhotoProgress';
-import { WorkoutHistory } from './progress/WorkoutHistory';
 import { WorkoutSummary } from './workout/WorkoutSummary';
 
-type Section = 'workouts' | 'exercises' | 'body' | 'photos';
+type Section = 'overview' | 'exercises' | 'body' | 'photos';
 
 const SECTIONS: { id: Section; label: string }[] = [
-  { id: 'workouts', label: 'Treningi' },
+  { id: 'overview', label: 'Przegląd' },
   { id: 'exercises', label: 'Ćwiczenia' },
   { id: 'body', label: 'Ciało' },
   { id: 'photos', label: 'Zdjęcia' },
 ];
 
 /**
- * Postępy (spec §4): workout history, exercise charts/history/records, body measurements,
+ * Postępy (spec §4): summary with all workouts, exercise charts/history/records, body measurements,
  * progress photos.
  */
 export function ProgressScreen({
@@ -26,7 +26,7 @@ export function ProgressScreen({
   exerciseId: string | null;
   onExerciseChange: (id: string | null) => void;
 }) {
-  const [section, setSection] = useState<Section>('workouts');
+  const [section, setSection] = useState<Section>('overview');
   // A workout opened from the list or from an exercise's history; closing returns there.
   const [sessionId, setSessionId] = useState<string | null>(null);
 
@@ -52,7 +52,7 @@ export function ProgressScreen({
           </button>
         ))}
       </div>
-      {section === 'workouts' && <WorkoutHistory onOpen={setSessionId} />}
+      {section === 'overview' && <Overview onOpenSession={setSessionId} onOpenExercise={onExerciseChange} />}
       {section === 'exercises' && <ExerciseProgressList onOpen={onExerciseChange} />}
       {section === 'body' && <BodyProgress />}
       {section === 'photos' && <PhotoProgress />}

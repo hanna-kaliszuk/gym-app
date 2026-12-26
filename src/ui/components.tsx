@@ -23,6 +23,20 @@ export function BackLink({ onClick, label = 'Wróć' }: { onClick: () => void; l
   );
 }
 
+/** A list row that opens something: the whole row is the button. */
+export function ListRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <li className="tap-row">
+      <button onClick={onClick}>
+        <span>{children}</span>
+        <span className="chevron" aria-hidden="true">
+          ›
+        </span>
+      </button>
+    </li>
+  );
+}
+
 /** Destructive action in two taps: first asks, second does it. */
 export function ConfirmButton({
   label,

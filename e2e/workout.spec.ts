@@ -201,7 +201,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('0 / 2');
   await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
 
-  // 2) Finished with a set, noticed later: Postępy → Treningi → Szczegóły → Usuń
+  // 2) Finished with a set, noticed later: Postępy → the workout → Usuń
   await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await page.getByRole('button', { name: 'Start serii' }).click();
@@ -213,13 +213,13 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Dół');
 
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
-  await expect(page.getByRole('tab', { name: 'Treningi' })).toHaveAttribute('aria-selected', 'true');
-  const row = page.locator('.list li', { hasText: 'Góra' });
+  await expect(page.getByRole('tab', { name: 'Przegląd' })).toHaveAttribute('aria-selected', 'true');
+  const row = page.locator('.workouts li', { hasText: 'Góra' });
   await expect(row).toContainText('1 seria');
   // Also reachable from the exercise's history
   await page.getByRole('tab', { name: 'Ćwiczenia' }).click();
-  await page.getByRole('button', { name: 'Szczegóły' }).click();
-  await page.locator('.history').getByRole('button', { name: 'Trening' }).click();
+  await page.getByRole('button', { name: /Lat pulldown/ }).click();
+  await page.locator('.history').getByRole('button', { name: /4 sty 2027/ }).click();
   await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();
   await page.getByRole('button', { name: 'Usuń trening' }).click();
   await page.getByRole('button', { name: 'Tak, usuń' }).click();

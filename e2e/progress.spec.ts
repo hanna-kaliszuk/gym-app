@@ -65,9 +65,27 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.readout')).toContainText('40 kg');
 
-  // Back to the list; the tab bar also resets to the list
+  // Back to the list; the whole row opens the exercise
   await page.getByRole('button', { name: /Ćwiczenia/ }).first().click();
-  await expect(page.getByText(/rekord 42,5 kg × 8/)).toBeVisible();
+  await page.getByRole('button', { name: /Lat pulldown.*rekord 42,5 kg × 8/ }).click();
+  await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
+
+  // The tab bar leads to the summary: goal, calendar, tiles, chart, records, workouts
+  await tab(page, 'Postępy');
+  await expect(page.locator('.goal')).toContainText('1 z 2 treningów');
+  const cal = page.locator('.card', { hasText: 'Kalendarz' });
+  await expect(cal.locator('.day')).toHaveCount(13 * 7);
+  await expect(cal.locator('.day.on')).toHaveCount(2);
+  await expect(page.locator('.tiles .stat-value')).toHaveText(['2', '2']);
+  await page.getByRole('radio', { name: 'Tydzień' }).click();
+  await expect(cal.locator('.day')).toHaveCount(7);
+  await expect(cal.locator('.day.on')).toHaveText(['11']);
+  await expect(page.locator('.tiles .stat-value')).toHaveText(['1', '1']);
+  await page.getByRole('radio', { name: 'Rok' }).click();
+  await expect(cal.locator('.day.on')).toHaveCount(2);
+  await expect(page.locator('.card', { hasText: 'Treningi w miesiącach' }).locator('svg .bar')).toHaveCount(1);
+  await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8/ }).click();
+  await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
   expect(errors).toEqual([]);
 });
 
