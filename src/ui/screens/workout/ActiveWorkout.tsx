@@ -39,7 +39,9 @@ export function ActiveWorkout({
   onFinished: (id: string) => void;
   onOpenSettings: () => void;
 }) {
-  const now = useNow();
+  // The clock ticks a few times a second, so its last tick may be older than a pause just started;
+  // without this the frozen time could still jump by a second.
+  const now = Math.max(useNow(), session.pauses?.at(-1)?.from ?? 0);
   // Paused: let the screen turn off as usual.
   useWakeLock(!isPaused(session));
   const keyboard = useKeyboardHeight();
