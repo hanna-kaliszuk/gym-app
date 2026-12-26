@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { db } from '../../db/db';
 import { archiveActivity, createActivity, setPlanWeekday, updateActivity, validateActivity, type ActivityInput } from '../../db/plans';
 import type { Activity, Weekday } from '../../db/types';
-import { WEEKDAY_NAMES } from '../../domain/dates';
-import { ConfirmButton, WEEKDAY_SHORT, WeekdayChips } from '../../ui';
+import { ConfirmButton, WEEKDAY_SHORT, WeekdayChips, WeekdaySelect } from '../../ui';
 
 /** Activities to tick off (spec §9): no timer, editable, user's own can be added. */
 export function ActivitiesEditor() {
@@ -124,24 +123,15 @@ export function TrainingDays() {
             .slice()
             .sort((a, b) => (a.weekday ?? 9) - (b.weekday ?? 9) || a.name.localeCompare(b.name))
             .map((p) => (
-              <label key={p.id} className="field day-row">
-                <span>{p.name}</span>
-                <select
-                  className="select"
-                  aria-label={`Dzień planu ${p.name}`}
-                  value={p.weekday === null ? '' : String(p.weekday)}
-                  onChange={(e) =>
-                    void setPlanWeekday(db, p.id, e.target.value === '' ? null : (Number(e.target.value) as Weekday))
-                  }
-                >
-                  <option value="">bez dnia</option>
-                  {WEEKDAY_NAMES.map((n, i) => (
-                    <option key={i} value={i}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <WeekdaySelect
+                key={p.id}
+                label={p.name}
+                value={p.weekday}
+                onChange={(d) => void setPlanWeekday(db, p.id, d)}
+                className="day-row"
+                ariaLabel={`Dzień planu ${p.name}`}
+                noneLabel="bez dnia"
+              />
             ))}
         </>
       )}

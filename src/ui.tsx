@@ -1,6 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Weekday } from './db/types';
 import { WEEKDAY_NAMES } from './domain/dates';
+
+/**
+ * Local copy of a stored value that updates immediately on input and re-syncs when the stored
+ * value changes. Keeps controls responsive and makes rapid taps add up (each tap starts from
+ * the value shown, not from the last value that reached the database).
+ */
+export function useOptimistic<T>(stored: T): [T, (v: T) => void] {
+  const [v, setV] = useState(stored);
+  useEffect(() => setV(stored), [stored]);
+  return [v, setV];
+}
 
 export const WEEKDAY_SHORT = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'] as const;
 
@@ -64,13 +75,18 @@ export function MiniStepper({
   onChange: (n: number) => void;
   label: string;
 }) {
+  const [shown, setShown] = useOptimistic(value);
+  const set = (n: number) => {
+    setShown(n);
+    onChange(n);
+  };
   return (
     <div className="mini-stepper" role="group" aria-label={label}>
-      <button aria-label={`${label}: mniej`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>
+      <button aria-label={`${label}: mniej`} disabled={shown <= min} onClick={() => set(Math.max(min, shown - step))}>
         −
       </button>
-      <span>{format(value)}</span>
-      <button aria-label={`${label}: więcej`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>
+      <span>{format(shown)}</span>
+      <button aria-label={`${label}: więcej`} disabled={shown >= max} onClick={() => set(Math.min(max, shown + step))}>
         +
       </button>
     </div>
@@ -81,20 +97,32 @@ export function WeekdaySelect({
   value,
   onChange,
   label = 'Dzień tygodnia',
+  className = '',
+  ariaLabel,
+  noneLabel = 'bez dnia (poza kolejką)',
 }: {
   value: Weekday | null;
   onChange: (d: Weekday | null) => void;
   label?: string;
+  className?: string;
+  ariaLabel?: string;
+  noneLabel?: string;
 }) {
+  const [shown, setShown] = useOptimistic(value);
   return (
-    <label className="field">
+    <label className={`field ${className}`}>
       <span>{label}</span>
       <select
         className="select"
-        value={value === null ? '' : String(value)}
-        onChange={(e) => onChange(e.target.value === '' ? null : (Number(e.target.value) as Weekday))}
+        aria-label={ariaLabel}
+        value={shown === null ? '' : String(shown)}
+        onChange={(e) => {
+          const d = e.target.value === '' ? null : (Number(e.target.value) as Weekday);
+          setShown(d);
+          onChange(d);
+        }}
       >
-        <option value="">bez dnia (poza kolejką)</option>
+        <option value="">{noneLabel}</option>
         {WEEKDAY_NAMES.map((n, i) => (
           <option key={i} value={i}>
             {n}

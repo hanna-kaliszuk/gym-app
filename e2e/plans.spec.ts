@@ -67,9 +67,16 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.getByRole('button', { name: 'Plank: w górę' }).click();
   await expect(page.getByRole('button', { name: '1. Plank' })).toBeVisible();
   await page.getByRole('button', { name: 'Plank: serie: mniej' }).click(); // 3 → 2
-  await page.getByRole('button', { name: 'Plank: przerwa: mniej' }).click(); // 90 → 75
+  // Two quick taps must both count: 90 → 75 → 60
+  await page.getByRole('button', { name: 'Plank: przerwa: mniej' }).click();
+  await page.getByRole('button', { name: 'Plank: przerwa: mniej' }).click();
   await expect(page.getByRole('group', { name: 'Plank: serie' })).toContainText('2');
-  await expect(page.getByRole('group', { name: 'Plank: przerwa' })).toContainText('1:15');
+  await expect(page.getByRole('group', { name: 'Plank: przerwa' })).toContainText('1:00');
+  await page.reload(); // saved, not just shown (the app reopens on Trening)
+  await tab(page, 'Plan').click();
+  await page.getByRole('button', { name: /Push/ }).click();
+  await expect(page.getByRole('group', { name: 'Plank: przerwa' })).toContainText('1:00');
+  await expect(page.getByRole('group', { name: 'Plank: serie' })).toContainText('2');
 
   // Plan list shows the day and the queue
   await page.getByRole('button', { name: '‹ Plany' }).click();

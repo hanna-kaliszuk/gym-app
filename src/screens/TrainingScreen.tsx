@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { db } from '../db/db';
 import { startSession } from '../db/repo';
-import type { Plan } from '../db/types';
+import type { Activity, Plan } from '../db/types';
 import { dateKey, startOfDay, weekdayOf, WEEKDAY_NAMES } from '../domain/dates';
 import { nextTrainingDate, queueCycle } from '../domain/queue';
 import { weekSummary } from '../domain/weekSummary';
@@ -112,27 +112,44 @@ export function TrainingScreen() {
           <h2>Aktywności na dziś</h2>
           <ul className="list">
             {todays.map((a) => (
-              <li key={a.id}>
-                <label className="toggle" style={{ width: '100%' }}>
-                  <span>
-                    {a.name}
-                    {a.durationMin ? <span className="muted"> ({a.durationMin} min)</span> : null}
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={checked.has(a.id)}
-                    onChange={(e) => {
-                      const date = dateKey(new Date());
-                      if (e.target.checked) void db.activityChecks.put({ activityId: a.id, date, checkedAt: Date.now() });
-                      else void db.activityChecks.delete([a.id, date]);
-                    }}
-                  />
-                </label>
-              </li>
+              <ActivityRow key={a.id} activity={a} checked={checked.has(a.id)} />
             ))}
           </ul>
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Today's activity check-off. The box flips immediately (optimistic) and is saved in the
+ * background; if saving fails it flips back. Without this, a controlled checkbox snaps back
+ * until the database round-trip finishes, which feels like a missed tap on a slow phone.
+ */
+function ActivityRow({ activity: a, checked }: { activity: Activity; checked: boolean }) {
+  const [on, setOn] = useState(checked);
+  useEffect(() => setOn(checked), [checked]);
+
+  async function toggle(value: boolean) {
+    setOn(value);
+    const date = dateKey(new Date());
+    try {
+      if (value) await db.activityChecks.put({ activityId: a.id, date, checkedAt: Date.now() });
+      else await db.activityChecks.delete([a.id, date]);
+    } catch {
+      setOn(!value);
+    }
+  }
+
+  return (
+    <li>
+      <label className="toggle" style={{ width: '100%' }}>
+        <span>
+          {a.name}
+          {a.durationMin ? <span className="muted"> ({a.durationMin} min)</span> : null}
+        </span>
+        <input type="checkbox" checked={on} onChange={(e) => void toggle(e.target.checked)} />
+      </label>
+    </li>
   );
 }
