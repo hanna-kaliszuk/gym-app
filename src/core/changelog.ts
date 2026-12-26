@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-26.6',
+    date: '2026-12-26',
+    changes: [
+      'Nowy wygląd: cieplejsze kolory, lepszy kontrast i większe przyciski, w jasnym i ciemnym motywie.',
+      'Trening: główny przycisk zawsze w tym samym miejscu, szybszy wpis ciężaru i powtórzeń, wyniki z ostatniego razu obok dzisiejszych.',
+      'Postępy zaczynają się od przeglądu: cel na ten tydzień, kalendarz, liczba treningów i nowe rekordy.',
+      'Kalendarz: tydzień, miesiąc, 3 miesiące lub rok. Stuknij zielony dzień, żeby zobaczyć trening.',
+      'Szczegóły ćwiczenia: wykres i historia z wybranego okresu.',
+      'Jasny lub ciemny motyw zmienisz ikoną u góry, obok ustawień.',
+    ],
+  },
+  {
     version: '2026-12-26.5',
     date: '2026-12-26',
     changes: [
