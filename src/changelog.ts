@@ -13,6 +13,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-26.4',
+    date: '2026-12-26',
+    changes: [
+      'Edycja zdjęć: stuknij zdjęcie, żeby zmienić ujęcie lub datę, podmienić je na inne albo usunąć.',
+    ],
+  },
+  {
     version: '2026-12-26.3',
     date: '2026-12-26',
     changes: [

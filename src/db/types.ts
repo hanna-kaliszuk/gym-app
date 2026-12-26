@@ -173,6 +173,8 @@ export interface Photo {
   thumb: ArrayBuffer;
   width: number;
   height: number;
+  /** Increases when the picture is replaced (so the screen shows the new one). */
+  rev?: number;
 }
 
 export interface Setting {

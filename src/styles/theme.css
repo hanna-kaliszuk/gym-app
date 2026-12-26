@@ -937,3 +937,16 @@ select {
 .changes li {
   margin-bottom: 4px;
 }
+
+/* Photos are tappable: "Edytuj" under each thumbnail, plain buttons around compared photos. */
+.edit-hint {
+  text-decoration: underline;
+}
+
+.photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}

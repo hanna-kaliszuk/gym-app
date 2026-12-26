@@ -1,7 +1,16 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GymDB } from '../src/db/db';
-import { addPhoto, archiveMetric, createMetric, deleteMeasurement, deletePhoto, saveMeasurement } from '../src/db/body';
+import {
+  addPhoto,
+  archiveMetric,
+  createMetric,
+  deleteMeasurement,
+  deletePhoto,
+  replacePhotoImage,
+  saveMeasurement,
+  updatePhoto,
+} from '../src/db/body';
 import type { Exercise, Session, SetLog } from '../src/db/types';
 import {
   exerciseHistory,
@@ -158,6 +167,23 @@ describe('body data in the database', () => {
     await expect(addPhoto(db, { date: 'x', ...input })).rejects.toThrow();
     await deletePhoto(db, p.id);
     expect(await db.photos.count()).toBe(0);
+  });
+
+  it('a photo can be edited: pose, date, picture (date and pose kept); bad input refused', async () => {
+    const buf = (...b: number[]) => new Uint8Array(b).buffer;
+    const p = await addPhoto(db, { date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: buf(1), thumb: buf(2), width: 1, height: 1 });
+    await updatePhoto(db, p.id, { pose: 'side' });
+    await updatePhoto(db, p.id, { date: '2027-01-10' });
+    await replacePhotoImage(db, p.id, { mime: 'image/jpeg', image: buf(7, 7), thumb: buf(8), width: 2, height: 1 });
+    const stored = (await db.photos.get(p.id))!;
+    expect(stored).toMatchObject({ pose: 'side', date: '2027-01-10', width: 2, height: 1, rev: 1 });
+    expect(new Uint8Array(stored.image)).toEqual(new Uint8Array([7, 7]));
+    expect(new Uint8Array(stored.thumb)).toEqual(new Uint8Array([8]));
+    await expect(updatePhoto(db, p.id, { date: '10.01.2027' })).rejects.toThrow(/Zła data/);
+    await expect(updatePhoto(db, p.id, { pose: 'top' as never })).rejects.toThrow(/Złe ujęcie/);
+    await expect(updatePhoto(db, 'nope', { pose: 'back' })).rejects.toThrow(/Nie ma takiego/);
+    await expect(replacePhotoImage(db, 'nope', { mime: 'image/jpeg', image: buf(1), thumb: buf(1), width: 1, height: 1 })).rejects.toThrow();
+    expect(await db.photos.count()).toBe(1);
   });
 });
 

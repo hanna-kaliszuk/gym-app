@@ -186,14 +186,36 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
   await compare.getByRole('radio', { name: 'Bok' }).click();
   await expect(compare.getByText(/co najmniej dwa zdjęcia/)).toBeVisible();
 
-  // Open a photo, change its date, delete it
-  await page.locator('.card', { hasText: '15 stycznia 2027' }).getByRole('button', { name: /Przód/ }).click();
-  const dateInput = page.getByLabel('Data zdjęcia');
-  await dateInput.fill('2027-01-20');
-  await dateInput.blur();
-  await expect(page.getByRole('heading', { name: /20 stycznia 2027/ })).toBeVisible();
+  // Edit a photo: tap it in the gallery (or in the comparison)
+  await expect(page.getByText(/Stuknij zdjęcie, żeby zmienić/)).toBeVisible();
+  await page.getByRole('button', { name: 'Edytuj zdjęcie: Przód, 15 stycznia 2027' }).click();
+  await expect(page.getByRole('heading', { name: 'Edytuj zdjęcie' })).toBeVisible();
+
+  // Pose and date are saved at once
+  await page.getByRole('radio', { name: 'Tył' }).click();
+  await expect(page.getByText('Zapisano: tył.')).toBeVisible();
+  await page.getByLabel('Data zdjęcia').fill('2027-01-20');
+  await expect(page.getByText('Zapisano datę: 20 stycznia 2027.')).toBeVisible();
+
+  // Replace the picture: a new, wider image; date and pose stay
+  const shown = () => page.locator('.full-photo').evaluate((img: HTMLImageElement) => `${img.naturalWidth}x${img.naturalHeight}`);
+  await expect.poll(shown).toBe('1500x2000');
+  await page.locator('input[type=file]').setInputFiles({ name: 'new.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, 800, 600, '#3a3') });
+  await expect(page.getByText('Zdjęcie zamienione.')).toBeVisible();
+  await expect.poll(shown).toBe('800x600');
+  await page.getByRole('button', { name: /Zdjęcia/ }).click();
+  await expect(page.getByRole('button', { name: 'Edytuj zdjęcie: Tył, 20 stycznia 2027' })).toBeVisible();
+
+  // Delete (asks first; "Anuluj" keeps it)
+  await page.getByRole('button', { name: 'Edytuj zdjęcie: Tył, 20 stycznia 2027' }).click();
   await page.getByRole('button', { name: 'Usuń zdjęcie' }).click();
-  await page.getByRole('button', { name: 'Usuń', exact: true }).click();
+  await page.getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('button', { name: 'Usuń zdjęcie' }).click();
+  await page.getByRole('button', { name: 'Tak, usuń zdjęcie' }).click();
   await expect(page.locator('.thumb')).toHaveCount(3);
+
+  // Also from the comparison: tapping a compared photo opens the editor
+  await page.locator('.compare').getByRole('button').first().click();
+  await expect(page.getByRole('heading', { name: 'Edytuj zdjęcie' })).toBeVisible();
   expect(errors).toEqual([]);
 });

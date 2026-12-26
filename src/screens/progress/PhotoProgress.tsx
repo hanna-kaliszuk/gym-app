@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { db } from '../../db/db';
-import { addPhoto, deletePhoto, setPhotoDate } from '../../db/body';
+import { addPhoto, deletePhoto, replacePhotoImage, updatePhoto } from '../../db/body';
 import type { Photo, PhotoPose } from '../../db/types';
 import { dateKey } from '../../domain/dates';
 import { nearestPhoto, nowVsThreeMonths } from '../../domain/progress';
 import { processPhoto } from '../../photos/processImage';
-import { BackLink, ConfirmButton } from '../../ui';
+import { BackLink } from '../../ui';
 
 const POSES: { value: PhotoPose; label: string }[] = [
   { value: 'front', label: 'Przód' },
@@ -27,8 +27,9 @@ const fmtShort = (k: string) => {
 };
 
 /**
- * Object URL for a stored photo, revoked when no longer shown. Keyed by id + size, because
- * every database re-read returns new (equal) buffers — re-creating the URL would flicker.
+ * Object URL for a stored photo, revoked when no longer shown. Keyed by id + size + rev,
+ * because every database re-read returns new (equal) buffers — re-creating the URL would
+ * flicker; `rev` changes only when the picture is replaced.
  */
 function Img({ photo, size, alt, className }: { photo: Photo; size: 'image' | 'thumb'; alt: string; className?: string }) {
   const [url, setUrl] = useState<string>();
@@ -37,7 +38,7 @@ function Img({ photo, size, alt, className }: { photo: Photo; size: 'image' | 't
     const u = URL.createObjectURL(new Blob([data], { type: photo.mime }));
     setUrl(u);
     return () => URL.revokeObjectURL(u);
-  }, [photo.id, size]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [photo.id, size, photo.rev]); // eslint-disable-line react-hooks/exhaustive-deps
   return url ? <img src={url} alt={alt} className={className} /> : <div className={`${className ?? ''} img-placeholder`} />;
 }
 
@@ -51,7 +52,7 @@ export function PhotoProgress() {
   if (view.kind === 'photo') {
     const p = photos.find((x) => x.id === view.id);
     if (!p) return <BackLink onClick={() => setView({ kind: 'list' })} label="Zdjęcia" />;
-    return <PhotoViewer photo={p} onBack={() => setView({ kind: 'list' })} />;
+    return <PhotoEditor photo={p} onBack={() => setView({ kind: 'list' })} />;
   }
 
   const byDate = new Map<string, Photo[]>();
@@ -62,25 +63,35 @@ export function PhotoProgress() {
   return (
     <>
       <AddPhoto />
-      {photos.length > 1 && <Compare photos={photos} />}
+      {photos.length > 1 && <Compare photos={photos} onOpen={(id) => setView({ kind: 'photo', id })} />}
       {photos.length === 0 ? (
         <p className="muted">Brak zdjęć. Zdjęcia zostają tylko w tym telefonie (nic nie jest wysyłane).</p>
       ) : (
-        [...byDate.entries()].map(([date, list]) => (
-          <div className="card" key={date}>
-            <h2>{fmtKey(date)}</h2>
-            <div className="thumbs">
-              {list
-                .sort((a, b) => POSES.findIndex((x) => x.value === a.pose) - POSES.findIndex((x) => x.value === b.pose))
-                .map((p) => (
-                  <button key={p.id} className="thumb" onClick={() => setView({ kind: 'photo', id: p.id })}>
-                    <Img photo={p} size="thumb" alt={`${poseLabel(p.pose)}, ${fmtKey(p.date)}`} />
-                    <span className="small">{poseLabel(p.pose)}</span>
-                  </button>
-                ))}
+        <>
+          <p className="muted small">Stuknij zdjęcie, żeby zmienić datę lub ujęcie, podmienić je albo usunąć.</p>
+          {[...byDate.entries()].map(([date, list]) => (
+            <div className="card" key={date}>
+              <h2>{fmtKey(date)}</h2>
+              <div className="thumbs">
+                {list
+                  .sort((a, b) => POSES.findIndex((x) => x.value === a.pose) - POSES.findIndex((x) => x.value === b.pose))
+                  .map((p) => (
+                    <button
+                      key={p.id}
+                      className="thumb"
+                      aria-label={`Edytuj zdjęcie: ${poseLabel(p.pose)}, ${fmtKey(p.date)}`}
+                      onClick={() => setView({ kind: 'photo', id: p.id })}
+                    >
+                      <Img photo={p} size="thumb" alt="" />
+                      <span className="small">
+                        {poseLabel(p.pose)} · <span className="edit-hint">Edytuj</span>
+                      </span>
+                    </button>
+                  ))}
+              </div>
             </div>
-          </div>
-        ))
+          ))}
+        </>
       )}
     </>
   );
@@ -147,7 +158,7 @@ function AddPhoto() {
 }
 
 /** Two photos of a pose side by side: any two dates, or "now vs 3 months ago" (nearest photo). */
-function Compare({ photos }: { photos: Photo[] }) {
+function Compare({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string) => void }) {
   const [pose, setPose] = useState<PhotoPose>('front');
   const ofPose = photos.filter((p) => p.pose === pose).sort((a, b) => a.date.localeCompare(b.date));
   const dates = [...new Set(ofPose.map((p) => p.date))];
@@ -209,7 +220,9 @@ function Compare({ photos }: { photos: Photo[] }) {
             <div className="compare">
               {[left, right].map((p, i) => (
                 <figure key={`${i}-${p.id}`}>
-                  <Img photo={p} size="image" alt={`${poseLabel(p.pose)}, ${fmtKey(p.date)}`} />
+                  <button className="photo-btn" aria-label={`Edytuj zdjęcie z ${fmtKey(p.date)}`} onClick={() => onOpen(p.id)}>
+                    <Img photo={p} size="image" alt="" />
+                  </button>
                   <figcaption className="small">{fmtKey(p.date)}</figcaption>
                 </figure>
               ))}
@@ -221,46 +234,95 @@ function Compare({ photos }: { photos: Photo[] }) {
   );
 }
 
-function PhotoViewer({ photo, onBack }: { photo: Photo; onBack: () => void }) {
-  const [date, setDate] = useState(photo.date);
-  const [error, setError] = useState<string | null>(null);
+/** Edit one photo: pose, date, replace the picture, delete. Every change is saved at once. */
+function PhotoEditor({ photo, onBack }: { photo: Photo; onBack: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ error: boolean; text: string } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  async function run(action: () => Promise<void>, done: string) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await action();
+      setMsg({ error: false, text: done });
+    } catch (e) {
+      setMsg({ error: true, text: e instanceof Error ? e.message : 'Nie udało się zapisać' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <BackLink onClick={onBack} label="Zdjęcia" />
-      <div className="card">
-        <h2>
-          {poseLabel(photo.pose)} · {fmtKey(photo.date)}
-        </h2>
+      <div className="card form">
+        <h2>Edytuj zdjęcie</h2>
         <Img photo={photo} size="image" alt={`${poseLabel(photo.pose)}, ${fmtKey(photo.date)}`} className="full-photo" />
+
+        <PosePicker
+          value={photo.pose}
+          name="Ujęcie"
+          onChange={(pose) => void run(() => updatePhoto(db, photo.id, { pose }), `Zapisano: ${poseLabel(pose).toLowerCase()}.`)}
+        />
         <label className="field">
           <span>Data zdjęcia</span>
           <input
             className="input"
             type="date"
-            value={date}
+            value={photo.date}
             max={dateKey(new Date())}
-            onChange={(e) => setDate(e.target.value)}
-            onBlur={async () => {
-              if (date === photo.date) return;
-              try {
-                await setPhotoDate(db, photo.id, date);
-                setError(null);
-              } catch (e) {
-                setError(e instanceof Error ? e.message : 'Błąd');
-              }
+            onChange={(e) => {
+              const date = e.target.value;
+              if (date) void run(() => updatePhoto(db, photo.id, { date }), `Zapisano datę: ${fmtKey(date)}.`);
             }}
           />
         </label>
-        {error && <p className="error small">{error}</p>}
-        <ConfirmButton
-          label="Usuń zdjęcie"
-          confirmLabel="Usuń"
-          question="Usunąć to zdjęcie z telefonu? Tego nie da się cofnąć (chyba że masz kopię zapasową)."
-          onConfirm={async () => {
-            await deletePhoto(db, photo.id);
-            onBack();
+
+        <input
+          ref={input}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void run(async () => replacePhotoImage(db, photo.id, await processPhoto(f)), 'Zdjęcie zamienione.');
           }}
         />
+        <button className="btn secondary" disabled={busy} onClick={() => input.current?.click()}>
+          {busy ? 'Zapisywanie…' : 'Zamień zdjęcie…'}
+        </button>
+        {msg && (
+          <p className={msg.error ? 'error small' : 'small'} role="status">
+            {msg.text}
+          </p>
+        )}
+
+        {!confirmDelete ? (
+          <button className="btn danger-btn" disabled={busy} onClick={() => setConfirmDelete(true)}>
+            Usuń zdjęcie
+          </button>
+        ) : (
+          <div className="notice" role="alertdialog" aria-label="Potwierdź usunięcie zdjęcia">
+            <p>
+              <strong>Usunąć to zdjęcie z telefonu?</strong> Tego nie da się cofnąć (chyba że masz kopię zapasową).
+            </p>
+            <button
+              className="btn danger-btn"
+              onClick={async () => {
+                await deletePhoto(db, photo.id);
+                onBack();
+              }}
+            >
+              Tak, usuń zdjęcie
+            </button>
+            <button className="btn secondary" onClick={() => setConfirmDelete(false)}>
+              Anuluj
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

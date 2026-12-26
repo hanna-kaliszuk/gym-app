@@ -1,6 +1,6 @@
 import type { GymDB } from './db';
 import { newId } from './db';
-import type { Metric, Photo } from './types';
+import type { Metric, Photo, PhotoPose } from './types';
 import { measurementId } from '../domain/progress';
 import { nameKey } from '../import/planMarkdown';
 
@@ -56,7 +56,25 @@ export async function deletePhoto(db: GymDB, id: string): Promise<void> {
   await db.photos.delete(id);
 }
 
-export async function setPhotoDate(db: GymDB, id: string, date: string): Promise<void> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Zła data');
-  await db.photos.update(id, { date });
+const POSES: PhotoPose[] = ['front', 'side', 'back'];
+
+/** Changes a photo's date and/or pose. */
+export async function updatePhoto(db: GymDB, id: string, changes: { date?: string; pose?: PhotoPose }): Promise<void> {
+  if (changes.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(changes.date)) throw new Error('Zła data');
+  if (changes.pose !== undefined && !POSES.includes(changes.pose)) throw new Error('Złe ujęcie');
+  const n = await db.photos.update(id, changes);
+  if (n === 0 && !(await db.photos.get(id))) throw new Error('Nie ma takiego zdjęcia');
+}
+
+/** Swaps the picture itself (e.g. a better shot), keeping the photo's date and pose. */
+export async function replacePhotoImage(
+  db: GymDB,
+  id: string,
+  image: Pick<Photo, 'mime' | 'image' | 'thumb' | 'width' | 'height'>,
+): Promise<void> {
+  await db.transaction('rw', db.photos, async () => {
+    const photo = await db.photos.get(id);
+    if (!photo) throw new Error('Nie ma takiego zdjęcia');
+    await db.photos.put({ ...photo, ...image, rev: (photo.rev ?? 0) + 1 });
+  });
 }
