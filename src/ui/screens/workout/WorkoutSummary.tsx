@@ -22,6 +22,8 @@ export function WorkoutSummary({
   fromHistory?: boolean;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  // Right after finishing the sets are one tap away; from history they are on the same page.
+  const [reviewing, setReviewing] = useState(false);
   const data = useWorkoutSummary(sessionId);
 
   if (data === undefined) return null;
@@ -35,11 +37,86 @@ export function WorkoutSummary({
   // All durations are without pauses.
   const { session, totalSec: total, warmupSec: warmup, pausedSec: paused, setCount, newRecordCount: newRecords } = data;
 
+  const sets = data.exercises.map(({ exercise: ex, skipped, durationSec: dur, sets: own }) => {
+    return (
+      <div className="card" key={ex.id}>
+        <h2>
+          {ex.name}{' '}
+          <span className="muted small">
+            {skipped ? 'pominięte' : dur !== null ? formatDuration(dur) : ''}
+          </span>
+        </h2>
+        {own.length > 0 && (
+          <ul className="list">
+            {own.map(({ set: s, isRecord, durationSec, extra }, i) =>
+              editing === s.id ? (
+                <li key={s.id} style={{ display: 'block' }}>
+                  <SetEntry
+                    exercise={ex}
+                    initial={{ load: s.load, value: s.value }}
+                    submitLabel="Zapisz poprawkę"
+                    onSubmit={async (r) => {
+                      await correctSet(s.id, r);
+                      setEditing(null);
+                    }}
+                    onCancel={() => setEditing(null)}
+                  />
+                </li>
+              ) : (
+                <li key={s.id}>
+                  <span>
+                    {i + 1}. {formatResult(ex.type, s)}
+                    {isRecord ? <span className="record" title="Rekord">rekord</span> : null}
+                    <br />
+                    <span className="muted small">
+                      seria {formatDuration(durationSec)}
+                      {s.restBeforeSec !== null ? ` · przerwa przed ${formatDuration(s.restBeforeSec)}` : ''}
+                      {extra ? ' · dodatkowa' : ''}
+                    </span>
+                  </span>
+                  <button className="link" onClick={() => setEditing(s.id)}>Popraw</button>
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+      </div>
+    );
+  });
+
+  const show = (review: boolean) => {
+    setReviewing(review);
+    setEditing(null);
+    window.scrollTo(0, 0);
+  };
+
+  if (reviewing)
+    return (
+      <>
+        <BackLink onClick={() => show(false)} label="Podsumowanie" />
+        {sets}
+      </>
+    );
+
   return (
     <>
-      {fromHistory && <BackLink onClick={onClose} label="Wróć" />}
+      {fromHistory ? (
+        <BackLink onClick={onClose} label="Wróć" />
+      ) : (
+        <div className="finished">
+          <h2>Trening zakończony</h2>
+          <button className="btn" onClick={onClose}>
+            Gotowe
+          </button>
+          {setCount > 0 && (
+            <button className="btn secondary" onClick={() => show(true)}>
+              Przejrzyj serie
+            </button>
+          )}
+        </div>
+      )}
       <div className="card">
-        <h2>{fromHistory ? DATE.format(session.startedAt) : 'Trening zakończony'}</h2>
+        {fromHistory && <h2>{DATE.format(session.startedAt)}</h2>}
         <ul className="list">
           <li><span>Plan</span><strong>{session.planName}</strong></li>
           <li><span>Czas treningu</span><strong>{total !== null ? formatDuration(total) : '—'}</strong></li>
@@ -51,58 +128,8 @@ export function WorkoutSummary({
         {session.endedEarly && <p className="muted small">Zakończony wcześniej — nie wszystkie serie z planu zostały wykonane.</p>}
       </div>
 
-      {data.exercises.map(({ exercise: ex, skipped, durationSec: dur, sets: own }) => {
-        return (
-          <div className="card" key={ex.id}>
-            <h2>
-              {ex.name}{' '}
-              <span className="muted small">
-                {skipped ? 'pominięte' : dur !== null ? formatDuration(dur) : ''}
-              </span>
-            </h2>
-            {own.length > 0 && (
-              <ul className="list">
-                {own.map(({ set: s, isRecord, durationSec, extra }, i) =>
-                  editing === s.id ? (
-                    <li key={s.id} style={{ display: 'block' }}>
-                      <SetEntry
-                        exercise={ex}
-                        initial={{ load: s.load, value: s.value }}
-                        submitLabel="Zapisz poprawkę"
-                        onSubmit={async (r) => {
-                          await correctSet(s.id, r);
-                          setEditing(null);
-                        }}
-                        onCancel={() => setEditing(null)}
-                      />
-                    </li>
-                  ) : (
-                    <li key={s.id}>
-                      <span>
-                        {i + 1}. {formatResult(ex.type, s)}
-                        {isRecord ? <span className="record" title="Rekord">rekord</span> : null}
-                        <br />
-                        <span className="muted small">
-                          seria {formatDuration(durationSec)}
-                          {s.restBeforeSec !== null ? ` · przerwa przed ${formatDuration(s.restBeforeSec)}` : ''}
-                          {extra ? ' · dodatkowa' : ''}
-                        </span>
-                      </span>
-                      <button className="link" onClick={() => setEditing(s.id)}>Popraw</button>
-                    </li>
-                  ),
-                )}
-              </ul>
-            )}
-          </div>
-        );
-      })}
+      {fromHistory && sets}
 
-      {!fromHistory && (
-        <button className="btn" onClick={onClose}>
-          Gotowe
-        </button>
-      )}
       <div className="card">
         <ConfirmButton
           label="Usuń trening"

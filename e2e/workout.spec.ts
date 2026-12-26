@@ -45,7 +45,15 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   const [load, reps] = [page.locator('.stepper input'), page.locator('.value-row input')];
   await expect(load).toHaveValue('');
   await expect(reps).toHaveValue('8');
+  // Saving without a load: a popup says so, then leads to the marked field
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('Wpisz ciężar');
+  await page.getByRole('button', { name: 'Uzupełnij' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(load).toBeFocused();
+  await expect(load).toHaveAttribute('aria-invalid', 'true');
   await load.fill('42,5'); // comma accepted
+  await expect(load).toHaveAttribute('aria-invalid', 'false');
   await page.getByRole('button', { name: '9', exact: true }).click(); // one tap in the row
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
@@ -112,7 +120,14 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await expect(page.getByText('Trening zakończony')).toBeVisible();
   await expect(page.getByText(/Zakończony wcześniej/)).toBeVisible();
+  // The sets are one tap away and can still be corrected
+  await page.getByRole('button', { name: 'Przejrzyj serie' }).click();
   await expect(page.getByText('Lat pulldown')).toBeVisible();
+  await page.getByRole('button', { name: 'Popraw' }).nth(1).click();
+  await page.locator('.value-row input').fill('7');
+  await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
+  await expect(page.getByText('2. 42,5 kg × 7')).toBeVisible();
+  await page.getByRole('button', { name: '‹ Podsumowanie' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
   await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('1 / 2');
@@ -209,7 +224,6 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await expect(timer(page)).toHaveText('1:00');
 
   // Pause during the warm-up: everything freezes, only resume/finish/discard are offered
-  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Pauza' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Pauza');
   await expect(page.getByRole('button', { name: 'Koniec rozgrzewki' })).toHaveCount(0);
@@ -235,7 +249,6 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await expect(timer(page)).toHaveText('1:30');
   await page.clock.fastForward('00:20');
   await expect(timer(page)).toHaveText('1:10');
-  await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Pauza' }).click();
   await page.clock.fastForward('05:00');
   await expect(timer(page)).toHaveText('1:10');
@@ -251,6 +264,7 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   // loaded machine may add a second or two; the 15 minutes of pauses are what matters here.
   await expect(page.locator('li', { hasText: 'Czas treningu' })).toContainText(/2:3[0-3]/);
   await expect(page.locator('li', { hasText: 'Pauzy' })).toContainText(/15:0[0-3]/);
+  await page.getByRole('button', { name: 'Przejrzyj serie' }).click();
   await expect(page.getByText(/seria 0:3[0-3]/)).toBeVisible();
   expect(errors).toEqual([]);
 });

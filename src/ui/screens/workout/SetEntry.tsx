@@ -1,5 +1,6 @@
-import { useImperativeHandle, useState, type KeyboardEvent, type Ref } from 'react';
+import { useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise, type SetResult } from '../../../core';
+import { Dialog } from '../../components';
 
 export function loadLabel(ex: Exercise): string {
   if (ex.type === 'assisted') return 'Wspomaganie (kg)';
@@ -21,12 +22,14 @@ export function LoadStepper({
   value,
   onChange,
   onSubmit,
+  invalid = false,
 }: {
   exercise: Exercise;
   label: string;
   value: string;
   onChange: (text: string) => void;
   onSubmit?: () => void;
+  invalid?: boolean;
 }) {
   const { loadStep, loadOptional } = setEntryRules(exercise);
   const bump = (delta: number) => onChange(formatNumber(Math.max(0, roundLoad((parseNumber(value) ?? 0) + delta))));
@@ -40,6 +43,7 @@ export function LoadStepper({
         <button type="button" aria-label="zmniejsz" onClick={() => bump(-loadStep)}>−</button>
         <input
           aria-label={label}
+          aria-invalid={invalid}
           inputMode="decimal"
           enterKeyHint="done"
           value={value}
@@ -66,6 +70,7 @@ function ValueRow({
   value,
   onChange,
   onSubmit,
+  invalid,
 }: {
   label: string;
   unilateral: boolean;
@@ -74,6 +79,7 @@ function ValueRow({
   value: string;
   onChange: (text: string) => void;
   onSubmit: () => void;
+  invalid: boolean;
 }) {
   // How many numbers fit below the starting one (none below 1).
   const [below] = useState(() => Math.max(0, Math.min(2, Math.floor((start - 1) / step))));
@@ -91,6 +97,7 @@ function ValueRow({
             <input
               key={i}
               aria-label={label}
+              aria-invalid={invalid}
               inputMode="numeric"
               enterKeyHint="done"
               value={value}
@@ -141,29 +148,68 @@ export function SetEntry({
   const rules = setEntryRules(exercise);
   const [load, setLoad] = useState(loadText(initial.load));
   const [value, setValue] = useState(String(initial.value));
-  const [error, setError] = useState<string | null>(null);
+  // What is wrong and in which field; the popup says it once, the field stays marked until changed.
+  const [error, setError] = useState<{ field: 'load' | 'value'; text: string } | null>(null);
+  const [popup, setPopup] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
 
   function submit() {
     const checked = checkSetEntry(exercise, load, value);
-    if (!checked.ok) return setError(checked.error);
+    if (!checked.ok) {
+      const loadOk = checkSetEntry(exercise, load, '1').ok;
+      setError({ field: loadOk ? 'value' : 'load', text: checked.error });
+      setPopup(true);
+      return;
+    }
     setError(null);
     onSubmit(checked.result);
   }
   useImperativeHandle(ref, () => ({ submit }));
 
+  function closePopup() {
+    // Close first: nothing behind an open window can take focus. Focusing within the tap itself
+    // is what lets iOS open the keyboard.
+    box.current?.querySelector('dialog')?.close();
+    setPopup(false);
+    box.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+  }
+
   return (
-    <div className="entry">
-      <LoadStepper exercise={exercise} label={loadLabel(exercise)} value={load} onChange={setLoad} onSubmit={submit} />
+    <div className="entry" ref={box}>
+      <LoadStepper
+        exercise={exercise}
+        label={loadLabel(exercise)}
+        value={load}
+        onChange={(text) => {
+          setLoad(text);
+          setError(null);
+        }}
+        onSubmit={submit}
+        invalid={error?.field === 'load'}
+      />
       <ValueRow
         label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
         unilateral={exercise.unilateral}
         start={initial.value}
         step={rules.valueStep}
         value={value}
-        onChange={setValue}
+        onChange={(text) => {
+          setValue(text);
+          setError(null);
+        }}
         onSubmit={submit}
+        invalid={error?.field === 'value'}
       />
-      {error && <p className="error small" role="alert">{error}</p>}
+      {error && <p className="error small">{error.text}</p>}
+      {error && popup && (
+        <Dialog label={error.text} className="popup" role="alertdialog" onClose={closePopup}>
+          <h2>{error.text}</h2>
+          <p>Seria nie jest jeszcze zapisana.</p>
+          <button className="btn" onClick={closePopup}>
+            Uzupełnij
+          </button>
+        </Dialog>
+      )}
       {submitLabel && (
         <button className="btn" onClick={submit}>
           {submitLabel}

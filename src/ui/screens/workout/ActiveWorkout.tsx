@@ -21,6 +21,7 @@ import {
   type SetLog,
   type WorkoutView,
 } from '../../../core';
+import { Dialog } from '../../components';
 import { formatResult } from '../../format';
 import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
 import { LoadStepper, loadLabel, loadText, SetEntry, type SetEntryHandle } from './SetEntry';
@@ -160,6 +161,9 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
             <span className="muted">To ostatnie ćwiczenie.</span>
           )}
         </p>
+        <MainButton key={`${v.exIdx}-${v.setNumber}-${v.phase}-${v.paused}`} onPress={main.run}>
+          {main.label}
+        </MainButton>
         <div className="row">
           {v.restLeftSec !== null && !v.paused && (
             <button className="btn secondary" onClick={() => addRest(id)}>
@@ -167,24 +171,25 @@ export function ActiveWorkout({ session, onFinished }: { session: Session; onFin
             </button>
           )}
           {v.plannedDone && resting && !v.paused && (
-            <button className="btn secondary" onClick={() => startSet(id, { extra: true })}>
-              Seria dodatkowa
+            <button className="btn secondary" aria-label="+ Seria dodatkowa" onClick={() => startSet(id, { extra: true })}>
+              + Seria
+            </button>
+          )}
+          {!v.paused && (
+            <button className="btn secondary" onClick={() => pauseWorkout(id)}>
+              Pauza
             </button>
           )}
           <button className="btn secondary" onClick={() => setMore(true)}>
             Więcej
           </button>
         </div>
-        <MainButton key={`${v.exIdx}-${v.setNumber}-${v.phase}-${v.paused}`} onPress={main.run}>
-          {main.label}
-        </MainButton>
       </section>
 
       {more && (
         <MoreSheet
           unsaved={v.phase === 'set' || v.phase === 'entry'}
           onClose={() => setMore(false)}
-          onPause={v.paused ? undefined : () => pauseWorkout(id)}
           onSkip={resting && !v.paused && !v.plannedDone && !v.isLastExercise ? () => skipExercise(id) : undefined}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
@@ -267,48 +272,26 @@ function SetTable({
 function MoreSheet({
   unsaved,
   onClose,
-  onPause,
   onSkip,
   onFinish,
   onDiscard,
 }: {
   unsaved: boolean;
   onClose: () => void;
-  onPause?: () => unknown;
   onSkip?: () => unknown;
   onFinish: () => unknown;
   onDiscard: () => unknown;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [confirm, setConfirm] = useState<'finish' | 'discard' | null>(null);
-  useEffect(() => {
-    const d = dialog.current;
-    d?.showModal();
-    d?.focus(); // the sheet itself, not its first button
-    return () => d?.close();
-  }, []);
   const pick = (action: () => unknown) => () => {
     void action();
     onClose();
   };
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet"
-      aria-label="Więcej"
-      tabIndex={-1}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      // A tap outside the content lands on the dialog itself.
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="sheet-body">
+    <Dialog label="Więcej" className="sheet" onClose={onClose}>
         {confirm === null ? (
           <>
-            {onPause && <button className="btn secondary" onClick={pick(onPause)}>Pauza</button>}
             {onSkip && <button className="btn secondary" onClick={pick(onSkip)}>Pomiń ćwiczenie</button>}
             <button className="btn secondary" onClick={() => setConfirm('finish')}>Zakończ trening</button>
             <button className="btn secondary danger-text" onClick={() => setConfirm('discard')}>Odrzuć trening</button>
@@ -335,8 +318,7 @@ function MoreSheet({
             <button className="btn secondary" onClick={() => setConfirm(null)}>Wróć</button>
           </>
         )}
-      </div>
-    </dialog>
+    </Dialog>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { WEEKDAY_NAMES, type Weekday } from '../core';
 
 /**
@@ -156,3 +156,47 @@ export function WeekdayChips({ value, onChange }: { value: Weekday[]; onChange: 
 }
 
 export const formatRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`);
+
+/**
+ * A window over the screen; mount it to open, unmount to close. The screen behind is inactive;
+ * Esc and a tap outside call `onClose`.
+ */
+export function Dialog({
+  label,
+  className,
+  role,
+  onClose,
+  children,
+}: {
+  label: string;
+  /** "sheet" = from the bottom, "popup" = in the middle. */
+  className: 'sheet' | 'popup';
+  role?: 'alertdialog';
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialog.current;
+    d?.showModal();
+    d?.focus(); // the window itself, not its first button
+    return () => d?.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className={className}
+      role={role}
+      aria-label={label}
+      tabIndex={-1}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // A tap outside the content lands on the dialog itself.
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="dialog-body">{children}</div>
+    </dialog>
+  );
+}

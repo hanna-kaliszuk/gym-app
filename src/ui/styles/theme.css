@@ -255,7 +255,8 @@ select {
 }
 
 .dock .row {
-  margin: 8px 0 var(--gap);
+  gap: 8px;
+  margin: var(--gap) 0 0;
 }
 
 .dock .row .btn {
@@ -277,6 +278,10 @@ select {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.dock .next-line {
+  margin-bottom: 8px;
 }
 
 /* Typing: keep only the main button above the keyboard. */
@@ -330,20 +335,43 @@ select {
   color: var(--text);
 }
 
-.sheet:focus-visible {
+.popup {
+  width: min(calc(100% - 48px), 360px);
+  margin: auto;
+  padding: 0;
+  border: 3px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  text-align: center;
+}
+
+.popup h2 {
+  margin: 0 0 8px;
+  font-size: 1.375rem;
+  color: var(--danger);
+}
+
+.sheet:focus-visible,
+.popup:focus-visible {
   outline: none;
 }
 
-.sheet::backdrop {
+.sheet::backdrop,
+.popup::backdrop {
   background: rgba(0, 0, 0, 0.5);
 }
 
-.sheet-body {
+.dialog-body {
+  padding: 20px 16px 16px;
+}
+
+.sheet .dialog-body {
   padding: 20px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 16px)
     calc(env(safe-area-inset-left) + 16px);
 }
 
-.sheet-body p {
+.dialog-body p {
   margin: 0 0 16px;
 }
 
@@ -486,6 +514,22 @@ select {
 .stepper input:focus {
   outline: none;
   border-color: var(--primary-bg);
+}
+
+/* The field that stopped the set from being saved. */
+.entry input[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.finished {
+  margin-bottom: var(--gap);
+}
+
+.finished h2 {
+  margin: 8px 0 16px;
 }
 
 /* Five numbers around the target; the picked one is a text field. */
