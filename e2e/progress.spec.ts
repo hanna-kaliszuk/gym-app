@@ -117,6 +117,55 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('calendar: a workout day opens its workout, or a list when there were more', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 10, 0, 0) }); // Monday
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await quickWorkout(page, '40', 10);
+  await page.clock.fastForward(7 * 24 * 3600 * 1000);
+  await page.reload();
+  await quickWorkout(page, '42,5', 8);
+  await page.clock.fastForward(3 * 3600 * 1000);
+  await quickWorkout(page, '45', 6);
+  await tab(page, 'Postępy');
+
+  const single = page.getByRole('button', { name: /Trening: .*4 stycznia 2027/ });
+  const double = page.getByRole('button', { name: /Trening: .*11 stycznia 2027/ });
+  const sheet = page.getByRole('dialog');
+  const back = page.getByRole('button', { name: '‹ Wróć' });
+  for (const range of ['Miesiąc', '3 mies.', 'Rok']) {
+    await page.getByRole('radio', { name: range }).click();
+    // One workout: straight to it
+    await single.click();
+    await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
+    await back.click();
+    await expect(page.getByRole('radio', { name: range })).toBeChecked();
+    // Two: choose from the list
+    await double.click();
+    await expect(sheet.locator('li')).toHaveCount(2);
+    await expect(sheet.locator('li').last()).toContainText('10:0'); // the hour tells them apart
+    await sheet.getByRole('button', { name: 'Zamknij' }).click();
+    await expect(sheet).toHaveCount(0);
+  }
+
+  // A tap just beside a small square still counts; far from any workout day it does nothing
+  await page.getByRole('radio', { name: '3 mies.' }).click();
+  const box = (await single.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2 - 100, box.y + box.height / 2);
+  await expect(page.getByRole('heading', { name: 'Kalendarz' })).toBeVisible();
+  await page.mouse.click(box.x - 6, box.y + box.height / 2);
+  await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
+  await back.click();
+
+  // From the list to a workout
+  await double.click();
+  await sheet.locator('li').last().getByRole('button').click();
+  await expect(page.getByText(/42,5 kg × 8/).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('body measurements: add, replace on same day, chart, custom metric', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 0, 4, 9, 0, 0) });

@@ -1,14 +1,41 @@
-import { useRef } from 'react';
-import { dateKey, plural, useTrainingHome, useWorkoutHistory } from '../../../core';
+import { useRef, useState } from 'react';
+import { dateKey, plural, useTrainingHome, useWorkoutHistory, type Session } from '../../../core';
 import { Calendar } from '../../charts/Calendar';
-import { ListRow, PeriodPicker } from '../../components';
+import { Dialog, ListRow, PeriodPicker } from '../../components';
 import { formatResult } from '../../format';
 import { inPeriod, periodLabel, periodOf, type PeriodChoice } from '../../periods';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const TIME = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
 const SHORT = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 
 const workouts = (n: number) => plural(n, 'trening', 'treningi', 'treningów');
+
+function WorkoutRow({
+  session: s,
+  setCount,
+  when,
+  onOpen,
+}: {
+  session: Session;
+  setCount: number;
+  /** How the start is written: the date, or only the hour under a heading with the date. */
+  when: Intl.DateTimeFormat;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <ListRow onClick={() => onOpen(s.id)}>
+      <strong>{s.planName}</strong> <span className="muted small">{when.format(s.startedAt)}</span>
+      <br />
+      <span className="muted small">
+        {setCount} {plural(setCount, 'seria', 'serie', 'serii')}
+        {s.endedEarly ? ' · zakończony wcześniej' : ''}
+        {!s.inQueue ? ' · poza kolejką' : ''}
+      </span>
+    </ListRow>
+  );
+}
 
 /**
  * Start page of Postępy: this week's goal, the calendar and number of workouts of the chosen
@@ -31,6 +58,8 @@ export function Overview({
   onOpenExercise: (exerciseId: string) => void;
 }) {
   const tile = useRef<HTMLButtonElement>(null);
+  // Calendar day with several workouts, open to choose one.
+  const [day, setDay] = useState<string | null>(null);
   const history = useWorkoutHistory();
   const home = useTrainingHome();
   if (!history || !home) return null;
@@ -47,7 +76,15 @@ export function Overview({
   // everything else counts any workout with at least one set, whatever the plan.
   const listed = history.filter((h) => inPeriod(period, h.session.startedAt));
   const trained = listed.filter((h) => h.setCount > 0);
-  const days = new Set(trained.map((h) => dateKey(new Date(h.session.startedAt))));
+  const dayOf = (h: (typeof trained)[number]) => dateKey(new Date(h.session.startedAt));
+  const days = new Set(trained.map(dayOf));
+  const ofDay = trained.filter((h) => dayOf(h) === day);
+  // The only workout of a day opens at once; more of them are listed first.
+  const openDay = (key: string) => {
+    const [first, second] = trained.filter((h) => dayOf(h) === key);
+    if (first && !second) onOpenSession(first.session.id);
+    else setDay(key);
+  };
   const { workoutsDone: done, workoutsPlanned: planned } = home.week;
 
   return (
@@ -76,8 +113,27 @@ export function Overview({
 
       <div className="card">
         <h2>Kalendarz</h2>
-        <Calendar period={period} active={days} label={`Dni z treningiem, ${periodLabel(choice.range, period)}: ${days.size}`} />
+        <Calendar
+          period={period}
+          active={days}
+          label={`Dni z treningiem, ${periodLabel(choice.range, period)}: ${days.size}`}
+          onPick={openDay}
+        />
       </div>
+
+      {ofDay.length > 0 && (
+        <Dialog label="Treningi z tego dnia" className="sheet" onClose={() => setDay(null)}>
+          <h2>{DAY.format(ofDay[0]!.session.startedAt)}</h2>
+          <ul className="list">
+            {ofDay.map(({ session: s, setCount }) => (
+              <WorkoutRow key={s.id} session={s} setCount={setCount} when={TIME} onOpen={onOpenSession} />
+            ))}
+          </ul>
+          <button className="btn quiet" onClick={() => setDay(null)}>
+            Zamknij
+          </button>
+        </Dialog>
+      )}
 
       <button
         ref={tile}
@@ -104,15 +160,7 @@ export function Overview({
           {listed.length === 0 && <p className="muted">W tym okresie nie było treningów.</p>}
           <ul className="list workouts">
             {listed.map(({ session: s, setCount }) => (
-              <ListRow key={s.id} onClick={() => onOpenSession(s.id)}>
-                <strong>{s.planName}</strong> <span className="muted small">{DATE.format(s.startedAt)}</span>
-                <br />
-                <span className="muted small">
-                  {setCount} {plural(setCount, 'seria', 'serie', 'serii')}
-                  {s.endedEarly ? ' · zakończony wcześniej' : ''}
-                  {!s.inQueue ? ' · poza kolejką' : ''}
-                </span>
-              </ListRow>
+              <WorkoutRow key={s.id} session={s} setCount={setCount} when={DATE} onOpen={onOpenSession} />
             ))}
           </ul>
         </div>
