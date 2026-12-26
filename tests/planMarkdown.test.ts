@@ -1,0 +1,131 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { parseExerciseName, parsePlanMarkdown, parseWeekday } from '../src/import/planMarkdown';
+
+const fixture = readFileSync(fileURLToPath(new URL('./fixtures/example-plan.md', import.meta.url)), 'utf8');
+
+describe('parsePlanMarkdown — example file', () => {
+  const r = parsePlanMarkdown(fixture);
+
+  it('has no errors or warnings', () => {
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('reads plans in order, with days', () => {
+    expect(r.plans.map((p) => [p.name, p.weekday, p.items.length])).toEqual([
+      ['Góra', 0, 3],
+      ['Dół', 4, 4],
+      ['Extra', undefined, 1],
+    ]);
+  });
+
+  it('dedupes exercises used in several plans (same object)', () => {
+    expect(r.exercises).toHaveLength(7);
+    const gora = r.plans[0]!.items[0]!.exercise;
+    const dol = r.plans[1]!.items[3]!.exercise;
+    expect(dol).toBe(gora);
+  });
+
+  it('parses types, limits, increments, rests and annotations', () => {
+    const byName = Object.fromEntries(r.exercises.map((e) => [e.name, e]));
+    expect(byName['Goblet squat']).toEqual({
+      name: 'Goblet squat', type: 'weight', unilateral: false, lower: 8, upper: 12, increment: 2, startLoad: 16,
+    });
+    expect(byName['Walking lunge']).toMatchObject({ unilateral: true, increment: 2 });
+    expect(byName['Assisted dip']).toMatchObject({ type: 'assisted', lower: 6, upper: 10, increment: 5 });
+    expect(byName['Push-up']).toMatchObject({ type: 'bodyweight', increment: 2.5 });
+    expect(byName['Plank']).toMatchObject({ type: 'time', lower: 40, upper: 60 });
+    expect(byName['Farmer walk']).toMatchObject({ type: 'time', unilateral: true, lower: 20, upper: 40 });
+
+    const rests = r.plans.flatMap((p) => p.items.map((i) => i.restSec));
+    expect(rests).toEqual([90, 120, 60, 120, 75, 45, 90, 60]);
+    expect(r.plans[0]!.items.map((i) => i.sets)).toEqual([3, 3, 2]);
+  });
+
+  it('merges activities by name and duration', () => {
+    expect(r.activities).toEqual([
+      { name: 'Yoga', weekdays: [1, 5], durationMin: 30 },
+      { name: 'Bieganie', weekdays: [2] },
+    ]);
+  });
+});
+
+describe('exercise name annotations', () => {
+  it.each([
+    ['Cable fly (jednostronne)', { name: 'Cable fly', unilateral: true }],
+    ['Hip hinge (start ok. 22,5 kg)', { name: 'Hip hinge', unilateral: false, startLoad: 22.5 }],
+    ['Row (start 30 kg) (Jednostronne)', { name: 'Row', unilateral: true, startLoad: 30 }],
+    ['Deadlift (DL), touch and go', { name: 'Deadlift (DL), touch and go', unilateral: false }],
+    ['Curl (jednostronne), ', { name: 'Curl', unilateral: true }],
+  ])('%j', (raw, expected) => {
+    expect(parseExerciseName(raw)).toEqual(expected);
+  });
+});
+
+describe('weekdays', () => {
+  it.each([
+    ['poniedziałek', 0], ['Wtorek', 1], ['sroda', 2], ['ŚRODA', 2], ['czw', 3],
+    ['piątek', 4], ['sob.', 5], ['niedziela', 6], ['monday', null],
+  ])('%s → %s', (s, d) => expect(parseWeekday(s)).toBe(d));
+});
+
+describe('errors', () => {
+  const header = '| Plan | Ćwiczenie | Serie | Limit | Skok | Typ | Przerwa |\n|---|---|---|---|---|---|---|\n';
+
+  it('reports bad rows with line numbers and keeps the good ones', () => {
+    const r = parsePlanMarkdown(
+      header +
+        '| P | Good | 3 | 8-12 | 2,5 kg | ciężar | 90 s |\n' +
+        '| P | Bad type | 3 | 8-12 | 2,5 kg | cardio | 90 s |\n' +
+        '| P | Bad limit | 3 | 12-8 | 2,5 kg | ciężar | 90 s |\n' +
+        '| P | Bad sets | 0 | 8-12 | x | ciężar | ? |\n',
+    );
+    expect(r.plans[0]!.items.map((i) => i.exercise.name)).toEqual(['Good']);
+    expect(r.errors.map((e) => e.line)).toEqual([4, 5, 6]);
+    expect(r.errors[2]!.message).toContain('liczba serii');
+    expect(r.errors[2]!.message).toContain('skok');
+    expect(r.errors[2]!.message).toContain('przerwa');
+  });
+
+  it('missing columns', () => {
+    const r = parsePlanMarkdown('| Plan | Ćwiczenie |\n|---|---|\n| A | X |\n');
+    expect(r.errors[0]!.message).toMatch(/Brak kolumn/);
+  });
+
+  it('an empty file is an error', () => {
+    expect(parsePlanMarkdown('# nic').errors).toHaveLength(1);
+  });
+
+  it('unknown day and unknown plan in Dni', () => {
+    const r = parsePlanMarkdown(
+      header + '| P | X | 3 | 8-12 | 2,5 kg | ciężar | 90 s |\n\n| Plan | Dzień |\n|---|---|\n| P | funday |\n| Q | wtorek |\n',
+    );
+    expect(r.errors[0]!.message).toMatch(/Nieznany dzień/);
+    expect(r.warnings[0]!.message).toMatch(/nie ma planu „Q”/);
+  });
+
+  it('conflicting settings for the same exercise → warning, first wins', () => {
+    const r = parsePlanMarkdown(
+      header + '| P | X | 3 | 8-12 | 2,5 kg | ciężar | 90 s |\n| Q | x | 3 | 6-8 | 2,5 kg | ciężar | 90 s |\n',
+    );
+    expect(r.exercises).toHaveLength(1);
+    expect(r.exercises[0]!.upper).toBe(12);
+    expect(r.warnings).toHaveLength(1);
+  });
+});
+
+// Your own plan file is not in the repository. When it exists locally, check that it parses
+// cleanly. Only generic properties are asserted, so no personal data is written into tests.
+const local = fileURLToPath(new URL('../moj-plan.md', import.meta.url));
+describe.skipIf(!existsSync(local))('local moj-plan.md (not in git)', () => {
+  it('parses without errors or warnings', () => {
+    const r = parsePlanMarkdown(readFileSync(local, 'utf8'));
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.plans.length).toBeGreaterThan(0);
+    expect(r.plans.every((p) => p.weekday !== undefined)).toBe(true);
+    expect(r.exercises.every((e) => !/jednostronne|start/i.test(e.name))).toBe(true);
+  });
+});

@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import type { Activity, ActivityCheck, Plan, Session } from '../src/db/types';
+import { formatDuration, formatNumber, parseNumber } from '../src/domain/numbers';
+import { chartSeries, recordSetIds } from '../src/domain/records';
+import { weekSummary, workoutsPerWeek } from '../src/domain/weekSummary';
+
+describe('numbers', () => {
+  it.each([
+    ['42,5', 42.5],
+    ['42.5', 42.5],
+    [' 40 ', 40],
+    ['0,25', 0.25],
+    ['', null],
+    ['abc', null],
+    ['4,2,5', null],
+    ['1e3', null],
+  ])('parseNumber(%j) = %j', (input, expected) => {
+    expect(parseNumber(input)).toBe(expected);
+  });
+
+  it('formats Polish-style', () => {
+    expect(formatNumber(42.5)).toBe('42,5');
+    expect(formatNumber(40)).toBe('40');
+    expect(formatNumber(40.300000000000004)).toBe('40,3');
+  });
+
+  it('formats durations', () => {
+    expect(formatDuration(75)).toBe('1:15');
+    expect(formatDuration(5)).toBe('0:05');
+    expect(formatDuration(3725)).toBe('1:02:05');
+  });
+});
+
+const set = (id: string, sessionId: string, endedAt: number, load: number | null, value: number) => ({
+  id,
+  sessionId,
+  endedAt,
+  load,
+  value,
+});
+
+describe('records (decision 8)', () => {
+  it('heavier load, or more reps at the same load; first set is the baseline', () => {
+    const sets = [
+      set('a', 's1', 1, 40, 10),
+      set('b', 's1', 2, 40, 9),
+      set('c', 's2', 3, 40, 11), // more reps → record
+      set('d', 's2', 4, 42.5, 8), // heavier → record
+      set('e', 's3', 5, 42.5, 8), // equal → not a record
+      set('f', 's3', 6, 40, 12), // lighter → not a record
+    ];
+    expect([...recordSetIds('weight', sets)]).toEqual(['c', 'd']);
+  });
+
+  it('assisted: less assistance is better', () => {
+    const sets = [set('a', 's1', 1, 30, 8), set('b', 's2', 2, 25, 5), set('c', 's3', 3, 25, 6), set('d', 's4', 4, 30, 9)];
+    expect([...recordSetIds('assisted', sets)]).toEqual(['b', 'c']);
+  });
+
+  it('time: longer is better at the same load', () => {
+    const sets = [set('a', 's1', 1, 0, 30), set('b', 's2', 2, 0, 35)];
+    expect([...recordSetIds('time', sets)]).toEqual(['b']);
+  });
+});
+
+describe('chart series (decision 9)', () => {
+  it('weight: working load (last set) per workout', () => {
+    const { metric, points } = chartSeries('weight', [
+      set('a', 's1', 1, 40, 10),
+      set('b', 's1', 2, 42.5, 8),
+      set('c', 's2', 3, 42.5, 9),
+    ]);
+    expect(metric).toBe('load');
+    expect(points.map((p) => p.value)).toEqual([42.5, 42.5]);
+  });
+
+  it('bodyweight without load: best reps per workout', () => {
+    const { metric, points } = chartSeries('bodyweight', [set('a', 's1', 1, 0, 10), set('b', 's1', 2, null, 12)]);
+    expect(metric).toBe('reps');
+    expect(points.map((p) => p.value)).toEqual([12]);
+  });
+
+  it('time: best seconds per workout', () => {
+    const { metric, points } = chartSeries('time', [set('a', 's1', 1, 0, 30), set('b', 's1', 2, 0, 35)]);
+    expect(metric).toBe('seconds');
+    expect(points.map((p) => p.value)).toEqual([35]);
+  });
+
+  it('assisted: assistance per workout', () => {
+    expect(chartSeries('assisted', [set('a', 's1', 1, 30, 6)]).metric).toBe('assistance');
+  });
+});
+
+describe('week summary (decision 14)', () => {
+  const plans: Plan[] = [
+    { id: 'A', name: 'A', weekday: 1, items: [], createdAt: 0 },
+    { id: 'B', name: 'B', weekday: 3, items: [], createdAt: 0 },
+    { id: 'X', name: 'X', weekday: null, items: [], createdAt: 0 },
+  ];
+  const session = (startedAt: Date, planId = 'A', inQueue = true): Session => ({
+    id: String(startedAt.getTime()),
+    planId,
+    planName: planId,
+    inQueue,
+    queueWeekday: 1,
+    status: 'done',
+    startedAt: startedAt.getTime(),
+    exercises: [],
+  });
+  const activities: Activity[] = [
+    { id: 'y', name: 'Yoga', weekdays: [0, 2], archived: false },
+    { id: 'old', name: 'Old', weekdays: [0], archived: true },
+  ];
+  // Week Mon 2027-01-04 … Sun 2027-01-10.
+  const now = new Date(2027, 0, 7, 12);
+
+  it('counts workouts, training days, activities and shows the next plan', () => {
+    const sessions = [session(new Date(2027, 0, 5)), session(new Date(2027, 0, 1))]; // one this week, one last week
+    const checks: ActivityCheck[] = [
+      { activityId: 'y', date: '2027-01-04', checkedAt: 0 },
+      { activityId: 'y', date: '2026-12-30', checkedAt: 0 }, // last week
+    ];
+    const s = weekSummary(plans, sessions, activities, checks, now);
+    expect(s.workoutsDone).toBe(1);
+    expect(s.workoutsPlanned).toBe(2);
+    expect(s.activitiesPlanned).toBe(2);
+    expect(s.activitiesDone).toBe(1);
+    expect(s.nextPlan?.id).toBe('B');
+  });
+
+  it('workouts per week, oldest first', () => {
+    const sessions = [session(new Date(2027, 0, 5)), session(new Date(2027, 0, 6)), session(new Date(2027, 0, 1))];
+    expect(workoutsPerWeek(sessions, 3, now).map((w) => w.count)).toEqual([0, 1, 2]);
+  });
+});

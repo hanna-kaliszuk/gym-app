@@ -1,0 +1,33 @@
+/** Parses user input like "42,5", "42.5", " 40 " → number. Returns null if invalid. */
+export function parseNumber(input: string): number | null {
+  const s = input.trim().replace(/\s+/g, '').replace(',', '.');
+  if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Formats a number Polish-style: 42.5 → "42,5", 40 → "40". */
+export function formatNumber(n: number, maxDecimals = 2): string {
+  const factor = 10 ** maxDecimals;
+  const rounded = Math.round(n * factor) / factor;
+  return String(rounded).replace('.', ',');
+}
+
+/** Rounds a load to avoid float drift (40 + 2.5 + 2.5 …). */
+export function roundLoad(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+export function sameLoad(a: number | null | undefined, b: number | null | undefined): boolean {
+  return Math.abs((a ?? 0) - (b ?? 0)) < 1e-6;
+}
+
+/** 75 → "1:15", 3725 → "1:02:05". Negative values are formatted as their absolute value. */
+export function formatDuration(totalSec: number): string {
+  const s = Math.floor(Math.abs(totalSec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const pad = (x: number) => String(x).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}

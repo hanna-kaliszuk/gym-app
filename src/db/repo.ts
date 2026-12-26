@@ -1,0 +1,105 @@
+import type { GymDB } from './db';
+import { newId } from './db';
+import type { Exercise, Plan, Session, SessionExercise, SetLog } from './types';
+import { nextTarget, type LastPerformance, type ProposedTarget } from '../domain/progression';
+import { nextQueuedPlan } from '../domain/queue';
+
+/**
+ * The most recent finished workout that has logged sets for this exercise — from any plan,
+ * so history is shared between plans (spec §5).
+ */
+export async function lastPerformance(db: GymDB, exerciseId: string): Promise<LastPerformance | null> {
+  const setsNewestFirst = await db.sets
+    .where('[exerciseId+endedAt]')
+    .between([exerciseId, -Infinity], [exerciseId, Infinity])
+    .reverse()
+    .toArray();
+  const checked = new Set<string>();
+  for (const s of setsNewestFirst) {
+    if (checked.has(s.sessionId)) continue;
+    checked.add(s.sessionId);
+    const session = await db.sessions.get(s.sessionId);
+    if (!session || session.status !== 'done') continue;
+    const se = session.exercises.find((e) => e.exerciseId === exerciseId);
+    if (!se) continue;
+    return { sessionExercise: se, sets: setsNewestFirst.filter((x) => x.sessionId === s.sessionId) };
+  }
+  return null;
+}
+
+export async function proposeTarget(db: GymDB, exercise: Exercise): Promise<ProposedTarget> {
+  return nextTarget(exercise, await lastPerformance(db, exercise.id));
+}
+
+export async function getActiveSession(db: GymDB): Promise<Session | undefined> {
+  return db.sessions.where('status').equals('active').first();
+}
+
+/** Starts a workout from a plan: targets are fixed now (spec §6), queue status decided now (§8). */
+export async function startSession(db: GymDB, plan: Plan, now = Date.now()): Promise<Session> {
+  return db.transaction('rw', [db.sessions, db.sets, db.plans, db.exercises], async () => {
+    if (await getActiveSession(db)) throw new Error('Trening jest już w toku');
+    const [plans, sessions] = await Promise.all([db.plans.toArray(), db.sessions.toArray()]);
+    const inQueue = plan.weekday !== null && nextQueuedPlan(plans, sessions)?.id === plan.id;
+
+    const exercises: SessionExercise[] = [];
+    for (const item of plan.items) {
+      const ex = await db.exercises.get(item.exerciseId);
+      if (!ex) continue;
+      const t = await proposeTarget(db, ex);
+      exercises.push({
+        exerciseId: ex.id,
+        plannedSets: item.sets,
+        restSec: item.restSec,
+        target: { load: t.load, value: t.value },
+        firstTime: t.firstTime,
+      });
+    }
+
+    const session: Session = {
+      id: newId(),
+      planId: plan.id,
+      planName: plan.name,
+      inQueue,
+      queueWeekday: plan.weekday,
+      status: 'active',
+      startedAt: now,
+      warmupStartedAt: now,
+      exercises,
+    };
+    await db.sessions.add(session);
+    return session;
+  });
+}
+
+export interface LogSetInput {
+  sessionId: string;
+  exerciseId: string;
+  startedAt: number;
+  endedAt: number;
+  load: number | null;
+  value: number;
+}
+
+export async function logSet(db: GymDB, input: LogSetInput): Promise<SetLog> {
+  return db.transaction('rw', db.sets, async () => {
+    const previous = await db.sets
+      .where('sessionId')
+      .equals(input.sessionId)
+      .filter((s) => s.exerciseId === input.exerciseId)
+      .toArray();
+    const prev = previous.sort((a, b) => b.idx - a.idx)[0];
+    const set: SetLog = {
+      id: newId(),
+      ...input,
+      idx: prev ? prev.idx + 1 : 0,
+      restBeforeSec: prev ? Math.max(0, Math.round((input.startedAt - prev.endedAt) / 1000)) : null,
+    };
+    await db.sets.add(set);
+    return set;
+  });
+}
+
+export async function finishSession(db: GymDB, sessionId: string, now = Date.now(), endedEarly = false): Promise<void> {
+  await db.sessions.update(sessionId, { status: 'done', endedAt: now, endedEarly });
+}

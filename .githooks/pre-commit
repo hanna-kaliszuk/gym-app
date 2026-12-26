@@ -1,0 +1,6 @@
+#!/bin/sh
+# Blocks commits with secrets, personal data or a non-noreply author e-mail.
+root=$(git rev-parse --show-toplevel) || exit 1
+scanner="$root/scripts/check-publish.sh"
+[ -x "$scanner" ] || { echo "pre-commit: $scanner missing — commit blocked."; exit 1; }
+exec "$scanner" staged

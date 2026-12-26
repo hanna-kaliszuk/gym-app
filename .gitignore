@@ -1,0 +1,25 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.local
+.DS_Store
+
+# Personal data — never commit
+moj-plan.md
+prompt_claude_code.md
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc
+# App backup exports
+trening-kopia*.zip
+
+# Local tool settings
+.claude/settings.local.json
+CLAUDE.local.md
+*.log

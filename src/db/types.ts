@@ -1,0 +1,142 @@
+/** Weekday index, Monday-first: 0 = poniedziałek … 6 = niedziela. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * weight     – (a) ciężar i powtórzenia
+ * assisted   – (b) wspomaganie i powtórzenia (less is better)
+ * bodyweight – (c) powtórzenia, optional added load
+ * time       – (d) sekundy, optional added load
+ */
+export type ExerciseType = 'weight' | 'assisted' | 'bodyweight' | 'time';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  type: ExerciseType;
+  unilateral: boolean;
+  /** Lower / upper limit in reps (or seconds for `time`). */
+  lower: number;
+  upper: number;
+  /** Load step in kg. */
+  increment: number;
+  /** Optional load pre-filled on the very first workout. */
+  startLoad?: number;
+  archived: boolean;
+  createdAt: number;
+}
+
+export interface PlanItem {
+  exerciseId: string;
+  sets: number;
+  restSec: number;
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  weekday: Weekday | null;
+  /** Ordered list — array order is exercise order. */
+  items: PlanItem[];
+  createdAt: number;
+}
+
+/** Load (kg) + value (reps, or seconds for `time`). */
+export interface Target {
+  load: number | null;
+  value: number;
+}
+
+export interface SessionExercise {
+  exerciseId: string;
+  /** Planned sets, copied from the plan when the workout starts. */
+  plannedSets: number;
+  restSec: number;
+  /** Fixed at workout start, same for every set. */
+  target: Target;
+  /** True if this was the exercise's first-ever workout when the target was set. */
+  firstTime: boolean;
+  skipped?: boolean;
+  startedAt?: number;
+  endedAt?: number;
+}
+
+export type SessionStatus = 'active' | 'done';
+
+export interface Session {
+  id: string;
+  planId: string | null;
+  planName: string;
+  /** True only if the plan was next in the queue when started. */
+  inQueue: boolean;
+  /** The plan's weekday at start time (for queue position). */
+  queueWeekday: Weekday | null;
+  status: SessionStatus;
+  endedEarly?: boolean;
+  startedAt: number;
+  endedAt?: number;
+  warmupStartedAt?: number;
+  warmupEndedAt?: number;
+  exercises: SessionExercise[];
+}
+
+export interface SetLog {
+  id: string;
+  sessionId: string;
+  exerciseId: string;
+  /** 0-based set index within the exercise in that session. */
+  idx: number;
+  startedAt: number;
+  endedAt: number;
+  load: number | null;
+  value: number;
+  /** Actual rest before this set, seconds (null for the first set). */
+  restBeforeSec: number | null;
+}
+
+export interface Activity {
+  id: string;
+  name: string;
+  weekdays: Weekday[];
+  durationMin?: number;
+  archived: boolean;
+}
+
+export interface ActivityCheck {
+  activityId: string;
+  /** Local date 'YYYY-MM-DD'. */
+  date: string;
+  checkedAt: number;
+}
+
+export interface Metric {
+  id: string;
+  name: string;
+  unit: 'kg' | 'cm';
+  builtin: boolean;
+  archived: boolean;
+  order: number;
+}
+
+export interface Measurement {
+  id: string;
+  metricId: string;
+  date: string;
+  value: number;
+}
+
+export type PhotoPose = 'front' | 'side' | 'back';
+
+export interface Photo {
+  id: string;
+  date: string;
+  pose: PhotoPose;
+  blob: Blob;
+  thumb: Blob;
+  width: number;
+  height: number;
+}
+
+export interface Setting {
+  key: string;
+  value: unknown;
+}

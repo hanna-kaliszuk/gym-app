@@ -1,0 +1,6 @@
+#!/bin/sh
+# Blocks commit messages with secrets or personal data.
+root=$(git rev-parse --show-toplevel) || exit 1
+scanner="$root/scripts/check-publish.sh"
+[ -x "$scanner" ] || { echo "commit-msg: $scanner missing — commit blocked."; exit 1; }
+exec "$scanner" message "$1"
