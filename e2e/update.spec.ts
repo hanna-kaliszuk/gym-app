@@ -112,6 +112,28 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
   expect(errors).toEqual([]);
 });
 
+test('an update downloaded in the background is offered at once, also offline', async ({ page, context }) => {
+  await openInstalled(page);
+  publishNewVersion(site.dir);
+  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
+
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  const row = page.getByRole('button', { name: /^Aktualizacje/ });
+  await expect(row).toContainText('dostępna nowa wersja');
+  await row.click();
+  const card = page.locator('.card');
+  await expect(card.getByRole('button', { name: 'Zaktualizuj teraz' })).toBeEnabled();
+  await expect(card.getByText('Testowa nowa funkcja')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Sprawdź aktualizacje' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: '‹ Ustawienia' }).click();
+  await context.setOffline(true);
+  await row.click();
+  await expect(card.getByRole('button', { name: 'Zaktualizuj teraz' })).toBeEnabled();
+  await expect(card.getByText(/Brak połączenia/)).toHaveCount(0);
+  await context.setOffline(false);
+});
+
 test('a half-published update (old start page) is refused — the app keeps working, then updates', async ({ page }) => {
   await openInstalled(page);
   const before = await cacheNames(page);

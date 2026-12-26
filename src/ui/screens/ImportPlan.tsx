@@ -5,7 +5,17 @@ import { WarningIcon } from '../components';
 type Loaded = PlanFile;
 
 /** "Importuj plan z pliku .md" — parse, show a preview, apply only after confirmation. */
-export function ImportPlan({ onDone, secondary = false }: { onDone?: () => void; /** Quieter button, where importing is not the main thing. */ secondary?: boolean }) {
+export function ImportPlan({
+  onDone,
+  label = 'Importuj plan z pliku .md',
+  intro,
+}: {
+  onDone?: () => void;
+  /** Text of the button that chooses the file. */
+  label?: string;
+  /** Shown until a file is chosen; the preview then says the same about that file. */
+  intro?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -40,9 +50,12 @@ export function ImportPlan({ onDone, secondary = false }: { onDone?: () => void;
         }}
       />
       {!loaded && (
-        <button className={secondary ? 'btn secondary' : 'btn'} onClick={() => input.current?.click()}>
-          Importuj plan z pliku .md
-        </button>
+        <>
+          {intro && <p className="muted small import-intro">{intro}</p>}
+          <button className="btn" onClick={() => input.current?.click()}>
+            {label}
+          </button>
+        </>
       )}
       {status && <p className="small" role="status">{status}</p>}
       {loaded && <Preview loaded={loaded} onConfirm={confirm} onCancel={() => setLoaded(null)} />}

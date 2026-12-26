@@ -1,7 +1,7 @@
 # Plan file format (`.md`)
 
 The app has no built-in plan. A plan is imported from a Markdown file:
-**Trening → „Importuj plan z pliku .md”** (first launch) or **Ustawienia → Importuj plan z pliku**.
+**Trening → „Importuj plan z pliku .md”** (first launch) or **Ustawienia → Plan z pliku**.
 Before saving, the app shows a preview of the changes.
 
 The file can have three tables. The order and the section headings (`##`) do not matter — a table is

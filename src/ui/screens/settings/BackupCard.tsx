@@ -85,6 +85,7 @@ export function BackupCard() {
       )}
       <p className="muted small">
         Wszystkie dane i zdjęcia w jednym pliku .zip. Plik zostaje tam, gdzie go zapiszesz — aplikacja niczego nie wysyła.
+        Nie ma hasła, więc trzymaj go w bezpiecznym miejscu.
       </p>
       <button className="btn" disabled={busy !== null} onClick={exportNow}>
         {busy === 'export' ? 'Tworzenie kopii…' : 'Eksportuj kopię'}

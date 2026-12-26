@@ -1554,7 +1554,20 @@ button.count-row:active {
   margin-top: 24px;
 }
 
-.card.rows strong {
+.settings-group:first-child {
+  margin-top: 16px;
+}
+
+/* The whole list fits on an iPhone 13 without scrolling. */
+.settings-group:last-child .card {
+  margin-bottom: 0;
+}
+
+.import-intro {
+  margin-top: 0;
+}
+
+.settings .list strong {
   font-weight: 400;
 }
 
@@ -1615,6 +1628,6 @@ button.count-row:active {
 /* The narrowest phones: "Kopia zapasowa" stays on one line next to the icons. */
 @media (max-width: 350px) {
   .topbar h1 {
-    font-size: 1.5rem;
+    font-size: var(--text-2xl-small);
   }
 }

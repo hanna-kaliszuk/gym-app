@@ -1,6 +1,7 @@
 import { useLayoutEffect, type ReactNode } from 'react';
 import { APP_VERSION, useActivities, useLastExport, usePlanTimes, useTrainingHome, useUpdateReady } from '../../core';
-import { BackLink, ListRow, WarningIcon, WEEKDAY_SHORT } from '../components';
+import { BackLink, ListRow, WarningIcon } from '../components';
+import { formatWeekdays } from '../format';
 import { ImportPlan } from './ImportPlan';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { BackupCard } from './settings/BackupCard';
@@ -44,7 +45,7 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
 
   const days = plans
     .filter(({ plan }) => plan.weekdays.length > 0)
-    .map(({ plan }) => `${plan.name} ${plan.weekdays.map((d) => WEEKDAY_SHORT[d]).join(', ')}`);
+    .map(({ plan }) => `${plan.name} ${formatWeekdays(plan.weekdays)}`);
 
   return (
     <div className="settings">
@@ -55,8 +56,8 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
         <Row title="Aktywności" onClick={() => onPage('activities')}>
           {activities.length > 0 ? activities.map((a) => a.name).join(', ') : 'brak'}
         </Row>
-        <Row title="Importuj plan z pliku" onClick={() => onPage('import')}>
-          plik .md
+        <Row title="Plan z pliku" onClick={() => onPage('import')}>
+          importuj z pliku .md
         </Row>
       </Group>
       <Group title="Dane">
@@ -105,11 +106,10 @@ function Row({ title, onClick, mark, children }: { title: string; onClick: () =>
 function PlanFromFile() {
   return (
     <div className="card">
-      <p className="muted small">
-        Import zastąpi listę ćwiczeń w planach o tych samych nazwach. Ćwiczenia w bibliotece i historia zostaną. Przed importem
-        zobaczysz podgląd zmian.
-      </p>
-      <ImportPlan secondary />
+      <ImportPlan
+        label="Wybierz plik .md"
+        intro="Import zastąpi listę ćwiczeń w planach o tych samych nazwach. Ćwiczenia w bibliotece i historia zostaną. Przed importem zobaczysz podgląd zmian."
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { formatNumber, WEEKDAY_NAMES, type Exercise, type Target, type Weekday } from '../core';
+import { formatNumber, type Exercise, type Target, type Weekday } from '../core';
 import { WEEKDAY_SHORT } from './components';
 
 /** "40 kg × 10", "wsp. 25 kg × 6", "35 s", "5 kg × 40 s", "? kg × 8" (first time). */
@@ -18,8 +18,7 @@ export function formatTarget(type: Exercise['type'], t: Target, short = false): 
   return `${value} · wybierz ${type === 'assisted' ? 'wspomaganie' : type === 'weight' ? 'ciężar' : 'obciążenie'}`;
 }
 
-/** Days of a plan: "czwartek", "Cz, Nd" or "bez dnia". */
+/** Days of a plan or activity: "Cz, Nd" or "bez dnia". */
 export function formatWeekdays(days: Weekday[]): string {
-  if (days.length === 0) return 'bez dnia';
-  return days.length === 1 ? WEEKDAY_NAMES[days[0]!]! : days.map((d) => WEEKDAY_SHORT[d]).join(', ');
+  return days.length === 0 ? 'bez dnia' : days.map((d) => WEEKDAY_SHORT[d]).join(', ');
 }

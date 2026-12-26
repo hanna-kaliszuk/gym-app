@@ -24,7 +24,7 @@ export function TrainingDays() {
       <ul className="list">
         {plans.map(({ plan, time }) => (
           <ListRow key={plan.id} onClick={() => setEditing(plan)}>
-            <strong>{plan.name}</strong> <span className="muted">({time.minutes} min)</span>
+            <strong>{plan.name}</strong> <span className="muted">(ok. {time.minutes} min)</span>
             <br />
             <span className="muted small">{formatWeekdays(plan.weekdays)}</span>
           </ListRow>

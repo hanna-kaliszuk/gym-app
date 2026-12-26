@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { archiveActivity, saveActivity, useActivities, type Activity, type ActivityInput, type Weekday } from '../../../core';
-import { Dialog, ListRow, WEEKDAY_SHORT, WeekdayChips } from '../../components';
+import { Dialog, ListRow, WeekdayChips } from '../../components';
+import { formatWeekdays } from '../../format';
 
 /** Activities to tick off (spec §9): no timer, editable, user's own can be added. */
 export function ActivitiesEditor() {
@@ -18,7 +19,7 @@ export function ActivitiesEditor() {
               <strong>{a.name}</strong>
               {a.durationMin ? <span className="muted"> ({a.durationMin} min)</span> : null}
               <br />
-              <span className="muted small">{a.weekdays.map((d) => WEEKDAY_SHORT[d]).join(', ')}</span>
+              <span className="muted small">{formatWeekdays(a.weekdays)}</span>
             </ListRow>
           ))}
         </ul>

@@ -147,7 +147,7 @@ test('importing a plan again warns that its exercise list is replaced', async ({
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
   await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  await page.getByRole('button', { name: /^Importuj plan z pliku/ }).click();
+  await page.getByRole('button', { name: /^Plan z pliku/ }).click();
   await page.locator('input[type=file]').setInputFiles(fixture);
   await expect(page.getByText('Import zastąpi listę ćwiczeń w planach: Góra, Dół, Extra.')).toBeVisible();
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
