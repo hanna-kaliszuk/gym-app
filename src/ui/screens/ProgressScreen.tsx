@@ -32,7 +32,7 @@ export function ProgressScreen({
 }) {
   const [section, setSection] = useState<Section>('overview');
   // Kept here so that coming back from a workout shows the same view.
-  const [choice, setChoice] = useState<PeriodChoice>({ range: 'quarter', back: 0 });
+  const [choice, setChoice] = useState<PeriodChoice>({ range: 'month', back: 0 });
   const [exerciseChoice, setExerciseChoice] = useState<PeriodChoice>({ range: 'quarter', back: 0 });
   const [listOpen, setListOpen] = useState(false);
   // A workout opened from the list or from an exercise's history; closing returns there.

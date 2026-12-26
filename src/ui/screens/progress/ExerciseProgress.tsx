@@ -3,6 +3,7 @@ import { LineChart, type LinePoint } from '../../charts/LineChart';
 import { formatResult } from '../../format';
 import { BackLink, ListRow, PeriodPicker } from '../../components';
 import { inPeriod, periodOf, type PeriodChoice } from '../../periods';
+import { useTitle } from '../../title';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -51,6 +52,7 @@ export function ExerciseProgress({
   onOpenSession: (sessionId: string) => void;
 }) {
   const data = useExerciseProgress(exerciseId);
+  useTitle(data?.exercise.name ?? null);
 
   if (data === undefined) return null;
   if (data === null) return <BackLink onClick={onBack} />;
@@ -63,7 +65,6 @@ export function ExerciseProgress({
   return (
     <>
       <BackLink onClick={onBack} label="Ćwiczenia" />
-      <h2 className="section-title">{ex.name}</h2>
 
       {best && (
         <div className="card stat">

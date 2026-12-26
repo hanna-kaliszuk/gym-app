@@ -4,6 +4,7 @@ import { Calendar } from '../../charts/Calendar';
 import { BackLink, Dialog, ListRow, PeriodPicker } from '../../components';
 import { formatResult } from '../../format';
 import { inPeriod, periodLabel, periodOf, type PeriodChoice } from '../../periods';
+import { useTitle } from '../../title';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' }); // the year is in the heading
 const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -237,6 +238,7 @@ export function WorkoutList({
   onBack: () => void;
   onOpenSession: (sessionId: string) => void;
 }) {
+  useTitle('Treningi');
   const history = useWorkoutHistory();
   const ready = history !== undefined;
   useLayoutEffect(() => {
@@ -247,7 +249,7 @@ export function WorkoutList({
   return (
     <>
       <BackLink onClick={onBack} label="Przegląd" />
-      <h2 className="section-title">Treningi: {periodLabel(choice.range, periodOf(choice, new Date()))}</h2>
+      <h2 className="section-title">{periodLabel(choice.range, periodOf(choice, new Date()))}</h2>
       {listed.length === 0 ? (
         <p className="muted">W tym okresie nie było treningów.</p>
       ) : (

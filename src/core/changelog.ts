@@ -13,6 +13,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-26.8',
+    date: '2026-12-26',
+    changes: [
+      'The top of the app is no longer blurred on iOS 26 and later. For this the icon has to be added to the home screen again — make a backup first, removing the icon deletes the data.',
+      'Backup: a file that is damaged, too big or not from this app is refused before anything changes.',
+      '„Postępy”: the calendar opens on the current month; new records show the previous best.',
+      '„Ustawienia”: a downloaded update is offered right away; the same names and short days (Pn, Cz) everywhere.',
+      'The name of the open page is at the top of the screen, e.g. the exercise.',
+    ],
+  },
+  {
     version: '2026-12-26.7',
     date: '2026-12-26',
     changes: [

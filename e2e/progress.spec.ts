@@ -49,7 +49,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await progress.getByRole('button', { name: 'Postęp' }).click();
 
   // Opens Postępy → Lat pulldown
-  await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
+  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
   await expect(page.locator('.stat-value')).toHaveText('42,5 kg × 8');
   await expect(page.locator('.chart svg .line')).toHaveCount(1);
   await expect(page.locator('.chart svg .dot')).toHaveCount(2); // circle + record diamond
@@ -81,12 +81,15 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   // Back to the list; the whole row opens the exercise
   await page.getByRole('button', { name: /Ćwiczenia/ }).first().click();
   await page.getByRole('button', { name: /Lat pulldown.*rekord 42,5 kg × 8/ }).click();
-  await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
+  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
 
   // The tab bar leads to the summary: goal, calendar, number of workouts, records
   await tab(page, 'Postępy');
   await expect(page.locator('.goal')).toContainText('1 z 2 treningów');
   const cal = page.getByRole('region', { name: 'Kalendarz treningów' });
+  await expect(page.locator('.topbar h1')).toHaveText('Postępy');
+  await expect(cal.locator('.day:not(.outside)')).toHaveCount(31); // this month
+  await page.getByRole('radio', { name: '3 mies.' }).click();
   await expect(cal.locator('.day:not(.outside)')).toHaveCount(30 + 31 + 31);
   await expect(cal.locator('.day.on')).toHaveCount(2);
   await expect(page.locator('.count-row')).toContainText('2 treningi');
@@ -99,6 +102,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   // The workouts open from their number, for the chosen range
   await page.getByRole('radio', { name: 'Tydzień' }).click();
   await page.locator('.count-row').click();
+  await expect(page.locator('.topbar h1')).toHaveText('Treningi');
   await expect(page.locator('.workouts li').first()).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.workouts li')).toHaveCount(1);
   await page.getByRole('button', { name: '‹ Przegląd' }).click();
@@ -115,7 +119,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await expect(cal.locator('.day.on')).toHaveText(['4']); // still the earlier week
   await page.getByRole('radio', { name: 'Rok' }).click();
   await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8 \(było 40 kg × 10\)/ }).click();
-  await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
+  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
   expect(errors).toEqual([]);
 });
 

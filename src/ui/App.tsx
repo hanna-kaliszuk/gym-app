@@ -5,6 +5,7 @@ import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/Sett
 import { TrainingScreen } from './screens/TrainingScreen';
 import { applyUpdate, useUpdateReady } from '../core';
 import { applyTheme, useTheme } from './theme';
+import { TitleContext } from './title';
 
 type Tab = 'plan' | 'training' | 'progress';
 
@@ -20,16 +21,18 @@ export function App() {
   const [tab, setTab] = useState<Tab>('training');
   const [settings, setSettings] = useState<SettingsPage | null>(null);
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
+  // Name of a page opened inside a tab (see useTitle).
+  const [pageTitle, setPageTitle] = useState<string | null>(null);
   const theme = useTheme();
   const updateReady = useUpdateReady();
   // Tapping Postępy always shows its start page (remount), even from a workout opened inside.
   const [progressKey, setProgressKey] = useState(0);
 
   return (
-    <>
+    <TitleContext value={setPageTitle}>
       <main className="app">
         <header className="topbar">
-          <h1>{settings ? settingsTitle(settings) : TITLES[tab]}</h1>
+          <h1>{settings ? settingsTitle(settings) : (pageTitle ?? TITLES[tab])}</h1>
           <div className="topbar-actions">
             <button
               className="icon-btn"
@@ -95,7 +98,7 @@ export function App() {
           </button>
         ))}
       </nav>
-    </>
+    </TitleContext>
   );
 }
 
