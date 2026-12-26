@@ -9,6 +9,9 @@ import {
   LAST_EXPORT_KEY,
   markExported,
   oldestDataAt,
+  checkBackupSize,
+  MAX_BACKUP_BYTES,
+  MAX_DATA_BYTES,
   parseBackup,
   restoreBackup,
   TABLES,
@@ -30,6 +33,7 @@ afterEach(async () => {
   await db.delete();
 });
 
+const JPEG = [0xff, 0xd8, 0xff]; // how every JPEG file starts
 const bytes = (...b: number[]) => new Uint8Array(b).buffer;
 
 /** A bit of everything: plan, finished workout with a set, measurement, photo, settings. */
@@ -44,7 +48,7 @@ async function seed(target: GymDB) {
   await saveSet(target, s.id, { load: 16, value: 10 });
   await finishWorkout(target, s.id, 6_000);
   await saveMeasurement(target, 'weight', '2027-01-04', 62.4);
-  await addPhoto(target, { date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: bytes(1, 2, 3), thumb: bytes(9), width: 3, height: 1 });
+  await addPhoto(target, { date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: bytes(...JPEG, 1, 2, 3), thumb: bytes(...JPEG, 9), width: 3, height: 1 });
   await target.settings.put({ key: 'theme', value: 'dark' });
 }
 
@@ -134,6 +138,83 @@ describe('backup', () => {
 
   it('file name', () => {
     expect(backupFileName(new Date(2027, 0, 5))).toBe('trening-kopia-2027-01-05.zip');
+  });
+});
+
+describe('a harmful or damaged backup is refused before anything is saved', () => {
+  let files: Record<string, Uint8Array>;
+  let json: { exportedAt: number; tables: Record<string, Record<string, unknown>[]> };
+  beforeEach(async () => {
+    await seed(db);
+    files = unzipSync(await createBackup(db));
+    json = JSON.parse(strFromU8(files['backup.json']!));
+  });
+  const parse = (extra: Record<string, Uint8Array> = {}) =>
+    parseBackup(zipSync({ ...files, 'backup.json': strToU8(JSON.stringify(json)), ...extra }), db.verno);
+
+  it('too big a file is refused by its size alone', () => {
+    expect(() => checkBackupSize(MAX_BACKUP_BYTES)).not.toThrow();
+    expect(() => checkBackupSize(MAX_BACKUP_BYTES + 1)).toThrow(/za duży \(501 MB\).*najwyżej 500 MB/);
+  });
+
+  it('a small file that unpacks into a huge one ("zip bomb")', () => {
+    const bomb = zipSync({ 'backup.json': new Uint8Array(MAX_DATA_BYTES + 1) });
+    expect(bomb.length).toBeLessThan(100_000);
+    expect(() => parseBackup(bomb, db.verno)).toThrow(/za dużo danych/);
+    // The same with a false size written in the file: 10 bytes, in both places it is kept.
+    const view = new DataView(bomb.buffer, bomb.byteOffset);
+    view.setUint32(22, 10, true);
+    for (let i = bomb.length - 22; i > 0; i--) if (view.getUint32(i, true) === 0x02014b50) view.setUint32(i + 24, 10, true);
+    expect(() => parseBackup(bomb, db.verno)).toThrow(/za dużo danych/);
+  });
+
+  it('photos: too big, not a JPEG, or another type', () => {
+    const image = Object.keys(files).find((k) => /[0-9a-f]\.jpg$/.test(k))!;
+    expect(() => parse({ [image]: new Uint8Array(11 * 1_048_576) })).toThrow(/za dużo danych/);
+    expect(() => parse({ [image]: strToU8('<svg onload="alert(1)">') })).toThrow(/Zdjęcie z 2027-01-04/);
+    json.tables.photos![0]!.mime = 'image/svg+xml';
+    expect(() => parse()).toThrow(/photos, wiersz 1, pole mime/);
+  });
+
+  it('a truncated file, also cut at every place near the end', async () => {
+    const zip = await createBackup(db);
+    for (const cut of [1, 10, 21, 30, 100, Math.floor(zip.length / 2), zip.length - 5])
+      expect(() => parseBackup(zip.slice(0, zip.length - cut), db.verno), `cut ${cut}`).toThrow(/plik kopii/);
+  });
+
+  it.each<[string, string, unknown]>([
+    ['exercises', 'name', { html: '<b>' }],
+    ['exercises', 'type', 'other'],
+    ['exercises', 'startLoad', '5'],
+    ['plans', 'weekdays', [7]],
+    ['plans', 'items', [{ exerciseId: 'x', sets: 1e9, restSec: 90 }]], // would draw a billion rows
+    ['plans', 'items', [null]],
+    ['sessions', 'planName', 'x'.repeat(2001)],
+    ['sessions', 'startedAt', 1e300], // not a date: showing it fails
+    ['sessions', 'exercises', [{ exerciseId: 'x' }]],
+    ['sessions', 'pauses', [{}]],
+    ['sessions', 'status', 'active'], // without its live state
+    ['sets', 'value', null],
+    ['measurements', 'date', 'javascript:alert(1)'],
+    ['photos', 'pose', 'x'],
+  ])('%s.%s = %j', (table, field, value) => {
+    json.tables[table]![0]![field] = value;
+    expect(() => parse()).toThrow(new RegExp(`${table}, wiersz 1, pole`));
+  });
+
+  it('unknown settings are left out', () => {
+    json.tables.settings!.push({ key: 'other', value: { a: 1 } }, { key: 'theme', value: '<script>' });
+    expect(parse().tables.settings).toEqual([{ key: 'theme', value: 'dark' }]);
+  });
+
+  it('text that looks like code stays plain text', () => {
+    json.tables.plans![0]!.name = '<img src=x onerror=alert(1)>';
+    expect(parse().tables.plans![0]!.name).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('photos compressed again (a backup unpacked and packed by hand) still work', async () => {
+    const again = zipSync(files, { level: 9 });
+    expect(parseBackup(again, db.verno).counts.photos).toBe(1);
   });
 });
 

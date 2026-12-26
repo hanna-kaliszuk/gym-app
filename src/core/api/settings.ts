@@ -59,8 +59,14 @@ export interface PlanFile {
   preview: ImportPreview;
 }
 
+/** A plan is a few kilobytes of text; anything much bigger is not a plan. */
+const MAX_PLAN_BYTES = 1_048_576;
+
 export async function readPlanFile(file: File): Promise<PlanFile> {
-  const parsed = parsePlanMarkdown(await file.text());
+  const parsed =
+    file.size > MAX_PLAN_BYTES
+      ? { ...parsePlanMarkdown(''), errors: [{ line: 1, message: 'Plik jest za duży. Plan może mieć najwyżej 1 MB.' }] }
+      : parsePlanMarkdown(await file.text());
   const preview = buildImportPreview(parsed, {
     exercises: await db.exercises.toArray(),
     plans: await db.plans.toArray(),
@@ -96,6 +102,7 @@ export async function exportBackup(): Promise<{ outcome: SaveResult; sizeBytes: 
 /** Reads and checks a backup file without changing anything. Throws with a Polish message. */
 export async function readBackupFile(file: File): Promise<backup.ParsedBackup> {
   try {
+    backup.checkBackupSize(file.size);
     return backup.parseBackup(new Uint8Array(await file.arrayBuffer()), db.verno);
   } catch (e) {
     throw new Error(e instanceof backup.BackupError ? e.message : 'Nie udało się odczytać pliku.');
