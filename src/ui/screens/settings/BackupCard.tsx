@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { exportBackup, plural, readBackupFile, restoreFromBackup, useLastExport, useTrainingHome, type ParsedBackup } from '../../../core';
-import { WarningIcon } from '../../components';
+import { Dialog, WarningIcon } from '../../components';
 import { applyTheme } from '../../theme';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -60,6 +60,7 @@ export function BackupCard() {
       setPending(null);
       setMsg({ error: false, text: 'Przywrócono dane z kopii.' });
     } catch (e) {
+      setPending(null); // the message is on the page, under the window
       setMsg({ error: true, text: `Nie udało się przywrócić — dane nie zostały zmienione. ${e instanceof Error ? e.message : ''}` });
     } finally {
       setBusy(null);
@@ -102,14 +103,19 @@ export function BackupCard() {
           e.target.value = '';
         }}
       />
-      {!pending && (
-        <button className="btn secondary" disabled={busy !== null} onClick={() => input.current?.click()}>
-          {busy === 'read' ? 'Czytanie pliku…' : 'Przywróć z kopii…'}
-        </button>
-      )}
+      <button className="btn secondary" disabled={busy !== null} onClick={() => input.current?.click()}>
+        {busy === 'read' ? 'Czytanie pliku…' : 'Przywróć z kopii…'}
+      </button>
 
       {pending && c && (
-        <div className="notice" role="alertdialog" aria-label="Potwierdź przywrócenie">
+        <Dialog
+          label="Potwierdź przywrócenie"
+          className="popup"
+          role="alertdialog"
+          // Not in the middle of replacing the data.
+          onClose={() => busy === null && setPending(null)}
+        >
+          <h2>Przywrócić dane z kopii?</h2>
           <p>
             <strong>Kopia z {DATE.format(pending.exportedAt)}</strong>
             <br />
@@ -122,15 +128,13 @@ export function BackupCard() {
             <strong>Wszystkie obecne dane w aplikacji zostaną zastąpione danymi z kopii.</strong> Tego nie da się cofnąć — jeśli
             masz tu coś nowszego, najpierw wyeksportuj kopię.
           </p>
-          <div>
-            <button className="btn danger-btn" disabled={busy !== null} onClick={restore}>
-              {busy === 'restore' ? 'Przywracanie…' : 'Zastąp moje dane'}
-            </button>
-            <button className="btn secondary" disabled={busy !== null} onClick={() => setPending(null)}>
-              Anuluj
-            </button>
-          </div>
-        </div>
+          <button className="btn danger-btn" disabled={busy !== null} onClick={restore}>
+            {busy === 'restore' ? 'Przywracanie…' : 'Zastąp moje dane'}
+          </button>
+          <button className="btn secondary" disabled={busy !== null} onClick={() => setPending(null)}>
+            Anuluj
+          </button>
+        </Dialog>
       )}
       {msg && (
         <p className={msg.error ? 'error small' : 'small'} role="status">

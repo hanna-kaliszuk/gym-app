@@ -93,7 +93,14 @@ test('export → wiped app → import restores workouts, measurements and photos
   const confirm = p2.getByRole('alertdialog', { name: 'Potwierdź przywrócenie' });
   await expect(confirm).toContainText('1 trening, 1 seria, 3 plany, 7 ćwiczeń, 1 pomiar, 1 zdjęcie');
   await expect(confirm).toContainText('zostaną zastąpione');
+  // "Anuluj" closes the window and changes nothing
+  await confirm.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(p2.locator('html')).not.toHaveAttribute('data-theme', 'dark');
+  await expect(backup2).toContainText('Nie masz jeszcze kopii zapasowej.');
+  await backup2.locator('input[type=file]').setInputFiles({ name: 'kopia.zip', mimeType: 'application/zip', buffer: readFileSync(file) });
   await confirm.getByRole('button', { name: 'Zastąp moje dane' }).click();
+  await expect(confirm).toHaveCount(0);
   await expect(backup2.getByText('Przywrócono dane z kopii.')).toBeVisible();
   await expect(p2.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(p2.getByRole('button', { name: 'Włącz jasny motyw' })).toBeVisible();

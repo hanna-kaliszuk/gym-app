@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-26.9',
+    date: '2026-12-26',
+    changes: [
+      'Restoring from a backup asks in a window of its own, with „Anuluj” and „Zastąp moje dane”.',
+      'A paused workout clock no longer jumps by a second.',
+    ],
+  },
+  {
     version: '2026-12-26.8',
     date: '2026-12-26',
     changes: [
