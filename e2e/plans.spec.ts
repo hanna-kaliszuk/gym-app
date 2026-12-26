@@ -1,0 +1,148 @@
+import { expect, test, type Page } from '@playwright/test';
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name });
+
+async function newExercise(page: Page, o: { name: string; type?: string; lower: string; upper: string; inc?: string }) {
+  await page.getByRole('button', { name: '+ Nowe ćwiczenie' }).click();
+  await page.getByLabel('Nazwa (po angielsku)').fill(o.name);
+  if (o.type) await page.getByRole('radio', { name: new RegExp(o.type) }).check();
+  await page.getByLabel(/Dolny limit/).fill(o.lower);
+  await page.getByLabel(/Górny limit/).fill(o.upper);
+  if (o.inc) await page.getByLabel('Skok (kg)').fill(o.inc);
+  await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
+}
+
+test('build a plan by hand, reorder, workout follows the order and locks it', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) }); // Monday
+  await page.goto('/');
+
+  // New plan
+  await tab(page, 'Plan').click();
+  await page.getByRole('button', { name: '+ Nowy plan' }).click();
+  await page.getByLabel('Nazwa nowego planu').fill('Push');
+  await page.getByRole('button', { name: 'Utwórz' }).click();
+  await page.getByLabel('Dzień tygodnia').selectOption({ label: 'poniedziałek' });
+  await expect(page.getByLabel('Nazwa planu')).toHaveValue('Push');
+  // Rename (saved on Enter/blur) and rename back
+  await page.getByLabel('Nazwa planu').fill('Push day');
+  await page.getByLabel('Nazwa planu').press('Enter');
+  await page.getByRole('button', { name: '‹ Plany' }).click();
+  await expect(page.getByRole('button', { name: /Push day/ })).toBeVisible();
+  await page.getByRole('button', { name: /Push day/ }).click();
+  await page.getByLabel('Nazwa planu').fill('Push');
+  await page.getByLabel('Nazwa planu').press('Enter');
+  await expect(page.getByText('Plan jest pusty.')).toBeVisible();
+
+  // Two new exercises, created from inside the plan (added to it automatically)
+  await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
+  await newExercise(page, { name: 'Cable fly', lower: '8', upper: '12', inc: '2,5' });
+  await expect(page.getByRole('button', { name: '1. Cable fly' })).toBeVisible();
+
+  await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
+  await newExercise(page, { name: 'Plank', type: 'Czas', lower: '30', upper: '45', inc: '2' });
+  await expect(page.getByRole('button', { name: '2. Plank' })).toBeVisible();
+  await expect(page.getByText(/30–45 s · skok 2 kg · następny cel 30 s/)).toBeVisible();
+
+  // Validation: duplicate name and bad limits
+  await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
+  await page.getByRole('button', { name: '+ Nowe ćwiczenie' }).click();
+  await page.getByLabel('Nazwa (po angielsku)').fill('cable FLY');
+  await page.getByLabel(/Dolny limit/).fill('12');
+  await page.getByLabel(/Górny limit/).fill('8');
+  await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
+  await expect(page.getByText('Ćwiczenie o tej nazwie już istnieje')).toBeVisible();
+  await expect(page.getByText('Górny limit nie może być mniejszy od dolnego')).toBeVisible();
+  await page.getByRole('button', { name: '‹ Wróć' }).click();
+  await page.getByRole('button', { name: /‹ Plan Push/ }).click();
+
+  // Reorder, sets, rest
+  await page.getByRole('button', { name: 'Plank: w górę' }).click();
+  await expect(page.getByRole('button', { name: '1. Plank' })).toBeVisible();
+  await page.getByRole('button', { name: 'Plank: serie: mniej' }).click(); // 3 → 2
+  await page.getByRole('button', { name: 'Plank: przerwa: mniej' }).click(); // 90 → 75
+  await expect(page.getByRole('group', { name: 'Plank: serie' })).toContainText('2');
+  await expect(page.getByRole('group', { name: 'Plank: przerwa' })).toContainText('1:15');
+
+  // Plan list shows the day and the queue
+  await page.getByRole('button', { name: '‹ Plany' }).click();
+  await expect(page.getByRole('button', { name: /Push.*następny.*poniedziałek · 2 ćwiczenia/ })).toBeVisible();
+
+  // Workout follows the new order; the plan can't be reordered meanwhile
+  await tab(page, 'Trening').click();
+  await page.getByRole('button', { name: /Zacznij trening — Push/ }).click();
+  await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+  await expect(page.locator('.ex-name')).toHaveText('Plank');
+  await expect(page.getByText('Seria 1 z 2')).toBeVisible();
+
+  await tab(page, 'Plan').click();
+  await page.getByRole('button', { name: /Push/ }).click();
+  await expect(page.getByText(/kolejności nie można teraz zmieniać/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cable fly: w górę' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Usuń plan' })).toHaveCount(0);
+
+  await tab(page, 'Trening').click();
+  await page.getByRole('button', { name: 'Odrzuć trening' }).click();
+  await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
+
+  // Archive from the library: leaves the plan, shows up in the archive
+  await tab(page, 'Plan').click();
+  await page.getByRole('tab', { name: 'Ćwiczenia' }).click();
+  await page.locator('li', { hasText: 'Cable fly' }).getByRole('button', { name: 'Edytuj' }).click();
+  await page.getByRole('button', { name: 'Archiwizuj ćwiczenie' }).click();
+  await expect(page.getByText(/zniknie z biblioteki i z planów: Push/)).toBeVisible();
+  await page.getByRole('button', { name: 'Archiwizuj', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Archiwum (1)' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Plany' }).click();
+  await expect(page.getByRole('button', { name: /Push.*1 ćwiczenie/ })).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test('activities and training days in settings', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 5, 9, 0, 0) }); // Tuesday
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+
+  await page.getByRole('button', { name: '+ Dodaj aktywność' }).click();
+  await page.getByLabel('Nazwa').fill('Yoga');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Wybierz co najmniej jeden dzień')).toBeVisible();
+  await page.getByRole('button', { name: 'wtorek' }).click();
+  await page.getByRole('button', { name: 'sobota' }).click();
+  await page.getByLabel('Czas (min)').fill('30');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.locator('li', { hasText: 'Yoga' })).toContainText('Wt, So');
+
+  // A plan, its day set from Settings → queue
+  await tab(page, 'Plan').click();
+  await page.getByRole('button', { name: '+ Nowy plan' }).click();
+  await page.getByLabel('Nazwa nowego planu').fill('Legs');
+  await page.getByRole('button', { name: 'Utwórz' }).click();
+  await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
+  await newExercise(page, { name: 'Goblet squat', lower: '8', upper: '12' });
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByLabel('Dzień planu Legs').selectOption({ label: 'czwartek' });
+
+  await tab(page, 'Trening').click();
+  await expect(page.getByText(/Za 2 dni/)).toBeVisible();
+  await expect(page.getByText('Aktywności na dziś')).toBeVisible();
+  await page.getByLabel(/Yoga/).check();
+  await expect(page.locator('li', { hasText: 'Aktywności' }).first()).toContainText('1 / 2');
+
+  // Deleting the activity keeps today's check-off in history
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.locator('li', { hasText: 'Yoga' }).getByRole('button', { name: 'Edytuj' }).click();
+  await page.getByRole('button', { name: 'Usuń aktywność' }).click();
+  await page.getByRole('button', { name: 'Usuń', exact: true }).click();
+  await expect(page.locator('li', { hasText: 'Yoga' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

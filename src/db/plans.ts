@@ -1,0 +1,281 @@
+import type { GymDB } from './db';
+import { newId } from './db';
+import type { Activity, Exercise, ExerciseType, Plan, PlanItem, Weekday } from './types';
+import { nameKey } from '../import/planMarkdown';
+
+/*
+ * Editing plans, the exercise library and activities (spec §4 Plan, §9).
+ * Exercises are separate entities; plans only reference them (spec §5).
+ */
+
+export const DEFAULT_SETS = 3;
+export const DEFAULT_REST_SEC = 90;
+
+// --- Exercises ----------------------------------------------------------------------------
+
+export interface ExerciseInput {
+  name: string;
+  type: ExerciseType;
+  unilateral: boolean;
+  lower: number;
+  upper: number;
+  increment: number;
+  startLoad?: number;
+}
+
+/** Validation messages (Polish), keyed by field. Empty object = valid. */
+export function validateExercise(
+  input: ExerciseInput,
+  existing: Pick<Exercise, 'id' | 'name'>[],
+  selfId?: string,
+): Partial<Record<keyof ExerciseInput, string>> {
+  const e: Partial<Record<keyof ExerciseInput, string>> = {};
+  const name = input.name.trim();
+  if (!name) e.name = 'Podaj nazwę';
+  else if (existing.some((x) => x.id !== selfId && nameKey(x.name) === nameKey(name)))
+    e.name = 'Ćwiczenie o tej nazwie już istnieje';
+  if (!Number.isInteger(input.lower) || input.lower < 1) e.lower = 'Dolny limit: liczba całkowita ≥ 1';
+  if (!Number.isInteger(input.upper) || input.upper < 1) e.upper = 'Górny limit: liczba całkowita ≥ 1';
+  else if (!e.lower && input.upper < input.lower) e.upper = 'Górny limit nie może być mniejszy od dolnego';
+  if (!Number.isFinite(input.increment) || input.increment <= 0) e.increment = 'Skok musi być większy od 0';
+  if (input.startLoad !== undefined && (!Number.isFinite(input.startLoad) || input.startLoad < 0))
+    e.startLoad = 'Ciężar startowy nie może być ujemny';
+  return e;
+}
+
+function clean(input: ExerciseInput): ExerciseInput {
+  const out: ExerciseInput = { ...input, name: input.name.trim().replace(/\s+/g, ' ') };
+  if (out.startLoad === undefined) delete out.startLoad;
+  return out;
+}
+
+async function assertValid(db: GymDB, input: ExerciseInput, selfId?: string) {
+  const errors = validateExercise(input, await db.exercises.toArray(), selfId);
+  const first = Object.values(errors)[0];
+  if (first) throw new Error(first);
+}
+
+export interface NewItemSettings {
+  planId: string;
+  sets?: number;
+  restSec?: number;
+}
+
+/** Creates an exercise and optionally adds it to any plans ("Nowe ćwiczenie można dodać do dowolnego planu"). */
+export async function createExercise(db: GymDB, input: ExerciseInput, addTo: NewItemSettings[] = []): Promise<Exercise> {
+  return db.transaction('rw', [db.exercises, db.plans], async () => {
+    await assertValid(db, input);
+    const ex: Exercise = { id: newId(), ...clean(input), archived: false, createdAt: Date.now() };
+    await db.exercises.add(ex);
+    for (const a of addTo) await addPlanItem(db, a.planId, ex.id, a.sets, a.restSec);
+    return ex;
+  });
+}
+
+/** Edits an exercise. History is untouched; new limits apply from the next proposal. */
+export async function updateExercise(db: GymDB, id: string, input: ExerciseInput): Promise<void> {
+  await db.transaction('rw', db.exercises, async () => {
+    await assertValid(db, input, id);
+    const c = clean(input);
+    const current = await db.exercises.get(id);
+    if (!current) throw new Error('Nie ma takiego ćwiczenia');
+    const { startLoad: _old, ...rest } = current;
+    await db.exercises.put({ ...rest, ...c });
+  });
+}
+
+/** Plans that contain the exercise (for the archive confirmation). */
+export async function plansUsing(db: GymDB, exerciseId: string): Promise<Plan[]> {
+  return (await db.plans.toArray()).filter((p) => p.items.some((i) => i.exerciseId === exerciseId));
+}
+
+/** Archives an exercise: hidden from the library and removed from plans; its history stays. */
+export async function archiveExercise(db: GymDB, id: string): Promise<void> {
+  await db.transaction('rw', [db.exercises, db.plans], async () => {
+    await db.exercises.update(id, { archived: true });
+    for (const p of await plansUsing(db, id)) {
+      await db.plans.update(p.id, { items: p.items.filter((i) => i.exerciseId !== id) });
+    }
+  });
+}
+
+export async function restoreExercise(db: GymDB, id: string): Promise<void> {
+  await db.exercises.update(id, { archived: false });
+}
+
+export async function hasHistory(db: GymDB, exerciseId: string): Promise<boolean> {
+  return (await db.sets.where('[exerciseId+endedAt]').between([exerciseId, -Infinity], [exerciseId, Infinity]).count()) > 0;
+}
+
+/** Permanent delete — only for exercises that were never done (otherwise archive). */
+export async function deleteExercise(db: GymDB, id: string): Promise<void> {
+  await db.transaction('rw', [db.exercises, db.plans, db.sets], async () => {
+    if (await hasHistory(db, id)) throw new Error('To ćwiczenie ma historię — można je tylko zarchiwizować');
+    for (const p of await plansUsing(db, id)) {
+      await db.plans.update(p.id, { items: p.items.filter((i) => i.exerciseId !== id) });
+    }
+    await db.exercises.delete(id);
+  });
+}
+
+// --- Plans --------------------------------------------------------------------------------
+
+export function validatePlanName(name: string, plans: Pick<Plan, 'id' | 'name'>[], selfId?: string): string | null {
+  const n = name.trim();
+  if (!n) return 'Podaj nazwę planu';
+  if (plans.some((p) => p.id !== selfId && nameKey(p.name) === nameKey(n))) return 'Plan o tej nazwie już istnieje';
+  return null;
+}
+
+export async function createPlan(db: GymDB, name: string, weekday: Weekday | null = null): Promise<Plan> {
+  return db.transaction('rw', db.plans, async () => {
+    const err = validatePlanName(name, await db.plans.toArray());
+    if (err) throw new Error(err);
+    const plan: Plan = { id: newId(), name: name.trim(), weekday, items: [], createdAt: Date.now() };
+    await db.plans.add(plan);
+    return plan;
+  });
+}
+
+export async function renamePlan(db: GymDB, id: string, name: string): Promise<void> {
+  await db.transaction('rw', db.plans, async () => {
+    const err = validatePlanName(name, await db.plans.toArray(), id);
+    if (err) throw new Error(err);
+    await db.plans.update(id, { name: name.trim() });
+  });
+}
+
+/** Assigns a day (or none). Plans with a day join the queue in weekday order (spec §8). */
+export async function setPlanWeekday(db: GymDB, id: string, weekday: Weekday | null): Promise<void> {
+  await db.plans.update(id, { weekday });
+}
+
+/** Deletes a plan. Past workouts keep their copy of the plan name and their sets. */
+export async function deletePlan(db: GymDB, id: string): Promise<void> {
+  await db.transaction('rw', [db.plans, db.sessions], async () => {
+    const active = await db.sessions.where('status').equals('active').first();
+    if (active?.planId === id) throw new Error('Ten plan jest w trakcie treningu');
+    await db.plans.delete(id);
+  });
+}
+
+async function mutateItems(db: GymDB, planId: string, fn: (items: PlanItem[]) => PlanItem[]): Promise<void> {
+  const plan = await db.plans.get(planId);
+  if (!plan) throw new Error('Nie ma takiego planu');
+  await db.plans.update(planId, { items: fn([...plan.items]) });
+}
+
+export async function addPlanItem(
+  db: GymDB,
+  planId: string,
+  exerciseId: string,
+  sets = DEFAULT_SETS,
+  restSec = DEFAULT_REST_SEC,
+): Promise<void> {
+  await db.transaction('rw', [db.plans, db.exercises], async () => {
+    const ex = await db.exercises.get(exerciseId);
+    if (!ex || ex.archived) throw new Error('Nie można dodać tego ćwiczenia');
+    await mutateItems(db, planId, (items) => {
+      if (items.some((i) => i.exerciseId === exerciseId)) throw new Error('To ćwiczenie już jest w planie');
+      return [...items, { exerciseId, sets: clampSets(sets), restSec: clampRest(restSec) }];
+    });
+  });
+}
+
+export async function removePlanItem(db: GymDB, planId: string, index: number): Promise<void> {
+  await db.transaction('rw', db.plans, () => mutateItems(db, planId, (items) => items.filter((_, i) => i !== index)));
+}
+
+/**
+ * Moves an exercise within a plan. Refused while this plan's workout is in progress
+ * (spec §7: no reordering during an active workout).
+ */
+export async function movePlanItem(db: GymDB, planId: string, from: number, to: number): Promise<void> {
+  await db.transaction('rw', [db.plans, db.sessions], async () => {
+    const active = await db.sessions.where('status').equals('active').first();
+    if (active?.planId === planId) throw new Error('Kolejności nie można zmieniać podczas treningu');
+    await mutateItems(db, planId, (items) => {
+      if (from < 0 || from >= items.length || to < 0 || to >= items.length) return items;
+      const [moved] = items.splice(from, 1);
+      items.splice(to, 0, moved!);
+      return items;
+    });
+  });
+}
+
+const clampSets = (n: number) => Math.min(20, Math.max(1, Math.round(n)));
+const clampRest = (n: number) => Math.min(900, Math.max(0, Math.round(n)));
+
+export async function updatePlanItem(
+  db: GymDB,
+  planId: string,
+  index: number,
+  patch: Partial<Pick<PlanItem, 'sets' | 'restSec'>>,
+): Promise<void> {
+  await db.transaction('rw', db.plans, () =>
+    mutateItems(db, planId, (items) =>
+      items.map((it, i) =>
+        i !== index
+          ? it
+          : {
+              ...it,
+              ...(patch.sets !== undefined ? { sets: clampSets(patch.sets) } : {}),
+              ...(patch.restSec !== undefined ? { restSec: clampRest(patch.restSec) } : {}),
+            },
+      ),
+    ),
+  );
+}
+
+// --- Activities ---------------------------------------------------------------------------
+
+export interface ActivityInput {
+  name: string;
+  weekdays: Weekday[];
+  durationMin?: number;
+}
+
+export function validateActivity(input: ActivityInput, existing: Pick<Activity, 'id' | 'name' | 'archived'>[], selfId?: string): string | null {
+  const n = input.name.trim();
+  if (!n) return 'Podaj nazwę aktywności';
+  if (existing.some((a) => a.id !== selfId && !a.archived && nameKey(a.name) === nameKey(n))) return 'Aktywność o tej nazwie już istnieje';
+  if (input.weekdays.length === 0) return 'Wybierz co najmniej jeden dzień';
+  if (input.durationMin !== undefined && (!Number.isInteger(input.durationMin) || input.durationMin < 1))
+    return 'Czas: liczba minut ≥ 1';
+  return null;
+}
+
+function cleanActivity(input: ActivityInput): Omit<Activity, 'id' | 'archived'> {
+  const weekdays = [...new Set(input.weekdays)].sort((a, b) => a - b) as Weekday[];
+  return {
+    name: input.name.trim(),
+    weekdays,
+    ...(input.durationMin !== undefined ? { durationMin: input.durationMin } : {}),
+  };
+}
+
+export async function createActivity(db: GymDB, input: ActivityInput): Promise<Activity> {
+  return db.transaction('rw', db.activities, async () => {
+    const err = validateActivity(input, await db.activities.toArray());
+    if (err) throw new Error(err);
+    const a: Activity = { id: newId(), ...cleanActivity(input), archived: false };
+    await db.activities.add(a);
+    return a;
+  });
+}
+
+export async function updateActivity(db: GymDB, id: string, input: ActivityInput): Promise<void> {
+  await db.transaction('rw', db.activities, async () => {
+    const err = validateActivity(input, await db.activities.toArray(), id);
+    if (err) throw new Error(err);
+    const current = await db.activities.get(id);
+    if (!current) throw new Error('Nie ma takiej aktywności');
+    const { durationMin: _old, ...rest } = current;
+    await db.activities.put({ ...rest, ...cleanActivity(input) });
+  });
+}
+
+/** Removes an activity from the schedule; past check-offs are kept. */
+export async function archiveActivity(db: GymDB, id: string): Promise<void> {
+  await db.activities.update(id, { archived: true });
+}

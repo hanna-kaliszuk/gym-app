@@ -32,7 +32,7 @@ export function TrainingScreen() {
     return (
       <div className="card">
         <h2>Zacznij od planu</h2>
-        <p className="muted">Zaimportuj plan z pliku .md albo dodaj go ręcznie w zakładce Plan.</p>
+        <p className="muted">Zaimportuj plan z pliku .md albo utwórz go w zakładce Plan.</p>
         <ImportPlan />
       </div>
     );

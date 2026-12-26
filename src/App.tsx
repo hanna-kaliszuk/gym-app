@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PlanScreen } from './screens/PlanScreen';
+import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TrainingScreen } from './screens/TrainingScreen';
@@ -36,7 +36,7 @@ export function App() {
         ) : tab === 'training' ? (
           <TrainingScreen />
         ) : tab === 'plan' ? (
-          <PlanScreen />
+          <PlanTab />
         ) : (
           <ProgressScreen />
         )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { db } from '../db/db';
 import { ImportPlan } from './ImportPlan';
+import { ActivitiesEditor, TrainingDays } from './settings/ActivitiesEditor';
 
 export type Theme = 'light' | 'dark';
 
@@ -41,6 +42,8 @@ export function SettingsScreen() {
           />
         </label>
       </div>
+      <TrainingDays />
+      <ActivitiesEditor />
       <div className="card">
         <h2>Plan z pliku</h2>
         <p className="muted small">

@@ -1,0 +1,235 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GymDB } from '../src/db/db';
+import {
+  addPlanItem,
+  archiveActivity,
+  archiveExercise,
+  createActivity,
+  createExercise,
+  createPlan,
+  deleteExercise,
+  deletePlan,
+  hasHistory,
+  movePlanItem,
+  plansUsing,
+  removePlanItem,
+  renamePlan,
+  restoreExercise,
+  setPlanWeekday,
+  updateActivity,
+  updateExercise,
+  updatePlanItem,
+  validateExercise,
+  type ExerciseInput,
+} from '../src/db/plans';
+import { logSet, proposeTarget, startSession } from '../src/db/repo';
+import { finishWorkout } from '../src/db/workout';
+import { nextQueuedPlan } from '../src/domain/queue';
+
+let db: GymDB;
+let n = 0;
+beforeEach(async () => {
+  db = new GymDB(`plans-${n++}`);
+  await db.open();
+});
+afterEach(async () => {
+  db.close();
+  await db.delete();
+});
+
+const input = (over: Partial<ExerciseInput> = {}): ExerciseInput => ({
+  name: 'Cable fly',
+  type: 'weight',
+  unilateral: false,
+  lower: 8,
+  upper: 12,
+  increment: 2.5,
+  ...over,
+});
+
+describe('exercise validation', () => {
+  it('accepts a valid exercise', () => {
+    expect(validateExercise(input(), [])).toEqual({});
+  });
+
+  it.each([
+    [{ name: '  ' }, 'name'],
+    [{ lower: 0 }, 'lower'],
+    [{ lower: 8.5 }, 'lower'],
+    [{ upper: 6 }, 'upper'],
+    [{ increment: 0 }, 'increment'],
+    [{ startLoad: -5 }, 'startLoad'],
+  ] as [Partial<ExerciseInput>, string][])('%j → error in %s', (over, field) => {
+    expect(Object.keys(validateExercise(input(over), []))).toEqual([field]);
+  });
+
+  it('names are unique (case- and diacritic-insensitive), except for itself', () => {
+    const existing = [{ id: 'a', name: 'Cable Fly' }];
+    expect(validateExercise(input({ name: 'cable  fly' }), existing).name).toBeDefined();
+    expect(validateExercise(input(), existing, 'a')).toEqual({});
+  });
+});
+
+describe('exercise library', () => {
+  it('creates an exercise and adds it to chosen plans', async () => {
+    const a = await createPlan(db, 'A', 1);
+    const b = await createPlan(db, 'B', 3);
+    const ex = await createExercise(db, input({ name: '  Cable   fly ' }), [
+      { planId: a.id },
+      { planId: b.id, sets: 4, restSec: 60 },
+    ]);
+    expect(ex.name).toBe('Cable fly');
+    expect((await db.plans.get(a.id))!.items).toEqual([{ exerciseId: ex.id, sets: 3, restSec: 90 }]);
+    expect((await db.plans.get(b.id))!.items).toEqual([{ exerciseId: ex.id, sets: 4, restSec: 60 }]);
+  });
+
+  it('rejects invalid input without side effects', async () => {
+    const a = await createPlan(db, 'A');
+    await expect(createExercise(db, input({ upper: 2 }), [{ planId: a.id }])).rejects.toThrow(/Górny limit/);
+    expect(await db.exercises.count()).toBe(0);
+    expect((await db.plans.get(a.id))!.items).toEqual([]);
+  });
+
+  it('editing limits changes the next proposal but keeps history', async () => {
+    const plan = await createPlan(db, 'A');
+    const ex = await createExercise(db, input({ startLoad: 20 }), [{ planId: plan.id }]);
+    const s = await startSession(db, (await db.plans.get(plan.id))!, 0);
+    for (let i = 0; i < 3; i++)
+      await logSet(db, { sessionId: s.id, exerciseId: ex.id, startedAt: i * 100, endedAt: i * 100 + 30, load: 20, value: 12 });
+    await finishWorkout(db, s.id, 1000);
+    expect(await proposeTarget(db, (await db.exercises.get(ex.id))!)).toMatchObject({ load: 22.5, value: 8 });
+
+    await updateExercise(db, ex.id, input({ upper: 15 })); // startLoad removed, upper raised
+    const edited = (await db.exercises.get(ex.id))!;
+    expect(edited.startLoad).toBeUndefined();
+    expect(await proposeTarget(db, edited)).toMatchObject({ load: 20, value: 13 });
+    expect(await db.sets.count()).toBe(3);
+  });
+
+  it('archiving removes the exercise from plans but keeps its history; restoring brings it back to the library', async () => {
+    const a = await createPlan(db, 'A');
+    const ex = await createExercise(db, input(), [{ planId: a.id }]);
+    const s = await startSession(db, (await db.plans.get(a.id))!, 0);
+    await logSet(db, { sessionId: s.id, exerciseId: ex.id, startedAt: 0, endedAt: 30, load: 20, value: 9 });
+    await finishWorkout(db, s.id, 100);
+
+    expect((await plansUsing(db, ex.id)).map((p) => p.name)).toEqual(['A']);
+    await archiveExercise(db, ex.id);
+    expect((await db.exercises.get(ex.id))!.archived).toBe(true);
+    expect((await db.plans.get(a.id))!.items).toEqual([]);
+    expect(await hasHistory(db, ex.id)).toBe(true);
+    await expect(addPlanItem(db, a.id, ex.id)).rejects.toThrow();
+
+    await restoreExercise(db, ex.id);
+    await addPlanItem(db, a.id, ex.id);
+    expect(await proposeTarget(db, (await db.exercises.get(ex.id))!)).toMatchObject({ load: 20, value: 10 });
+  });
+
+  it('only exercises without history can be deleted', async () => {
+    const a = await createPlan(db, 'A');
+    const fresh = await createExercise(db, input({ name: 'Fresh' }), [{ planId: a.id }]);
+    await deleteExercise(db, fresh.id);
+    expect(await db.exercises.get(fresh.id)).toBeUndefined();
+    expect((await db.plans.get(a.id))!.items).toEqual([]);
+
+    const used = await createExercise(db, input({ name: 'Used' }), [{ planId: a.id }]);
+    const s = await startSession(db, (await db.plans.get(a.id))!, 0);
+    await logSet(db, { sessionId: s.id, exerciseId: used.id, startedAt: 0, endedAt: 30, load: 20, value: 9 });
+    await expect(deleteExercise(db, used.id)).rejects.toThrow(/zarchiwizować/);
+  });
+});
+
+describe('plans', () => {
+  it('create, rename, unique names', async () => {
+    const a = await createPlan(db, 'Push');
+    await expect(createPlan(db, 'push')).rejects.toThrow(/już istnieje/);
+    await expect(createPlan(db, ' ')).rejects.toThrow(/Podaj nazwę/);
+    await renamePlan(db, a.id, 'Push day');
+    expect((await db.plans.get(a.id))!.name).toBe('Push day');
+    await renamePlan(db, a.id, 'push DAY'); // same plan, different case
+  });
+
+  it('weekdays put plans into the queue in weekday order', async () => {
+    const a = await createPlan(db, 'A', 1);
+    const c = await createPlan(db, 'C', 6);
+    const x = await createPlan(db, 'X');
+    expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(a.id);
+    await setPlanWeekday(db, x.id, 0); // Monday → now first in the queue
+    expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(x.id);
+    await setPlanWeekday(db, x.id, null);
+    await setPlanWeekday(db, a.id, null);
+    expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(c.id);
+  });
+
+  it('items: add (no duplicates), update with limits, move, remove', async () => {
+    const p = await createPlan(db, 'P');
+    const [e1, e2, e3] = await Promise.all(['One', 'Two', 'Three'].map((name) => createExercise(db, input({ name }))));
+    for (const e of [e1, e2, e3]) await addPlanItem(db, p.id, e!.id);
+    await expect(addPlanItem(db, p.id, e1!.id)).rejects.toThrow(/już jest w planie/);
+
+    await updatePlanItem(db, p.id, 0, { sets: 5, restSec: 150 });
+    await updatePlanItem(db, p.id, 1, { sets: 0, restSec: -10 }); // clamped
+    await movePlanItem(db, p.id, 2, 0);
+    let items = (await db.plans.get(p.id))!.items;
+    expect(items.map((i) => [i.exerciseId, i.sets, i.restSec])).toEqual([
+      [e3!.id, 3, 90],
+      [e1!.id, 5, 150],
+      [e2!.id, 1, 0],
+    ]);
+    await movePlanItem(db, p.id, 0, 9); // out of range → no change
+    await removePlanItem(db, p.id, 1);
+    items = (await db.plans.get(p.id))!.items;
+    expect(items.map((i) => i.exerciseId)).toEqual([e3!.id, e2!.id]);
+  });
+
+  it('no reordering of a plan while its workout is in progress; the workout keeps its own order', async () => {
+    const p = await createPlan(db, 'P');
+    const [e1, e2] = await Promise.all(['One', 'Two'].map((name) => createExercise(db, input({ name }))));
+    await addPlanItem(db, p.id, e1!.id);
+    await addPlanItem(db, p.id, e2!.id);
+    const s = await startSession(db, (await db.plans.get(p.id))!, 0);
+
+    await expect(movePlanItem(db, p.id, 1, 0)).rejects.toThrow(/podczas treningu/);
+    await expect(deletePlan(db, p.id)).rejects.toThrow(/w trakcie treningu/);
+    // Other edits to the plan don't touch the running workout's copy.
+    await removePlanItem(db, p.id, 0);
+    expect((await db.sessions.get(s.id))!.exercises.map((e) => e.exerciseId)).toEqual([e1!.id, e2!.id]);
+
+    await finishWorkout(db, s.id, 100);
+    await movePlanItem(db, p.id, 0, 0);
+  });
+
+  it('deleting a plan keeps past workouts and their sets', async () => {
+    const p = await createPlan(db, 'P', 2);
+    const e = await createExercise(db, input(), [{ planId: p.id }]);
+    const s = await startSession(db, (await db.plans.get(p.id))!, 0);
+    await logSet(db, { sessionId: s.id, exerciseId: e.id, startedAt: 0, endedAt: 30, load: 20, value: 9 });
+    await finishWorkout(db, s.id, 100);
+    await deletePlan(db, p.id);
+    expect(await db.plans.count()).toBe(0);
+    expect((await db.sessions.get(s.id))!.planName).toBe('P');
+    expect(await db.sets.count()).toBe(1);
+  });
+});
+
+describe('activities', () => {
+  it('create, edit, archive; validation', async () => {
+    await expect(createActivity(db, { name: 'Yoga', weekdays: [] })).rejects.toThrow(/dzień/);
+    await expect(createActivity(db, { name: '', weekdays: [1] })).rejects.toThrow(/nazwę/);
+    await expect(createActivity(db, { name: 'Yoga', weekdays: [1], durationMin: 0 })).rejects.toThrow(/minut/);
+
+    const a = await createActivity(db, { name: 'Yoga', weekdays: [5, 1, 1], durationMin: 30 });
+    expect(a.weekdays).toEqual([1, 5]);
+    await expect(createActivity(db, { name: 'yoga', weekdays: [2] })).rejects.toThrow(/już istnieje/);
+
+    await updateActivity(db, a.id, { name: 'Yoga flow', weekdays: [2] });
+    expect(await db.activities.get(a.id)).toEqual({ id: a.id, name: 'Yoga flow', weekdays: [2], archived: false });
+
+    await db.activityChecks.put({ activityId: a.id, date: '2027-01-05', checkedAt: 1 });
+    await archiveActivity(db, a.id);
+    expect((await db.activities.get(a.id))!.archived).toBe(true);
+    expect(await db.activityChecks.count()).toBe(1); // history kept
+    await createActivity(db, { name: 'Yoga flow', weekdays: [3] }); // archived names can be reused
+  });
+});
