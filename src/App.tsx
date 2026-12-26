@@ -20,6 +20,8 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
   const updateReady = useUpdateReady();
+  // Tapping Postępy always shows its start page (remount), even from a workout opened inside.
+  const [progressKey, setProgressKey] = useState(0);
 
   return (
     <>
@@ -55,7 +57,7 @@ export function App() {
         ) : tab === 'plan' ? (
           <PlanTab />
         ) : (
-          <ProgressScreen exerciseId={progressExercise} onExerciseChange={setProgressExercise} />
+          <ProgressScreen key={progressKey} exerciseId={progressExercise} onExerciseChange={setProgressExercise} />
         )}
       </main>
       <nav className="tabbar" aria-label="Zakładki">
@@ -66,7 +68,10 @@ export function App() {
             onClick={() => {
               setTab(t.id);
               setSettings(false);
-              if (t.id === 'progress') setProgressExercise(null);
+              if (t.id === 'progress') {
+                setProgressExercise(null);
+                setProgressKey((k) => k + 1);
+              }
             }}
           >
             {t.label}

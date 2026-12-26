@@ -6,6 +6,7 @@ import { GymDB } from '../src/db/db';
 import { getActiveSession, proposeTarget, startSession } from '../src/db/repo';
 import {
   addRest,
+  deleteWorkout,
   discardWorkout,
   endSet,
   endWarmup,
@@ -16,6 +17,7 @@ import {
   updateSet,
 } from '../src/db/workout';
 import type { Session } from '../src/db/types';
+import { nextQueuedPlan } from '../src/domain/queue';
 import { workoutView } from '../src/domain/workoutView';
 import { applyImport } from '../src/import/applyImport';
 import { parsePlanMarkdown } from '../src/import/planMarkdown';
@@ -257,5 +259,46 @@ describe('active workout (spec §7)', () => {
     const sets = await db.sets.where('sessionId').equals(s.id).toArray();
     expect(sets).toHaveLength(1);
     expect(sets[0]).toMatchObject({ startedAt: at(20), endedAt: at(50) });
+  });
+});
+
+describe('deleting a finished workout (e.g. finished by mistake)', () => {
+  const queued = async () => nextQueuedPlan(await db.plans.toArray(), await db.sessions.toArray())?.name;
+
+  it('removes the workout and its sets; queue, next target and counts go back', async () => {
+    const lat = (await db.exercises.toArray()).find((e) => e.name === 'Lat pulldown')!;
+    // Workout 1 (kept): Góra, Lat pulldown 40 × 8 → next target 40 × 9
+    const s1 = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s1.id, at(10));
+    await doSet(s1.id, 20, 30, 40, 8);
+    await finishWorkout(db, s1.id, at(100));
+    expect(await queued()).toBe('Dół');
+    const before = await proposeTarget(db, lat);
+
+    // Workout 2 (the mistake): Dół — moves the queue; and Lat pulldown 45 × 12 changes the target
+    const s2 = await startSession(db, await plan('Dół'), at(1000));
+    await endWarmup(db, s2.id, at(1010));
+    await doSet(s2.id, 1020, 30, 20, 10); // Goblet squat
+    await finishWorkout(db, s2.id, at(1100));
+    const s3 = await startSession(db, await plan('Góra'), at(2000));
+    await endWarmup(db, s3.id, at(2010));
+    await doSet(s3.id, 2020, 30, 45, 12);
+    await finishWorkout(db, s3.id, at(2100));
+    expect(await proposeTarget(db, lat)).not.toEqual(before);
+
+    await deleteWorkout(db, s3.id);
+    await deleteWorkout(db, s2.id);
+    expect(await db.sessions.count()).toBe(1);
+    expect(await db.sets.where('sessionId').anyOf([s2.id, s3.id]).count()).toBe(0);
+    expect(await db.sets.where('sessionId').equals(s1.id).count()).toBe(1); // others untouched
+    expect(await queued()).toBe('Dół');
+    expect(await proposeTarget(db, lat)).toEqual(before);
+  });
+
+  it('refuses an unfinished workout (that one is discarded instead); unknown id is a no-op', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await expect(deleteWorkout(db, s.id)).rejects.toThrow(/odrzucić/);
+    expect(await getActiveSession(db)).toBeDefined();
+    await deleteWorkout(db, 'nope');
   });
 });

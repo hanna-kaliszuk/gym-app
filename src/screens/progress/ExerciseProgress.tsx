@@ -55,7 +55,15 @@ export function ExerciseProgressList({ onOpen }: { onOpen: (id: string) => void 
   );
 }
 
-export function ExerciseProgress({ exerciseId, onBack }: { exerciseId: string; onBack: () => void }) {
+export function ExerciseProgress({
+  exerciseId,
+  onBack,
+  onOpenSession,
+}: {
+  exerciseId: string;
+  onBack: () => void;
+  onOpenSession: (sessionId: string) => void;
+}) {
   const data = useLiveQuery(async () => {
     const ex = await db.exercises.get(exerciseId);
     if (!ex) return null;
@@ -123,6 +131,9 @@ export function ExerciseProgress({ exerciseId, onBack }: { exerciseId: string; o
                       </span>
                     ))}
                   </span>
+                  <button className="link" onClick={() => onOpenSession(h.sessionId)}>
+                    Trening
+                  </button>
                 </li>
               ))}
             </ul>

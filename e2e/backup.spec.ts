@@ -97,6 +97,8 @@ test('export → wiped app → import restores workouts, measurements and photos
   await tab(p2, 'Trening');
   await expect(p2.locator('li', { hasText: 'Treningi' })).toContainText('1 / 2');
   await tab(p2, 'Postępy');
+  await expect(p2.locator('.list li', { hasText: 'Góra' })).toContainText('1 seria'); // workout history
+  await p2.getByRole('tab', { name: 'Ćwiczenia' }).click();
   await expect(p2.getByText('Lat pulldown')).toBeVisible();
   await p2.getByRole('tab', { name: 'Ciało' }).click();
   await expect(p2.locator('.metric-value').first()).toHaveText('62,4 kg');

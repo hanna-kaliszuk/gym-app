@@ -909,3 +909,13 @@ select {
   border: 1px solid var(--line);
   border-left: 4px solid var(--accent-3);
 }
+
+/* Four sections (Postępy): slightly smaller labels so "Ćwiczenia" fits on a narrow phone. */
+.segmented.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.segmented.four button {
+  font-size: 15px;
+  padding: 0 2px;
+}

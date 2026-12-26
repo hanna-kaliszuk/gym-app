@@ -174,3 +174,19 @@ export function discardWorkout(db: GymDB, sessionId: string) {
     await db.sessions.delete(sessionId);
   });
 }
+
+/**
+ * Deletes a finished workout and its sets (e.g. one finished by mistake). Everything derived
+ * from history — queue position, next targets, records, weekly counts — is computed from the
+ * remaining workouts, so it all goes back to how it was before this workout.
+ * An unfinished workout is removed with discardWorkout instead.
+ */
+export function deleteWorkout(db: GymDB, sessionId: string) {
+  return tx(db, async () => {
+    const session = await db.sessions.get(sessionId);
+    if (!session) return;
+    if (session.status !== 'done') throw new Error('Trwający trening można tylko odrzucić');
+    await db.sets.where('sessionId').equals(sessionId).delete();
+    await db.sessions.delete(sessionId);
+  });
+}

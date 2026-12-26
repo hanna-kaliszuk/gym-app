@@ -136,3 +136,55 @@ test('starting a plan out of order does not move the queue', async ({ page }) =>
   await page.getByRole('button', { name: 'Gotowe' }).click();
   await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
 });
+
+test('a workout finished by mistake can be deleted (right away or later from the history)', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
+  await page.goto('/');
+  await importExample(page);
+  const finish = async () => {
+    await page.getByRole('button', { name: 'Zakończ trening' }).click();
+    await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+    await expect(page.getByText('Trening zakończony')).toBeVisible();
+  };
+
+  // 1) Deleted right away, on the summary
+  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await finish();
+  await page.getByRole('button', { name: 'Usuń trening' }).click();
+  await expect(page.getByText(/Usunąć ten trening \(Góra, 0 serii\)/)).toBeVisible();
+  await page.getByRole('button', { name: 'Tak, usuń' }).click();
+  await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('0 / 2');
+  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
+
+  // 2) Finished with a set, noticed later: Postępy → Treningi → Szczegóły → Usuń
+  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await page.locator('.stepper input').nth(0).fill('40');
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await finish();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Dół');
+
+  await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
+  await expect(page.getByRole('tab', { name: 'Treningi' })).toHaveAttribute('aria-selected', 'true');
+  const row = page.locator('.list li', { hasText: 'Góra' });
+  await expect(row).toContainText('1 seria');
+  // Also reachable from the exercise's history
+  await page.getByRole('tab', { name: 'Ćwiczenia' }).click();
+  await page.getByRole('button', { name: 'Szczegóły' }).click();
+  await page.locator('.history').getByRole('button', { name: 'Trening' }).click();
+  await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Usuń trening' }).click();
+  await page.getByRole('button', { name: 'Tak, usuń' }).click();
+
+  // Gone everywhere; queue and counts are back
+  await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
+  await expect(page.getByText('Nie ma jeszcze zakończonych treningów.')).toBeVisible();
+  await page.locator('.tabbar').getByRole('button', { name: 'Trening' }).click();
+  await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('0 / 2');
+  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
+  expect(errors).toEqual([]);
+});

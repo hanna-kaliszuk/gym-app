@@ -1,16 +1,31 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../../db/db';
-import { updateSet } from '../../db/workout';
-import { formatDuration } from '../../domain/numbers';
+import { deleteWorkout, updateSet } from '../../db/workout';
+import { formatDuration, plural } from '../../domain/numbers';
 import { recordSetIds } from '../../domain/records';
 import { formatResult } from '../../format';
+import { BackLink, ConfirmButton } from '../../ui';
 import { SetEntry } from './SetEntry';
 
 const secs = (a?: number, b?: number) => (a !== undefined && b !== undefined ? Math.round((b - a) / 1000) : null);
 
-/** Shown after finishing: times, sets, records. Sets can still be corrected here. */
-export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
+const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+/**
+ * A finished workout: times, sets, records. Shown right after finishing and from the workout
+ * history. Sets can be corrected, and the whole workout deleted (e.g. finished by mistake).
+ */
+export function WorkoutSummary({
+  sessionId,
+  onClose,
+  fromHistory = false,
+}: {
+  sessionId: string;
+  onClose: () => void;
+  /** Opened from history (back link) rather than right after finishing ("Gotowe"). */
+  fromHistory?: boolean;
+}) {
   const [editing, setEditing] = useState<string | null>(null);
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId);
@@ -31,7 +46,13 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
   }, [sessionId]);
 
   if (data === undefined) return null;
-  if (data === null) return <p className="muted">Nie znaleziono treningu.</p>;
+  if (data === null)
+    return (
+      <>
+        {fromHistory && <BackLink onClick={onClose} label="Treningi" />}
+        <p className="muted">Nie znaleziono treningu.</p>
+      </>
+    );
   const { session, sets, exercises, records } = data;
   const total = secs(session.startedAt, session.endedAt);
   const warmup = secs(session.warmupStartedAt, session.warmupEndedAt);
@@ -39,8 +60,9 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
 
   return (
     <>
+      {fromHistory && <BackLink onClick={onClose} label="Wróć" />}
       <div className="card">
-        <h2>Trening zakończony</h2>
+        <h2>{fromHistory ? DATE.format(session.startedAt) : 'Trening zakończony'}</h2>
         <ul className="list">
           <li><span>Plan</span><strong>{session.planName}</strong></li>
           <li><span>Czas treningu</span><strong>{total !== null ? formatDuration(total) : '—'}</strong></li>
@@ -102,7 +124,27 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
         );
       })}
 
-      <button className="btn" onClick={onClose}>Gotowe</button>
+      {!fromHistory && (
+        <button className="btn" onClick={onClose}>
+          Gotowe
+        </button>
+      )}
+      <div className="card">
+        <ConfirmButton
+          label="Usuń trening"
+          confirmLabel="Tak, usuń"
+          question={
+            <>
+              Usunąć ten trening ({session.planName}, {sets.length} {plural(sets.length, 'seria', 'serie', 'serii')})? Kolejka planów,
+              propozycje ciężaru i rekordy wrócą do stanu sprzed niego. Tego nie da się cofnąć.
+            </>
+          }
+          onConfirm={async () => {
+            await deleteWorkout(db, session.id);
+            onClose();
+          }}
+        />
+      </div>
     </>
   );
 }
