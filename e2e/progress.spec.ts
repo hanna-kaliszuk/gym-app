@@ -137,7 +137,7 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   const double = page.getByRole('button', { name: /Trening: .*11 stycznia 2027/ });
   const sheet = page.getByRole('dialog');
   const back = page.getByRole('button', { name: '‹ Wróć' });
-  await expect(page.getByText('✓ Cel zrobiony')).toBeVisible(); // 2 of 2 this week
+  await expect(page.getByText('✓ Cel osiągnięty')).toBeVisible(); // 2 of 2 this week
   for (const range of ['Miesiąc', '3 mies.']) {
     await page.getByRole('radio', { name: range }).click();
     // One workout: straight to it

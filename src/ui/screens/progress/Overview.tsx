@@ -115,7 +115,7 @@ export function Overview({
             <span style={{ width: `${Math.min(100, (done / planned) * 100)}%` }} />
           </div>
         )}
-        {planned > 0 && done >= planned && <p className="goal-done">✓ Cel zrobiony</p>}
+        {planned > 0 && done >= planned && <p className="goal-done">✓ Cel osiągnięty</p>}
       </div>
 
       {/* Everything the period applies to is in one card. */}
