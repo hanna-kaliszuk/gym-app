@@ -259,6 +259,28 @@ select {
   border-top: 1px solid var(--line);
 }
 
+.main-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.main-row .btn {
+  margin-top: 0;
+}
+
+.pause-btn {
+  flex: 0 0 64px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.pause-btn svg {
+  width: 28px;
+  height: 28px;
+}
+
 .dock .row {
   gap: 8px;
   margin: var(--gap) 0 0;

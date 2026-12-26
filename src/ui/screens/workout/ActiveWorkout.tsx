@@ -69,6 +69,7 @@ export function ActiveWorkout({
   const chosenFor = (exIdx: number) => (chosen?.exIdx === exIdx ? chosen.load : null);
   const entryChosen = chosenFor(v.exIdx);
 
+  const counting = v.restLeftSec !== null && v.restLeftSec > 0;
   const main = ((): { label: ReactNode; run: () => unknown } => {
     if (v.paused) return { label: 'Wznów trening', run: () => resumeWorkout(id) };
     if (v.phase === 'warmup') return { label: 'Koniec rozgrzewki', run: () => endWarmup(id) };
@@ -78,8 +79,12 @@ export function ActiveWorkout({
     return {
       label: (
         <>
-          {v.restLeftSec !== null && v.restLeftSec > 0 ? 'Pomiń przerwę — start serii' : 'Start serii'}
-          {screen.startsNextExercise ? <span className="btn-sub">następne ćwiczenie</span> : null}
+          {counting ? 'Pomiń przerwę' : 'Start serii'}
+          {screen.startsNextExercise ? (
+            <span className="btn-sub">następne ćwiczenie</span>
+          ) : counting ? (
+            <span className="btn-sub">i zacznij serię</span>
+          ) : null}
         </>
       ),
       run: () => startSet(id),
@@ -159,9 +164,19 @@ export function ActiveWorkout({
             <span className="muted">To ostatnie ćwiczenie.</span>
           )}
         </p>
-        <MainButton key={`${v.exIdx}-${v.setNumber}-${v.phase}-${v.paused}`} onPress={main.run}>
-          {main.label}
-        </MainButton>
+        <div className="main-row">
+          <MainButton key={`${v.exIdx}-${v.setNumber}-${v.phase}-${v.paused}`} onPress={main.run}>
+            {main.label}
+          </MainButton>
+          {!v.paused && (
+            <button className="btn secondary pause-btn" aria-label="Pauza" onClick={() => pauseWorkout(id)}>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4.5" height="16" rx="1.2" />
+                <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />
+              </svg>
+            </button>
+          )}
+        </div>
         <div className="row">
           {/* Always the same buttons in the same places; what makes no sense now is disabled. */}
           <button className="btn secondary" disabled={v.restLeftSec === null || v.paused} onClick={() => addRest(id)}>
@@ -174,9 +189,6 @@ export function ActiveWorkout({
             onClick={() => startSet(id, { extra: true })}
           >
             + Seria
-          </button>
-          <button className="btn secondary" disabled={v.paused} onClick={() => pauseWorkout(id)}>
-            Pauza
           </button>
           <button className="btn secondary" onClick={() => setMore(true)}>
             Więcej
