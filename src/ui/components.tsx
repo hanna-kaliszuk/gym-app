@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { WEEKDAY_NAMES, type Weekday } from '../core';
 import { useKeyboardHeight } from './hooks';
+import { RANGES, type Range } from './periods';
 
 /**
  * Local copy of a stored value that updates immediately on input and re-syncs when the stored
@@ -20,6 +21,19 @@ export function BackLink({ onClick, label = 'Wróć' }: { onClick: () => void; l
     <button className="link back" onClick={onClick}>
       ‹ {label}
     </button>
+  );
+}
+
+/** Week / month / 3 months / year. */
+export function RangeSwitch({ value, onChange }: { value: Range; onChange: (range: Range) => void }) {
+  return (
+    <div className="segmented four range" role="radiogroup" aria-label="Zakres">
+      {RANGES.map((r) => (
+        <button key={r.id} role="radio" aria-checked={value === r.id} onClick={() => onChange(r.id)}>
+          {r.label}
+        </button>
+      ))}
+    </div>
   );
 }
 

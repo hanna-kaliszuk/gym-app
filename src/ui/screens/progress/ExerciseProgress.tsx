@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useExerciseList, useExerciseProgress, type ChartMetric } from '../../../core';
 import { LineChart, type LinePoint } from '../../charts/LineChart';
 import { formatResult } from '../../format';
-import { BackLink, ListRow } from '../../components';
+import { BackLink, ListRow, RangeSwitch } from '../../components';
+import { rangeStart, type Range } from '../../periods';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -37,20 +39,28 @@ export function ExerciseProgressList({ onOpen }: { onOpen: (id: string) => void 
 
 export function ExerciseProgress({
   exerciseId,
+  range,
+  onRange,
   onBack,
   onOpenSession,
 }: {
   exerciseId: string;
+  /** Period of the chart and history; the record is always the best ever. */
+  range: Range;
+  onRange: (range: Range) => void;
   onBack: () => void;
   onOpenSession: (sessionId: string) => void;
 }) {
   const data = useExerciseProgress(exerciseId);
+  const [older, setOlder] = useState(false);
 
   if (data === undefined) return null;
   if (data === null) return <BackLink onClick={onBack} />;
   const { exercise: ex, history, best, metric, points } = data;
   const m = METRIC[metric];
-  const linePoints: LinePoint[] = points.map((p) => ({ id: p.sessionId, x: p.date, y: p.value, record: p.record }));
+  const start = rangeStart(range, new Date());
+  const listed = older ? history : history.filter((h) => h.date >= start);
+  const linePoints: LinePoint[] = points.filter((p) => p.date >= start).map((p) => ({ id: p.sessionId, x: p.date, y: p.value, record: p.record }));
 
   return (
     <>
@@ -69,20 +79,33 @@ export function ExerciseProgress({
         <p className="muted">Brak zakończonych treningów z tym ćwiczeniem.</p>
       ) : (
         <>
+          <RangeSwitch
+            value={range}
+            onChange={(r) => {
+              onRange(r);
+              setOlder(false);
+            }}
+          />
           <div className="card">
             <h2>
               {m.title} {m.unit && <span className="muted small">({m.unit}{m.note ? `, ${m.note}` : ''})</span>}
             </h2>
-            <LineChart points={linePoints} unit={m.unit} title={`${ex.name}: ${m.title.toLowerCase()}`} />
-            <p className="muted small legend-note">
-              <span className="diamond" aria-hidden="true" /> trening z rekordem
-            </p>
+            {linePoints.length === 0 ? (
+              <p className="muted">W tym okresie nie było tego ćwiczenia.</p>
+            ) : (
+              <>
+                <LineChart points={linePoints} unit={m.unit} title={`${ex.name}: ${m.title.toLowerCase()}`} />
+                <p className="muted small legend-note">
+                  <span className="diamond" aria-hidden="true" /> trening z rekordem
+                </p>
+              </>
+            )}
           </div>
 
           <div className="card">
             <h2>Historia</h2>
             <ul className="list history">
-              {history.map((h) => (
+              {listed.map((h) => (
                 <ListRow key={h.sessionId} onClick={() => onOpenSession(h.sessionId)}>
                   <strong>{DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
                   <br />
@@ -96,6 +119,11 @@ export function ExerciseProgress({
                 </ListRow>
               ))}
             </ul>
+            {listed.length < history.length && (
+              <button className="btn secondary" onClick={() => setOlder(true)}>
+                Pokaż starsze ({history.length - listed.length})
+              </button>
+            )}
           </div>
         </>
       )}

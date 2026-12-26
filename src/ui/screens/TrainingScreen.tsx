@@ -139,7 +139,7 @@ function OverallProgress({
     <div className="card">
       <h2>Progres</h2>
       <p className="muted small">Treningi w ostatnich 8 tygodniach</p>
-      <WeekBars periods={weeks.map((w) => ({ start: w.weekStart, count: w.count }))} />
+      <WeekBars weeks={weeks} />
       <h3 className="subhead">Nowe rekordy (30 dni)</h3>
       {records.length === 0 ? (
         <p className="muted small">Brak nowych rekordów — jeszcze.</p>

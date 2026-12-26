@@ -65,6 +65,13 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.readout')).toContainText('40 kg');
 
+  // Shorter range: chart and history follow, the record stays the best ever
+  await page.getByRole('radio', { name: 'Tydzień' }).click();
+  await expect(history).toHaveCount(1);
+  await expect(page.locator('.chart svg .dot')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Pokaż starsze (1)' }).click();
+  await expect(history).toHaveCount(2);
+
   // Back to the list; the whole row opens the exercise
   await page.getByRole('button', { name: /Ćwiczenia/ }).first().click();
   await page.getByRole('button', { name: /Lat pulldown.*rekord 42,5 kg × 8/ }).click();
@@ -87,6 +94,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await expect(page.locator('.workouts')).toHaveCount(0);
   await page.getByRole('radio', { name: 'Tydzień' }).click();
   await page.locator('.count-tile').click();
+  await expect(page.locator('.workouts li').first()).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.workouts li')).toHaveCount(1);
   await page.getByRole('button', { name: 'Pokaż starsze (1)' }).click();
   await expect(page.locator('.workouts li')).toHaveCount(2);
@@ -94,7 +102,6 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.getByRole('button', { name: '‹ Wróć' }).click();
   await expect(page.locator('.workouts li')).toHaveCount(1);
   await page.getByRole('radio', { name: 'Rok' }).click();
-  await expect(page.locator('.card', { hasText: 'Treningi w miesiącach' }).locator('svg .bar')).toHaveCount(1);
   await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8/ }).click();
   await expect(page.locator('.section-title')).toHaveText('Lat pulldown');
   expect(errors).toEqual([]);

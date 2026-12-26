@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { plural } from '../../core';
-import type { Period } from '../periods';
 import { linear, niceTicks } from './scale';
 import { useWidth } from './LineChart';
 
-const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'numeric' });
-const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
-const MONTH_LONG = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' });
+const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'numeric' });
 
 /** Column with a 4px rounded top, square at the baseline (dataviz mark spec). */
 function columnPath(x: number, w: number, top: number, base: number): string {
@@ -17,13 +14,10 @@ function columnPath(x: number, w: number, top: number, base: number): string {
 }
 
 /**
- * Workouts per week or month (one series → one color). The current one carries its value as a
- * label; every value is in the readout on tap and in the table below.
+ * Workouts per week (one series → one color). The current week carries its value as a label;
+ * every week's value is in the readout on tap and in the table below.
  */
-export function WeekBars({ periods: weeks, unit = 'week', height = 120 }: { periods: Period[]; unit?: 'week' | 'month'; height?: number }) {
-  const month = unit === 'month';
-  const axis = (d: Date) => (month ? MONTH : DAY).format(d);
-  const name = (d: Date) => (month ? MONTH_LONG.format(d) : `Tydzień od ${DAY.format(d)}`);
+export function WeekBars({ weeks, height = 120 }: { weeks: { weekStart: Date; count: number }[]; height?: number }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const pad = { top: 18, bottom: 22, left: 24, right: 4 };
@@ -39,7 +33,7 @@ export function WeekBars({ periods: weeks, unit = 'week', height = 120 }: { peri
   return (
     <div className="chart" ref={ref}>
       {width > 0 && (
-        <svg width={w} height={height} role="img" aria-label={`Treningi w ostatnich ${weeks.length} ${month ? 'miesiącach' : 'tygodniach'}`}>
+        <svg width={w} height={height} role="img" aria-label={`Treningi w ostatnich ${weeks.length} tygodniach`}>
           {ticks.map((t) => (
             <g key={t}>
               <line className="grid" x1={pad.left} x2={w - pad.right} y1={y(t)} y2={y(t)} />
@@ -52,7 +46,7 @@ export function WeekBars({ periods: weeks, unit = 'week', height = 120 }: { peri
             const cx = pad.left + slot * i + slot / 2;
             const current = i === weeks.length - 1;
             return (
-              <g key={wk.start.getTime()}>
+              <g key={wk.weekStart.getTime()}>
                 {wk.count > 0 && (
                   <path className={`bar ${active === i ? 'on' : ''}`} d={columnPath(cx - barW / 2, barW, y(wk.count), base)} />
                 )}
@@ -63,7 +57,7 @@ export function WeekBars({ periods: weeks, unit = 'week', height = 120 }: { peri
                 )}
                 {(i === 0 || current) && (
                   <text className="axis" x={cx} y={height - 6} textAnchor="middle">
-                    {current ? (month ? 'ten mies.' : 'ten tydz.') : axis(wk.start)}
+                    {current ? 'ten tydz.' : DATE.format(wk.weekStart)}
                   </text>
                 )}
                 <rect
@@ -73,7 +67,7 @@ export function WeekBars({ periods: weeks, unit = 'week', height = 120 }: { peri
                   width={slot}
                   height={height}
                   tabIndex={0}
-                  aria-label={`${name(wk.start)}: ${wk.count} ${plural(wk.count, 'trening', 'treningi', 'treningów')}`}
+                  aria-label={`Tydzień od ${DATE.format(wk.weekStart)}: ${wk.count} ${plural(wk.count, 'trening', 'treningi', 'treningów')}`}
                   onPointerDown={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
@@ -88,14 +82,14 @@ export function WeekBars({ periods: weeks, unit = 'week', height = 120 }: { peri
         <table>
           <thead>
             <tr>
-              <th>{month ? 'Miesiąc' : 'Tydzień od'}</th>
+              <th>Tydzień od</th>
               <th>Treningi</th>
             </tr>
           </thead>
           <tbody>
             {weeks.map((wk) => (
-              <tr key={wk.start.getTime()}>
-                <td>{month ? MONTH_LONG.format(wk.start) : DAY.format(wk.start)}</td>
+              <tr key={wk.weekStart.getTime()}>
+                <td>{DATE.format(wk.weekStart)}</td>
                 <td>{wk.count}</td>
               </tr>
             ))}

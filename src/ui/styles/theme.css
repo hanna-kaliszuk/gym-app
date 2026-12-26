@@ -1283,6 +1283,7 @@ select {
 
 /* The number of workouts opens the workouts themselves. */
 .count-tile {
+  scroll-margin-top: calc(env(safe-area-inset-top) + 8px);
   display: flex;
   width: 100%;
   align-items: center;
