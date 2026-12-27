@@ -73,6 +73,14 @@ function publishNewVersion(dir: string) {
   writeFileSync(join(dir, 'version.json'), JSON.stringify(info));
 }
 
+/** The phone downloads the new version in the background; it is ready and waiting afterwards. */
+const downloadUpdate = (page: Page) =>
+  page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.update();
+    while (!reg.waiting) await new Promise((r) => setTimeout(r, 50));
+  });
+
 const cacheNames = (page: Page) => page.evaluate(async () => (await caches.keys()).join(',')).catch(() => 'reloading');
 
 test('"Sprawdź aktualizacje": latest → new version with its changes → update; offline message', async ({ page, context }) => {
@@ -115,9 +123,14 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
 test('an update downloaded in the background is offered at once, also offline', async ({ page, context }) => {
   await openInstalled(page);
   publishNewVersion(site.dir);
-  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
+  await downloadUpdate(page);
 
-  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  // „Później” leaves a mark at Ustawienia.
+  const question = page.getByRole('alertdialog', { name: 'Dostępna nowa wersja aplikacji' });
+  await question.getByRole('button', { name: 'Później' }).click();
+  await expect(question).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ustawienia, dostępna nowa wersja' }).click();
+  await expect(question).toHaveCount(0);
   const row = page.getByRole('button', { name: /^Aktualizacje/ });
   await expect(row).toContainText('dostępna nowa wersja');
   await row.click();
@@ -132,6 +145,39 @@ test('an update downloaded in the background is offered at once, also offline', 
   await expect(card.getByRole('button', { name: 'Zaktualizuj teraz' })).toBeEnabled();
   await expect(card.getByText(/Brak połączenia/)).toHaveCount(0);
   await context.setOffline(false);
+});
+
+test('the window about a new version waits for other windows and for the end of a workout, then updates', async ({ page }) => {
+  await openInstalled(page);
+  await page.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../tests/fixtures/example-plan.md', import.meta.url)));
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  const question = page.getByRole('alertdialog', { name: 'Dostępna nowa wersja aplikacji' });
+
+  await page.getByRole('button', { name: 'Wybierz trening' }).click();
+  publishNewVersion(site.dir);
+  await downloadUpdate(page);
+  await page.waitForTimeout(500);
+  await expect(question).toHaveCount(0);
+
+  await page.getByRole('radio', { name: 'Góra' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Zacznij trening' }).click();
+  await expect(page.locator('.ex-name')).toHaveText('Rozgrzewka');
+  await page.waitForTimeout(500);
+  await expect(question).toHaveCount(0);
+  await page.reload(); // an unfinished workout is opened again, still without the window
+  await expect(page.locator('.ex-name')).toHaveText('Rozgrzewka');
+  await page.waitForTimeout(500);
+  await expect(question).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Odrzuć trening' }).click();
+  await page.getByRole('button', { name: /^Tak/ }).click();
+  await expect(question.getByRole('heading')).toHaveText('Dostępna nowa wersja aplikacji!');
+  await Promise.all([page.waitForEvent('load'), question.getByRole('button', { name: 'Zaktualizuj' }).click()]);
+  await expect.poll(() => cacheNames(page), { timeout: 15_000 }).toBe('gym-app-test-new');
+  await expect(page.getByRole('heading', { name: 'Dziś', exact: true })).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ustawienia', exact: true })).toBeVisible();
 });
 
 test('a half-published update (old start page) is refused — the app keeps working, then updates', async ({ page }) => {

@@ -226,6 +226,39 @@ h2 .muted {
   stroke-width: 2.2;
 }
 
+.tab-icon {
+  position: relative;
+  display: block;
+  height: 24px;
+}
+
+/* "!" at Ustawienia: a new version is waiting. The ring parts it from the icon. */
+.tab-mark {
+  position: absolute;
+  top: -8px;
+  right: -13px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--action);
+  box-shadow: 0 0 0 2px var(--nav);
+  color: var(--primary-text);
+  animation: mark-in 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.tabbar .tab-mark svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+@keyframes mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
 .tabbar .start-round {
   justify-self: center;
   width: 56px;
@@ -1408,7 +1441,7 @@ h2 .muted {
   }
 }
 
-/* --- Stage 5: backup, update banner ---------------------------------------- */
+/* --- Stage 5: backup ------------------------------------------------------- */
 
 .notice {
   margin-bottom: 12px;
@@ -1416,21 +1449,6 @@ h2 .muted {
 
 .notice p {
   margin: 0 0 8px;
-}
-
-.notice.update {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-left-color: var(--positive);
-}
-
-.btn.small-btn {
-  width: auto;
-  min-height: var(--tap);
-  padding: 0 16px;
-  margin: 0;
 }
 
 .form .notice {
@@ -2670,6 +2688,98 @@ button.count-row:active {
 
   .list li.swipe-row.leaving {
     animation-duration: 1ms;
+  }
+}
+
+/* A new version: springs in, shrinks away; the arrows turn while it is being put in. */
+.window.update {
+  text-align: center;
+  animation: window-in 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.window.update::backdrop {
+  animation: fade-in 0.2s ease-out;
+}
+
+.window.update.leaving {
+  animation: window-out 0.16s ease-in forwards;
+}
+
+.window.update.leaving::backdrop {
+  animation: fade-out 0.16s ease-in forwards;
+}
+
+.window.update h2 {
+  margin: 16px 0 0;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* Off only for a moment after opening (useSettled): no change of look. */
+.window.update .btn:disabled {
+  opacity: 1;
+}
+
+.update-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.update-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.update-icon.turning svg {
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes window-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+}
+
+@keyframes window-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-mark,
+  .window.update,
+  .window.update::backdrop,
+  .window.update.leaving,
+  .window.update.leaving::backdrop,
+  .update-icon.turning svg {
+    animation: none;
   }
 }
 

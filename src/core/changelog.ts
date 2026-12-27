@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.6',
+    date: '2026-12-27',
+    changes: [
+      'Activities: new windows in the middle of the screen, in the style of „Dziś”; the list on „Dziś” is headed „Dzisiejsze aktywności”.',
+      'Swipe an activity to the left to delete it (the app asks first).',
+      'A new version is announced in a window, never during a workout; after „Później” an orange „!” stays at „Ustawienia”.',
+    ],
+  },
+  {
     version: '2026-12-27.5',
     date: '2026-12-27',
     changes: [

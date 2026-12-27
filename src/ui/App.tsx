@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PlayIcon } from './components';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
@@ -7,9 +7,10 @@ import { StartSheet } from './screens/StartSheet';
 import { TrainingScreen } from './screens/TrainingScreen';
 import { ActiveWorkout } from './screens/workout/ActiveWorkout';
 import { WorkoutSummary } from './screens/workout/WorkoutSummary';
-import { applyUpdate, useTrainingHome, useUpdateReady } from '../core';
+import { useTrainingHome, useUpdateReady } from '../core';
 import { applyTheme, useTheme } from './theme';
 import { TitleContext } from './title';
+import { UpdateWindow } from './UpdateWindow';
 
 type Tab = 'today' | 'plans' | 'progress' | 'settings';
 
@@ -35,6 +36,15 @@ export function App() {
   const inWorkout = place === 'workout' && (summaryId !== null || active !== null);
   const tab: Tab = place === 'workout' ? 'today' : place;
 
+  // „Później” holds until the app is opened again; then only the mark at Ustawienia is left.
+  const [updateLater, setUpdateLater] = useState(false);
+  // Ustawienia → Aktualizacje offers the update itself.
+  const onUpdatesPage = tab === 'settings' && settings === 'updates';
+  useEffect(() => {
+    if (updateReady && onUpdatesPage) setUpdateLater(true);
+  }, [updateReady, onUpdatesPage]);
+  const updateMark = updateReady && updateLater;
+
   function open(next: Tab | 'workout') {
     setPlace(next);
     setSummaryId(null);
@@ -46,9 +56,16 @@ export function App() {
     }
   }
 
-  const tabButton = (id: Tab, icon: ReactNode) => (
-    <button aria-current={!inWorkout && tab === id ? 'page' : undefined} onClick={() => open(id)}>
-      {icon}
+  const tabButton = (id: Tab, icon: ReactNode, mark = false) => (
+    <button
+      aria-current={!inWorkout && tab === id ? 'page' : undefined}
+      aria-label={mark ? `${TITLES[id]}, dostępna nowa wersja` : undefined}
+      onClick={() => open(id)}
+    >
+      <span className="tab-icon">
+        {icon}
+        {mark && <UpdateMark />}
+      </span>
       {TITLES[id]}
     </button>
   );
@@ -66,14 +83,6 @@ export function App() {
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
         </header>
-        {updateReady && (
-          <div className="notice update" role="status">
-            <span>Dostępna nowa wersja aplikacji.</span>
-            <button className="btn small-btn" onClick={applyUpdate}>
-              Zaktualizuj
-            </button>
-          </div>
-        )}
         {place === 'workout' && !home ? null : inWorkout && summaryId ? (
           <WorkoutSummary sessionId={summaryId} onClose={() => open('today')} />
         ) : inWorkout && active ? (
@@ -112,13 +121,27 @@ export function App() {
             <PlayIcon />
           </button>
           {tabButton('today', <HomeIcon />)}
-          {tabButton('settings', <SlidersIcon />)}
+          {tabButton('settings', <SlidersIcon />, updateMark)}
         </nav>
       )}
       {starting && home && (
         <StartSheet home={home} onStarted={() => open('workout')} onOpenPlans={() => open('plans')} onClose={() => setStarting(false)} />
       )}
+      {/* Never during a workout, nor before it is known if one is waiting. */}
+      {updateReady && !updateLater && !onUpdatesPage && home && !inWorkout && <UpdateWindow onLater={() => setUpdateLater(true)} />}
     </TitleContext>
+  );
+}
+
+/** An exclamation mark at the corner of an icon. */
+function UpdateMark() {
+  return (
+    <span className="tab-mark">
+      <svg viewBox="0 0 17 17" fill="currentColor" stroke="none" aria-hidden="true">
+        <rect x="7.4" y="3.6" width="2.2" height="6.2" rx="1.1" />
+        <circle cx="8.5" cy="12.4" r="1.2" />
+      </svg>
+    </span>
   );
 }
 

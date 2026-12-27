@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { WEEKDAY_NAMES, type Weekday } from '../core';
 import { useKeyboardHeight } from './hooks';
 import { periodLabel, periodOf, RANGES, type PeriodChoice } from './periods';
@@ -226,6 +226,24 @@ export function TrashIcon() {
   );
 }
 
+let openDialogs = 0;
+const dialogListeners = new Set<() => void>();
+function countDialog(change: 1 | -1) {
+  openDialogs += change;
+  dialogListeners.forEach((l) => l());
+}
+
+/** Is any window (Dialog) open now? */
+export function useDialogOpen(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      dialogListeners.add(l);
+      return () => dialogListeners.delete(l);
+    },
+    () => openDialogs > 0,
+  );
+}
+
 /**
  * A window over the screen; mount it to open, unmount to close. The screen behind is inactive;
  * Esc and a tap outside call `onClose` (with `tapOutside={false}` only Esc: nothing typed is lost).
@@ -239,8 +257,8 @@ export function Dialog({
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś”. */
-  className: 'sheet' | 'sheet solo' | 'popup' | 'window';
+  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś” ("update": a new version, see UpdateWindow). */
+  className: 'sheet' | 'sheet solo' | 'popup' | 'window' | 'window update' | 'window update leaving';
   role?: 'alertdialog';
   tapOutside?: boolean;
   onClose: () => void;
@@ -252,14 +270,18 @@ export function Dialog({
   const above =
     keyboard === 0 || className === 'popup'
       ? undefined
-      : className === 'window'
+      : className.startsWith('window')
         ? { bottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 16}px - env(safe-area-inset-top))` }
         : { marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 24}px)` };
   useEffect(() => {
     const d = dialog.current;
     d?.showModal();
     d?.focus(); // the window itself, not its first button
-    return () => d?.close();
+    countDialog(1);
+    return () => {
+      d?.close();
+      countDialog(-1);
+    };
   }, []);
   return (
     <dialog

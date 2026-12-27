@@ -14,6 +14,7 @@ src/
     changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
   ui/               LOOK — everything you see and tap
     App.tsx         top bar, bottom bar, which screen is shown
+    UpdateWindow.tsx  the window about a new version
     screens/        one file per screen or card
     components.tsx  shared pieces (back link, confirm button, steppers, weekday pickers)
     SwipeRow.tsx    a row of a list, swiped to the left to delete it

@@ -37,6 +37,7 @@ Safari or in the test version (`npm run dev`). To move the data:
 - **Removing the icon from the home screen deletes all the app's data.** Make a backup first.
 - **Backup:** the app reminds you if the last one was more than 30 days ago. Save the file in Files
   or on iCloud Drive — it is kept only where you save it.
-- **Updates:** after a new version is published the app shows „Dostępna nowa wersja” →
-  **Zaktualizuj**. Your data stays (an update changes only the app's code).
+- **Updates:** after a new version is published the app shows a window „Dostępna nowa wersja
+  aplikacji!” → **Zaktualizuj** (never during a workout). After **Później** an orange „!” stays at
+  Ustawienia; update there under **Aktualizacje**. Your data stays (an update changes only the app's code).
 - **Offline:** after the first launch the app works without the internet (e.g. in airplane mode).
