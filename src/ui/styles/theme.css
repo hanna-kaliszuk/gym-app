@@ -155,14 +155,35 @@ h2 .muted {
   margin-top: var(--gap);
 }
 
-.btn:active:not(:disabled),
-.icon-btn:active:not(:disabled),
-.link:active,
-.chip:active,
-.segmented button:active,
-.stepper button:active,
-.mini-stepper button:active:not(:disabled) {
-  opacity: 0.7;
+/*
+ * Pressed, every button shrinks a little and springs back; small ones a bit more, wide rows less.
+ * `:where` = no weight, so a button with its own animation (below) keeps it.
+ */
+:where(button) {
+  transition: transform var(--press);
+}
+
+:where(button:active:not(:disabled)) {
+  transform: scale(0.95);
+}
+
+:where(.icon-btn, .stepper button, .mini-stepper button, .chip, .day):where(:active:not(:disabled)) {
+  transform: scale(0.92);
+}
+
+:where(.tap-row button, .plan-card, .cal-month, .count-row, .backup-line, .photo-btn):where(:active:not(:disabled)) {
+  transform: scale(0.97);
+}
+
+/* The bar at the bottom stays still: only its round button moves. */
+:where(.tabbar button:not(.start-round):active) {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button) {
+    transition: none;
+  }
 }
 
 .btn:disabled {
@@ -935,10 +956,6 @@ h2 .muted {
   cursor: pointer;
 }
 
-.value-row button:active {
-  opacity: 0.7;
-}
-
 .value-row input {
   border-color: var(--primary-bg);
   /* The line says that it can be typed into, for a number outside the row. (Not an underline:
@@ -1501,10 +1518,6 @@ h2 .muted {
   cursor: pointer;
 }
 
-.tap-row button:active {
-  opacity: 0.7;
-}
-
 .chevron {
   color: var(--accent);
   font-size: var(--text-xl);
@@ -1575,10 +1588,6 @@ button.day {
   padding: 0;
   border: 0;
   cursor: pointer;
-}
-
-button.day:active {
-  opacity: 0.7;
 }
 
 .day.outside {
@@ -1668,10 +1677,6 @@ button.cal-month {
   cursor: pointer;
 }
 
-button.cal-month:active {
-  opacity: 0.7;
-}
-
 .cal-mini {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -1711,10 +1716,6 @@ p.count-row {
 
 button.count-row {
   cursor: pointer;
-}
-
-button.count-row:active {
-  opacity: 0.7;
 }
 
 .count-row strong {
@@ -1764,10 +1765,6 @@ button.count-row:active {
   border-bottom-color: var(--text);
   color: var(--text);
   font-weight: 600;
-}
-
-.range button:active {
-  opacity: 0.7;
 }
 
 .card.period {
@@ -2433,7 +2430,7 @@ section + section > .list-title {
 }
 
 .today-head .icon-btn:active {
-  opacity: 1;
+  transform: none; /* the circle in it shrinks */
 }
 
 .today-head .icon-btn:active span {
@@ -2478,10 +2475,6 @@ section + section > .list-title {
 .surface-list .tap-row button:has(.activity-name > .small) {
   min-height: 68px;
   padding-block: 10px;
-}
-
-.surface-list .tap-row button:active {
-  opacity: 1;
 }
 
 .surface-list .tap-row button:focus-visible {
@@ -3233,8 +3226,4 @@ section + section > .list-title {
 
 .exercise-list .skipped :is(button, .status-icon) {
   color: var(--muted);
-}
-
-.backup-line:active {
-  opacity: 0.7;
 }
