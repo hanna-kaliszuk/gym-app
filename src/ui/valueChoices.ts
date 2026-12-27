@@ -1,18 +1,17 @@
-import type { ExerciseType } from '../core';
+import type { Exercise } from '../core';
 
-const FEWEST = 6;
-const MOST = 12;
+const FEWEST_REPS = 6;
+const MOST_REPS = 12;
 
 /**
- * Numbers offered for the result of a set. Exercises with weight or assistance: always 6–12 reps,
- * longer only if the target itself is outside of it. Others (reps without weight, seconds), whose
- * targets differ a lot: five numbers around the target, none below 1.
+ * Numbers offered for the result of a set, the same in every set of an exercise. Reps: 6–12,
+ * longer if the exercise's limits or the target go beyond it. Seconds: the limits and two steps
+ * more on each side, in steps from the target.
  */
-export function valueChoices(type: ExerciseType, target: number, step: number): number[] {
-  if (type === 'weight' || type === 'assisted') {
-    const from = Math.min(FEWEST, target);
-    return Array.from({ length: Math.max(MOST, target) - from + 1 }, (_, i) => from + i);
-  }
-  const below = Math.max(0, Math.min(2, Math.floor((target - 1) / step)));
-  return Array.from({ length: 5 }, (_, i) => target + (i - below) * step);
+export function valueChoices({ type, lower, upper }: Pick<Exercise, 'type' | 'lower' | 'upper'>, target: number, step: number): number[] {
+  const time = type === 'time';
+  const from = time ? Math.max(1, Math.min(lower, target) - 2 * step) : Math.min(FEWEST_REPS, lower, target);
+  const to = time ? Math.max(upper, target) + 2 * step : Math.max(MOST_REPS, upper, target);
+  const first = target - Math.floor((target - from) / step) * step;
+  return Array.from({ length: Math.floor((to - first) / step) + 1 }, (_, i) => first + i * step);
 }

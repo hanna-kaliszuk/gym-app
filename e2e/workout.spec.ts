@@ -64,7 +64,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   const [load, reps] = [page.locator('.stepper input'), page.locator('.value-row input')];
   await expect(load).toHaveValue('');
   await expect(reps).toHaveValue('8');
-  // Always 6–12 with a weight, swiped sideways; the target is in view
+  // Always 6–12, swiped sideways; the target is in view
   const row = page.locator('.value-row');
   await expect(row.locator('button')).toHaveText(['6', '7', '9', '10', '11', '12']);
   await expect(reps).toBeInViewport({ ratio: 1 });
@@ -178,6 +178,40 @@ test('small phone: load, reps and the save button are all visible; settings are 
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
   await page.getByRole('button', { name: 'Zamknij ustawienia' }).click();
   await expect(page.getByRole('button', { name: 'Zapisz serię' })).toBeVisible();
+});
+
+test('reps without weight and seconds have a row to swipe too', async ({ page }) => {
+  await page.goto('/');
+  await importExample(page);
+  const numbers = page.locator('.value-row button');
+  const picked = page.locator('.value-row input');
+  const start = async (plan: string, skip: number) => {
+    await page.getByRole('radio', { name: plan }).click();
+    await page.getByRole('button', { name: 'Zacznij trening' }).click();
+    await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+    for (let i = 0; i < skip; i++) {
+      await page.getByRole('button', { name: 'Więcej' }).click();
+      await page.getByRole('button', { name: 'Pomiń ćwiczenie' }).click();
+    }
+    await page.getByRole('button', { name: 'Start serii' }).click();
+    await page.getByRole('button', { name: 'Koniec serii' }).click();
+  };
+
+  await start('Góra', 2); // Push-up 10–20
+  await expect(page.locator('.ex-name')).toHaveText('Push-up');
+  await expect(picked).toHaveValue('10');
+  await expect(picked).toBeInViewport({ ratio: 1 });
+  await expect(numbers.first()).toHaveText('6');
+  await expect(numbers.last()).toHaveText('20');
+  await numbers.last().click();
+  await expect(picked).toHaveValue('20');
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Odrzuć trening' }).click();
+  await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
+
+  await start('Extra', 0); // Farmer walk 20–40 s
+  await expect(picked).toHaveValue('20');
+  await expect(numbers).toHaveText(['10', '15', '25', '30', '35', '40', '45', '50']);
 });
 
 test('discarding a workout', async ({ page }) => {

@@ -164,7 +164,7 @@ export function SetEntry({
   const [load, setLoad] = useState(loadText(initial.load));
   const [value, setValue] = useState(String(initial.value));
   // Fixed for this set: the row must not change while a result is being entered.
-  const [numbers] = useState(() => valueChoices(exercise.type, initial.value, rules.valueStep));
+  const [numbers] = useState(() => valueChoices(exercise, initial.value, rules.valueStep));
   // What is wrong and in which field; the popup says it once, the field stays marked until changed.
   const [error, setError] = useState<{ field: 'load' | 'value'; text: string } | null>(null);
   const [popup, setPopup] = useState(false);
