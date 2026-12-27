@@ -199,6 +199,15 @@ test('activities and training days in settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Usuń aktywność' }).click();
   await page.getByRole('button', { name: 'Usuń', exact: true }).click();
   await expect(page.locator('li', { hasText: 'Yoga' })).toHaveCount(0);
+
+  // Without any activity the page says what to do
+  await expect(page.getByRole('heading', { name: 'Brak aktywności' })).toBeVisible();
+  await page.getByRole('button', { name: '+ Dodaj aktywność' }).click();
+  await page.getByLabel('Nazwa').fill('Basen');
+  await page.getByRole('button', { name: 'środa' }).click();
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(page.locator('.surface-list li')).toHaveText([/^Basen/]);
+  await expect(page.getByRole('heading', { name: 'Brak aktywności' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

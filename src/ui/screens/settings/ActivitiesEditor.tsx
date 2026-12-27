@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useActivities, type Activity } from '../../../core';
 import { formatWeekdays } from '../../format';
+import { StatusCard } from '../../components';
 import { SwipeRow } from '../../SwipeRow';
 import { ActivityForm, DeleteActivity, useDeleteActivity } from '../ActivityWindows';
 
@@ -14,8 +15,9 @@ export function ActivitiesEditor() {
 
   return (
     <>
-      <p className="muted page-intro">Do odhaczania na ekranie „Dziś”, bez timera.</p>
-      {activities.length > 0 && (
+      {activities.length === 0 ? (
+        <StatusCard title="Brak aktywności">Dodaj nową aktywność, aby zobaczyć listę.</StatusCard>
+      ) : (
         <ul className="list surface-list">
           {activities.map((a) => (
             <SwipeRow key={a.id} leaving={a.id === leaving} onSwipe={() => setAsking(a)}>
@@ -34,6 +36,7 @@ export function ActivitiesEditor() {
       <button className="btn raised" onClick={() => setEditing('new')}>
         + Dodaj aktywność
       </button>
+      <p className="muted page-note">Dodane aktywności będą do odhaczenia na ekranie „Dziś” w wybrane dni tygodnia.</p>
       {editing === 'new' && <ActivityForm onClose={() => setEditing(null)} />}
       {editing && editing !== 'new' && (
         <ActivityForm
