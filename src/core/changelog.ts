@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.2',
+    date: '2026-12-27',
+    changes: [
+      'New targets: every set has its own, one rep more than in the same set last time. When all planned sets reach the upper limit, the load grows and reps start from the lower limit.',
+      'Different loads in one exercise even out: when at least half of the sets reached the heavier load, it becomes the target for all of them.',
+      'Changing the load during a workout changes the target too: first the lower limit, then what you did with that load.',
+      '„Więcej” → „Ćwiczenia”: go to any exercise of the plan, e.g. when a machine is taken. The one left comes back later.',
+      '„Pomiń ćwiczenie” means not today: it is not proposed again, but can still be chosen from the list.',
+      'Settings are no longer under „Więcej”; during a workout they are on the other tabs.',
+    ],
+  },
+  {
     version: '2026-12-27.1',
     date: '2026-12-27',
     changes: [
