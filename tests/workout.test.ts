@@ -130,7 +130,7 @@ describe('active workout (spec §7)', () => {
     let v = await view(s.id, 310);
     expect(v.phase).toBe('ready');
     expect(v.setNumber).toBe(1);
-    expect(v.target).toEqual({ load: null, value: 8 });
+    expect(v.exercise.target).toEqual({ load: null, value: 8 });
 
     await startSet(db, s.id, at(320));
     v = await view(s.id, 345);

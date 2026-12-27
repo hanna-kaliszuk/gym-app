@@ -55,17 +55,17 @@ describe('database', () => {
   it('a result from plan X is the base in plan Y (shared history, §5 / §13)', async () => {
     await applyImport(db, parsePlanMarkdown(fixture));
     const pulldown = await byName('Lat pulldown');
-    expect(await proposeTarget(db, pulldown)).toEqual({ load: null, value: 8, firstTime: true });
+    expect(await proposeTarget(db, pulldown)).toMatchObject({ load: null, value: 8, firstTime: true });
 
     const s1 = await startSession(db, await planByName('Góra'), 1_000);
-    // First workout: sets ≥ lower (8) succeed; last successful = 8 → next 9.
+    // Each set: its last result + 1.
     await doSets(s1.id, pulldown.id, 2_000, [[40, 9], [40, 9], [40, 8]]);
     await finishSession(db, s1.id, 900_000);
-    expect(await proposeTarget(db, pulldown)).toEqual({ load: 40, value: 9, firstTime: false });
+    expect(await proposeTarget(db, pulldown)).toMatchObject({ load: 40, setValues: [10, 10, 9], firstTime: false });
 
     const s2 = await startSession(db, await planByName('Dół'), 2_000_000);
     const target = s2.exercises.find((e) => e.exerciseId === pulldown.id)!.target;
-    expect(target).toEqual({ load: 40, value: 9 });
+    expect(target).toEqual({ load: 40, value: 10 });
   });
 
   it('the active workout does not count as history; only one can be active', async () => {

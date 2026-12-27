@@ -28,8 +28,9 @@ export async function lastPerformance(db: GymDB, exerciseId: string): Promise<La
   return null;
 }
 
-export async function proposeTarget(db: GymDB, exercise: Exercise): Promise<ProposedTarget> {
-  return nextTarget(exercise, await lastPerformance(db, exercise.id));
+/** `plannedSets`: how many sets the plan has now; default = as many as last time. */
+export async function proposeTarget(db: GymDB, exercise: Exercise, plannedSets?: number): Promise<ProposedTarget> {
+  return nextTarget(exercise, await lastPerformance(db, exercise.id), plannedSets);
 }
 
 export async function getActiveSession(db: GymDB): Promise<Session | undefined> {
@@ -48,12 +49,13 @@ export async function startSession(db: GymDB, plan: Plan, now = Date.now()): Pro
     for (const item of plan.items) {
       const ex = await db.exercises.get(item.exerciseId);
       if (!ex) continue;
-      const t = await proposeTarget(db, ex);
+      const t = await proposeTarget(db, ex, item.sets);
       exercises.push({
         exerciseId: ex.id,
         plannedSets: item.sets,
         restSec: item.restSec,
         target: { load: t.load, value: t.value },
+        setValues: t.setValues,
         firstTime: t.firstTime,
       });
     }

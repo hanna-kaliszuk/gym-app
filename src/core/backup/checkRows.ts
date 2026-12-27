@@ -84,6 +84,7 @@ const FIELDS = {
         plannedSets: setCount,
         restSec: num,
         target: object({ load: nullable(num), value: num }),
+        setValues: optional(list(num)),
         firstTime: optional(bool),
         skipped: optional(bool),
         startedAt: optional(time),

@@ -54,8 +54,10 @@ export interface SessionExercise {
   /** Planned sets, copied from the plan when the workout starts. */
   plannedSets: number;
   restSec: number;
-  /** Fixed at workout start, same for every set. */
+  /** Fixed at workout start: the load for all sets and the value for the first one. */
   target: Target;
+  /** Target value of every planned set. Missing in older workouts: `target` was for all sets. */
+  setValues?: number[];
   /** True if this was the exercise's first-ever workout when the target was set. */
   firstTime: boolean;
   skipped?: boolean;

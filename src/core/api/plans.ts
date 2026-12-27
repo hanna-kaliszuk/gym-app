@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import * as p from '../db/plans';
 import { proposeTarget } from '../db/repo';
-import type { Exercise, Plan, PlanItem, Target, Weekday } from '../db/types';
+import type { ProposedTarget } from '../domain/progression';
+import type { Exercise, Plan, PlanItem, Weekday } from '../db/types';
 import { normalize } from '../import/planMarkdown';
 import { planTime, type PlanTime } from '../domain/planTime';
 import { nextQueuedPlan, plansByDay } from '../domain/queue';
@@ -48,7 +49,7 @@ export interface PlanEditorData {
   plan: Plan;
   time: PlanTime;
   /** `index` = position in the plan (for moving/changing); items whose exercise is gone are left out. */
-  items: { item: PlanItem; index: number; exercise: Exercise; target: Target | undefined }[];
+  items: { item: PlanItem; index: number; exercise: Exercise; target: ProposedTarget }[];
   /** The plan is in an unfinished workout — its order cannot change now. */
   locked: boolean;
 }
@@ -62,7 +63,7 @@ export function usePlanEditor(planId: string): PlanEditorData | null | undefined
     const items: PlanEditorData['items'] = [];
     for (const [index, item] of plan.items.entries()) {
       const exercise = exercises.get(item.exerciseId);
-      if (exercise) items.push({ item, index, exercise, target: await proposeTarget(db, exercise) });
+      if (exercise) items.push({ item, index, exercise, target: await proposeTarget(db, exercise, item.sets) });
     }
     const active = await db.sessions.where('status').equals('active').first();
     return { plan, time: planTime(planId, await db.sessions.toArray()), items, locked: active?.planId === planId };

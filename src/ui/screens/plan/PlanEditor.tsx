@@ -8,7 +8,7 @@ import {
   updatePlanItem,
   usePlanEditor,
 } from '../../../core';
-import { formatResult, formatWeekdays } from '../../format';
+import { formatSetTargets, formatWeekdays } from '../../format';
 import { BackLink, ConfirmButton, formatRest, ListRow, MiniStepper } from '../../components';
 import { PlanDaysSheet } from './PlanDaysSheet';
 
@@ -94,7 +94,8 @@ export function PlanEditor({
                 <p className="muted small">
                   {ex.lower}–{ex.upper}
                   {ex.type === 'time' ? ' s' : ' powt.'} · skok {formatNumber(ex.increment)} kg
-                  {t ? <> · następny cel {formatResult(ex.type, t)}</> : null}
+                  {/* The target stays in one line. */}
+                  {` · następny cel ${formatSetTargets(ex.type, t.load, t.setValues).replaceAll(' ', '\u00a0')}`}
                 </p>
                 <div className="item-controls">
                   <label>

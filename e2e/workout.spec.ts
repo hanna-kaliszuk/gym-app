@@ -111,7 +111,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // "Close the app" during the rest and come back: nothing lost
   await page.reload();
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/3');
-  await expect(page.getByText('Cel: 42,5 kg × 8')).toBeVisible(); // first time: shows the load used
+  await expect(page.getByText('Cel: 42,5 kg × 9')).toBeVisible(); // first time: the load and result of set 1
   await expect(page.getByRole('button', { name: 'Popraw serię 1: 42,5 kg × 9' })).toBeVisible();
 
   // Set 2, with a reload in the middle of the set
@@ -128,7 +128,8 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   const loadLine = page.locator('.load-line');
   await expect(loadLine).toContainText('Ciężar: 42,5 kg');
   await expect(sheet.locator('.stepper')).toHaveCount(0);
-  await expect(reps).toHaveValue('8');
+  await expect(reps).toHaveValue('9');
+  await page.locator('.value-row').getByRole('button', { name: '8', exact: true }).click();
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
   // The coming set is marked in the table
@@ -215,6 +216,56 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.goal-head')).toContainText('1 z 2 treningów');
   await expect(page.locator('.start-card h2')).toHaveText('Plan Dół');
   expect(errors).toEqual([]);
+});
+
+test('every set has its own target: its last result + 1; a new load sets the target of the next sets', async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
+  await page.goto('/');
+  await importExample(page);
+  const goal = page.locator('.set-line');
+  const begin = async () => {
+    await page.getByRole('radio', { name: 'Góra' }).click();
+    await page.getByRole('button', { name: 'Zacznij trening' }).click();
+    await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+  };
+  const doSet = async (reps: string) => {
+    await page.getByRole('button', { name: 'Start serii' }).click();
+    await page.getByRole('button', { name: 'Koniec serii' }).click();
+    await page.locator('.value-row input').fill(reps);
+    await page.getByRole('button', { name: 'Zapisz serię' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+
+  await begin();
+  await page.locator('.stepper input').fill('40');
+  for (const reps of ['10', '9', '8']) await doSet(reps);
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: /Góra/ }).first().click();
+  await expect(page.getByText('następny cel 40 kg × 11, 10, 9')).toBeVisible();
+  await page.getByRole('button', { name: 'Trening', exact: true }).click();
+
+  await page.clock.setSystemTime(new Date(2027, 0, 11, 18, 0, 0));
+  await begin();
+  await expect(goal).toHaveText('Cel: 40 kg × 11');
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Zapisz serię' });
+  await expect(sheet).toContainText('Seria 1/3 · cel: 40 kg × 11');
+  await expect(goal).toHaveText('Cel: 40 kg × 10'); // behind the window: already the next set
+  await expect(page.locator('.value-row input')).toHaveValue('11');
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await expect(goal).toHaveText('Cel: 40 kg × 10');
+  await page.getByRole('button', { name: 'zwiększ' }).click();
+  await expect(goal).toHaveText('Cel: 42,5 kg × 8');
+  await doSet('9');
+  await expect(goal).toHaveText('Cel: 42,5 kg × 9'); // the third one: what was done with the new load
+  await page.getByRole('button', { name: 'zmniejsz' }).click();
+  await expect(goal).toHaveText('Cel: 40 kg × 9'); // back to the planned load: its own target
 });
 
 test('small phone: load, reps and the save button are all visible; settings are under "Więcej"', async ({ page }) => {

@@ -4,6 +4,7 @@ import type { Exercise, Session, SetLog, Target } from '../db/types';
 import * as w from '../db/workout';
 import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
+import { targetDuringWorkout, targetOfSet } from '../domain/progression';
 import { recordSetIds } from '../domain/records';
 import { measuredValue, workoutView, type WorkoutView } from '../domain/workoutView';
 
@@ -21,8 +22,12 @@ export interface WorkoutScreen {
   /** Missing only if the exercise was deleted from the database. */
   exercise: Exercise | undefined;
   nextExercise: Exercise | undefined;
-  /** Target to show; on a first time (no proposed load) the load used in the last set. */
-  shownTarget: Target;
+  /** Target of the current exercise's set that is coming, running or being entered. */
+  target: Target;
+  /** Target of the set after it, shown behind the window while a set is being saved. */
+  targetAfter: Target;
+  /** Target of the next exercise's first set. */
+  nextExerciseTarget: Target | null;
   /** Pre-filled values for entering the set: the load chosen during the rest, used last, or proposed. */
   entryInitial: SetResult;
   /** The value was measured by the clock of the set (time exercises), so only the load is entered. */
@@ -47,16 +52,28 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
   if (!data) return undefined;
   const view = workoutView(session, data.sets, now);
   if (!view) return null;
+  const chosenFor = (exIdx: number) => (view.chosen?.exIdx === exIdx ? view.chosen.load : null);
   const chosen = view.chosen?.exIdx === view.exIdx ? view.chosen : undefined;
   const usedLoad = view.setsDone[view.setsDone.length - 1]?.load;
   const exercise = data.exercises.get(view.exercise.exerciseId);
+  const nextExercise = view.nextExercise ? data.exercises.get(view.nextExercise.exerciseId) : undefined;
+  const targetOf = (index: number) =>
+    exercise
+      ? targetDuringWorkout(exercise, view.exercise, view.setsDone, index, chosenFor(view.exIdx))
+      : targetOfSet(view.exercise, index);
+  const target = targetOf(view.setsDone.length);
   const measured = exercise ? measuredValue(exercise, view.setSec) : null;
   return {
     view,
     exercise,
-    nextExercise: view.nextExercise ? data.exercises.get(view.nextExercise.exerciseId) : undefined,
-    shownTarget: view.target.load === null && usedLoad != null ? { ...view.target, load: usedLoad } : view.target,
-    entryInitial: { load: chosen ? chosen.load : usedLoad !== undefined ? usedLoad : view.target.load, value: measured ?? view.target.value },
+    nextExercise,
+    target,
+    targetAfter: targetOf(view.setsDone.length + 1),
+    nextExerciseTarget:
+      view.nextExercise && nextExercise
+        ? targetDuringWorkout(nextExercise, view.nextExercise, [], 0, chosenFor(view.exIdx + 1))
+        : null,
+    entryInitial: { load: chosen ? chosen.load : usedLoad !== undefined ? usedLoad : view.exercise.target.load, value: measured ?? target.value },
     measured: measured !== null,
     startsNextExercise: view.nextSetExIdx !== null && view.nextSetExIdx !== view.exIdx,
   };

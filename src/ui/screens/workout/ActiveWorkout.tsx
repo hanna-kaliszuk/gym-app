@@ -97,12 +97,8 @@ export function ActiveWorkout({
 
   const shown =
     onNext && next && v.nextExercise
-      ? { exercise: next, planned: v.nextExercise.plannedSets, done: [], target: v.nextExercise.target }
-      : { exercise: ex, planned: v.plannedSets, done: v.setsDone, target: screen.shownTarget };
-  // The load chosen during the rest is the target from then on.
-  const chosenLoad = v.chosen?.exIdx === v.exIdx + (onNext ? 1 : 0) ? v.chosen.load : null;
-  const entryTarget = v.chosen?.exIdx === v.exIdx && v.chosen.load !== null ? { ...screen.shownTarget, load: v.chosen.load } : screen.shownTarget;
-  const target = chosenLoad === null ? shown.target : { ...shown.target, load: chosenLoad };
+      ? { exercise: next, planned: v.nextExercise.plannedSets, done: [], target: screen.nextExerciseTarget ?? v.nextExercise.target }
+      : { exercise: ex, planned: v.plannedSets, done: v.setsDone, target: saving && !plannedDone ? screen.targetAfter : screen.target };
   // With all sets done and nothing after them it stays 3/3.
   const finished = (resting || saving) && !onNext && plannedDone;
   const setNumber = (onNext ? 0 : doneAfter) + (finished ? 0 : 1);
@@ -127,7 +123,7 @@ export function ActiveWorkout({
         <Timer v={v} set={setTitle(shown.exercise, setNumber, shown.planned)} />
         {!warmup && (
           <p className="set-line" aria-live="polite">
-            Cel: {formatTarget(shown.exercise.type, target)}
+            Cel: {formatTarget(shown.exercise.type, shown.target)}
             {shown.exercise.unilateral ? <span className="muted"> na stronę</span> : null}
           </p>
         )}
@@ -191,7 +187,7 @@ export function ActiveWorkout({
         <Dialog label="Zapisz serię" className="sheet solo" tapOutside={false} onClose={() => setLater(setKey)}>
           <h2>{ex.name}</h2>
           <p className="muted">
-            {capital(setTitle(ex, v.setNumber, v.plannedSets))} · cel: {formatTarget(ex.type, entryTarget)}
+            {capital(setTitle(ex, v.setNumber, v.plannedSets))} · cel: {formatTarget(ex.type, screen.target)}
           </p>
           <SetEntry
             key={setKey}

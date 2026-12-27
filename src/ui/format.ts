@@ -17,6 +17,15 @@ export function formatTarget(type: Exercise['type'], t: Target): string {
   return `${value} · wybierz ${type === 'assisted' ? 'wspomaganie' : type === 'weight' ? 'ciężar' : 'obciążenie'}`;
 }
 
+/** Targets of all sets: "40 kg × 11, 10, 9", or as one result when they are the same. */
+export function formatSetTargets(type: Exercise['type'], load: number | null, values: number[]): string {
+  const [first = 0, ...others] = values;
+  if (others.every((v) => v === first)) return formatResult(type, { load, value: first });
+  const list = values.join(', ');
+  // The unit once, at the end: "35, 30 s", "12, 11 powt."
+  return formatResult(type, { load, value: first }).replace(new RegExp(`${first}(?= s$| powt\\.$|$)`), list);
+}
+
 /** Days of a plan or activity: "Cz, Nd" or "bez dnia". */
 export function formatWeekdays(days: Weekday[]): string {
   return days.length === 0 ? 'bez dnia' : days.map((d) => WEEKDAY_SHORT[d]).join(', ');

@@ -52,7 +52,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
   await newExercise(page, { name: 'Plank', type: 'Czas', lower: '30', upper: '45', inc: '2' });
   await expect(page.getByRole('button', { name: '2. Plank' })).toBeVisible();
-  await expect(page.getByText(/30–45 s · skok 2 kg · następny cel 30 s/)).toBeVisible();
+  await expect(page.getByText(/30–45 s · skok 2 kg · następny cel 30\ss/)).toBeVisible();
 
   // Validation: duplicate name and bad limits
   await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();

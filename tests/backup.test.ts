@@ -210,6 +210,17 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     expect(parse().counts.sets).toBe(1);
   });
 
+  it('targets per set are accepted, also when missing (older workouts), but only as numbers', () => {
+    const exercise = { exerciseId: 'e', plannedSets: 2, restSec: 90, target: { load: 40, value: 10 } };
+    const withValues = (more: object) => (json.tables.sessions![0]!.exercises = [{ ...exercise, ...more }]);
+    for (const more of [{}, { setValues: [10, 9] }]) {
+      withValues(more);
+      expect(parse().counts.sessions).toBe(1);
+    }
+    withValues({ setValues: ['10'] });
+    expect(() => parse()).toThrow(/sessions, wiersz 1, pole/);
+  });
+
   it('a load chosen during the rest is accepted, also when cleared or missing', () => {
     const live = { exIdx: 0, phase: 'rest', since: 1 };
     for (const more of [{}, { chosen: { exIdx: 0, load: 40 } }, { chosen: { exIdx: 0, load: null } }]) {
