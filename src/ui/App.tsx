@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { PlayIcon } from './components';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -169,14 +170,6 @@ function ChartIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 20v-6M12 20V5M18 20V10" />
-    </svg>
-  );
-}
-
-function PlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 5.5v13l10.5-6.5z" />
     </svg>
   );
 }

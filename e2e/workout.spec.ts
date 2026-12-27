@@ -221,7 +221,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
   await expect(page.locator('.goal-head')).toContainText('1 z 2');
-  await expect(page.locator('.start-card')).toHaveText('✓ Trening na dziś zrobionyNastępny: Plan Dół, piątek');
+  await expect(page.locator('.start-card')).toHaveText('Trening zrobionyNastępny: Plan Dół, piątek');
   await expect(page.getByRole('button', { name: 'Zacznij trening' })).toHaveCount(0);
   // Another one can still be started; the plans are always in the same order
   await page.getByRole('button', { name: 'Wybierz trening' }).click();
@@ -469,13 +469,13 @@ test('starting a plan out of order does not move the queue', async ({ page }) =>
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
   await page.goto('/');
   await importExample(page);
-  await expect(page.locator('.start-card')).toHaveText(/^Plan Góra3\sćwiczenia · ok\.\s60\smin/);
+  await expect(page.locator('.start-card')).toHaveText(/^Plan Góra3\sćwiczeniaok\.\s60\smin/);
   await startPlan(page, 'Dół');
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
-  await expect(page.locator('.start-card')).toHaveText('✓ Trening na dziś zrobionyNastępny: Plan Góra, piątek');
+  await expect(page.locator('.start-card')).toHaveText('Trening zrobionyNastępny: Plan Góra, piątek');
   await page.clock.setSystemTime(new Date(2027, 0, 5, 18, 0, 0));
   await page.reload();
   await expect(page.locator('.start-card')).toHaveText('Dziś wolneNastępny: Plan Góra, piątek');
@@ -513,7 +513,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await finish();
   await page.getByRole('button', { name: 'Gotowe' }).click();
-  await expect(page.locator('.start-card')).toHaveText('✓ Trening na dziś zrobionyNastępny: Plan Dół, piątek');
+  await expect(page.locator('.start-card')).toHaveText('Trening zrobionyNastępny: Plan Dół, piątek');
 
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
   await expect(page.getByRole('tab', { name: 'Przegląd' })).toHaveAttribute('aria-selected', 'true');

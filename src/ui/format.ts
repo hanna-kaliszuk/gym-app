@@ -34,9 +34,12 @@ export function formatWeekdays(days: Weekday[]): string {
 /** "Plan A" for "A"; a name that already says it stays. */
 export const planTitle = (name: string): string => (/^plan\b/i.test(name) ? name : `Plan ${name}`);
 
-/** "5 ćwiczeń · ok. 60 min"; a line may break only between the parts. */
-export function planFacts(plan: Plan, minutes: number | undefined): string {
+/** "5 ćwiczeń", "ok. 60 min"; a line never breaks inside a part. */
+export function planFactParts(plan: Plan, minutes: number | undefined): string[] {
   const n = plan.items.length;
   const parts = [`${n} ${plural(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`, ...(minutes === undefined ? [] : [`ok. ${minutes} min`])];
-  return parts.map((part) => part.replaceAll(' ', '\u00a0')).join(' · ');
+  return parts.map((part) => part.replaceAll(' ', '\u00a0'));
 }
+
+/** "5 ćwiczeń · ok. 60 min" */
+export const planFacts = (plan: Plan, minutes: number | undefined): string => planFactParts(plan, minutes).join(' · ');

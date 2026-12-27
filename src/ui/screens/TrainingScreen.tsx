@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   addOneOffActivity,
   dateKey,
@@ -11,8 +11,8 @@ import {
   type TrainingHome,
 } from '../../core';
 import { WeekStrip } from '../charts/WeekStrip';
-import { Dialog, WarningIcon } from '../components';
-import { planFacts, planTitle } from '../format';
+import { CheckIcon, Dialog, PlayIcon, WarningIcon } from '../components';
+import { planFactParts, planTitle } from '../format';
 import { useNow } from '../hooks';
 import { ImportPlan } from './ImportPlan';
 import { useStartWorkout } from './StartSheet';
@@ -102,60 +102,68 @@ function TodayWorkout({ data, minutes, onOpenWorkout }: { data: TrainingHome; mi
 
   if (activeWorkout)
     return (
-      <div className="card start-card">
-        <h2>Trening w toku</h2>
-        <p className="muted">{planTitle(activeWorkout.planName)}</p>
-        <button className="btn" onClick={onOpenWorkout}>
-          Wróć do treningu
+      <StartCard look="plan" title={planTitle(activeWorkout.planName)} lines={['Trening w toku']}>
+        <button className="btn start-btn" aria-label="Wróć do treningu" onClick={onOpenWorkout}>
+          <PlayIcon />
+          Wróć
         </button>
-      </div>
+      </StartCard>
     );
 
-  if (!plan)
-    return (
-      <div className="card start-card">
-        <h2>Plany są jeszcze puste</h2>
-        <p className="muted">Dodaj ćwiczenia w zakładce Plany, żeby zacząć trening.</p>
-      </div>
-    );
+  if (!plan) return <StartCard title="Plany są jeszcze puste" lines={['Dodaj ćwiczenia w zakładce Plany, żeby zacząć trening.']} />;
 
   if (today === 'todo')
     return (
-      <div className="card start-card">
-        <h2>{planTitle(plan.name)}</h2>
-        <p className="muted">{planFacts(plan, minutes)}</p>
-        <button className="btn" onClick={() => void start(plan)}>
-          Zacznij trening
+      <StartCard look="plan" title={planTitle(plan.name)} lines={planFactParts(plan, minutes)}>
+        <button className="btn start-btn" aria-label="Zacznij trening" onClick={() => void start(plan)}>
+          <PlayIcon />
+          Zacznij
         </button>
         {error && (
           <p className="error small" role="alert">
             {error}
           </p>
         )}
-      </div>
+      </StartCard>
     );
 
   if (today === 'unplanned')
     return (
-      <div className="card start-card">
-        <h2>Żaden plan nie ma dnia</h2>
-        <p className="muted">Trening zaczniesz okrągłym przyciskiem na dole. Dni ustawisz w Ustawieniach.</p>
-      </div>
+      <StartCard
+        title="Żaden plan nie ma dnia"
+        lines={['Trening zaczniesz okrągłym przyciskiem na dole. Dni ustawisz w Ustawieniach.']}
+      />
     );
 
+  const next = data.next ? [nextWorkout(data.next)] : [];
+  if (today === 'rest') return <StartCard look="rest" title="Dziś wolne" lines={next} />;
   return (
-    <div className={`card start-card ${today === 'done' ? 'done' : ''}`}>
-      <h2>
-        {today === 'done' ? (
-          <>
-            <span aria-hidden="true">✓ </span>Trening na dziś zrobiony
-          </>
-        ) : (
-          'Dziś wolne'
+    <StartCard look="done" title="Trening zrobiony" lines={next}>
+      <span className="start-tick">
+        <CheckIcon />
+      </span>
+    </StartCard>
+  );
+}
+
+/** `look`: a plan (large name), done (green), a day off (sand); without it, a plain message. */
+function StartCard({ look, title, lines, children }: { look?: 'plan' | 'done' | 'rest'; title: string; lines: string[]; children?: ReactNode }) {
+  return (
+    <section className={`start-card ${look ?? ''}`} aria-label="Dzisiejszy trening">
+      <div className="start-text">
+        <h2>{title}</h2>
+        {lines.length > 0 && (
+          <p className={look === 'done' || look === 'rest' ? '' : 'muted'}>
+            {lines.map((line) => (
+              <span key={line} className="start-line">
+                {line}
+              </span>
+            ))}
+          </p>
         )}
-      </h2>
-      {data.next && <p className={today === 'done' ? '' : 'muted'}>{nextWorkout(data.next)}</p>}
-    </div>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -185,13 +193,13 @@ function ActivityRow({ activity: a, checked }: { activity: Activity; checked: bo
   return (
     <li className="tap-row">
       <button aria-pressed={on} onClick={() => void toggle()}>
-        <span>
-          {a.name}
-          {a.durationMin ? <span className="muted small"> {a.durationMin} min</span> : null}
+        <span className="activity-mark" aria-hidden="true">
+          <span>
+            <CheckIcon />
+          </span>
         </span>
-        <span className={`today-box ${on ? 'on' : ''}`} aria-hidden="true">
-          {on ? '✓' : ''}
-        </span>
+        <span className="activity-name">{a.name}</span>
+        {a.durationMin ? <span className="activity-time"> {a.durationMin} min</span> : null}
       </button>
     </li>
   );
@@ -225,7 +233,9 @@ function OtherActivity({ activities }: { activities: Activity[] }) {
           setStep(activities.length > 0 ? 'pick' : 'kind');
         }}
       >
-        <PlusIcon />
+        <span>
+          <PlusIcon />
+        </span>
       </button>
       {step === 'pick' && (
         <Dialog label="Inna aktywność" className="sheet" onClose={close}>

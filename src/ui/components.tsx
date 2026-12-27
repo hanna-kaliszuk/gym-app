@@ -71,11 +71,19 @@ export function PencilIcon() {
   );
 }
 
+export function PlayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 5.5v13l10.5-6.5z" />
+    </svg>
+  );
+}
+
 /** The tick of everything done; drawn like the other icons. */
 export function CheckIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5.5 12.5l4.2 4.2 8.8-9.2" />
+      <path pathLength={1} d="M5.5 12.5l4.2 4.2 8.8-9.2" />
     </svg>
   );
 }

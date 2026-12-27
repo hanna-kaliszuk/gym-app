@@ -121,7 +121,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await expect(other.getByRole('button', { name: 'Usuń plan' })).toHaveCount(0);
   // From there the round button, or the start screen, leads to the workout
   await tab(other, 'Dziś').click();
-  await expect(other.locator('.start-card h2')).toHaveText('Trening w toku');
+  await expect(other.locator('.start-card')).toContainText('Trening w toku');
   await tab(other, 'Wróć do treningu').click();
   await expect(other.locator('.ex-name')).toHaveText('Plank');
   await other.close();
