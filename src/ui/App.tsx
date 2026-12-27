@@ -76,7 +76,7 @@ export function App() {
         {place === 'workout' && !home ? null : inWorkout && summaryId ? (
           <WorkoutSummary sessionId={summaryId} onClose={() => open('today')} />
         ) : inWorkout && active ? (
-          <ActiveWorkout session={active} onFinished={setSummaryId} />
+          <ActiveWorkout session={active} onFinished={setSummaryId} onLeave={() => open('today')} />
         ) : tab === 'settings' ? (
           <SettingsScreen page={settings} onPage={setSettings} />
         ) : tab === 'today' ? (
@@ -98,20 +98,22 @@ export function App() {
           />
         )}
       </main>
-      <nav className="tabbar" aria-label="Zakładki">
-        {tabButton('plans', <ListIcon />)}
-        {tabButton('today', <HomeIcon />)}
-        <button
-          className="start-round"
-          aria-label={active ? 'Wróć do treningu' : 'Wybierz trening'}
-          aria-current={inWorkout ? 'page' : undefined}
-          onClick={() => (active ? open('workout') : setStarting(true))}
-        >
-          <PlayIcon />
-        </button>
-        {tabButton('progress', <ChartIcon />)}
-        {tabButton('settings', <GearIcon />)}
-      </nav>
+      {/* Not in a workout: only its own buttons there; "Więcej" has the way out. */}
+      {!(inWorkout && !summaryId) && (
+        <nav className="tabbar" aria-label="Zakładki">
+          {tabButton('plans', <ListIcon />)}
+          {tabButton('today', <HomeIcon />)}
+          <button
+            className="start-round"
+            aria-label={active ? 'Wróć do treningu' : 'Wybierz trening'}
+            onClick={() => (active ? open('workout') : setStarting(true))}
+          >
+            <PlayIcon />
+          </button>
+          {tabButton('progress', <ChartIcon />)}
+          {tabButton('settings', <GearIcon />)}
+        </nav>
+      )}
       {starting && home && (
         <StartSheet home={home} onStarted={() => open('workout')} onOpenPlans={() => open('plans')} onClose={() => setStarting(false)} />
       )}

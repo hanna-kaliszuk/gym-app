@@ -110,6 +110,8 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await expect(page.locator('.ex-name')).toHaveText('Plank');
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/2');
 
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Wyjdź bez kończenia' }).click();
   await tab(page, 'Plany').click();
   await page.getByRole('button', { name: /Push/ }).click();
   await expect(page.getByText(/kolejności nie można teraz zmieniać/)).toBeVisible();

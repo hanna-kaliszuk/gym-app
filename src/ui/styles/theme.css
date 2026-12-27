@@ -198,7 +198,7 @@ h2 .muted {
 }
 
 /* At the edge of the bar, so that the icons and names of all tabs stay in one line. */
-.tabbar button[aria-current='page']:not(.start-round)::after {
+.tabbar button[aria-current='page']::after {
   content: '';
   position: absolute;
   top: 0;
@@ -216,12 +216,6 @@ h2 .muted {
   border-radius: 50%;
   background: var(--primary-bg);
   color: var(--primary-text);
-}
-
-/* In the workout itself its own buttons lead. */
-.tabbar .start-round[aria-current='page'] {
-  background: transparent;
-  color: var(--text);
 }
 
 .start-round:active {
@@ -280,10 +274,10 @@ h2 .muted {
 .app:has(.workout) {
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(env(safe-area-inset-bottom) + var(--tab-h));
+  padding-bottom: 0;
 }
 
-/* All the room goes to the workout; settings and the theme are on the other tabs. */
+/* All the room goes to the workout; the bottom bar is not there either (App.tsx). */
 .app:has(.workout) .topbar {
   display: none;
 }
@@ -306,10 +300,10 @@ h2 .muted {
 /* What comes next, extra buttons, and the main button — always in the same place. */
 .dock {
   position: sticky;
-  bottom: calc(env(safe-area-inset-bottom) + var(--tab-h));
+  bottom: 0;
   z-index: 2;
   margin: auto -16px 0;
-  padding: 10px 16px 12px;
+  padding: 10px 16px calc(env(safe-area-inset-bottom) + 12px);
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
@@ -387,7 +381,7 @@ h2 .muted {
 
   .workout .dock {
     padding-top: 6px;
-    padding-bottom: 8px;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
   }
 
   .workout .dock .btn.big {
@@ -492,6 +486,10 @@ h2 .muted {
 :root[data-keyboard] .dock .row,
 :root[data-keyboard] .next-line {
   display: none;
+}
+
+:root[data-keyboard] .workout .dock {
+  padding-bottom: 8px;
 }
 
 .workout .card:has(.set-table) {

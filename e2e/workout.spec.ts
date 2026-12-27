@@ -371,7 +371,7 @@ test('any exercise can be chosen from the list under "Więcej"; the one left com
   expect(errors).toEqual([]);
 });
 
-test('small phone: load, reps and the save button are all visible; settings are only on the other tabs', async ({ page }) => {
+test('small phone: load, reps and the save button are all visible; no bottom bar in a workout', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
   await importExample(page);
@@ -394,14 +394,20 @@ test('small phone: load, reps and the save button are all visible; settings are 
   await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toHaveCount(0); // only after the planned sets
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Ustawienia' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Zamknij' }).click();
-  await expect(page.locator('main').getByRole('button', { name: /Ustawienia|motyw/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Plany', exact: true }).click();
+  await expect(page.locator('.tabbar')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Ustawienia|motyw/ })).toHaveCount(0);
+  // Out of it without ending it
+  const leave = async () => {
+    await page.getByRole('button', { name: 'Więcej' }).click();
+    await page.getByRole('button', { name: 'Wyjdź bez kończenia' }).click();
+  };
+  await leave();
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
   // Back to the workout: with the round button, or from the start screen
-  await page.getByRole('button', { name: 'Wróć do treningu' }).click();
+  await page.locator('.tabbar').getByRole('button', { name: 'Wróć do treningu' }).click();
   await sheet.getByRole('button', { name: 'Później' }).click(); // the unsaved set is asked for again
-  await page.getByRole('button', { name: 'Dziś', exact: true }).click();
+  await leave();
   await expect(page.locator('.start-card h2')).toHaveText('Trening w toku');
   await page.locator('.start-card').getByRole('button', { name: 'Wróć do treningu' }).click();
   await expect(page.getByRole('button', { name: 'Zapisz serię' })).toBeVisible();
