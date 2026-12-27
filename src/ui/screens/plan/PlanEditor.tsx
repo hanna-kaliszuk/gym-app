@@ -10,7 +10,7 @@ import {
 } from '../../../core';
 import { formatSetTargets, formatWeekdays } from '../../format';
 import { BackLink, ConfirmButton, formatRest, ListRow, MiniStepper } from '../../components';
-import { PlanDaysSheet } from './PlanDaysSheet';
+import { PlanDaysWindow } from './PlanDaysWindow';
 
 /** Edit one plan: name, day, exercises (order, sets, rest). Changes save immediately. */
 export function PlanEditor({
@@ -53,7 +53,7 @@ export function PlanEditor({
             <span className="muted small">{formatWeekdays(plan.weekdays)}</span>
           </ListRow>
         </ul>
-        {editingDays && <PlanDaysSheet plan={plan} time={data.time} onClose={() => setEditingDays(false)} />}
+        {editingDays && <PlanDaysWindow plan={plan} time={data.time} onClose={() => setEditingDays(false)} />}
       </div>
 
       {locked && (

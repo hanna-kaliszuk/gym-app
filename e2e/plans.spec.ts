@@ -171,7 +171,7 @@ test('activities and training days in settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: /^Dni treningowe/ }).click();
   const legs = page.getByRole('button', { name: /^Legs/ });
-  await expect(legs).toContainText('(ok. 60 min)'); // no workouts yet
+  await expect(legs).toContainText('ok. 60 min'); // no workouts yet
   await expect(legs).toContainText('bez dnia');
   await legs.click();
   await page.getByRole('button', { name: 'niedziela' }).click();

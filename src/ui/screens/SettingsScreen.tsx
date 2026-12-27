@@ -13,8 +13,8 @@ export type SettingsPage = 'list' | 'days' | 'activities' | 'import' | 'backup' 
 /** Title at the top of the screen. */
 export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 'Ustawienia' : PAGES[page].title);
 
-const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: () => ReactNode }> = {
-  days: { title: 'Dni treningowe', content: () => <TrainingDays /> },
+const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (onPage: (page: SettingsPage) => void) => ReactNode }> = {
+  days: { title: 'Dni treningowe', content: (onPage) => <TrainingDays onImport={() => onPage('import')} /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
   import: { title: 'Plan z pliku', content: () => <PlanFromFile /> },
   backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
@@ -28,7 +28,7 @@ export function SettingsScreen({ page, onPage }: { page: SettingsPage; onPage: (
   return (
     <div className="settings">
       <BackLink onClick={() => onPage('list')} label="Ustawienia" />
-      {PAGES[page].content()}
+      {PAGES[page].content(onPage)}
     </div>
   );
 }

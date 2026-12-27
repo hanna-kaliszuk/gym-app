@@ -14,7 +14,7 @@ export function ActivitiesEditor() {
 
   return (
     <>
-      <p className="muted small">Do odhaczania na ekranie „Dziś”, bez timera.</p>
+      <p className="muted page-intro">Do odhaczania na ekranie „Dziś”, bez timera.</p>
       {activities.length > 0 && (
         <ul className="list surface-list">
           {activities.map((a) => (

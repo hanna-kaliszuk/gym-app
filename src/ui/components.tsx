@@ -106,6 +106,18 @@ export function ExclamationIcon() {
   );
 }
 
+/** The card a page of Ustawienia starts with: how things are now. Looks like the main card of „Dziś”. */
+export function StatusCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="start-card">
+      <div className="start-text">
+        <h2>{title}</h2>
+        <p className="muted">{children}</p>
+      </div>
+    </section>
+  );
+}
+
 /** A list row that opens something: the whole row is the button. */
 export function ListRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
