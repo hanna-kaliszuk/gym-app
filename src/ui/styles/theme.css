@@ -68,9 +68,22 @@ select {
   /* Names of exercises can be long. */
   min-width: 0;
   overflow-wrap: break-word;
-  line-height: 1.2;
-  font-size: var(--text-2xl);
+  line-height: 1.1;
+  font-size: var(--text-title);
+  letter-spacing: -0.02em;
   margin: 0;
+}
+
+/* Quieter than the title, and in line with the right edge of the content. */
+.topbar .icon-btn {
+  margin-right: -12px;
+  color: var(--muted);
+}
+
+.topbar .icon-btn svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.8;
 }
 
 .icon-btn {
@@ -1518,10 +1531,25 @@ h2 .muted {
   font-size: var(--text-2xl);
 }
 
+.goal-head p {
+  color: var(--muted);
+}
+
+.goal-head strong {
+  color: var(--text);
+}
+
 .goal-tick {
+  display: inline-block;
+  margin-left: 6px;
   color: var(--positive);
-  font-size: var(--text-xl);
-  font-weight: 700;
+  vertical-align: -3px;
+}
+
+.goal-tick svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .goal-bar {
@@ -1863,53 +1891,88 @@ button.count-row:active {
   .topbar h1 {
     font-size: var(--text-2xl-small);
   }
+
+  .tabbar {
+    padding: 0 6px;
+  }
+
+  .tabbar button {
+    font-size: 0.6875rem;
+  }
 }
 
 /* --- Trening: start screen -------------------------------------------------- */
 
 .week-strip {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  margin-bottom: 20px;
-  text-align: center;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0 -6px 22px;
 }
 
 .strip-day {
   display: flex;
+  justify-self: center;
+  width: min(46px, 100%);
+  height: 82px;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  border-radius: 23px;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.strip-day.today {
+  background: var(--day);
+  box-shadow: var(--shadow-surface);
+  font-weight: 700;
 }
 
 .strip-name {
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .strip-day.today .strip-name {
-  color: var(--text);
-  font-weight: 700;
-  box-shadow: 0 2px 0 var(--accent);
+  color: var(--on-day);
 }
 
+/* Under the date, always the same height: a tick, a ring (planned), a dot (planned today) or nothing. */
 .strip-mark {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 2px solid transparent;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  font-variant-numeric: tabular-nums;
 }
 
-.strip-day.ahead .strip-mark {
-  border-color: var(--border);
+.strip-day.ahead .strip-mark::after {
+  content: '';
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+}
+
+.strip-day.ahead.today .strip-mark::after {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .strip-day.on .strip-mark {
   background: var(--positive);
   color: var(--on-positive);
-  font-weight: 700;
+}
+
+.strip-mark svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* Plans to start, in the window of the round button. Many of them scroll; the button stays. */
@@ -2012,7 +2075,7 @@ button.count-row:active {
 }
 
 .home .goal-head h2 {
-  font-size: var(--text-lg);
+  font-size: var(--text-body);
 }
 
 .home > :last-child {
@@ -2020,6 +2083,7 @@ button.count-row:active {
 }
 
 .home .goal-head strong {
+  font-size: var(--text-xl);
   line-height: 1;
 }
 

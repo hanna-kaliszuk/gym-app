@@ -71,6 +71,15 @@ export function PencilIcon() {
   );
 }
 
+/** The tick of everything done; drawn like the other icons. */
+export function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5.5 12.5l4.2 4.2 8.8-9.2" />
+    </svg>
+  );
+}
+
 export function WarningIcon() {
   return (
     <svg className="warning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

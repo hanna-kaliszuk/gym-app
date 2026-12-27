@@ -220,7 +220,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: '‹ Podsumowanie' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
-  await expect(page.locator('.goal-head')).toContainText('1/2');
+  await expect(page.locator('.goal-head')).toContainText('1 z 2');
   await expect(page.locator('.start-card')).toHaveText('✓ Trening na dziś zrobionyNastępny: Plan Dół, piątek');
   await expect(page.getByRole('button', { name: 'Zacznij trening' })).toHaveCount(0);
   // Another one can still be started; the plans are always in the same order
@@ -461,7 +461,7 @@ test('discarding a workout', async ({ page }) => {
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
   await expect(page.locator('.start-card')).toBeVisible();
-  await expect(page.locator('.goal-head')).toContainText('0/2');
+  await expect(page.locator('.goal-head')).toContainText('0 z 2');
   expect(errors).toEqual([]);
 });
 
@@ -500,7 +500,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Usuń trening' }).click();
   await expect(page.getByText(/Usunąć ten trening \(Góra, 0 serii\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Tak, usuń' }).click();
-  await expect(page.locator('.goal-head')).toContainText('0/2');
+  await expect(page.locator('.goal-head')).toContainText('0 z 2');
   await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
 
   // 2) Finished with a set, noticed later: Postępy → the workout → Usuń
@@ -535,7 +535,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Przejdź do treningu' }).click();
   await expect(page.getByRole('heading', { name: 'Dziś', exact: true })).toBeVisible();
   await page.locator('.tabbar').getByRole('button', { name: 'Dziś' }).click();
-  await expect(page.locator('.goal-head')).toContainText('0/2');
+  await expect(page.locator('.goal-head')).toContainText('0 z 2');
   await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
   expect(errors).toEqual([]);
 });

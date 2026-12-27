@@ -43,7 +43,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.reload();
   await quickWorkout(page, '42,5', 8);
 
-  await expect(page.locator('.strip-day.on')).toHaveText(['Pn✓']);
+  await expect(page.locator('.strip-day.on')).toHaveText([/^Pn\d+$/]);
   await tab(page, 'Postępy');
   await expect(page.locator('.goal svg .bar')).toHaveCount(2); // two weeks with one workout each
   await expect(page.locator('.goal svg .goal-line')).toHaveCount(1);
@@ -86,7 +86,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
 
   // The tab bar leads to the summary: goal, calendar, number of workouts, records
   await tab(page, 'Postępy');
-  await expect(page.locator('.goal')).toContainText('1/2');
+  await expect(page.locator('.goal')).toContainText('1 z 2');
   const cal = page.getByRole('region', { name: 'Kalendarz treningów' });
   await expect(page.locator('.topbar h1')).toHaveText('Postępy');
   await expect(cal.locator('.day:not(.outside)')).toHaveCount(31); // this month

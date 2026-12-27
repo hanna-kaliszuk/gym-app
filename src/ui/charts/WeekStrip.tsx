@@ -1,10 +1,11 @@
 import { dateKey, WEEKDAY_NAMES, type Weekday } from '../../core';
-import { WEEKDAY_SHORT } from '../components';
+import { CheckIcon, WEEKDAY_SHORT } from '../components';
 import { periodOf, weeksOf } from '../periods';
 
 /**
  * This week at a glance, only to look at: a tick = there was a workout, a ring = a training day
- * still ahead (a missed one is not marked: its workout waits in the queue). Today is underlined.
+ * still ahead (a missed one is not marked: its workout waits in the queue). Today is raised; with
+ * a workout to do, it has a dot in place of the ring.
  */
 export function WeekStrip({ trained, planned, now }: { trained: Set<string>; planned: Set<Weekday>; now: Date }) {
   const today = dateKey(now);
@@ -19,7 +20,8 @@ export function WeekStrip({ trained, planned, now }: { trained: Set<string>; pla
       {days.map((d, i) => (
         <span key={i} className={`strip-day ${d.on ? 'on' : ''} ${d.ahead ? 'ahead' : ''} ${d.today ? 'today' : ''}`}>
           <span className="strip-name">{WEEKDAY_SHORT[i]}</span>
-          <span className="strip-mark">{d.on ? '✓' : d.date.getDate()}</span>
+          <span>{d.date.getDate()}</span>
+          <span className="strip-mark">{d.on && <CheckIcon />}</span>
         </span>
       ))}
     </div>
