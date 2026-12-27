@@ -162,6 +162,10 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // The last set: the window is about it, the rest behind already about the next exercise
   await expect(sheet).toContainText('Lat pulldownSeria 3/3');
   await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
+  // The table under the window still has the sets of the exercise being saved
+  await expect(page.locator('.set-table caption')).toHaveText('Lat pulldown');
+  await expect(page.locator('.set-table tbody tr')).toHaveText([/42,5 kg × 10/, /42,5 kg × 8/, /–/]);
+  await expect(page.locator('.set-table [aria-current] th')).toHaveText('3');
   // A mistake can still be corrected: "Zmień" opens the field
   await loadLine.getByRole('button', { name: 'Zmień' }).click();
   await expect(load).toHaveValue('45');
@@ -226,7 +230,11 @@ test('small phone: load, reps and the save button are all visible; settings are 
   // The clock of the rest stays in view above the window
   const clock = (await page.locator('.timer-digits').boundingBox())!;
   expect(clock.y + clock.height).toBeLessThanOrEqual((await sheet.boundingBox())!.y);
+  // without the load of the next set and the buttons, until the window is closed
+  await expect(page.locator('.workout > .entry')).toHaveCount(0);
+  await expect(page.locator('.dock')).toBeHidden();
   await sheet.getByRole('button', { name: 'Później' }).click();
+  await expect(page.locator('.dock')).toBeVisible();
 
   await page.getByRole('button', { name: 'Więcej' }).click();
   await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toHaveCount(0); // only after the planned sets

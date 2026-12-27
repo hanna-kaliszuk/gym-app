@@ -206,8 +206,8 @@ export function Dialog({
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom ("light" = the screen behind stays readable), "popup" = in the middle. */
-  className: 'sheet' | 'sheet light' | 'popup';
+  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = in the middle. */
+  className: 'sheet' | 'sheet solo' | 'popup';
   role?: 'alertdialog';
   tapOutside?: boolean;
   onClose: () => void;

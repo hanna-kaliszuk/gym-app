@@ -484,6 +484,12 @@ h2 .muted {
   padding-left: 8px;
 }
 
+.set-table caption {
+  padding: 0 8px 4px;
+  font-weight: 600;
+  text-align: left;
+}
+
 .set-table thead th {
   height: auto;
   padding-bottom: 4px;
@@ -553,8 +559,9 @@ h2 .muted {
   background: rgba(0, 0, 0, 0.5);
 }
 
-.sheet.light::backdrop {
-  background: rgba(0, 0, 0, 0.2);
+/* Saving a set: only the clock and the sets of the exercise stay in view above the window. */
+.workout:has(> .sheet.solo) > .dock {
+  visibility: hidden;
 }
 
 .dialog-body {

@@ -133,7 +133,7 @@ export function ActiveWorkout({
         )}
       </section>
 
-      {(resting || entryOpen) && !v.paused && comingIdx !== null && coming && (
+      {resting && !v.paused && comingIdx !== null && coming && (
         <section className="card entry">
           <LoadStepper
             exercise={coming}
@@ -144,7 +144,10 @@ export function ActiveWorkout({
         </section>
       )}
 
-      {!warmup && (
+      {/* Under the window: the exercise being saved, also after its last set, when the clock is about the next one. */}
+      {entryOpen ? (
+        <SetTable name={onNext ? ex.name : undefined} exercise={ex} planned={v.plannedSets} done={v.setsDone} last={last} current={v.setNumber} onEdit={setEditing} />
+      ) : !warmup && (
         <SetTable exercise={shown.exercise} planned={shown.planned} done={shown.done} last={onNext ? lastOfNext : last} current={finished ? null : setNumber} onEdit={setEditing} />
       )}
 
@@ -185,7 +188,7 @@ export function ActiveWorkout({
       </section>
 
       {entryOpen && (
-        <Dialog label="Zapisz serię" className="sheet light" tapOutside={false} onClose={() => setLater(setKey)}>
+        <Dialog label="Zapisz serię" className="sheet solo" tapOutside={false} onClose={() => setLater(setKey)}>
           <h2>{ex.name}</h2>
           <p className="muted">
             {capital(setTitle(ex, v.setNumber, v.plannedSets))} · cel: {formatTarget(ex.type, entryTarget)}
@@ -268,6 +271,7 @@ function MainButton({ onPress, quiet = false, children }: { onPress: () => unkno
  * one to correct it. Nothing to compare and nothing saved yet: not shown.
  */
 function SetTable({
+  name,
   exercise,
   planned,
   done,
@@ -275,6 +279,8 @@ function SetTable({
   current,
   onEdit,
 }: {
+  /** Heading, when the exercise is not the one named at the clock. */
+  name?: string;
   exercise: Exercise;
   planned: number;
   done: SetLog[];
@@ -287,6 +293,7 @@ function SetTable({
   return (
     <section className="card">
       <table className="set-table">
+        {name && <caption>{name}</caption>}
         <thead>
           <tr>
             <th scope="col">Seria</th>
