@@ -14,8 +14,8 @@ const tab = (page: Page, name: string) => page.locator('.tabbar').getByRole('but
 
 /** One "Góra" workout (picked from the list, whatever the queue says): a single set of Lat pulldown at `load` × `reps`, then finish early. */
 async function quickWorkout(page: Page, load: string, reps: number) {
-  await page.getByRole('button', { name: 'Inny plan…' }).click();
-  await page.locator('li', { hasText: 'Góra' }).getByRole('button', { name: 'Zacznij' }).click();
+  await page.getByRole('radio', { name: 'Góra' }).click();
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.clock.fastForward('00:30');
@@ -42,11 +42,10 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.reload();
   await quickWorkout(page, '42,5', 8);
 
-  const progress = page.locator('.card', { hasText: 'Treningi w ostatnich 8 tygodniach' });
-  await expect(progress.locator('svg .bar')).toHaveCount(2); // two weeks with one workout each
-  await expect(progress.getByText('Lat pulldown')).toBeVisible();
-  await expect(progress.getByText(/42,5 kg × 8/)).toBeVisible();
-  await progress.getByRole('button', { name: 'Postęp' }).click();
+  await expect(page.locator('.home svg .bar')).toHaveCount(2); // two weeks with one workout each
+  await expect(page.locator('.strip-day.on')).toHaveText(['Pn✓']);
+  await tab(page, 'Postępy');
+  await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8/ }).click();
 
   // Opens Postępy → Lat pulldown
   await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');

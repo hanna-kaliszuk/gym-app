@@ -46,7 +46,8 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.goto('/');
   await importExample(page);
 
-  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
   await page.clock.fastForward('05:00');
   await expectTimer(page, '5:00', 'up');
@@ -147,8 +148,8 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: '‹ Podsumowanie' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
-  await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('1 / 2');
-  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Dół');
+  await expect(page.locator('.goal-head')).toContainText('1 z 2 treningów');
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Dół');
   expect(errors).toEqual([]);
 });
 
@@ -180,7 +181,7 @@ test('discarding a workout', async ({ page }) => {
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
   await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
-  await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('0 / 2');
+  await expect(page.locator('.goal-head')).toContainText('0 z 2 treningów');
   expect(errors).toEqual([]);
 });
 
@@ -188,13 +189,14 @@ test('starting a plan out of order does not move the queue', async ({ page }) =>
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
   await page.goto('/');
   await importExample(page);
-  await page.getByRole('button', { name: 'Inny plan…' }).click();
-  await page.locator('li', { hasText: 'Dół' }).getByRole('button', { name: 'Zacznij' }).click();
+  await page.getByRole('radio', { name: 'Dół' }).click();
+  await expect(page.locator('.start-card')).toContainText('Poza kolejką · 4 ćwiczenia');
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
-  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
 });
 
 test('a workout finished by mistake can be deleted (right away or later from the history)', async ({ page }) => {
@@ -210,16 +212,18 @@ test('a workout finished by mistake can be deleted (right away or later from the
   };
 
   // 1) Deleted right away, on the summary
-  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await finish();
   await page.getByRole('button', { name: 'Usuń trening' }).click();
   await expect(page.getByText(/Usunąć ten trening \(Góra, 0 serii\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Tak, usuń' }).click();
-  await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('0 / 2');
-  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
+  await expect(page.locator('.goal-head')).toContainText('0 z 2 treningów');
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
 
   // 2) Finished with a set, noticed later: Postępy → the workout → Usuń
-  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
@@ -227,7 +231,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await finish();
   await page.getByRole('button', { name: 'Gotowe' }).click();
-  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Dół');
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Dół');
 
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
   await expect(page.getByRole('tab', { name: 'Przegląd' })).toHaveAttribute('aria-selected', 'true');
@@ -249,8 +253,8 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Przejdź do treningu' }).click();
   await expect(page.getByRole('heading', { name: 'Trening', exact: true })).toBeVisible();
   await page.locator('.tabbar').getByRole('button', { name: 'Trening' }).click();
-  await expect(page.locator('li', { hasText: 'Treningi' })).toContainText('0 / 2');
-  await expect(page.locator('li', { hasText: 'Następny w kolejce' })).toContainText('Góra');
+  await expect(page.locator('.goal-head')).toContainText('0 z 2 treningów');
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
   expect(errors).toEqual([]);
 });
 
@@ -259,7 +263,8 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
   await page.goto('/');
   await importExample(page);
-  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.clock.fastForward('01:00');
   await expectTimer(page, '1:00', 'up');
 

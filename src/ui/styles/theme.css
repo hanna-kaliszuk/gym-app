@@ -930,11 +930,6 @@ h2 .muted {
   box-shadow: var(--shadow-raised);
 }
 
-.subhead {
-  font-size: var(--text-label);
-  margin: 16px 0 4px;
-}
-
 /* Charts (dataviz spec): one series color, 2px line, ringed dots, hairline grid,
    text in text tokens — never in the series color. */
 .chart {
@@ -1047,27 +1042,6 @@ h2 .muted {
   height: 8px;
   background: var(--chart);
   transform: rotate(45deg);
-}
-
-.table-view summary {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  padding: 6px 0;
-}
-
-.table-view table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.table-view th,
-.table-view td {
-  text-align: left;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line);
 }
 
 .stat {
@@ -1643,4 +1617,197 @@ button.count-row:active {
   .topbar h1 {
     font-size: var(--text-2xl-small);
   }
+}
+
+/* --- Trening: start screen -------------------------------------------------- */
+
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: var(--gap);
+  text-align: center;
+}
+
+.strip-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.strip-name {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.strip-day.today .strip-name {
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.strip-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+
+.strip-day.ahead .strip-mark {
+  border-color: var(--border);
+}
+
+.strip-day.on .strip-mark {
+  background: var(--positive);
+  color: var(--on-positive);
+  font-weight: 700;
+}
+
+/* One row, swiped sideways when the names do not fit; it reaches both edges of the screen. */
+.plan-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px var(--gap);
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.plan-row::-webkit-scrollbar {
+  display: none;
+}
+
+.plan-row .chip {
+  flex: none;
+  min-width: var(--tap);
+  max-width: 70%;
+  padding: 0 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start-card h2 {
+  margin-bottom: 2px;
+  font-size: var(--text-xl);
+  overflow-wrap: break-word;
+}
+
+.start-card p {
+  margin: 0 0 12px;
+  font-size: var(--text-label); /* one line on a 375px phone */
+}
+
+.start-card .error {
+  margin: 8px 0 0;
+}
+
+.backup-line {
+  display: flex;
+  width: 100%;
+  min-height: var(--tap);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: var(--gap);
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.backup-line .chevron {
+  margin-left: auto;
+}
+
+.today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.today-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.today-head .link {
+  padding-right: 0;
+  font-size: var(--text-label);
+}
+
+.home section > p {
+  margin: 0;
+}
+
+/* Tighter than in Postępy: everything has to fit without scrolling. */
+.home .goal-head {
+  margin-bottom: 0;
+}
+
+.home .goal-head strong {
+  line-height: 1;
+}
+
+.home .chart {
+  margin: 0;
+}
+
+.today-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.today-chip {
+  display: flex;
+  min-height: var(--tap);
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip-note {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.today-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border);
+  border-radius: 7px;
+  line-height: 1;
+}
+
+.today-chip.on,
+.today-chip.on .today-box {
+  border-color: var(--positive);
+}
+
+.today-chip.on .today-box {
+  background: var(--positive);
+  color: var(--on-positive);
+}
+
+.backup-line:active,
+.today-chip:active {
+  opacity: 0.7;
 }

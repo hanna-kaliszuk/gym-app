@@ -19,7 +19,7 @@ export interface TrainingHome {
   next: { daysAway: number; weekday: Weekday; planName: string | null } | null;
   /** The plan the big start button starts (the next one in the queue, if it has exercises). */
   defaultPlan: Plan | null;
-  /** "Inny plan…": every plan with exercises, queue order first; `inQueue` = it is the next one. */
+  /** Every plan that can be started (has exercises), queue order first; `inQueue` = it is the next one. */
   otherPlans: { plan: Plan; inQueue: boolean }[];
   week: WeekSummary;
   /** Workouts per week, last 8 weeks (oldest first). */
@@ -41,7 +41,7 @@ interface TrainingData {
 }
 
 export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
-  const week = weekSummary(d.plans, d.sessions, d.activities, d.checks, now);
+  const week = weekSummary(d.plans, d.sessions, d.sets, d.activities, d.checks, now);
   const next = nextTrainingDate(d.plans, d.sessions, now);
   const today = weekdayOf(now);
   const checked = new Set(d.checks.filter((c) => c.date === dateKey(now)).map((c) => c.activityId));
@@ -61,7 +61,7 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
     defaultPlan,
     otherPlans: plansByDay(startable).map((plan) => ({ plan, inQueue: plan.id === week.nextPlan?.id })),
     week,
-    weeks: workoutsPerWeek(d.sessions, 8, now),
+    weeks: workoutsPerWeek(d.sessions, d.sets, 8, now),
     records: latestPerExercise(recentRecords(d.exercises, d.sets, d.sessions, now.getTime() - 30 * 86_400_000)).slice(0, 5),
     todaysActivities: d.activities
       .filter((a) => !a.archived && a.weekdays.includes(today))

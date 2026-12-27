@@ -62,11 +62,8 @@ export function App() {
           <SettingsScreen page={settings} onPage={setSettings} />
         ) : tab === 'training' ? (
           <TrainingScreen
-            onOpenExercise={(id) => {
-              setProgressExercise(id);
-              setTab('progress');
-            }}
             onOpenSettings={() => setSettings('list')}
+            onOpenActivities={() => setSettings('activities')}
             onOpenBackup={() => setSettings('backup')}
           />
         ) : tab === 'plan' ? (

@@ -39,7 +39,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
 
   // A workout with one set
-  await page.getByRole('button', { name: /Zacznij trening — Góra/ }).click();
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
@@ -107,7 +107,7 @@ test('export → wiped app → import restores workouts, measurements and photos
 
   // Everything is back: workout, record history, measurement, photo
   await tab(p2, 'Trening');
-  await expect(p2.locator('li', { hasText: 'Treningi' })).toContainText('1 / 2');
+  await expect(p2.locator('.goal-head')).toContainText('1 z 2 treningów');
   await tab(p2, 'Postępy');
   await p2.locator('.count-row').click();
   await expect(p2.locator('.workouts li', { hasText: 'Góra' })).toContainText('1 seria'); // workout history
@@ -136,14 +136,19 @@ test('backup reminder after 30 days without an export', async ({ page }) => {
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
-  await expect(page.getByText('Nie masz jeszcze kopii zapasowej.')).toHaveCount(0); // data is new
+  await expect(page.getByText(/Nie masz jeszcze kopii zapasowej/)).toHaveCount(0); // data is new
 
   // Set the date directly: fastForward() beyond 2^31 ms (~24.8 days) overflows Playwright's
   // fake timers and stalls the page — a test-tool limit, not an app issue.
-  await page.clock.setSystemTime(new Date(2027, 1, 5, 18, 0, 0));
+  await page.clock.setSystemTime(new Date(2027, 1, 9, 18, 0, 0)); // Tuesday: there is an activity too
   await page.reload();
   await expect(page.getByText(/Nie masz jeszcze kopii zapasowej/)).toBeVisible();
-  await page.getByRole('button', { name: 'Przejdź do kopii zapasowej' }).click();
+  // Even with the reminder and an activity everything fits without scrolling (iPhone 13 without
+  // the status bar and the home indicator).
+  await page.setViewportSize({ width: 390, height: 763 });
+  await expect(page.getByRole('button', { name: /Yoga/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: /Nie masz jeszcze kopii zapasowej/ }).click();
   await expect(page.getByRole('heading', { name: 'Kopia zapasowa' })).toBeVisible(); // straight to it
 });
 

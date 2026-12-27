@@ -102,7 +102,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
 
   // Workout follows the new order; the plan can't be reordered meanwhile
   await tab(page, 'Trening').click();
-  await page.getByRole('button', { name: /Zacznij trening — Push/ }).click();
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await expect(page.locator('.ex-name')).toHaveText('Plank');
   await expect(page.getByText('Seria 1 z 2')).toBeVisible();
@@ -171,13 +171,18 @@ test('activities and training days in settings', async ({ page }) => {
 
   await tab(page, 'Trening').click();
   await expect(page.getByText(/Za 2 dni/)).toBeVisible();
-  await expect(page.getByText('Aktywności na dziś')).toBeVisible();
-  await page.getByLabel(/Yoga/).check();
-  await expect(page.locator('li', { hasText: 'Aktywności' }).first()).toContainText('1 / 2');
+  await expect(page.locator('.strip-day.ahead')).toHaveText(['Cz7', 'Nd10']);
+  const yoga = page.getByRole('button', { name: /Yoga 30 min/ });
+  await yoga.click();
+  await expect(yoga).toHaveAttribute('aria-pressed', 'true');
+  await page.reload(); // saved, not just shown
+  await expect(yoga).toHaveAttribute('aria-pressed', 'true');
+  await yoga.click();
+  await expect(yoga).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Zmień dni' }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Aktywności');
 
   // Deleting the activity keeps today's check-off in history
-  await page.getByRole('button', { name: 'Ustawienia' }).click();
-  await page.getByRole('button', { name: /^Aktywności/ }).click();
   await page.getByRole('button', { name: /^Yoga/ }).click();
   await page.getByRole('button', { name: 'Usuń aktywność' }).click();
   await page.getByRole('button', { name: 'Usuń', exact: true }).click();

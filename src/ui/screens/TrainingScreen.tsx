@@ -1,23 +1,35 @@
 import { useEffect, useState } from 'react';
-import { setActivityDone, startWorkout, useTrainingHome, WEEKDAY_NAMES, type Activity, type Plan, type TrainingHome } from '../../core';
+import {
+  dateKey,
+  plural,
+  setActivityDone,
+  startWorkout,
+  useActivities,
+  usePlanTimes,
+  useTrainingHome,
+  useWorkoutHistory,
+  WEEKDAY_NAMES,
+  type Activity,
+  type TrainingHome,
+} from '../../core';
 import { WeekBars } from '../charts/WeekBars';
-import { formatResult, formatWeekdays } from '../format';
+import { WeekStrip } from '../charts/WeekStrip';
+import { WarningIcon } from '../components';
+import { useNow } from '../hooks';
 import { ImportPlan } from './ImportPlan';
+import { WeekGoalHead } from './WeekGoalHead';
 import { ActiveWorkout } from './workout/ActiveWorkout';
 import { WorkoutSummary } from './workout/WorkoutSummary';
 
-export function TrainingScreen({
-  onOpenExercise,
-  onOpenSettings,
-  onOpenBackup,
-}: {
-  onOpenExercise: (exerciseId: string) => void;
-  onOpenSettings: () => void;
+interface Links {
+  onOpenActivities: () => void;
   onOpenBackup: () => void;
-}) {
+}
+
+export function TrainingScreen({ onOpenSettings, ...links }: Links & { onOpenSettings: () => void }) {
   const [summaryId, setSummaryId] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The app can stay open overnight: "today" has to follow the clock.
+  useNow(60_000);
   const data = useTrainingHome();
   if (!data) return null;
 
@@ -37,13 +49,94 @@ export function TrainingScreen({
     );
   }
 
-  const { week: s, next, defaultPlan } = data;
+  return <Home data={data} {...links} />;
+}
 
-  async function start(plan: Plan) {
+/** Start screen, meant to fit without scrolling: the week, the workout to start, the goal, today's activities. */
+function Home({ data, onOpenActivities, onOpenBackup }: Links & { data: TrainingHome }) {
+  const plans = usePlanTimes();
+  const history = useWorkoutHistory();
+  const activities = useActivities();
+  if (!plans || !history || !activities) return null;
+
+  return (
+    <div className="home">
+      <WeekStrip
+        now={new Date()}
+        trained={new Set(history.filter((h) => h.setCount > 0).map((h) => dateKey(new Date(h.session.startedAt))))}
+        planned={new Set(plans.flatMap(({ plan }) => plan.weekdays))}
+      />
+
+      <StartCard data={data} minutesOf={(planId) => plans.find((p) => p.plan.id === planId)?.time.minutes} />
+
+      {data.backupReminder && (
+        <button className="backup-line" onClick={onOpenBackup}>
+          <WarningIcon />
+          <span>{data.backupReminder.everExported ? 'Ostatnia kopia ma ponad 30 dni' : 'Nie masz jeszcze kopii zapasowej'}</span>
+          <span className="chevron" aria-hidden="true">
+            ›
+          </span>
+        </button>
+      )}
+
+      <div className="card">
+        <WeekGoalHead week={data.week} />
+        {data.weeks.some((w) => w.count > 0) && <WeekBars weeks={data.weeks} />}
+      </div>
+
+      {activities.length > 0 && (
+        <section aria-label="Aktywności na dziś">
+          <div className="today-head">
+            <h2>Na dziś</h2>
+            <button className="link" onClick={onOpenActivities}>
+              Zmień dni
+            </button>
+          </div>
+          {data.todaysActivities.length > 0 ? (
+            <div className="today-chips">
+              {data.todaysActivities.map(({ activity: a, done }) => (
+                <ActivityChip key={a.id} activity={a} checked={done} />
+              ))}
+            </div>
+          ) : (
+            <p className="muted small">Brak aktywności.</p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** The plan to start: the planned one is chosen, another is one tap away in the row above. */
+function StartCard({ data, minutesOf }: { data: TrainingHome; minutesOf: (planId: string) => number | undefined }) {
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { next, defaultPlan, otherPlans } = data;
+
+  if (!defaultPlan)
+    return (
+      <div className="card">
+        <h2>Plany są jeszcze puste</h2>
+        <p className="muted">Dodaj ćwiczenia w zakładce Plan, żeby zacząć trening.</p>
+      </div>
+    );
+
+  // The planned one first, the others in the order of their days.
+  const choices = [...otherPlans].sort((a, b) => Number(b.plan.id === defaultPlan.id) - Number(a.plan.id === defaultPlan.id));
+  const { plan, inQueue } = choices.find((c) => c.plan.id === pickedId) ?? choices[0]!;
+  const when = !data.week.nextPlan
+    ? 'Bez dnia'
+    : !inQueue || !next
+      ? 'Poza kolejką'
+      : next.daysAway === 0
+        ? 'Dziś'
+        : `${next.daysAway === 1 ? 'Jutro' : `Za ${next.daysAway} dni`} (${WEEKDAY_NAMES[next.weekday]})`;
+  const count = plan.items.length;
+
+  async function start() {
     setError(null);
     try {
       await startWorkout(plan);
-      setPicking(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nie udało się rozpocząć treningu');
     }
@@ -51,149 +144,59 @@ export function TrainingScreen({
 
   return (
     <>
-      {data.backupReminder && (
-        <div className="notice" role="status">
-          <p>
-            {data.backupReminder.everExported ? 'Ostatnia kopia zapasowa ma ponad 30 dni.' : 'Nie masz jeszcze kopii zapasowej.'} Zrób kopię,
-            żeby nie stracić historii i zdjęć.
-          </p>
-          <button className="btn secondary" onClick={onOpenBackup}>
-            Przejdź do kopii zapasowej
-          </button>
+      {choices.length > 1 && (
+        <div className="plan-row" role="radiogroup" aria-label="Plan treningu">
+          {choices.map(({ plan: p }) => (
+            <button key={p.id} className={`chip ${p.id === plan.id ? 'on' : ''}`} role="radio" aria-checked={p.id === plan.id} onClick={() => setPickedId(p.id)}>
+              {p.name}
+            </button>
+          ))}
         </div>
       )}
-      <div className="card">
-        <h2>Następny trening</h2>
-        {next ? (
-          <p>
-            <strong>{next.daysAway === 0 ? 'Dziś' : next.daysAway === 1 ? 'Jutro' : `Za ${next.daysAway} dni`}</strong>{' '}
-            <span className="muted">({WEEKDAY_NAMES[next.weekday]})</span> — plan <strong>{next.planName}</strong>
-          </p>
-        ) : (
-          <p className="muted">Żaden plan nie ma przypisanego dnia.</p>
-        )}
-        {defaultPlan && (
-          <button className="btn big" onClick={() => start(defaultPlan)}>
-            Zacznij trening — {defaultPlan.name}
-          </button>
-        )}
-        <button className="btn secondary" onClick={() => setPicking(!picking)}>
-          {picking ? 'Ukryj' : 'Inny plan…'}
+      <div className="card start-card">
+        <h2>{/^plan\b/i.test(plan.name) ? plan.name : `Plan ${plan.name}`}</h2>
+        <p className="muted">
+          {when} · {count} {plural(count, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')} · ok. {minutesOf(plan.id)} min
+        </p>
+        <button className="btn" onClick={start}>
+          Zacznij trening
         </button>
-        {picking && (
-          <ul className="list">
-            {data.otherPlans.map(({ plan: p, inQueue }) => (
-              <li key={p.id}>
-                <span>
-                  {p.name}{' '}
-                  <span className="muted small">
-                    {formatWeekdays(p.weekdays)}
-                    {inQueue ? ' · w kolejce' : ' · poza kolejką'}
-                  </span>
-                </span>
-                <button className="link" onClick={() => start(p)}>Zacznij</button>
-              </li>
-            ))}
-          </ul>
+        {error && (
+          <p className="error small" role="alert">
+            {error}
+          </p>
         )}
-        {error && <p className="error small">{error}</p>}
       </div>
-
-      <div className="card">
-        <h2>Ten tydzień</h2>
-        <ul className="list">
-          <li><span>Treningi</span><strong>{s.workoutsDone} / {s.workoutsPlanned}</strong></li>
-          <li><span>Aktywności</span><strong>{s.activitiesDone} / {s.activitiesPlanned}</strong></li>
-          <li><span>Następny w kolejce</span><strong>{s.nextPlan?.name ?? '—'}</strong></li>
-        </ul>
-      </div>
-
-      <OverallProgress weeks={data.weeks} records={data.records} onOpenExercise={onOpenExercise} />
-
-      {data.todaysActivities.length > 0 && (
-        <div className="card">
-          <h2>Aktywności na dziś</h2>
-          <ul className="list">
-            {data.todaysActivities.map(({ activity: a, done }) => (
-              <ActivityRow key={a.id} activity={a} checked={done} />
-            ))}
-          </ul>
-        </div>
-      )}
     </>
   );
 }
 
-const RECORD_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
-
-/** Spec §4: workouts in the last weeks and new records, each opening that exercise's progress. */
-function OverallProgress({
-  weeks,
-  records,
-  onOpenExercise,
-}: {
-  weeks: TrainingHome['weeks'];
-  records: TrainingHome['records'];
-  onOpenExercise: (id: string) => void;
-}) {
-  if (weeks.every((w) => w.count === 0)) return null;
-  return (
-    <div className="card">
-      <h2>Progres</h2>
-      <p className="muted small">Treningi w ostatnich 8 tygodniach</p>
-      <WeekBars weeks={weeks} />
-      <h3 className="subhead">Nowe rekordy (30 dni)</h3>
-      {records.length === 0 ? (
-        <p className="muted small">Brak nowych rekordów — jeszcze.</p>
-      ) : (
-        <ul className="list">
-          {records.map(({ exercise, set }) => (
-            <li key={set.id}>
-              <span>
-                {exercise.name}
-                <br />
-                <span className="muted small">
-                  {formatResult(exercise.type, set)} · {RECORD_DATE.format(set.endedAt)}
-                </span>
-              </span>
-              <button className="link" onClick={() => onOpenExercise(exercise.id)}>
-                Postęp
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 /**
- * Today's activity check-off. The box flips immediately (optimistic) and is saved in the
- * background; if saving fails it flips back. Without this, a controlled checkbox snaps back
- * until the database round-trip finishes, which feels like a missed tap on a slow phone.
+ * Today's activity, ticked off with a tap. It flips immediately and is saved in the background;
+ * if saving fails it flips back. Waiting for the database would feel like a missed tap.
  */
-function ActivityRow({ activity: a, checked }: { activity: Activity; checked: boolean }) {
+function ActivityChip({ activity: a, checked }: { activity: Activity; checked: boolean }) {
   const [on, setOn] = useState(checked);
   useEffect(() => setOn(checked), [checked]);
 
-  async function toggle(value: boolean) {
-    setOn(value);
+  async function toggle() {
+    setOn(!on);
     try {
-      await setActivityDone(a.id, value);
+      await setActivityDone(a.id, !on);
     } catch {
-      setOn(!value);
+      setOn(on);
     }
   }
 
   return (
-    <li>
-      <label className="toggle" style={{ width: '100%' }}>
-        <span>
-          {a.name}
-          {a.durationMin ? <span className="muted"> ({a.durationMin} min)</span> : null}
-        </span>
-        <input type="checkbox" checked={on} onChange={(e) => void toggle(e.target.checked)} />
-      </label>
-    </li>
+    <button className={`today-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => void toggle()}>
+      <span className="today-box" aria-hidden="true">
+        {on ? '✓' : ''}
+      </span>
+      <span>
+        {a.name}
+        {a.durationMin ? <span className="chip-note"> {a.durationMin} min</span> : null}
+      </span>
+    </button>
   );
 }

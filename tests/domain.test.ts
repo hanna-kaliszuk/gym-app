@@ -111,6 +111,8 @@ describe('week summary (decision 14)', () => {
     { id: 'y', name: 'Yoga', weekdays: [0, 2], archived: false },
     { id: 'old', name: 'Old', weekdays: [0], archived: true },
   ];
+  /** One saved set for each workout. */
+  const setsOf = (sessions: Session[]) => sessions.map((s) => ({ sessionId: s.id }));
   // Week Mon 2027-01-04 … Sun 2027-01-10.
   const now = new Date(2027, 0, 7, 12);
 
@@ -120,7 +122,7 @@ describe('week summary (decision 14)', () => {
       { activityId: 'y', date: '2027-01-04', checkedAt: 0 },
       { activityId: 'y', date: '2026-12-30', checkedAt: 0 }, // last week
     ];
-    const s = weekSummary(plans, sessions, activities, checks, now);
+    const s = weekSummary(plans, sessions, setsOf(sessions), activities, checks, now);
     expect(s.workoutsDone).toBe(1);
     expect(s.workoutsPlanned).toBe(2);
     expect(s.activitiesPlanned).toBe(2);
@@ -130,7 +132,16 @@ describe('week summary (decision 14)', () => {
 
   it('workouts per week, oldest first', () => {
     const sessions = [session(new Date(2027, 0, 5)), session(new Date(2027, 0, 6)), session(new Date(2027, 0, 1))];
-    expect(workoutsPerWeek(sessions, 3, now).map((w) => w.count)).toEqual([0, 1, 2]);
+    expect(workoutsPerWeek(sessions, setsOf(sessions), 3, now).map((w) => w.count)).toEqual([0, 1, 2]);
+  });
+
+  it('a workout without any set does not count, but still moves the queue', () => {
+    const trained = session(new Date(2027, 0, 4));
+    const empty = session(new Date(2027, 0, 5));
+    const s = weekSummary(plans, [trained, empty], setsOf([trained]), activities, [], now);
+    expect(s.workoutsDone).toBe(1);
+    expect(workoutsPerWeek([trained, empty], setsOf([trained]), 1, now)[0]!.count).toBe(1);
+    expect(weekSummary(plans, [empty], [], activities, [], now)).toMatchObject({ workoutsDone: 0, nextPlan: { id: 'B' } });
   });
 });
 

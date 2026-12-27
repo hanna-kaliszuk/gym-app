@@ -5,6 +5,7 @@ import { BackLink, Dialog, ListRow, PeriodPicker } from '../../components';
 import { formatResult } from '../../format';
 import { inPeriod, periodLabel, periodOf, type PeriodChoice } from '../../periods';
 import { useTitle } from '../../title';
+import { WeekGoalHead } from '../WeekGoalHead';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' }); // the year is in the heading
 const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -130,20 +131,7 @@ export function Overview({
   return (
     <>
       <div className="card goal">
-        <div className="goal-head">
-          <h2>Ten tydzień</h2>
-          <p>
-            {planned > 0 ? (
-              <>
-                <strong>{done}</strong> z {planned} {plural(planned, 'treningu', 'treningów', 'treningów')}
-              </>
-            ) : (
-              <>
-                <strong>{done}</strong> {workouts(done)}
-              </>
-            )}
-          </p>
-        </div>
+        <WeekGoalHead week={home.week} />
         {planned > 0 && (
           <div className="goal-bar" aria-hidden="true">
             <span style={{ width: `${Math.min(100, (done / planned) * 100)}%` }} />
