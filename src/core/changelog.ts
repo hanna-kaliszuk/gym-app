@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.13',
+    date: '2026-12-27',
+    changes: [
+      '„Plany” shows your week, Monday to Sunday, with the plan of each day; plans without a day are under „Dodatkowe plany”.',
+      'Tap a day without a plan to put one of your plans there too, make a new one, or add one from an .md file.',
+      'The plus at the top adds a plan: a new one with its days, or „Z pliku .md” (moved here from „Ustawienia”).',
+      'Windows: a darker page behind them and a quieter „Anuluj”, the same in the whole app.',
+    ],
+  },
+  {
     version: '2026-12-27.12',
     date: '2026-12-27',
     changes: ['Buttons on every screen shrink a little when pressed.'],
