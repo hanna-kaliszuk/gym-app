@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.1',
+    date: '2026-12-27',
+    changes: [
+      '„Trening”: a new start screen that fits without scrolling: this week, the plan to start, the weekly goal and today\'s activities.',
+      'Workout: less on the screen. The load of the coming set is chosen during the rest and is not lost when the app is closed.',
+      'After „Koniec serii” the rest starts at once and the set is saved in a window from the bottom; „Później” leaves it for a moment.',
+      'Reps are picked from a row of numbers with one tap; timed sets take their result from the clock.',
+      'One-sided exercises: every set is saved with its side, left (L) or right (P).',
+      'The weekly goal counts only workouts with at least one saved set.',
+    ],
+  },
+  {
     version: '2026-12-26.9',
     date: '2026-12-26',
     changes: [
