@@ -75,9 +75,9 @@ function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHom
           </button>
         )}
 
-        <section className="today-list" aria-label="Aktywności na dziś">
+        <section className="today-list" aria-label="Dzisiejsze aktywności">
           <div className="today-head">
-            <h2>Na dziś</h2>
+            <h2>Dzisiejsze aktywności</h2>
             <OtherActivity data={data} leaving={leaving} onDelete={remove} />
           </div>
           {today.length > 0 ? (
