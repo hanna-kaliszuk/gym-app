@@ -88,7 +88,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expectTimer(page, '1:50', 'down');
   await page.clock.fastForward('02:00');
   await expect(timer(page)).toHaveText(/\+0:1\d/);
-  await expect(page.locator('.timer-label')).toHaveText('Przerwa — ponad plan');
+  await expect(page.locator('.timer-label')).toHaveText('Przerwa');
 
   // "Close the app" during the rest and come back: nothing lost
   await page.reload();

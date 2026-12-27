@@ -379,7 +379,7 @@ function Timer({ v }: { v: WorkoutView }) {
     const over = v.restLeftSec < 0;
     return (
       <div className={`timer ${over ? 'over' : ''}`}>
-        <span className="timer-label">{over ? 'Przerwa — ponad plan' : 'Przerwa'}</span>
+        <span className="timer-label">Przerwa</span>
         <span className="timer-digits">{over ? `+${formatDuration(-v.restLeftSec)}` : formatDuration(v.restLeftSec)}</span>
       </div>
     );
