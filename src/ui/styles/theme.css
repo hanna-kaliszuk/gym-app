@@ -349,7 +349,7 @@ h2 .muted {
   }
 
   .workout .ex-name {
-    margin-top: 2px !important;
+    margin-bottom: 0 !important;
   }
 
   .workout .card {
@@ -514,7 +514,12 @@ h2 .muted {
 
 .ex-name {
   font-size: var(--text-xl) !important;
-  margin: 8px 0 2px !important;
+  margin: 0 0 4px !important;
+  text-wrap: balance;
+}
+
+.set-line {
+  margin-top: 4px !important;
 }
 
 .btn.big {

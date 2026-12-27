@@ -97,14 +97,14 @@ export function ActiveWorkout({
   return (
     <div className="workout">
       <section className="card timer-card">
+        <h2 className="ex-name" aria-live="polite">
+          {ex.name}
+        </h2>
         <Timer v={v} exercise={ex} />
-        <div aria-live="polite">
-          <h2 className="ex-name">{ex.name}</h2>
-          <p className="set-line">
-            Cel: {formatTarget(ex.type, screen.shownTarget)}
-            {ex.unilateral ? <span className="muted"> na stronę</span> : null}
-          </p>
-        </div>
+        <p className="set-line" aria-live="polite">
+          Cel: {formatTarget(ex.type, screen.shownTarget)}
+          {ex.unilateral ? <span className="muted"> na stronę</span> : null}
+        </p>
       </section>
 
       {v.phase === 'entry' && (

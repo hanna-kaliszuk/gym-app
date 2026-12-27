@@ -342,8 +342,9 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   const warmup = await timer(page).innerText();
   await page.clock.fastForward('10:00');
   await expect(timer(page)).toHaveText(warmup); // exactly: frozen
-  // Nothing between the timer and the exercise: no workout time, plan name or exercise number
-  await expect(page.locator('.timer-card > p')).toHaveCount(0);
+  // The name on top, only the target under the timer: no workout time, plan name or exercise number
+  await expect(page.locator('.timer-card > :first-child')).toHaveText('Lat pulldown');
+  await expect(page.locator('.timer-card > p')).toHaveText([/^Cel: /]);
 
   // "Close the app" while paused: still paused
   await page.reload();
