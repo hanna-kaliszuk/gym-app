@@ -94,7 +94,7 @@ export {
   useActivities,
   saveActivity,
   addOneOffActivity,
-  archiveActivity,
+  deleteActivity,
   saveTheme,
   readPlanFile,
   importPlan,

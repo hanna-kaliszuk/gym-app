@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 const fixture = fileURLToPath(new URL('../tests/fixtures/example-plan.md', import.meta.url));
@@ -153,12 +153,12 @@ test('activities and training days in settings', async ({ page }) => {
 
   await page.getByRole('button', { name: '+ Dodaj aktywność' }).click();
   await page.getByLabel('Nazwa').fill('Yoga');
-  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
   await expect(page.getByText('Wybierz co najmniej jeden dzień')).toBeVisible();
   await page.getByRole('button', { name: 'wtorek' }).click();
   await page.getByRole('button', { name: 'sobota' }).click();
   await page.getByLabel('Czas (min)').fill('30');
-  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
   await expect(page.locator('li', { hasText: 'Yoga' })).toContainText('Wt, So');
 
   // A plan, its day set from Settings → queue
@@ -215,10 +215,13 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   const other = page.getByRole('button', { name: 'Dodaj inną aktywność' });
   await expect(rows).toHaveText([/^Yoga/]);
   await other.click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Gotowe' }).click();
   await expect(rows).toHaveCount(1);
   await other.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Bieganie' }).click();
+  // The window stays open, for more than one
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Bieganie' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('dialog').getByRole('button', { name: 'Gotowe' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(rows).toHaveText([/^Yoga/, /^Bieganie/]);
   await expect(rows.getByRole('button', { name: 'Bieganie' })).toHaveAttribute('aria-pressed', 'true');
@@ -238,25 +241,25 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   const dialog = page.getByRole('dialog');
   const add = async (kind: string) => {
     await other.click();
-    await dialog.getByRole('button', { name: 'Dodaj +' }).click();
-    await dialog.getByRole('button', { name: kind }).click();
+    await dialog.getByRole('button', { name: 'Nowa aktywność' }).click();
+    await dialog.getByRole('radio', { name: kind }).click();
   };
-  await add('Jednorazowo');
-  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await add('Tylko dziś');
+  await dialog.getByRole('button', { name: 'Dodaj', exact: true }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Podaj nazwę aktywności');
   await dialog.getByLabel('Nazwa').fill('Kajaki');
   await dialog.getByLabel('Czas (min)').fill('45');
-  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await dialog.getByRole('button', { name: 'Dodaj', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(rows).toHaveText([/^Bieganie/, /^Kajaki 45 min/]);
   await expect(rows.getByRole('button', { name: 'Kajaki' })).toHaveAttribute('aria-pressed', 'true');
 
   // A regular one: the same window as in settings
-  await add('Jako stałą');
+  await add('W wybrane dni');
   await expect(dialog.getByRole('heading', { name: 'Nowa aktywność' })).toBeVisible();
   await dialog.getByLabel('Nazwa').fill('Basen');
   await dialog.getByRole('button', { name: 'środa' }).click();
-  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await dialog.getByRole('button', { name: 'Dodaj', exact: true }).click();
   await expect(rows).toHaveCount(3);
   await expect(rows.getByRole('button', { name: 'Basen' })).toHaveAttribute('aria-pressed', 'false');
 
@@ -272,5 +275,81 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   await other.click();
   await expect(dialog.getByRole('button', { name: 'Yoga' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Kajaki' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('an activity is deleted by swiping it to the left, after a question', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 5, 9, 0, 0) }); // Tuesday: Yoga (30 min)
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+
+  const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog'));
+  const rows = page.locator('.today-list > .list > li');
+  const swipe = async (row: Locator, by: number) => {
+    const box = (await row.boundingBox())!;
+    const [x, y] = [box.x + box.width - 60, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - by / 2, y);
+    await page.mouse.move(x - by, y);
+    await page.mouse.up();
+  };
+
+  // A light touch does not move the row at all
+  const box = (await rows.first().boundingBox())!;
+  await page.mouse.move(box.x + 200, box.y + 28);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 176, box.y + 28);
+  await expect(page.locator('.swipe-under')).toHaveCount(0);
+  await page.mouse.move(box.x + 160, box.y + 28);
+  await expect(page.locator('.swipe-under')).toHaveCount(1);
+  await page.mouse.move(box.x + 200, box.y + 28);
+  await page.mouse.up();
+  await expect(page.locator('.swipe-under')).toHaveCount(0);
+
+  // Too short: it slides back, and it was not a tap either
+  const yoga = rows.filter({ hasText: 'Yoga' });
+  await swipe(yoga, 90);
+  await expect(dialog).toHaveCount(0);
+  await expect(yoga.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+
+  await swipe(yoga, 140);
+  await expect(dialog.getByRole('heading', { name: 'Czy chcesz usunąć aktywność?' })).toBeVisible();
+  await expect(dialog).toContainText('Yoga zniknie ze wszystkich dni');
+  const [question, screen] = [(await dialog.boundingBox())!, page.viewportSize()!];
+  expect(Math.abs(question.y + question.height / 2 - screen.height / 2)).toBeLessThan(2); // in the middle
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(yoga.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+
+  // One-off: gone from today
+  await page.getByRole('button', { name: 'Dodaj inną aktywność' }).click();
+  await dialog.getByRole('button', { name: 'Nowa aktywność' }).click();
+  await dialog.getByLabel('Nazwa').fill('Kajaki');
+  await dialog.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await swipe(rows.filter({ hasText: 'Kajaki' }), 140);
+  await expect(dialog).toContainText('Kajaki zniknie z dzisiejszej listy');
+  await dialog.getByRole('button', { name: 'Usuń' }).click();
+  await expect(rows).toHaveText([/^Yoga/]);
+
+  // From the list under the plus, which stays open
+  await page.getByRole('button', { name: 'Dodaj inną aktywność' }).click();
+  await expect(dialog.getByRole('button', { name: 'Kajaki' })).toHaveCount(0);
+  await swipe(dialog.locator('li', { hasText: 'Bieganie' }), 140);
+  await dialog.getByRole('button', { name: 'Usuń' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Dodaj kolejną aktywność' })).toBeVisible();
+  await expect(dialog.locator('li', { hasText: 'Bieganie' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Gotowe' }).click();
+
+  // In settings; it is gone from „Dziś” too
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Aktywności/ }).click();
+  await expect(page.locator('li', { hasText: 'Bieganie' })).toHaveCount(0);
+  await swipe(page.locator('li', { hasText: 'Yoga' }), 140);
+  await dialog.getByRole('button', { name: 'Usuń' }).click();
+  await expect(page.locator('li', { hasText: 'Yoga' })).toHaveCount(0);
+  await tab(page, 'Dziś').click();
+  await expect(page.getByText('Brak aktywności.')).toBeVisible();
   expect(errors).toEqual([]);
 });

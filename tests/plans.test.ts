@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GymDB } from '../src/core/db/db';
 import {
   addPlanItem,
-  archiveActivity,
+  deleteActivity,
   archiveExercise,
   createActivity,
   createOneOffActivity,
@@ -228,7 +228,7 @@ describe('activities', () => {
     expect(await db.activities.get(a.id)).toEqual({ id: a.id, name: 'Yoga flow', weekdays: [2], archived: false });
 
     await db.activityChecks.put({ activityId: a.id, date: '2027-01-05', checkedAt: 1 });
-    await archiveActivity(db, a.id);
+    await deleteActivity(db, a.id);
     expect((await db.activities.get(a.id))!.archived).toBe(true);
     expect(await db.activityChecks.count()).toBe(1); // history kept
     await createActivity(db, { name: 'Yoga flow', weekdays: [3] }); // archived names can be reused
@@ -245,6 +245,13 @@ describe('activities', () => {
     const kayak = (await db.activities.toArray()).find((a) => a.name === 'Kayak')!;
     expect(kayak).toMatchObject({ weekdays: [], durationMin: 45, onceOn: '2027-01-05', archived: true });
     expect(await db.activityChecks.toArray()).toEqual([{ activityId: kayak.id, date: '2027-01-05', checkedAt: now }]);
+    // Deleted: gone with its check-off, others stay; the name is free at once
+    const yoga = (await db.activities.toArray()).find((a) => a.name === 'Yoga')!;
+    await db.activityChecks.put({ activityId: yoga.id, date: '2027-01-05', checkedAt: now });
+    await deleteActivity(db, kayak.id);
+    expect((await db.activities.toArray()).map((a) => a.name)).toEqual(['Yoga']);
+    expect((await db.activityChecks.toArray()).map((c) => c.activityId)).toEqual([yoga.id]);
+    expect(await createOneOffActivity(db, { name: 'Kayak' }, now)).toBeNull();
     // The next day the name is free again, also for a regular one
     expect(await createOneOffActivity(db, { name: 'Kayak' }, now + 86_400_000)).toBeNull();
     await createActivity(db, { name: 'Kayak', weekdays: [1] });

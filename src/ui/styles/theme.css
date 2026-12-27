@@ -610,12 +610,14 @@ h2 .muted {
 }
 
 .sheet:focus-visible,
-.popup:focus-visible {
+.popup:focus-visible,
+.window:focus-visible {
   outline: none;
 }
 
 .sheet::backdrop,
-.popup::backdrop {
+.popup::backdrop,
+.window::backdrop {
   background: rgba(0, 0, 0, 0.5);
 }
 
@@ -2221,26 +2223,31 @@ button.count-row:active {
 
 .today-list .list {
   margin-top: 6px;
+}
+
+/* A raised card of rows; its corners also cut a row that is pulled aside. */
+.surface-list {
+  overflow: hidden;
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-surface);
 }
 
-.today-list .tap-row {
+.surface-list .tap-row {
   border-color: var(--surface-line);
 }
 
-.today-list .tap-row button {
+.surface-list .tap-row button {
   min-height: 56px;
   gap: 14px;
   padding: 4px 16px;
 }
 
-.today-list .tap-row button:active {
+.surface-list .tap-row button:active {
   opacity: 1;
 }
 
-.today-list .tap-row button:focus-visible {
+.surface-list .tap-row button:focus-visible {
   border-radius: var(--radius);
   outline-offset: -3px;
 }
@@ -2314,6 +2321,348 @@ button.count-row:active {
   .activity-mark span,
   .activity-mark path {
     transition: none;
+  }
+}
+
+/* A row swiped to the left to delete it (SwipeRow.tsx); up and down still scrolls. */
+.list li.swipe-row {
+  position: relative;
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.swipe-content {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.swipe-content.dragging {
+  transition: none;
+}
+
+.swipe-content.open {
+  background: var(--surface-row);
+}
+
+.swipe-under {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-right: 20px;
+  background: var(--danger);
+  color: var(--on-danger);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.swipe-under svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Deleted: folds up. An animation, so it also plays on a list that has just come back. */
+.list li.swipe-row.leaving {
+  animation: fold 0.22s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes fold {
+  to {
+    grid-template-rows: 0fr;
+    border-width: 0;
+    opacity: 0;
+  }
+}
+
+/* In settings: the days under the name. */
+.activity-name .small {
+  display: block;
+}
+
+.surface-list .add-row {
+  justify-content: flex-start;
+  font-weight: 600;
+}
+
+.add-row svg {
+  width: 28px;
+  padding: 4px;
+}
+
+/* --- Windows in the middle of the screen, in the style of "Dziś" ------------- */
+
+.window {
+  top: env(safe-area-inset-top);
+  width: min(calc(100% - 32px), 420px);
+  max-width: none;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.window .dialog-body {
+  padding: 24px 20px 20px;
+}
+
+.window h2 {
+  margin: 0 0 16px;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.window h3 {
+  margin: 20px 0 12px;
+  font-size: var(--text-body);
+}
+
+.window p {
+  margin: 12px 4px 0;
+}
+
+.window h2 + p {
+  margin: -4px 0 0;
+}
+
+.window p strong {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Fields as rows of one raised card: the name of a field on the left, what is typed next to it. */
+.surface-fields {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.surface-fields label {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+}
+
+.surface-fields label + label {
+  border-top: 1px solid var(--surface-line);
+}
+
+.surface-fields span {
+  flex: none;
+  min-width: 56px;
+  color: var(--muted);
+}
+
+.surface-fields label:focus-within > span:first-child {
+  color: var(--text);
+}
+
+.surface-fields input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600; /* the size comes from the page: ≥ 16px, no zoom on iOS */
+}
+
+.surface-fields input:focus {
+  outline: none;
+}
+
+.surface-fields input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.surface-fields .unit {
+  min-width: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* One of two: the chosen one is raised, like today in the week. */
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 20px;
+  padding: 4px;
+  border-radius: 28px;
+  background: var(--surface-well);
+}
+
+.kinds button {
+  min-height: var(--tap);
+  padding: 0 4px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kinds [aria-checked='true'] {
+  background: var(--day);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+}
+
+@media (max-width: 350px) {
+  .kinds button {
+    font-size: var(--text-sm);
+  }
+}
+
+/* Days: the chosen ones in the colours of the round button of the bottom bar. */
+.window .chips {
+  gap: 0;
+  justify-items: center;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.window .kinds + .chips {
+  margin-top: 12px;
+}
+
+.window .chip {
+  width: 100%;
+  max-width: 44px;
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: 22px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.window .chip.on {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.window .row {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr;
+  margin-top: 24px;
+}
+
+.window .row.even {
+  grid-template-columns: 1fr 1fr;
+}
+
+.window .list + .btn {
+  margin-top: 24px;
+}
+
+.window .btn,
+.btn.raised {
+  min-height: 60px;
+  border-radius: 30px;
+  font-size: 1.125rem;
+}
+
+.window .btn {
+  background: var(--action);
+  box-shadow: var(--shadow-action);
+  font-weight: 700;
+}
+
+.window .btn.secondary,
+.btn.raised {
+  border: 0;
+  background: var(--surface-button);
+  box-shadow: var(--shadow-float);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.surface-list + .btn.raised {
+  margin-top: 24px;
+}
+
+.window .btn.danger-btn {
+  background: var(--danger);
+  box-shadow: var(--shadow-float);
+}
+
+.window .btn.quiet {
+  min-height: var(--tap);
+  margin: 8px 0 -8px;
+  background: none;
+  box-shadow: none;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Pressed, they shrink like the start button. */
+.window .btn,
+.btn.raised,
+.window .chip,
+.kinds button,
+.add-row {
+  transition:
+    transform var(--press),
+    box-shadow var(--press);
+}
+
+.window .btn:active:not(:disabled),
+.btn.raised:active:not(:disabled) {
+  opacity: 1;
+  box-shadow: var(--shadow-raised);
+  transform: scale(0.95);
+}
+
+.window .btn.quiet:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.window .chip:active {
+  opacity: 1;
+  transform: scale(0.92);
+}
+
+.kinds button:active,
+.surface-list .add-row:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-content,
+  .window .btn,
+  .btn.raised,
+  .window .chip,
+  .kinds button,
+  .add-row {
+    transition: none;
+  }
+
+  .list li.swipe-row.leaving {
+    animation-duration: 1ms;
   }
 }
 

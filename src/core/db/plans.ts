@@ -297,7 +297,18 @@ export async function updateActivity(db: GymDB, id: string, input: ActivityInput
   });
 }
 
-/** Removes an activity from the schedule; past check-offs are kept. */
-export async function archiveActivity(db: GymDB, id: string): Promise<void> {
-  await db.activities.update(id, { archived: true });
+/**
+ * Removes an activity: a regular one from the schedule (past check-offs are kept), a one-off one
+ * completely, with its check-off, as it is nowhere else than on the list of its day.
+ */
+export async function deleteActivity(db: GymDB, id: string): Promise<void> {
+  await db.transaction('rw', [db.activities, db.activityChecks], async () => {
+    const activity = await db.activities.get(id);
+    if (!activity?.onceOn) {
+      await db.activities.update(id, { archived: true });
+      return;
+    }
+    await db.activityChecks.delete([id, activity.onceOn]);
+    await db.activities.delete(id);
+  });
 }

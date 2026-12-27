@@ -218,6 +218,14 @@ export function useSettled(): boolean {
   return settled;
 }
 
+export function TrashIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5" />
+    </svg>
+  );
+}
+
 /**
  * A window over the screen; mount it to open, unmount to close. The screen behind is inactive;
  * Esc and a tap outside call `onClose` (with `tapOutside={false}` only Esc: nothing typed is lost).
@@ -231,8 +239,8 @@ export function Dialog({
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = in the middle. */
-  className: 'sheet' | 'sheet solo' | 'popup';
+  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś”. */
+  className: 'sheet' | 'sheet solo' | 'popup' | 'window';
   role?: 'alertdialog';
   tapOutside?: boolean;
   onClose: () => void;
@@ -240,6 +248,13 @@ export function Dialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const keyboard = useKeyboardHeight();
+  // Above the keyboard: a sheet stands on it, a window is in the middle of what is left.
+  const above =
+    keyboard === 0 || className === 'popup'
+      ? undefined
+      : className === 'window'
+        ? { bottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 16}px - env(safe-area-inset-top))` }
+        : { marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 24}px)` };
   useEffect(() => {
     const d = dialog.current;
     d?.showModal();
@@ -253,8 +268,7 @@ export function Dialog({
       role={role}
       aria-label={label}
       tabIndex={-1}
-      // A sheet at the bottom has to move above the keyboard.
-      style={keyboard > 0 && className !== 'popup' ? { marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 24}px)` } : undefined}
+      style={above}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

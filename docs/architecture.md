@@ -16,6 +16,7 @@ src/
     App.tsx         top bar, bottom bar, which screen is shown
     screens/        one file per screen or card
     components.tsx  shared pieces (back link, confirm button, steppers, weekday pickers)
+    SwipeRow.tsx    a row of a list, swiped to the left to delete it
     charts/         line chart, weekly bars, calendar, week strip
     format.ts       how results are written ("40 kg × 10")
     periods.ts      week / month / 3 months / year, for Postępy

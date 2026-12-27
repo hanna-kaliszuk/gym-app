@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  addOneOffActivity,
   setActivityDone,
   usePlanTimes,
   useTrainingHome,
@@ -12,10 +11,11 @@ import { WeekStrip } from '../charts/WeekStrip';
 import { CheckIcon, Dialog, PlayIcon, WarningIcon } from '../components';
 import { planFactParts, planTitle } from '../format';
 import { useNow } from '../hooks';
+import { SwipeRow } from '../SwipeRow';
+import { ActivityForm, DeleteActivity, useDeleteActivity } from './ActivityWindows';
 import { ImportPlan } from './ImportPlan';
 import { useStartWorkout } from './StartSheet';
 import { WeekGoalHead } from './WeekGoalHead';
-import { ActivitySheet } from './settings/ActivitiesEditor';
 
 interface Links {
   onOpenBackup: () => void;
@@ -46,48 +46,63 @@ export function TrainingScreen(links: Links) {
 /** Start screen, meant to fit without scrolling: the week, today's workout, today's activities. */
 function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHome }) {
   const plans = usePlanTimes();
+  const [asking, setAsking] = useState<Activity | null>(null);
+  const { leaving, remove, error } = useDeleteActivity();
   if (!plans) return null;
   const today = data.todaysActivities;
 
   return (
-    <div className="home">
-      <section className="week" aria-label="Ten tydzień">
-        <WeekGoalHead week={data.week} tick />
-        <WeekStrip days={data.week.days} />
-      </section>
+    <>
+      <div className="home">
+        <section className="week" aria-label="Ten tydzień">
+          <WeekGoalHead week={data.week} tick />
+          <WeekStrip days={data.week.days} />
+        </section>
 
-      <TodayWorkout
-        data={data}
-        minutes={plans.find((p) => p.plan.id === data.defaultPlan?.id)?.time.minutes}
-        onOpenWorkout={onOpenWorkout}
-      />
+        <TodayWorkout
+          data={data}
+          minutes={plans.find((p) => p.plan.id === data.defaultPlan?.id)?.time.minutes}
+          onOpenWorkout={onOpenWorkout}
+        />
 
-      {data.backupReminder && (
-        <button className="backup-line" onClick={onOpenBackup}>
-          <WarningIcon />
-          <span>{data.backupReminder.everExported ? 'Ostatnia kopia ma ponad 30 dni' : 'Nie masz jeszcze kopii zapasowej'}</span>
-          <span className="chevron" aria-hidden="true">
-            ›
-          </span>
-        </button>
-      )}
-
-      <section className="today-list" aria-label="Aktywności na dziś">
-        <div className="today-head">
-          <h2>Na dziś</h2>
-          <OtherActivity activities={data.otherActivities} />
-        </div>
-        {today.length > 0 ? (
-          <ul className="list">
-            {today.map(({ activity: a, done }) => (
-              <ActivityRow key={a.id} activity={a} checked={done} />
-            ))}
-          </ul>
-        ) : (
-          <p className="muted small">Brak aktywności.</p>
+        {data.backupReminder && (
+          <button className="backup-line" onClick={onOpenBackup}>
+            <WarningIcon />
+            <span>{data.backupReminder.everExported ? 'Ostatnia kopia ma ponad 30 dni' : 'Nie masz jeszcze kopii zapasowej'}</span>
+            <span className="chevron" aria-hidden="true">
+              ›
+            </span>
+          </button>
         )}
-      </section>
-    </div>
+
+        <section className="today-list" aria-label="Aktywności na dziś">
+          <div className="today-head">
+            <h2>Na dziś</h2>
+            <OtherActivity data={data} leaving={leaving} onDelete={remove} />
+          </div>
+          {today.length > 0 ? (
+            <ul className="list surface-list">
+              {today.map(({ activity: a, done }) => (
+                <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onSwipe={() => setAsking(a)} />
+              ))}
+            </ul>
+          ) : (
+            <p className="muted small">Brak aktywności.</p>
+          )}
+          {error}
+        </section>
+      </div>
+      {asking && (
+        <DeleteActivity
+          activity={asking}
+          onDelete={() => {
+            setAsking(null);
+            remove(asking);
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
+    </>
   );
 }
 
@@ -170,10 +185,20 @@ function nextWorkout({ daysAway, weekday, planName }: NonNullable<TrainingHome['
 }
 
 /**
- * Today's activity, ticked off with a tap. It flips immediately and is saved in the background;
+ * An activity, ticked off for today with a tap and deleted with a swipe. It flips immediately and is saved in the background;
  * if saving fails it flips back. Waiting for the database would feel like a missed tap.
  */
-function ActivityRow({ activity: a, checked }: { activity: Activity; checked: boolean }) {
+function ActivityRow({
+  activity: a,
+  checked,
+  leaving,
+  onSwipe,
+}: {
+  activity: Activity;
+  checked: boolean;
+  leaving: boolean;
+  onSwipe: () => void;
+}) {
   const [on, setOn] = useState(checked);
   useEffect(() => setOn(checked), [checked]);
 
@@ -187,7 +212,7 @@ function ActivityRow({ activity: a, checked }: { activity: Activity; checked: bo
   }
 
   return (
-    <li className="tap-row">
+    <SwipeRow leaving={leaving} onSwipe={onSwipe}>
       <button aria-pressed={on} onClick={() => void toggle()}>
         <span className="activity-mark" aria-hidden="true">
           <span>
@@ -197,27 +222,21 @@ function ActivityRow({ activity: a, checked }: { activity: Activity; checked: bo
         <span className="activity-name">{a.name}</span>
         {a.durationMin ? <span className="activity-time"> {a.durationMin} min</span> : null}
       </button>
-    </li>
+    </SwipeRow>
   );
 }
 
 /**
- * The plus: ticks off an activity that is not scheduled today (its days stay as they are), or adds
- * a new one: only for today, or a regular one in the same window as in settings.
+ * The plus: ticks off activities that are not scheduled today (their days stay as they are), or
+ * adds a new one. What is ticked stays on this list until the window is closed.
  */
-function OtherActivity({ activities }: { activities: Activity[] }) {
-  const [step, setStep] = useState<'pick' | 'kind' | 'once' | 'regular' | null>(null);
-  const [error, setError] = useState(false);
+function OtherActivity({ data, leaving, onDelete }: { data: TrainingHome; leaving: string | null; onDelete: (activity: Activity) => void }) {
+  const [step, setStep] = useState<'pick' | 'new' | null>(null);
+  const [listed, setListed] = useState<string[]>([]);
+  const [asking, setAsking] = useState<Activity | null>(null);
   const close = () => setStep(null);
-
-  async function pick(activityId: string) {
-    try {
-      await setActivityDone(activityId, true);
-      close();
-    } catch {
-      setError(true);
-    }
-  }
+  const all = [...data.todaysActivities, ...data.otherActivities.map((activity) => ({ activity, done: false }))];
+  const shown = listed.flatMap((id) => all.find((x) => x.activity.id === id) ?? []);
 
   return (
     <>
@@ -225,108 +244,45 @@ function OtherActivity({ activities }: { activities: Activity[] }) {
         className="icon-btn"
         aria-label="Dodaj inną aktywność"
         onClick={() => {
-          setError(false);
-          setStep(activities.length > 0 ? 'pick' : 'kind');
+          setListed(data.otherActivities.map((a) => a.id));
+          setStep(data.otherActivities.length > 0 ? 'pick' : 'new');
         }}
       >
         <span>
           <PlusIcon />
         </span>
       </button>
-      {step === 'pick' && (
-        <Dialog label="Inna aktywność" className="sheet" onClose={close}>
-          <h2>Co dziś zrobione?</h2>
-          <ul className="list">
-            {activities.map((a) => (
-              <li key={a.id} className="tap-row">
-                <button onClick={() => void pick(a.id)}>
-                  <span>
-                    {a.name}
-                    {a.durationMin ? <span className="muted small"> {a.durationMin} min</span> : null}
-                  </span>
-                </button>
-              </li>
+      {step === 'pick' && !asking && (
+        <Dialog label="Dodaj kolejną aktywność" className="window" onClose={close}>
+          <h2>Dodaj kolejną aktywność</h2>
+          <ul className="list surface-list">
+            {shown.map(({ activity: a, done }) => (
+              <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onSwipe={() => setAsking(a)} />
             ))}
+            <li className="tap-row">
+              <button className="add-row" onClick={() => setStep('new')}>
+                <PlusIcon />
+                Nowa aktywność
+              </button>
+            </li>
           </ul>
-          {error && (
-            <p className="error small" role="alert">
-              Nie udało się zapisać. Spróbuj jeszcze raz.
-            </p>
-          )}
-          <button className="btn secondary" onClick={() => setStep('kind')}>
-            Dodaj +
-          </button>
-          <button className="btn quiet" onClick={close}>
-            Anuluj
+          <button className="btn secondary" onClick={close}>
+            Gotowe
           </button>
         </Dialog>
       )}
-      {step === 'kind' && (
-        <Dialog label="Dodaj aktywność" className="sheet" onClose={close}>
-          <h2>Jak dodać nową aktywność?</h2>
-          <button className="btn secondary" onClick={() => setStep('once')}>
-            Jednorazowo, tylko dziś
-          </button>
-          <button className="btn secondary" onClick={() => setStep('regular')}>
-            Jako stałą, w wybrane dni
-          </button>
-          <button className="btn quiet" onClick={close}>
-            Anuluj
-          </button>
-        </Dialog>
+      {asking && (
+        <DeleteActivity
+          activity={asking}
+          onDelete={() => {
+            setAsking(null);
+            onDelete(asking);
+          }}
+          onClose={() => setAsking(null)}
+        />
       )}
-      {step === 'once' && <OneOffSheet onClose={close} />}
-      {step === 'regular' && <ActivitySheet onClose={close} />}
+      {step === 'new' && <ActivityForm today onClose={close} />}
     </>
-  );
-}
-
-/** A new activity only for today, ticked off at once. */
-function OneOffSheet({ onClose }: { onClose: () => void }) {
-  const [name, setName] = useState('');
-  const [duration, setDuration] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function save() {
-    setSaving(true); // a double tap must not add it twice
-    try {
-      const err = await addOneOffActivity({ name, ...(duration.trim() === '' ? {} : { durationMin: Number(duration) }) });
-      if (!err) return onClose();
-      setError(err);
-    } catch {
-      setError('Nie udało się zapisać');
-    }
-    setSaving(false);
-  }
-
-  return (
-    <Dialog label="Aktywność na dziś" className="sheet" onClose={onClose}>
-      <div className="form">
-        <h2>Aktywność na dziś</h2>
-        <label className="field">
-          <span>Nazwa</span>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="field">
-          <span>Czas (min)</span>
-          <input className="input" inputMode="numeric" placeholder="opcjonalnie" value={duration} onChange={(e) => setDuration(e.target.value)} />
-        </label>
-        {error && (
-          <p className="error small" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="row">
-          <button className="btn" disabled={saving} onClick={() => void save()}>
-            Zapisz
-          </button>
-          <button className="btn secondary" onClick={onClose}>
-            Anuluj
-          </button>
-        </div>
-      </div>
-    </Dialog>
   );
 }
 
