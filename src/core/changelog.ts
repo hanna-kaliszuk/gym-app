@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.3',
+    date: '2026-12-27',
+    changes: [
+      '„Na dziś”: the plus ticks off an activity on a day it is not planned for; its days stay as they are.',
+      '„Dodaj +” under the plus adds a new activity: only for today, or a regular one on chosen days.',
+      'The days of activities are changed in „Ustawienia” → „Aktywności”; the calendar icon is gone.',
+    ],
+  },
+  {
     version: '2026-12-27.2',
     date: '2026-12-27',
     changes: [
