@@ -1870,11 +1870,6 @@ section + section > .list-title {
   color: var(--accent);
 }
 
-.ok-mark {
-  color: var(--positive);
-  font-weight: 700;
-}
-
 /* What a page is for, above its list. */
 .page-intro {
   margin: 4px 0 12px;
@@ -1884,6 +1879,10 @@ section + section > .list-title {
 .start-card + .btn.raised,
 .btn.page-btn {
   margin-top: 24px;
+}
+
+.btn.page-btn + .btn.page-btn {
+  margin-top: 12px;
 }
 
 .btn.page-btn {
@@ -1982,6 +1981,11 @@ section + section > .list-title {
   margin-top: 16px;
 }
 
+.page-message {
+  margin: 16px 4px 0;
+  font-size: 1rem;
+}
+
 .page-note {
   margin: 20px 4px 0;
   font-size: 1rem;
@@ -2012,12 +2016,6 @@ section + section > .list-title {
 
 .card .list + .btn {
   margin-top: var(--gap);
-}
-
-.backup-state {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 12px;
 }
 
 .version {
@@ -2736,6 +2734,26 @@ section + section > .list-title {
   display: grid;
   grid-template-columns: 1fr 1.7fr;
   margin-top: 24px;
+}
+
+/* Text in a card of a window. */
+.window .surface-card p {
+  margin: 0;
+}
+
+.window .surface-card p + p {
+  margin-top: 4px;
+}
+
+/* A long main button: on the narrowest screens above the other one. */
+@media (max-width: 350px) {
+  .window .row.stack {
+    grid-template-columns: 1fr;
+  }
+
+  .window .row.stack .btn:first-child {
+    order: 2;
+  }
 }
 
 .window .row.even {

@@ -66,13 +66,14 @@ test('export → wiped app → import restores workouts, measurements and photos
 
   // Export
   await page.getByRole('button', { name: /^Kopia zapasowa/ }).click();
-  const backup = page.locator('.card');
-  await expect(backup).toContainText('Nie masz jeszcze kopii zapasowej.');
+  const backup = page.locator('.settings');
+  await expect(backup).toContainText('Nie masz jeszcze kopii');
   const [download] = await Promise.all([page.waitForEvent('download'), backup.getByRole('button', { name: 'Eksportuj kopię' }).click()]);
   expect(download.suggestedFilename()).toBe('trening-kopia-2027-01-04.zip');
   const file = await download.path();
-  await expect(backup).toContainText(/Kopia pobrana \(\d+,\d MB\)/);
-  await expect(backup).toContainText('Ostatnia kopia: 4 stycznia 2027');
+  // The card with the new date says that it is done.
+  await expect(backup.getByRole('heading', { name: 'Ostatnia kopia' })).toBeVisible();
+  await expect(backup).toContainText('4 stycznia 2027');
 
   // "Wiped" app: a completely new browser profile with empty storage
   const fresh = await browser.newContext();
@@ -83,7 +84,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await expect(p2.getByText('Zacznij od planu')).toBeVisible();
   await p2.getByRole('button', { name: 'Ustawienia' }).click();
   await p2.getByRole('button', { name: /^Kopia zapasowa/ }).click();
-  const backup2 = p2.locator('.card');
+  const backup2 = p2.locator('.settings');
 
   // A wrong file is refused and nothing changes
   await backup2.locator('input[type=file]').setInputFiles({ name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('nope') });
@@ -97,7 +98,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await confirm.getByRole('button', { name: 'Anuluj' }).click();
   await expect(confirm).toHaveCount(0);
   await expect(p2.locator('html')).not.toHaveAttribute('data-theme', 'dark');
-  await expect(backup2).toContainText('Nie masz jeszcze kopii zapasowej.');
+  await expect(backup2).toContainText('Nie masz jeszcze kopii');
   await backup2.locator('input[type=file]').setInputFiles({ name: 'kopia.zip', mimeType: 'application/zip', buffer: readFileSync(file) });
   await confirm.getByRole('button', { name: 'Zastąp moje dane' }).click();
   await expect(confirm).toHaveCount(0);
@@ -127,6 +128,7 @@ test('export → wiped app → import restores workouts, measurements and photos
 });
 
 test('backup reminder after 30 days without an export', async ({ page }) => {
+  await noShareSheet(page);
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles(fixture);
@@ -150,6 +152,30 @@ test('backup reminder after 30 days without an export', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: /Nie masz jeszcze kopii zapasowej/ }).click();
   await expect(page.getByRole('heading', { name: 'Kopia zapasowa' })).toBeVisible(); // straight to it
+
+  // A backup, and again more than 30 days
+  await expect(page.getByRole('heading', { name: 'Nie masz jeszcze kopii' })).toBeVisible();
+  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Eksportuj kopię' }).click()]);
+  await expect(page.getByRole('heading', { name: 'Ostatnia kopia' })).toBeVisible();
+  await page.clock.setSystemTime(new Date(2027, 2, 20, 18, 0, 0));
+  await page.reload();
+  await tab(page, 'Ustawienia');
+  await page.getByRole('button', { name: /^Kopia zapasowa/ }).click();
+  await expect(page.getByRole('heading', { name: 'Kopia starsza niż 30 dni' })).toBeVisible();
+  await expect(page.locator('.settings')).toContainText('Ostatnia kopia: 9 lutego 2027');
+});
+
+test('closing the share sheet does not count as a backup', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: () => Promise.reject(new DOMException('', 'AbortError')), configurable: true });
+  });
+  await page.goto('/');
+  await tab(page, 'Ustawienia');
+  await page.getByRole('button', { name: /^Kopia zapasowa/ }).click();
+  await page.getByRole('button', { name: 'Eksportuj kopię' }).click();
+  await expect(page.getByText('Anulowano. Kopia nie została zapisana.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nie masz jeszcze kopii' })).toBeVisible();
 });
 
 test('importing a plan again warns that its exercise list is replaced', async ({ page }) => {
