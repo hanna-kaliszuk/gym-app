@@ -319,7 +319,8 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   const warmup = await timer(page).innerText();
   await page.clock.fastForward('10:00');
   await expect(timer(page)).toHaveText(warmup); // exactly: frozen
-  await expect(page.getByText(new RegExp(`^Trening ${warmup}`))).toBeVisible();
+  // Under the timer only the exercise number: no workout time, no plan name
+  await expect(page.locator('.timer-card > p').first()).toHaveText(/^Ćwiczenie 1 z \d+$/);
 
   // "Close the app" while paused: still paused
   await page.reload();

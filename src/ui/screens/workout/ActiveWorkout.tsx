@@ -98,7 +98,7 @@ export function ActiveWorkout({
       <section className="card timer-card">
         <Timer v={v} />
         <p className="muted small">
-          Trening {formatDuration(v.totalElapsedSec)} · {session.planName} · ćwiczenie {v.exIdx + 1} z {session.exercises.length}
+          Ćwiczenie {v.exIdx + 1} z {session.exercises.length}
         </p>
         <div aria-live="polite">
           <h2 className="ex-name">{ex.name}</h2>
