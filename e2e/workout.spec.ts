@@ -110,7 +110,10 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.timer-label')).toHaveText('Seria 2/3');
   await expectTimer(page, '0:35', 'up');
   await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await expect(load).toHaveValue('42,5'); // keeps the load used in this workout
+  // Keeps the load used in this workout; after a set it is only a line of text
+  const loadLine = page.locator('.load-line');
+  await expect(loadLine).toContainText('Ciężar: 42,5 kg');
+  await expect(load).toHaveCount(0);
   await expect(reps).toHaveValue('8');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
@@ -123,8 +126,13 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: /Pomiń przerwę/ }).click();
   await expect(page.locator('.timer-label')).toHaveText('Seria 3/3');
   await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await expect(loadLine).toContainText('Ciężar: 45 kg'); // as set during the rest
+  // A mistake can still be corrected: "Zmień" opens the field
+  await loadLine.getByRole('button', { name: 'Zmień' }).click();
   await expect(load).toHaveValue('45');
+  await load.fill('47,5');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await expect(page.getByRole('button', { name: /Popraw serię 3: 47,5 kg/ })).toBeVisible();
 
   // Planned sets done → rest uses the next exercise's rest (120 s); extra set possible
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 3/3');
@@ -196,7 +204,7 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
   await importExample(page);
   const numbers = page.locator('.value-row button');
   const picked = page.locator('.value-row input');
-  const start = async (plan: string, skip: number, time = '00:20') => {
+  const start = async (plan: string, skip: number, time = '00:20', load = '') => {
     await page.getByRole('radio', { name: plan }).click();
     await page.getByRole('button', { name: 'Zacznij trening' }).click();
     await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
@@ -204,6 +212,7 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
       await page.getByRole('button', { name: 'Więcej' }).click();
       await page.getByRole('button', { name: 'Pomiń ćwiczenie' }).click();
     }
+    if (load) await page.locator('.stepper input').fill(load);
     await page.getByRole('button', { name: 'Start serii' }).click();
     await expect(page.locator('.timer-label')).toHaveText(/^Seria/);
     await page.clock.fastForward(time);
@@ -223,12 +232,12 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
 
   // Seconds are not entered: the result is the time of the set (one set = one side)
-  await start('Extra', 0, '00:35'); // Farmer walk 20–40 s, one-sided
+  await start('Extra', 0, '00:35', '20'); // Farmer walk 20–40 s, one-sided
   await expect(page.getByText(/Czas serii: 3[5-7] s na stronę/)).toBeVisible();
   await expect(picked).toHaveCount(0);
   // The title says which side it is: left, then right
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/2 · L');
-  await page.locator('.stepper input').fill('20');
+  await expect(page.locator('.load-line')).toContainText('Obciążenie: 20 kg');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/2 · P');
   await expect(page.locator('.set-table tbody th')).toHaveText(['1 L', '2 P']);

@@ -372,6 +372,13 @@ h2 .muted {
   }
 }
 
+.load-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+
 .last-time {
   margin: 12px 0 0;
 }

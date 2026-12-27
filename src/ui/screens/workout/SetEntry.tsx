@@ -3,11 +3,12 @@ import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, typ
 import { Dialog } from '../../components';
 import { valueChoices } from '../../valueChoices';
 
-export function loadLabel(ex: Exercise): string {
-  if (ex.type === 'assisted') return 'Wspomaganie (kg)';
-  if (ex.type === 'bodyweight' || ex.type === 'time') return 'Obciążenie (kg)';
-  return 'Ciężar (kg)';
+function loadName(ex: Exercise): string {
+  if (ex.type === 'assisted') return 'Wspomaganie';
+  return setEntryRules(ex).loadOptional ? 'Obciążenie' : 'Ciężar';
 }
+
+export const loadLabel = (ex: Exercise): string => `${loadName(ex)} (kg)`;
 
 /** The load as text for a field: "42,5", or empty while it is not known. */
 export const loadText = (load: number | null): string => (load === null ? '' : formatNumber(load));
@@ -144,11 +145,13 @@ export interface SetEntryHandle {
 /**
  * Entry of one set: load + reps/seconds. With `submitLabel` it has its own save button; without
  * it the parent saves through `ref` (the active workout has one main button, in a fixed place).
+ * `loadKnown`: the load was set before the set, so it is only a line of text with "Zmień".
  */
 export function SetEntry({
   exercise,
   initial,
   measured,
+  loadKnown = false,
   submitLabel,
   onSubmit,
   onCancel,
@@ -158,6 +161,7 @@ export function SetEntry({
   initial: SetResult;
   /** Shown in place of the reps/seconds, when `initial.value` is already the result. */
   measured?: ReactNode;
+  loadKnown?: boolean;
   submitLabel?: string;
   onSubmit: (r: SetResult) => void;
   onCancel?: () => void;
@@ -165,6 +169,7 @@ export function SetEntry({
 }) {
   const rules = setEntryRules(exercise);
   const [load, setLoad] = useState(loadText(initial.load));
+  const [loadOpen, setLoadOpen] = useState(!loadKnown || initial.load === null);
   const [value, setValue] = useState(String(initial.value));
   // Fixed for this set: the row must not change while a result is being entered.
   const [numbers] = useState(() => valueChoices(exercise, initial.value, rules.valueStep));
@@ -178,6 +183,7 @@ export function SetEntry({
     if (!checked.ok) {
       const loadOk = checkSetEntry(exercise, load, '1').ok;
       setError({ field: loadOk ? 'value' : 'load', text: checked.error });
+      if (!loadOk) setLoadOpen(true);
       setPopup(true);
       return;
     }
@@ -196,17 +202,28 @@ export function SetEntry({
 
   return (
     <div className="entry" ref={box}>
-      <LoadStepper
-        exercise={exercise}
-        label={loadLabel(exercise)}
-        value={load}
-        onChange={(text) => {
-          setLoad(text);
-          setError(null);
-        }}
-        onSubmit={submit}
-        invalid={error?.field === 'load'}
-      />
+      {loadOpen ? (
+        <LoadStepper
+          exercise={exercise}
+          label={loadLabel(exercise)}
+          value={load}
+          onChange={(text) => {
+            setLoad(text);
+            setError(null);
+          }}
+          onSubmit={submit}
+          invalid={error?.field === 'load'}
+        />
+      ) : (
+        <p className="load-line">
+          <span>
+            {loadName(exercise)}: <strong>{load} kg</strong>
+          </span>
+          <button type="button" className="link" onClick={() => setLoadOpen(true)}>
+            Zmień
+          </button>
+        </p>
+      )}
       {measured || (
         <ValueRow
           label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}

@@ -118,6 +118,7 @@ export function ActiveWorkout({
             ref={entry}
             exercise={ex}
             initial={{ ...screen.entryInitial, load: entryChosen === null ? screen.entryInitial.load : parseNumber(entryChosen) }}
+            loadKnown
             measured={
               screen.measured && (
                 <p className="last-time">
