@@ -158,6 +158,11 @@ describe('training start screen', () => {
       return [h.todaysActivities.map((t) => [t.activity.id, t.done]), h.otherActivities.map((a) => a.id)];
     };
     expect(home(at('swim', 'oldSwim'))).toEqual([[['walk', false], ['swim', true]], ['bike']]);
+    // One-off: only on its day; unticked it can be picked again
+    activities.push({ ...activity('kayak', [], true), onceOn: '2027-01-05' }, { ...activity('past', [], true), onceOn: '2027-01-04' });
+    expect(home(at('kayak'))).toEqual([[['walk', false], ['kayak', true]], ['swim', 'bike']]);
+    expect(home([])).toEqual([[['walk', false]], ['swim', 'bike', 'kayak']]);
+    activities.splice(-2);
     expect(home([{ activityId: 'swim', date: '2027-01-04', checkedAt: 1 }])).toEqual([[['walk', false]], ['swim', 'bike']]);
   });
 

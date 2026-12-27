@@ -139,6 +139,8 @@ export interface Activity {
   name: string;
   weekdays: Weekday[];
   durationMin?: number;
+  /** One-off: only for this day ('YYYY-MM-DD'). Saved as archived, so it is on no other list. */
+  onceOn?: string;
   archived: boolean;
 }
 

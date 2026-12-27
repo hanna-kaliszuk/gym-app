@@ -213,7 +213,6 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(rows).toHaveText([/^Yoga/, /^Bieganie/]);
   await expect(rows.getByRole('button', { name: 'Bieganie' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(other).toHaveCount(0); // none left
   await page.reload();
   await expect(rows).toHaveCount(2);
 
@@ -225,5 +224,44 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   await page.reload();
   await expect(rows).toHaveText([/^Bieganie/]);
   await expect(rows.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+
+  // A new one only for today
+  const dialog = page.getByRole('dialog');
+  const add = async (kind: string) => {
+    await other.click();
+    await dialog.getByRole('button', { name: 'Dodaj +' }).click();
+    await dialog.getByRole('button', { name: kind }).click();
+  };
+  await add('Jednorazowo');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Podaj nazwę aktywności');
+  await dialog.getByLabel('Nazwa').fill('Kajaki');
+  await dialog.getByLabel('Czas (min)').fill('45');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(rows).toHaveText([/^Bieganie/, /^Kajaki 45 min/]);
+  await expect(rows.getByRole('button', { name: 'Kajaki' })).toHaveAttribute('aria-pressed', 'true');
+
+  // A regular one: the same window as in settings
+  await add('Jako stałą');
+  await expect(dialog.getByRole('heading', { name: 'Nowa aktywność' })).toBeVisible();
+  await dialog.getByLabel('Nazwa').fill('Basen');
+  await dialog.getByRole('button', { name: 'środa' }).click();
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(rows.getByRole('button', { name: 'Basen' })).toHaveAttribute('aria-pressed', 'false');
+
+  // The one-off one is not in settings, nor on the list a week later
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Aktywności/ }).click();
+  await expect(page.locator('li', { hasText: 'Basen' })).toBeVisible();
+  await expect(page.locator('li', { hasText: 'Kajaki' })).toHaveCount(0);
+  await tab(page, 'Trening').click();
+  await page.clock.setSystemTime(new Date(2027, 0, 13, 9, 0, 0));
+  await page.reload();
+  await expect(rows).toHaveCount(2);
+  await other.click();
+  await expect(dialog.getByRole('button', { name: 'Yoga' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Kajaki' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

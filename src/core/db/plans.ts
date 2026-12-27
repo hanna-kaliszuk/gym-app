@@ -1,5 +1,6 @@
 import type { GymDB } from './db';
 import { newId } from './db';
+import { dateKey } from '../domain/dates';
 import type { Activity, Exercise, ExerciseType, Plan, PlanItem, Weekday } from './types';
 import { nameKey } from '../import/planMarkdown';
 
@@ -267,6 +268,21 @@ export async function createActivity(db: GymDB, input: ActivityInput): Promise<A
     const a: Activity = { id: newId(), ...cleanActivity(input), archived: false };
     await db.activities.add(a);
     return a;
+  });
+}
+
+/** A one-off activity (see Activity.onceOn), ticked off at once. Returns a Polish error, or null. */
+export async function createOneOffActivity(db: GymDB, input: Omit<ActivityInput, 'weekdays'>, now: number): Promise<string | null> {
+  const date = dateKey(new Date(now));
+  return db.transaction('rw', [db.activities, db.activityChecks], async () => {
+    // Its name must differ from everything that can be on today's list. It needs no days.
+    const existing = (await db.activities.toArray()).map((x) => (x.onceOn === date ? { ...x, archived: false } : x));
+    const err = validateActivity({ ...input, weekdays: [0] }, existing);
+    if (err) return err;
+    const activity: Activity = { id: newId(), ...cleanActivity({ ...input, weekdays: [] }), onceOn: date, archived: true };
+    await db.activities.add(activity);
+    await db.activityChecks.add({ activityId: activity.id, date, checkedAt: now });
+    return null;
   });
 }
 

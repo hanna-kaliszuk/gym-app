@@ -26,7 +26,7 @@ export interface TrainingHome {
   weeks: { weekStart: Date; count: number }[];
   /** Newest record per exercise in the last 30 days, at most 5. */
   records: RecordEvent[];
-  /** Scheduled for today, then ones ticked off today although they are not. */
+  /** Scheduled for today, then others (also one-off ones) ticked off today although they are not. */
   todaysActivities: { activity: Activity; done: boolean }[];
   /** The rest: not scheduled today and not ticked off. */
   otherActivities: Activity[];
@@ -48,7 +48,7 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
   const next = nextTrainingDate(d.plans, d.sessions, now);
   const today = weekdayOf(now);
   const checked = new Set(d.checks.filter((c) => c.date === dateKey(now)).map((c) => c.activityId));
-  const activities = d.activities.filter((a) => !a.archived);
+  const activities = d.activities.filter((a) => !a.archived || a.onceOn === dateKey(now));
   const scheduled = activities.filter((a) => a.weekdays.includes(today));
   const unscheduled = activities.filter((a) => !a.weekdays.includes(today));
   const startable = d.plans.filter((p) => p.items.length > 0);

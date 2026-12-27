@@ -48,7 +48,7 @@ function diffExercise(e: Exercise, p: ParsedExercise): string[] {
 export function buildImportPreview(parsed: ParsedPlanFile, existing: Existing): ImportPreview {
   const exByKey = new Map(existing.exercises.map((e) => [nameKey(e.name), e]));
   const planKeys = new Set(existing.plans.map((p) => nameKey(p.name)));
-  const actByKey = new Map(existing.activities.map((a) => [nameKey(a.name), a]));
+  const actByKey = new Map(existing.activities.filter((a) => !a.onceOn).map((a) => [nameKey(a.name), a]));
 
   const preview: ImportPreview = {
     exercisesToAdd: [],
@@ -136,7 +136,7 @@ export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.
     }
 
     const activities = await db.activities.toArray();
-    const actByKey = new Map(activities.map((a) => [nameKey(a.name), a]));
+    const actByKey = new Map(activities.filter((a) => !a.onceOn).map((a) => [nameKey(a.name), a]));
     // Merge parsed entries with the same name (e.g. different durations) into one activity.
     const merged = new Map<string, { name: string; weekdays: Set<number>; durationMin?: number }>();
     for (const a of parsed.activities) {

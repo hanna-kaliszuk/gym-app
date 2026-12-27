@@ -205,6 +205,13 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     expect(() => parse()).toThrow(new RegExp(`${table}, wiersz 1, pole`));
   });
 
+  it('a one-off activity is accepted, but only with a proper date', () => {
+    json.tables.activities = [{ id: 'a', name: 'Kayak', weekdays: [], archived: true, onceOn: '2027-01-05' }];
+    expect(() => parse()).not.toThrow();
+    json.tables.activities![0]!.onceOn = 'today';
+    expect(() => parse()).toThrow(/activities, wiersz 1, pole/);
+  });
+
   it('sets from before sides were recorded are still accepted', () => {
     delete json.tables.sets![0]!.side;
     expect(parse().counts.sets).toBe(1);

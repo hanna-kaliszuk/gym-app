@@ -92,6 +92,7 @@ export {
 export {
   useActivities,
   saveActivity,
+  addOneOffActivity,
   archiveActivity,
   saveTheme,
   readPlanFile,

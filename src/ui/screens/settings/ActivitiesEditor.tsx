@@ -32,8 +32,8 @@ export function ActivitiesEditor() {
   );
 }
 
-/** New or existing activity, in a sheet. The question about deleting takes the form's place. */
-function ActivitySheet({ activity, onClose }: { activity?: Activity; onClose: () => void }) {
+/** New or existing activity, in a sheet (also opened from the Trening screen). The question about deleting takes the form's place. */
+export function ActivitySheet({ activity, onClose }: { activity?: Activity; onClose: () => void }) {
   const [name, setName] = useState(activity?.name ?? '');
   const [weekdays, setWeekdays] = useState<Weekday[]>(activity?.weekdays ?? []);
   const [duration, setDuration] = useState(activity?.durationMin ? String(activity.durationMin) : '');

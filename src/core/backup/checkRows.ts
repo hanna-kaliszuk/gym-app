@@ -116,7 +116,7 @@ const FIELDS = {
     side: optional(oneOf('L', 'P')),
     restBeforeSec: optional(nullable(num)),
   },
-  activities: { id, name: text, weekdays: list(weekday), durationMin: optional(num), archived: bool },
+  activities: { id, name: text, weekdays: list(weekday), durationMin: optional(num), onceOn: optional(day), archived: bool },
   activityChecks: { activityId: id, date: day, checkedAt: optional(time) },
   metrics: { id, name: text, unit: oneOf('kg', 'cm'), builtin: optional(bool), archived: optional(bool), order: num },
   measurements: { id, metricId: id, date: day, value: num },

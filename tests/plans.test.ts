@@ -6,6 +6,7 @@ import {
   archiveActivity,
   archiveExercise,
   createActivity,
+  createOneOffActivity,
   createExercise,
   createPlan,
   deleteExercise,
@@ -231,5 +232,21 @@ describe('activities', () => {
     expect((await db.activities.get(a.id))!.archived).toBe(true);
     expect(await db.activityChecks.count()).toBe(1); // history kept
     await createActivity(db, { name: 'Yoga flow', weekdays: [3] }); // archived names can be reused
+  });
+
+  it('one-off activity: ticked off on its day only, never on the list of regular ones', async () => {
+    const now = new Date(2027, 0, 5, 9).getTime();
+    await createActivity(db, { name: 'Yoga', weekdays: [3] });
+    expect(await createOneOffActivity(db, { name: ' ' }, now)).toMatch(/nazwę/);
+    expect(await createOneOffActivity(db, { name: 'Kayak', durationMin: 0 }, now)).toMatch(/minut/);
+    expect(await createOneOffActivity(db, { name: 'yoga' }, now)).toMatch(/już istnieje/);
+    expect(await createOneOffActivity(db, { name: ' Kayak ', durationMin: 45 }, now)).toBeNull();
+    expect(await createOneOffActivity(db, { name: 'kayak' }, now)).toMatch(/już istnieje/);
+    const kayak = (await db.activities.toArray()).find((a) => a.name === 'Kayak')!;
+    expect(kayak).toMatchObject({ weekdays: [], durationMin: 45, onceOn: '2027-01-05', archived: true });
+    expect(await db.activityChecks.toArray()).toEqual([{ activityId: kayak.id, date: '2027-01-05', checkedAt: now }]);
+    // The next day the name is free again, also for a regular one
+    expect(await createOneOffActivity(db, { name: 'Kayak' }, now + 86_400_000)).toBeNull();
+    await createActivity(db, { name: 'Kayak', weekdays: [1] });
   });
 });
