@@ -62,6 +62,8 @@ export function ActiveWorkout({
   const [more, setMore] = useState(false);
   // The set whose window was closed with "Później"; the main button opens it again.
   const [later, setLater] = useState<string | null>(null);
+  // The load typed in the window for saving a set; the target follows it.
+  const [entryLoad, setEntryLoad] = useState<{ set: string; load: number | null } | null>(null);
   // The load field of the rest exactly as typed ("42,"); the number itself is saved at once.
   const [typed, setTyped] = useState<{ exIdx: number; text: string } | null>(null);
 
@@ -81,6 +83,7 @@ export function ActiveWorkout({
   }
 
   const setKey = `${v.exIdx}-${v.setNumber}`;
+  const entryTarget = entryLoad?.set === `${id}-${setKey}` ? screen.targetWith(entryLoad.load) : screen.target;
   const entryOpen = saving && !v.paused && later !== setKey;
 
   // The exercise and proposed load of the set that "Start serii" begins.
@@ -184,15 +187,17 @@ export function ActiveWorkout({
       </section>
 
       {entryOpen && (
-        <Dialog label="Zapisz serię" className="sheet solo" tapOutside={false} onClose={() => setLater(setKey)}>
+        <Dialog label="Zapisz serię" className="sheet solo" tapOutside={false} onClose={() => { setEntryLoad(null); setLater(setKey); }}>
           <h2>{ex.name}</h2>
           <p className="muted">
-            {capital(setTitle(ex, v.setNumber, v.plannedSets))} · cel: {formatTarget(ex.type, screen.target)}
+            {capital(setTitle(ex, v.setNumber, v.plannedSets))} · cel: {formatTarget(ex.type, entryTarget)}
           </p>
           <SetEntry
             key={setKey}
             exercise={ex}
             initial={screen.entryInitial}
+            suggested={entryTarget.value}
+            onLoadChange={(load) => setEntryLoad({ set: `${id}-${setKey}`, load })}
             measured={screen.measured}
             last={last[v.setNumber - 1] && formatResult(ex.type, last[v.setNumber - 1]!)}
             boxes
@@ -202,7 +207,11 @@ export function ActiveWorkout({
               setTyped(null);
             }}
             cancelLabel="Później"
-            onCancel={() => setLater(setKey)}
+            onCancel={() => {
+              // Opened again, the window starts from the saved load.
+              setEntryLoad(null);
+              setLater(setKey);
+            }}
           />
         </Dialog>
       )}

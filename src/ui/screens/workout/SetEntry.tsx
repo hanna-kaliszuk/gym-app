@@ -88,17 +88,20 @@ function ValueRow({
   aside?: ReactNode;
   unilateral: boolean;
   numbers: number[];
-  /** The one picked at first (the target). */
+  /** The one picked until another is tapped (the target). */
   start: number;
   value: string;
   onChange: (text: string) => void;
   onSubmit: () => void;
   invalid: boolean;
 }) {
-  const [picked, setPicked] = useState(() => Math.max(0, numbers.indexOf(start)));
+  const [tapped, setTapped] = useState<number | null>(null);
+  const picked = tapped ?? Math.max(0, numbers.indexOf(start));
   const row = useRef<HTMLDivElement>(null);
-  // Once, as soon as the row has a size (inside a window it has none until the window opens).
+  // As soon as the row has a size (inside a window it has none until the window opens), and when
+  // a new load moves the target, unless a number was already tapped.
   useEffect(() => {
+    if (tapped !== null) return;
     const el = row.current!;
     const ro = new ResizeObserver(() => {
       const cell = el.querySelector('input');
@@ -109,7 +112,8 @@ function ValueRow({
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+    // Not on `tapped`: a tap must not move the row.
+  }, [start]);
   return (
     <div className="field" role="group" aria-label={label}>
       <span className="entry-line">
@@ -130,7 +134,10 @@ function ValueRow({
               inputMode="numeric"
               enterKeyHint="done"
               value={value}
-              onChange={(e) => onChange(e.target.value)}
+              onChange={(e) => {
+                setTapped(i);
+                onChange(e.target.value);
+              }}
               onKeyDown={onEnter(onSubmit)}
             />
           ) : (
@@ -138,7 +145,7 @@ function ValueRow({
               key={i}
               type="button"
               onClick={() => {
-                setPicked(i);
+                setTapped(i);
                 onChange(n);
               }}
             >
@@ -158,6 +165,8 @@ function ValueRow({
 export function SetEntry({
   exercise,
   initial,
+  suggested = initial.value,
+  onLoadChange,
   measured,
   last,
   boxes = false,
@@ -168,6 +177,9 @@ export function SetEntry({
 }: {
   exercise: Exercise;
   initial: SetResult;
+  /** Result picked until the user picks one: the target, which follows the load. */
+  suggested?: number;
+  onLoadChange?: (load: number | null) => void;
   /** `initial.value` is already the result (from the clock): shown, not entered. */
   measured?: boolean;
   /** The result of the same set last time, as text. */
@@ -181,7 +193,8 @@ export function SetEntry({
   const rules = setEntryRules(exercise);
   const [load, setLoad] = useState(loadText(initial.load));
   const [loadOpen, setLoadOpen] = useState(!boxes || initial.load === null);
-  const [value, setValue] = useState(String(initial.value));
+  const [entered, setEntered] = useState<string | null>(null);
+  const value = entered ?? String(measured ? initial.value : suggested);
   // Fixed for this set: the row must not change while a result is being entered.
   const [numbers] = useState(() => valueChoices(exercise, initial.value, rules.valueStep));
   // What is wrong and in which field; the popup says it once, the field stays marked until changed.
@@ -232,6 +245,7 @@ export function SetEntry({
             value={load}
             onChange={(text) => {
               setLoad(text);
+              onLoadChange?.(parseNumber(text));
               setError(null);
             }}
             onSubmit={submit}
@@ -262,10 +276,10 @@ export function SetEntry({
             aside={problem('value') || lastTime}
             unilateral={exercise.unilateral && !boxes}
             numbers={numbers}
-            start={initial.value}
+            start={suggested}
             value={value}
             onChange={(text) => {
-              setValue(text);
+              setEntered(text);
               setError(null);
             }}
             onSubmit={submit}

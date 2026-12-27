@@ -266,6 +266,22 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   await expect(goal).toHaveText('Cel: 42,5 kg × 9'); // the third one: what was done with the new load
   await page.getByRole('button', { name: 'zmniejsz' }).click();
   await expect(goal).toHaveText('Cel: 40 kg × 9'); // back to the planned load: its own target
+
+  // The load changed only in the window: the target and the picked reps follow it too
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await sheet.getByRole('button', { name: 'Zmień' }).click();
+  await sheet.getByRole('button', { name: 'zwiększ' }).click();
+  await sheet.getByRole('button', { name: 'zwiększ' }).click();
+  await expect(sheet).toContainText('Seria 3/3 · cel: 45 kg × 8');
+  await expect(page.locator('.value-row input')).toHaveValue('8');
+  // but a result already picked stays
+  await sheet.getByRole('button', { name: '10', exact: true }).click();
+  await sheet.getByRole('button', { name: 'zmniejsz' }).click();
+  await expect(sheet).toContainText('cel: 42,5 kg × 9');
+  await expect(page.locator('.value-row input')).toHaveValue('10');
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
 });
 
 test('small phone: load, reps and the save button are all visible; settings are under "Więcej"', async ({ page }) => {

@@ -24,6 +24,8 @@ export interface WorkoutScreen {
   nextExercise: Exercise | undefined;
   /** Target of the current exercise's set that is coming, running or being entered. */
   target: Target;
+  /** The same target if the set is saved with another load (null = not known). */
+  targetWith: (load: number | null) => Target;
   /** Target of the set after it, shown behind the window while a set is being saved. */
   targetAfter: Target;
   /** Target of the next exercise's first set. */
@@ -57,9 +59,9 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
   const usedLoad = view.setsDone[view.setsDone.length - 1]?.load;
   const exercise = data.exercises.get(view.exercise.exerciseId);
   const nextExercise = view.nextExercise ? data.exercises.get(view.nextExercise.exerciseId) : undefined;
-  const targetOf = (index: number) =>
+  const targetOf = (index: number, load = chosenFor(view.exIdx)) =>
     exercise
-      ? targetDuringWorkout(exercise, view.exercise, view.setsDone, index, chosenFor(view.exIdx))
+      ? targetDuringWorkout(exercise, view.exercise, view.setsDone, index, load)
       : targetOfSet(view.exercise, index);
   const target = targetOf(view.setsDone.length);
   const measured = exercise ? measuredValue(exercise, view.setSec) : null;
@@ -68,6 +70,7 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
     exercise,
     nextExercise,
     target,
+    targetWith: (load) => targetOf(view.setsDone.length, load),
     targetAfter: targetOf(view.setsDone.length + 1),
     nextExerciseTarget:
       view.nextExercise && nextExercise
