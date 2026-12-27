@@ -170,7 +170,7 @@ test('activities and training days in settings', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('Legs Cz, Nd');
 
   await tab(page, 'Trening').click();
-  await expect(page.getByText(/Za 2 dni/)).toBeVisible();
+  await expect(page.getByText(/Za\s2\sdni,\sCz/)).toBeVisible();
   await expect(page.locator('.strip-day.ahead')).toHaveText(['Cz7', 'Nd10']);
   const yoga = page.getByRole('button', { name: /Yoga 30 min/ });
   await yoga.click();

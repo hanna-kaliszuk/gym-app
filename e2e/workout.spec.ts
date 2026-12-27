@@ -189,6 +189,7 @@ test('starting a plan out of order does not move the queue', async ({ page }) =>
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
   await page.goto('/');
   await importExample(page);
+  await expect(page.locator('.start-card')).toContainText('Dziś · 3 ćwiczenia · ok. 60 min');
   await page.getByRole('radio', { name: 'Dół' }).click();
   await expect(page.locator('.start-card')).toContainText('Poza kolejką · 4 ćwiczenia');
   await page.getByRole('button', { name: 'Zacznij trening' }).click();

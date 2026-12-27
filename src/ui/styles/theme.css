@@ -990,6 +990,12 @@ h2 .muted {
   opacity: 0.75;
 }
 
+.chart .goal-line {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
 .chart .hit {
   fill: transparent;
   outline: none;
@@ -1276,6 +1282,12 @@ h2 .muted {
 
 .goal-head strong {
   font-size: var(--text-2xl);
+}
+
+.goal-tick {
+  color: var(--positive);
+  font-size: var(--text-xl);
+  font-weight: 700;
 }
 
 .goal-bar {
@@ -1624,7 +1636,8 @@ button.count-row:active {
 .week-strip {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  margin-bottom: var(--gap);
+  /* Clearly apart from the plans below: they are not about these days. */
+  margin-bottom: 24px;
   text-align: center;
 }
 
@@ -1666,18 +1679,25 @@ button.count-row:active {
   font-weight: 700;
 }
 
-/* One row, swiped sideways when the names do not fit; it reaches both edges of the screen. */
-.plan-row {
+/*
+ * One row, swiped sideways when it does not fit; it reaches both edges of the screen. The space
+ * above and below is for the focus outline, which would be cut off.
+ */
+.swipe-row {
   display: flex;
   gap: 8px;
-  margin: 0 -16px var(--gap);
-  padding: 0 16px;
+  margin: -6px -16px;
+  padding: 6px 16px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.plan-row::-webkit-scrollbar {
+.swipe-row::-webkit-scrollbar {
   display: none;
+}
+
+.plan-row {
+  margin-bottom: calc(var(--gap) - 6px);
 }
 
 .plan-row .chip {
@@ -1690,8 +1710,18 @@ button.count-row:active {
   white-space: nowrap;
 }
 
+/* Orange is left for the start button; the chosen plan has a strong frame. */
+.plan-row .chip.on {
+  border-color: var(--text);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--text);
+  color: var(--text);
+  font-weight: 700;
+}
+
 .start-card h2 {
   margin-bottom: 2px;
+  line-height: 1.25;
   font-size: var(--text-xl);
   overflow-wrap: break-word;
 }
@@ -1759,16 +1789,11 @@ button.count-row:active {
   margin: 0;
 }
 
-.today-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .today-chip {
   display: flex;
+  flex: none;
   min-height: var(--tap);
-  max-width: 100%;
+  max-width: 85%;
   align-items: center;
   gap: 8px;
   padding: 4px 14px 4px 10px;

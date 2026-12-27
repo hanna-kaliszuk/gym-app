@@ -43,6 +43,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await quickWorkout(page, '42,5', 8);
 
   await expect(page.locator('.home svg .bar')).toHaveCount(2); // two weeks with one workout each
+  await expect(page.locator('.home svg .goal-line')).toHaveCount(1);
   await expect(page.locator('.strip-day.on')).toHaveText(['Pn✓']);
   await tab(page, 'Postępy');
   await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8/ }).click();
@@ -133,7 +134,9 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   await page.reload();
   await quickWorkout(page, '42,5', 8);
   await page.clock.fastForward(3 * 3600 * 1000);
+  await expect(page.locator('.goal-tick')).toHaveCount(0); // 1 of 2
   await quickWorkout(page, '45', 6);
+  await expect(page.locator('.goal-tick')).toBeVisible();
   await tab(page, 'Postępy');
 
   const single = page.getByRole('button', { name: /Trening: .*4 stycznia 2027/ });

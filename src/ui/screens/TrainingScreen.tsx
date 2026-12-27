@@ -8,13 +8,13 @@ import {
   usePlanTimes,
   useTrainingHome,
   useWorkoutHistory,
-  WEEKDAY_NAMES,
   type Activity,
   type TrainingHome,
 } from '../../core';
 import { WeekBars } from '../charts/WeekBars';
 import { WeekStrip } from '../charts/WeekStrip';
 import { WarningIcon } from '../components';
+import { formatWeekdays } from '../format';
 import { useNow } from '../hooks';
 import { ImportPlan } from './ImportPlan';
 import { WeekGoalHead } from './WeekGoalHead';
@@ -58,6 +58,7 @@ function Home({ data, onOpenActivities, onOpenBackup }: Links & { data: Training
   const history = useWorkoutHistory();
   const activities = useActivities();
   if (!plans || !history || !activities) return null;
+  const today = data.todaysActivities;
 
   return (
     <div className="home">
@@ -80,21 +81,31 @@ function Home({ data, onOpenActivities, onOpenBackup }: Links & { data: Training
       )}
 
       <div className="card">
-        <WeekGoalHead week={data.week} />
-        {data.weeks.some((w) => w.count > 0) && <WeekBars weeks={data.weeks} />}
+        <WeekGoalHead week={data.week} tick />
+        {/* One week alone says nothing more than the number above. */}
+        {data.weeks.filter((w) => w.count > 0).length > 1 && <WeekBars weeks={data.weeks} goal={data.week.workoutsPlanned} />}
       </div>
 
       {activities.length > 0 && (
         <section aria-label="Aktywności na dziś">
           <div className="today-head">
-            <h2>Na dziś</h2>
+            <h2>
+              Na dziś
+              {/* Some may be beyond the edge of the screen. */}
+              {today.length > 1 && (
+                <span className="muted small">
+                  {' '}
+                  {today.filter((t) => t.done).length} z {today.length}
+                </span>
+              )}
+            </h2>
             <button className="link" onClick={onOpenActivities}>
               Zmień dni
             </button>
           </div>
-          {data.todaysActivities.length > 0 ? (
-            <div className="today-chips">
-              {data.todaysActivities.map(({ activity: a, done }) => (
+          {today.length > 0 ? (
+            <div className="swipe-row">
+              {today.map(({ activity: a, done }) => (
                 <ActivityChip key={a.id} activity={a} checked={done} />
               ))}
             </div>
@@ -130,7 +141,7 @@ function StartCard({ data, minutesOf }: { data: TrainingHome; minutesOf: (planId
       ? 'Poza kolejką'
       : next.daysAway === 0
         ? 'Dziś'
-        : `${next.daysAway === 1 ? 'Jutro' : `Za ${next.daysAway} dni`} (${WEEKDAY_NAMES[next.weekday]})`;
+        : `${next.daysAway === 1 ? 'Jutro' : `Za ${next.daysAway} dni`}, ${formatWeekdays([next.weekday])}`;
   const count = plan.items.length;
 
   async function start() {
@@ -145,7 +156,7 @@ function StartCard({ data, minutesOf }: { data: TrainingHome; minutesOf: (planId
   return (
     <>
       {choices.length > 1 && (
-        <div className="plan-row" role="radiogroup" aria-label="Plan treningu">
+        <div className="swipe-row plan-row" role="radiogroup" aria-label="Plan treningu">
           {choices.map(({ plan: p }) => (
             <button key={p.id} className={`chip ${p.id === plan.id ? 'on' : ''}`} role="radio" aria-checked={p.id === plan.id} onClick={() => setPickedId(p.id)}>
               {p.name}
@@ -156,7 +167,10 @@ function StartCard({ data, minutesOf }: { data: TrainingHome; minutesOf: (planId
       <div className="card start-card">
         <h2>{/^plan\b/i.test(plan.name) ? plan.name : `Plan ${plan.name}`}</h2>
         <p className="muted">
-          {when} · {count} {plural(count, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')} · ok. {minutesOf(plan.id)} min
+          {/* A line may break only between the three parts. */}
+          {[when, `${count} ${plural(count, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`, `ok. ${minutesOf(plan.id)} min`]
+            .map((part) => part.replaceAll(' ', '\u00a0'))
+            .join(' · ')}
         </p>
         <button className="btn" onClick={start}>
           Zacznij trening
