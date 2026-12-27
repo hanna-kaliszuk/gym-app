@@ -54,10 +54,11 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
 
   // Set 1 (first time: weight is entered by hand, target = lower limit 8)
-  await expect(page.locator('.timer-label')).toHaveText('Gotowa? · seria 1/3');
+  await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/3');
   // The name on top, only the target under the timer: no workout time, plan name or exercise number
   await expect(page.locator('.timer-card > :first-child')).toHaveText('Lat pulldown');
   await expect(page.locator('.timer-card > p')).toHaveText([/^Cel: /]);
+  await expect(page.locator('.next-line')).toHaveText('Następne: Assisted dip'); // the name only
   await expect(page.getByText('Cel: 8 powt. · wybierz ciężar')).toBeVisible();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.clock.fastForward('00:40');
@@ -348,7 +349,7 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   // Warm-up: no exercise in the card yet, only what comes next at the bottom
   await expect(page.locator('.timer-card > :first-child')).toHaveText('Rozgrzewka');
   await expect(page.locator('.timer-card > p')).toHaveCount(0);
-  await expect(page.locator('.next-line')).toContainText('Następne: Lat pulldown · 8 powt.');
+  await expect(page.locator('.next-line')).toHaveText('Następne: Lat pulldown');
 
   // "Close the app" while paused: still paused
   await page.reload();

@@ -105,7 +105,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await expect(page.locator('.ex-name')).toHaveText('Plank');
-  await expect(page.locator('.timer-label')).toHaveText('Gotowa? · seria 1/2');
+  await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/2');
 
   await tab(page, 'Plan').click();
   await page.getByRole('button', { name: /Push/ }).click();

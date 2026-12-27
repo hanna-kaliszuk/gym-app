@@ -10,11 +10,10 @@ export function formatResult(type: Exercise['type'], t: Target): string {
   return `${prefix}${formatNumber(t.load)} kg × ${value}`;
 }
 
-/** A target. On a first time there is no load to show yet: "8 powt. · wybierz ciężar" (`short`: "8 powt."). */
-export function formatTarget(type: Exercise['type'], t: Target, short = false): string {
+/** A target. On a first time there is no load to show yet: "8 powt. · wybierz ciężar". */
+export function formatTarget(type: Exercise['type'], t: Target): string {
   if (t.load !== null) return formatResult(type, t);
   const value = type === 'time' ? `${t.value} s` : `${t.value} powt.`;
-  if (short) return value;
   return `${value} · wybierz ${type === 'assisted' ? 'wspomaganie' : type === 'weight' ? 'ciężar' : 'obciążenie'}`;
 }
 

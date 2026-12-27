@@ -60,6 +60,7 @@ export function ActiveWorkout({
   const id = session.id;
   const resting = v.phase === 'ready' || v.phase === 'rest';
   const warmup = v.phase === 'warmup';
+  const upNext = warmup ? ex : next;
   const edited = v.setsDone.find((s) => s.id === editing);
 
   async function finish() {
@@ -155,13 +156,9 @@ export function ActiveWorkout({
 
       <section className="dock" style={keyboard > 0 ? { bottom: keyboard } : undefined}>
         <p className="next-line small">
-          {warmup ? (
+          {upNext ? (
             <>
-              <span className="muted">Następne:</span> <strong>{ex.name}</strong> · {formatTarget(ex.type, screen.shownTarget, true)}
-            </>
-          ) : next && v.nextExercise ? (
-            <>
-              <span className="muted">Następne:</span> <strong>{next.name}</strong> · {formatTarget(next.type, v.nextExercise.target, true)}
+              <span className="muted">Następne:</span> <strong>{upNext.name}</strong>
             </>
           ) : (
             <span className="muted">To ostatnie ćwiczenie.</span>
@@ -369,7 +366,7 @@ function phaseTitle(v: WorkoutView, exercise: Exercise): string {
   const set = (number > v.plannedSets ? 'seria dodatkowa' : `seria ${number}/${v.plannedSets}`) + (side ? ` · ${side}` : '');
   if (v.paused) return `Pauza · ${set}`;
   if (v.phase === 'set') return set.replace('s', 'S');
-  return `${v.phase === 'ready' ? 'Gotowa?' : 'Przerwa'} · ${set}`;
+  return `Przerwa · ${set}`;
 }
 
 /** While paused it is frozen at the moment of pausing: what it shows continues after "Wznów". */
