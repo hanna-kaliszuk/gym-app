@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.11',
+    date: '2026-12-27',
+    changes: ['„Wyzeruj dane” at the bottom of „Ustawienia” deletes all data in the app, only after typing a phrase. Export a backup first.'],
+  },
+  {
     version: '2026-12-27.10',
     date: '2026-12-27',
     changes: [
