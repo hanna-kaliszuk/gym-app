@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.9',
+    date: '2026-12-27',
+    changes: [
+      '„Plan z pliku .md” in the style of „Dziś”: a short preview in a window before anything changes; errors in the file are listed with their lines.',
+      '„Aktywności”: a note says where to tick them off, and an empty list says what to do.',
+    ],
+  },
+  {
     version: '2026-12-27.8',
     date: '2026-12-27',
     changes: [
