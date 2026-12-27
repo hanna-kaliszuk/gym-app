@@ -149,6 +149,18 @@ describe('training start screen', () => {
     expect(h.backupReminder).toBeNull(); // nothing to back up yet
   });
 
+  it('activities: ones ticked off on a day they are not scheduled come after the scheduled ones', () => {
+    const activity = (id: string, weekdays: Activity['weekdays'], archived = false): Activity => ({ id, name: id, weekdays, archived });
+    const activities = [activity('swim', [4]), activity('bike', [0]), ...base.activities, activity('oldSwim', [4], true)];
+    const at = (...ids: string[]) => ids.map((activityId) => ({ activityId, date: '2027-01-05', checkedAt: 1 }));
+    const home = (checks: typeof base.checks) => {
+      const h = buildTrainingHome({ ...base, activities, checks }, now);
+      return [h.todaysActivities.map((t) => [t.activity.id, t.done]), h.otherActivities.map((a) => a.id)];
+    };
+    expect(home(at('swim', 'oldSwim'))).toEqual([[['walk', false], ['swim', true]], ['bike']]);
+    expect(home([{ activityId: 'swim', date: '2027-01-04', checkedAt: 1 }])).toEqual([[['walk', false]], ['swim', 'bike']]);
+  });
+
   it('an unfinished workout is returned; backup reminder once there is old data', () => {
     const active = { id: 's', status: 'active' } as Session;
     const h = buildTrainingHome({ ...base, sessions: [active], oldest: now.getTime() - 40 * 86_400_000 }, now);

@@ -26,7 +26,10 @@ export interface TrainingHome {
   weeks: { weekStart: Date; count: number }[];
   /** Newest record per exercise in the last 30 days, at most 5. */
   records: RecordEvent[];
+  /** Scheduled for today, then ones ticked off today although they are not. */
   todaysActivities: { activity: Activity; done: boolean }[];
+  /** The rest: not scheduled today and not ticked off. */
+  otherActivities: Activity[];
 }
 
 interface TrainingData {
@@ -45,6 +48,9 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
   const next = nextTrainingDate(d.plans, d.sessions, now);
   const today = weekdayOf(now);
   const checked = new Set(d.checks.filter((c) => c.date === dateKey(now)).map((c) => c.activityId));
+  const activities = d.activities.filter((a) => !a.archived);
+  const scheduled = activities.filter((a) => a.weekdays.includes(today));
+  const unscheduled = activities.filter((a) => !a.weekdays.includes(today));
   const startable = d.plans.filter((p) => p.items.length > 0);
   const defaultPlan = week.nextPlan && week.nextPlan.items.length > 0 ? week.nextPlan : (startable[0] ?? null);
   return {
@@ -63,9 +69,11 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
     week,
     weeks: workoutsPerWeek(d.sessions, d.sets, 8, now),
     records: latestPerExercise(recentRecords(d.exercises, d.sets, d.sessions, now.getTime() - 30 * 86_400_000)).slice(0, 5),
-    todaysActivities: d.activities
-      .filter((a) => !a.archived && a.weekdays.includes(today))
-      .map((activity) => ({ activity, done: checked.has(activity.id) })),
+    todaysActivities: [...scheduled, ...unscheduled.filter((a) => checked.has(a.id))].map((activity) => ({
+      activity,
+      done: checked.has(activity.id),
+    })),
+    otherActivities: unscheduled.filter((a) => !checked.has(a.id)),
   };
 }
 
@@ -91,7 +99,7 @@ export async function startWorkout(plan: Plan): Promise<void> {
   await startSession(db, plan);
 }
 
-/** Ticks an activity off for today (or un-ticks it). */
+/** Ticks an activity off for today (or un-ticks it), also one not scheduled today. */
 export async function setActivityDone(activityId: string, done: boolean): Promise<void> {
   const date = dateKey(new Date());
   if (done) await db.activityChecks.put({ activityId, date, checkedAt: Date.now() });

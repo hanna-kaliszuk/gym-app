@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+const fixture = fileURLToPath(new URL('../tests/fixtures/example-plan.md', import.meta.url));
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -179,7 +182,8 @@ test('activities and training days in settings', async ({ page }) => {
   await expect(yoga).toHaveAttribute('aria-pressed', 'true');
   await yoga.click();
   await expect(yoga).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('button', { name: 'Zmień dni aktywności' }).click();
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Aktywności/ }).click();
   await expect(page.locator('.topbar h1')).toHaveText('Aktywności');
 
   // Deleting the activity keeps today's check-off in history
@@ -187,5 +191,39 @@ test('activities and training days in settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Usuń aktywność' }).click();
   await page.getByRole('button', { name: 'Usuń', exact: true }).click();
   await expect(page.locator('li', { hasText: 'Yoga' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('an activity can be ticked off on a day it is not scheduled', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.clock.install({ time: new Date(2027, 0, 5, 9, 0, 0) }); // Tuesday: Yoga (30 min)
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+
+  const rows = page.locator('.today-card .tap-row');
+  const other = page.getByRole('button', { name: 'Dodaj inną aktywność' });
+  await expect(rows).toHaveText([/^Yoga/]);
+  await other.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Anuluj' }).click();
+  await expect(rows).toHaveCount(1);
+  await other.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Bieganie' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(rows).toHaveText([/^Yoga/, /^Bieganie/]);
+  await expect(rows.getByRole('button', { name: 'Bieganie' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(other).toHaveCount(0); // none left
+  await page.reload();
+  await expect(rows).toHaveCount(2);
+
+  // A tap takes it off the list again; the scheduled days did not change
+  await rows.getByRole('button', { name: 'Bieganie' }).click();
+  await expect(rows).toHaveText([/^Yoga/]);
+  await expect(other).toBeVisible();
+  await page.clock.setSystemTime(new Date(2027, 0, 6, 9, 0, 0)); // Wednesday
+  await page.reload();
+  await expect(rows).toHaveText([/^Bieganie/]);
+  await expect(rows.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });

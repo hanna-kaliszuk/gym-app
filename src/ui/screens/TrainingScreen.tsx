@@ -13,7 +13,7 @@ import {
 } from '../../core';
 import { WeekBars } from '../charts/WeekBars';
 import { WeekStrip } from '../charts/WeekStrip';
-import { WarningIcon } from '../components';
+import { Dialog, WarningIcon } from '../components';
 import { formatWeekdays } from '../format';
 import { useNow } from '../hooks';
 import { ImportPlan } from './ImportPlan';
@@ -22,7 +22,6 @@ import { ActiveWorkout } from './workout/ActiveWorkout';
 import { WorkoutSummary } from './workout/WorkoutSummary';
 
 interface Links {
-  onOpenActivities: () => void;
   onOpenBackup: () => void;
 }
 
@@ -53,7 +52,7 @@ export function TrainingScreen(links: Links) {
 }
 
 /** Start screen, meant to fit without scrolling: the week, the workout to start, the goal, today's activities. */
-function Home({ data, onOpenActivities, onOpenBackup }: Links & { data: TrainingHome }) {
+function Home({ data, onOpenBackup }: Links & { data: TrainingHome }) {
   const plans = usePlanTimes();
   const history = useWorkoutHistory();
   const activities = useActivities();
@@ -90,9 +89,7 @@ function Home({ data, onOpenActivities, onOpenBackup }: Links & { data: Training
         <section className="card today-card" aria-label="Aktywności na dziś">
           <div className="today-head">
             <h2>Na dziś</h2>
-            <button className="icon-btn" aria-label="Zmień dni aktywności" onClick={onOpenActivities}>
-              <CalendarIcon />
-            </button>
+            {data.otherActivities.length > 0 && <OtherActivity activities={data.otherActivities} />}
           </div>
           {today.length > 0 ? (
             <ul className="list">
@@ -208,11 +205,65 @@ function ActivityRow({ activity: a, checked }: { activity: Activity; checked: bo
   );
 }
 
-function CalendarIcon() {
+/** Ticks off an activity that is not scheduled today; the days it is planned for stay as they are. */
+function OtherActivity({ activities }: { activities: Activity[] }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function pick(activityId: string) {
+    try {
+      await setActivityDone(activityId, true);
+      setOpen(false);
+    } catch {
+      setError(true);
+    }
+  }
+
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-      <path d="M3.5 10h17M8 2.8V7M16 2.8V7" />
+    <>
+      <button
+        className="icon-btn"
+        aria-label="Dodaj inną aktywność"
+        onClick={() => {
+          setError(false);
+          setOpen(true);
+        }}
+      >
+        <PlusIcon />
+      </button>
+      {open && (
+        <Dialog label="Inna aktywność" className="sheet" onClose={() => setOpen(false)}>
+          <h2>Co dziś zrobione?</h2>
+          <ul className="list">
+            {activities.map((a) => (
+              <li key={a.id} className="tap-row">
+                <button onClick={() => void pick(a.id)}>
+                  <span>
+                    {a.name}
+                    {a.durationMin ? <span className="muted small"> {a.durationMin} min</span> : null}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {error && (
+            <p className="error small" role="alert">
+              Nie udało się zapisać. Spróbuj jeszcze raz.
+            </p>
+          )}
+          <button className="btn quiet" onClick={() => setOpen(false)}>
+            Anuluj
+          </button>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
     </svg>
   );
 }
