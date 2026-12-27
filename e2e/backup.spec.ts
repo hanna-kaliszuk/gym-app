@@ -184,7 +184,7 @@ test('works offline after the first visit (airplane mode)', async ({ page, conte
   await page.reload();
   await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
   await page.getByRole('button', { name: /Zacznij trening/ }).click();
-  await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
+  await expect(page.locator('.ex-name')).toHaveText('Rozgrzewka');
 
   // The icons and manifest are available offline too.
   const ok = await page.evaluate(async () =>

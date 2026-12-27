@@ -59,6 +59,7 @@ export function ActiveWorkout({
   if (!ex) return <p className="error">Brak ćwiczenia w bazie.</p>;
   const id = session.id;
   const resting = v.phase === 'ready' || v.phase === 'rest';
+  const warmup = v.phase === 'warmup';
   const edited = v.setsDone.find((s) => s.id === editing);
 
   async function finish() {
@@ -98,13 +99,15 @@ export function ActiveWorkout({
     <div className="workout">
       <section className="card timer-card">
         <h2 className="ex-name" aria-live="polite">
-          {ex.name}
+          {warmup ? 'Rozgrzewka' : ex.name}
         </h2>
         <Timer v={v} exercise={ex} />
-        <p className="set-line" aria-live="polite">
-          Cel: {formatTarget(ex.type, screen.shownTarget)}
-          {ex.unilateral ? <span className="muted"> na stronę</span> : null}
-        </p>
+        {!warmup && (
+          <p className="set-line" aria-live="polite">
+            Cel: {formatTarget(ex.type, screen.shownTarget)}
+            {ex.unilateral ? <span className="muted"> na stronę</span> : null}
+          </p>
+        )}
       </section>
 
       {v.phase === 'entry' && (
@@ -148,11 +151,15 @@ export function ActiveWorkout({
       )}
 
       {/* While a set is being entered, only its own result from last time: no room for more. */}
-      {v.phase !== 'entry' && <SetTable exercise={ex} planned={v.plannedSets} done={v.setsDone} last={last} onEdit={setEditing} />}
+      {v.phase !== 'entry' && !warmup && <SetTable exercise={ex} planned={v.plannedSets} done={v.setsDone} last={last} onEdit={setEditing} />}
 
       <section className="dock" style={keyboard > 0 ? { bottom: keyboard } : undefined}>
         <p className="next-line small">
-          {next && v.nextExercise ? (
+          {warmup ? (
+            <>
+              <span className="muted">Następne:</span> <strong>{ex.name}</strong> · {formatTarget(ex.type, screen.shownTarget, true)}
+            </>
+          ) : next && v.nextExercise ? (
             <>
               <span className="muted">Następne:</span> <strong>{next.name}</strong> · {formatTarget(next.type, v.nextExercise.target, true)}
             </>
@@ -354,7 +361,7 @@ function MoreSheet({
 
 /** What is happening and which set it is about: "Seria 2/3", "Przerwa · seria 2/3 · P". */
 function phaseTitle(v: WorkoutView, exercise: Exercise): string {
-  if (v.phase === 'warmup') return v.paused ? 'Pauza' : 'Rozgrzewka';
+  if (v.phase === 'warmup') return v.paused ? 'Pauza' : ''; // the heading says it
   // After the last planned set it stays 3/3: the next one belongs to another exercise.
   const resting = v.phase === 'ready' || v.phase === 'rest';
   const number = resting && v.plannedDone ? v.setsDone.length : v.setNumber;
@@ -367,11 +374,12 @@ function phaseTitle(v: WorkoutView, exercise: Exercise): string {
 
 /** While paused it is frozen at the moment of pausing: what it shows continues after "Wznów". */
 function Timer({ v, exercise }: { v: WorkoutView; exercise: Exercise }) {
+  const title = phaseTitle(v, exercise);
   const over = v.restLeftSec !== null && v.restLeftSec < 0;
   const shown = v.restLeftSec === null ? v.phaseElapsedSec : Math.abs(v.restLeftSec);
   return (
     <div className={`timer ${v.paused ? 'paused' : over ? 'over' : ''}`}>
-      <span className="timer-label" aria-live="polite">{phaseTitle(v, exercise)}</span>
+      {title && <span className="timer-label" aria-live="polite">{title}</span>}
       <span className="timer-digits">{over ? '+' : ''}{formatDuration(shown)}</span>
     </div>
   );

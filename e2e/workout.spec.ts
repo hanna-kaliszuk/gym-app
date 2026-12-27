@@ -48,13 +48,16 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
 
   await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
   await page.getByRole('button', { name: 'Zacznij trening' }).click();
-  await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
+  await expect(page.locator('.ex-name')).toHaveText('Rozgrzewka');
   await page.clock.fastForward('05:00');
   await expectTimer(page, '5:00', 'up');
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
 
   // Set 1 (first time: weight is entered by hand, target = lower limit 8)
   await expect(page.locator('.timer-label')).toHaveText('Gotowa? · seria 1/3');
+  // The name on top, only the target under the timer: no workout time, plan name or exercise number
+  await expect(page.locator('.timer-card > :first-child')).toHaveText('Lat pulldown');
+  await expect(page.locator('.timer-card > p')).toHaveText([/^Cel: /]);
   await expect(page.getByText('Cel: 8 powt. · wybierz ciężar')).toBeVisible();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.clock.fastForward('00:40');
@@ -342,15 +345,16 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   const warmup = await timer(page).innerText();
   await page.clock.fastForward('10:00');
   await expect(timer(page)).toHaveText(warmup); // exactly: frozen
-  // The name on top, only the target under the timer: no workout time, plan name or exercise number
-  await expect(page.locator('.timer-card > :first-child')).toHaveText('Lat pulldown');
-  await expect(page.locator('.timer-card > p')).toHaveText([/^Cel: /]);
+  // Warm-up: no exercise in the card yet, only what comes next at the bottom
+  await expect(page.locator('.timer-card > :first-child')).toHaveText('Rozgrzewka');
+  await expect(page.locator('.timer-card > p')).toHaveCount(0);
+  await expect(page.locator('.next-line')).toContainText('Następne: Lat pulldown · 8 powt.');
 
   // "Close the app" while paused: still paused
   await page.reload();
   await expect(page.locator('.timer-label')).toHaveText('Pauza');
   await page.getByRole('button', { name: 'Wznów trening' }).click();
-  await expect(page.locator('.timer-label')).toHaveText('Rozgrzewka');
+  await expect(page.locator('.ex-name')).toHaveText('Rozgrzewka');
   await page.clock.fastForward('00:30');
   await expectTimer(page, '1:30', 'up');
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
