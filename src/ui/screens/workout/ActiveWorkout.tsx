@@ -8,6 +8,7 @@ import {
   endWarmup,
   finishWorkout,
   formatDuration,
+  goToExercise,
   isPaused,
   parseNumber,
   pauseWorkout,
@@ -22,6 +23,7 @@ import {
   type Exercise,
   type Session,
   type SetLog,
+  type WorkoutScreen,
   type WorkoutView,
 } from '../../../core';
 import { Dialog, useSettled } from '../../components';
@@ -57,7 +59,7 @@ export function ActiveWorkout({
   const onNext = !!screen?.nextExercise && (saving ? plannedDone : screen.startsNextExercise);
   const last = useLastSets(screen?.exercise?.id);
   const lastOfNext = useLastSets(onNext ? screen?.nextExercise?.id : undefined);
-  const afterNext = useExercise(screen ? session.exercises[screen.view.exIdx + 2]?.exerciseId : undefined);
+  const afterNext = useExercise(screen ? screen.view.afterNextExercise?.exerciseId : undefined);
   const [editing, setEditing] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   // The set whose window was closed with "Później"; the main button opens it again.
@@ -74,7 +76,7 @@ export function ActiveWorkout({
   const resting = v.phase === 'ready' || v.phase === 'rest';
   const warmup = v.phase === 'warmup';
   const upNext = warmup ? ex : onNext ? afterNext : next;
-  const isLast = !warmup && v.exIdx + (onNext ? 1 : 0) >= session.exercises.length - 1;
+  const isLast = !warmup && !(onNext ? v.afterNextExercise : v.nextExercise);
   const edited = v.setsDone.find((s) => s.id === editing);
 
   async function finish() {
@@ -88,8 +90,8 @@ export function ActiveWorkout({
 
   // The exercise and proposed load of the set that "Start serii" begins.
   const coming = onNext ? next : ex;
-  const comingIdx = saving ? (onNext ? v.exIdx + 1 : plannedDone ? null : v.exIdx) : v.nextSetExIdx;
-  const comingLoad = onNext ? (v.nextExercise?.target.load ?? null) : screen.entryInitial.load;
+  const comingIdx = saving ? (onNext ? v.nextExIdx : plannedDone ? null : v.exIdx) : v.nextSetExIdx;
+  const comingLoad = onNext ? screen.nextExerciseLoad : screen.entryInitial.load;
   const comingText = typed?.exIdx === comingIdx ? typed.text : loadText(v.chosen?.exIdx === comingIdx ? v.chosen.load : comingLoad);
 
   function changeLoad(text: string) {
@@ -100,11 +102,11 @@ export function ActiveWorkout({
 
   const shown =
     onNext && next && v.nextExercise
-      ? { exercise: next, planned: v.nextExercise.plannedSets, done: [], target: screen.nextExerciseTarget ?? v.nextExercise.target }
+      ? { exercise: next, planned: v.nextExercise.plannedSets, done: screen.nextExerciseDone, target: screen.nextExerciseTarget ?? v.nextExercise.target }
       : { exercise: ex, planned: v.plannedSets, done: v.setsDone, target: saving && !plannedDone ? screen.targetAfter : screen.target };
   // With all sets done and nothing after them it stays 3/3.
-  const finished = (resting || saving) && !onNext && plannedDone;
-  const setNumber = (onNext ? 0 : doneAfter) + (finished ? 0 : 1);
+  const finished = (resting || saving) && comingIdx === null;
+  const setNumber = (onNext ? screen.nextExerciseDone.length : doneAfter) + (finished ? 0 : 1);
 
   const counting = v.restLeftSec !== null && v.restLeftSec > 0;
   // `quiet` = only a frame: while the rest is counting down, nothing should hurry.
@@ -241,8 +243,12 @@ export function ActiveWorkout({
           onClose={() => setMore(false)}
           extraSetLabel={onNext ? `Seria dodatkowa: ${ex.name}` : 'Seria dodatkowa'}
           onCorrectLast={onNext && !saving && v.setsDone.length > 0 ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
-          onExtraSet={v.plannedDone && resting && !v.paused ? () => startSet(id, { extra: true }) : undefined}
-          onSkip={resting && !v.paused && !v.plannedDone && !v.isLastExercise ? () => skipExercise(id) : undefined}
+          exercises={screen.exercises}
+          goToBlocked={v.paused ? 'Najpierw wznów trening.' : resting || warmup ? null : 'Najpierw zakończ i zapisz bieżącą serię.'}
+          onGoTo={(index) => goToExercise(id, index)}
+          onExtraSet={v.plannedDone && comingIdx !== v.exIdx && resting && !v.paused ? () => startSet(id, { extra: true }) : undefined}
+          // The one the screen is about. The only one left, just begun, is not skipped: the workout is finished.
+          onSkip={resting && !v.paused && (onNext || (!v.plannedDone && v.nextExIdx !== null)) ? () => skipExercise(id) : undefined}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
           onOpenSettings={onOpenSettings}
@@ -336,9 +342,58 @@ function SetTable({
   );
 }
 
+/** All exercises of the workout: an arrow = still to do, a tick = done. A tap goes to the exercise. */
+function ExerciseList({
+  exercises,
+  disabled,
+  onPick,
+}: {
+  exercises: WorkoutScreen['exercises'];
+  disabled: boolean;
+  onPick: (index: number) => void;
+}) {
+  return (
+    <ul className="list exercise-list">
+      {exercises.map((e) => {
+        const state = { todo: 'do zrobienia', done: 'zrobione', skipped: 'pominięte' }[e.status];
+        const sets = `${e.setsDone}/${e.plannedSets}`;
+        return (
+          <li key={e.index} className={`tap-row ${e.status}`}>
+            <button
+              disabled={disabled}
+              aria-current={e.current ? 'step' : undefined}
+              aria-label={`${e.name}, ${state}, serie ${sets}`}
+              onClick={() => onPick(e.index)}
+            >
+              <span>
+                {e.name}{' '}
+                <span className="muted small">
+                  {[e.current && 'teraz', e.status === 'skipped' && state, (e.setsDone > 0 || e.status === 'todo') && sets].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <StatusIcon done={e.status === 'done'} />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function StatusIcon({ done }: { done: boolean }) {
+  return (
+    <svg className="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={done ? 'M5 12.5l4.5 4.5L19 7.5' : 'M5 12h14M13 6l6 6-6 6'} />
+    </svg>
+  );
+}
+
 /** Rare actions, in a sheet from the bottom. Ending the workout either way is confirmed here. */
 function MoreSheet({
   unsaved,
+  exercises,
+  goToBlocked,
+  onGoTo,
   onClose,
   extraSetLabel,
   onExtraSet,
@@ -349,6 +404,10 @@ function MoreSheet({
   onOpenSettings,
 }: {
   unsaved: boolean;
+  exercises: WorkoutScreen['exercises'];
+  /** Why another exercise cannot be chosen now; null = it can. */
+  goToBlocked: string | null;
+  onGoTo: (index: number) => unknown;
   onClose: () => void;
   extraSetLabel: string;
   onExtraSet?: () => unknown;
@@ -358,7 +417,7 @@ function MoreSheet({
   onDiscard: () => unknown;
   onOpenSettings: () => void;
 }) {
-  const [confirm, setConfirm] = useState<'finish' | 'discard' | null>(null);
+  const [confirm, setConfirm] = useState<'exercises' | 'finish' | 'discard' | null>(null);
   const pick = (action: () => unknown) => () => {
     void action();
     onClose();
@@ -368,6 +427,9 @@ function MoreSheet({
     <Dialog label="Więcej" className="sheet" onClose={onClose}>
         {confirm === null ? (
           <>
+            <button className="btn secondary" onClick={() => setConfirm('exercises')}>
+              Ćwiczenia · {exercises.filter((e) => e.status === 'done').length}/{exercises.length}
+            </button>
             {onExtraSet && <button className="btn secondary" onClick={pick(onExtraSet)}>{extraSetLabel}</button>}
             {onCorrectLast && <button className="btn secondary" onClick={pick(onCorrectLast)}>Popraw ostatnią serię</button>}
             {onSkip && <button className="btn secondary" onClick={pick(onSkip)}>Pomiń ćwiczenie</button>}
@@ -375,6 +437,13 @@ function MoreSheet({
             <button className="btn secondary danger-text" onClick={() => setConfirm('discard')}>Odrzuć trening</button>
             <button className="btn secondary" onClick={pick(onOpenSettings)}>Ustawienia</button>
             <button className="btn quiet" onClick={onClose}>Zamknij</button>
+          </>
+        ) : confirm === 'exercises' ? (
+          <>
+            <h2>Ćwiczenia</h2>
+            {goToBlocked && <p className="muted">{goToBlocked}</p>}
+            <ExerciseList exercises={exercises} disabled={goToBlocked !== null} onPick={(index) => pick(() => onGoTo(index))()} />
+            <button className="btn secondary" onClick={() => setConfirm(null)}>Wróć</button>
           </>
         ) : (
           <>

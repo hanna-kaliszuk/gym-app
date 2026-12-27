@@ -1,6 +1,31 @@
 import type { Exercise, Session, SessionExercise, SetLog, Side } from '../db/types';
 import { activeMs, isPaused } from './pauses';
 
+type SetOwner = Pick<SetLog, 'sessionId' | 'exerciseId'>;
+
+function doneCount(session: Session, sets: SetOwner[], exIdx: number): number {
+  const { exerciseId } = session.exercises[exIdx]!;
+  return sets.filter((s) => s.sessionId === session.id && s.exerciseId === exerciseId).length;
+}
+
+/** done = all planned sets saved; skipped = not today (never proposed, but can still be chosen). */
+export type ExerciseStatus = 'todo' | 'done' | 'skipped';
+
+export function exerciseStatus(session: Session, sets: SetOwner[], exIdx: number): ExerciseStatus {
+  const exercise = session.exercises[exIdx]!;
+  if (doneCount(session, sets, exIdx) >= exercise.plannedSets) return 'done';
+  return exercise.skipped ? 'skipped' : 'todo';
+}
+
+/**
+ * The exercise to propose: the first one in the plan still to do, apart from `except`. So one
+ * left for later (e.g. the machine was taken) comes back right after the exercise done instead.
+ */
+export function nextToDo(session: Session, sets: SetOwner[], ...except: number[]): number | null {
+  const i = session.exercises.findIndex((_, n) => !except.includes(n) && exerciseStatus(session, sets, n) === 'todo');
+  return i < 0 ? null : i;
+}
+
 export interface WorkoutView {
   phase: NonNullable<Session['live']>['phase'];
   exIdx: number;
@@ -12,11 +37,13 @@ export interface WorkoutView {
   plannedSets: number;
   /** All planned sets of the current exercise are saved. */
   plannedDone: boolean;
-  isLastExercise: boolean;
   /** Exercise the primary button will start a set for (current, or next after plannedDone). */
   nextSetExIdx: number | null;
-  /** Shown at the bottom: the next exercise in the plan. */
+  /** The exercise proposed after the current one (see nextToDo). It may already have some sets. */
+  nextExIdx: number | null;
   nextExercise: SessionExercise | null;
+  /** The one proposed after that. */
+  afterNextExercise: SessionExercise | null;
   /** Seconds since the phase started (count-up). */
   phaseElapsedSec: number;
   /** Rest countdown: seconds left (negative = overtime). null when there is no countdown. */
@@ -46,11 +73,12 @@ export function workoutView(session: Session, sets: SetLog[], now: number): Work
     .filter((s) => s.sessionId === session.id && s.exerciseId === exercise.exerciseId)
     .sort((a, b) => a.idx - b.idx);
   const plannedDone = setsDone.length >= exercise.plannedSets;
-  const isLastExercise = live.exIdx >= session.exercises.length - 1;
+  const nextExIdx = nextToDo(session, sets, live.exIdx);
+  const afterNextIdx = nextExIdx === null ? null : nextToDo(session, sets, live.exIdx, nextExIdx);
   const inSet = live.phase === 'set' || live.phase === 'entry';
 
   let nextSetExIdx: number | null = live.exIdx;
-  if (!inSet && plannedDone) nextSetExIdx = isLastExercise ? null : live.exIdx + 1;
+  if (!inSet && plannedDone && !live.extra) nextSetExIdx = nextExIdx;
 
   const active = (from: number) => sec(activeMs(session.pauses, from, now));
   const restLeftSec =
@@ -64,9 +92,10 @@ export function workoutView(session: Session, sets: SetLog[], now: number): Work
     setNumber: setsDone.length + 1,
     plannedSets: exercise.plannedSets,
     plannedDone,
-    isLastExercise,
     nextSetExIdx,
-    nextExercise: session.exercises[live.exIdx + 1] ?? null,
+    nextExIdx,
+    nextExercise: nextExIdx === null ? null : session.exercises[nextExIdx]!,
+    afterNextExercise: afterNextIdx === null ? null : session.exercises[afterNextIdx]!,
     phaseElapsedSec: active(live.since),
     restLeftSec,
     totalElapsedSec: active(session.startedAt),
@@ -90,9 +119,10 @@ export function measuredValue(exercise: Pick<Exercise, 'type'>, setSec: number |
   return exercise.type === 'time' ? setSec : null;
 }
 
-/** Rest countdown after saving a set: current exercise's rest, or the next exercise's (spec §7). */
-export function restAfterSet(session: Session, exIdx: number, setsDoneAfter: number): number | undefined {
+/** Rest countdown after the set just done (not in `sets` yet): current exercise's rest, or the next exercise's (spec §7). */
+export function restAfterSet(session: Session, sets: SetOwner[], exIdx: number): number | undefined {
   const ex = session.exercises[exIdx]!;
-  if (setsDoneAfter < ex.plannedSets) return ex.restSec;
-  return session.exercises[exIdx + 1]?.restSec;
+  if (doneCount(session, sets, exIdx) + 1 < ex.plannedSets) return ex.restSec;
+  const next = nextToDo(session, sets, exIdx);
+  return next === null ? undefined : session.exercises[next]!.restSec;
 }

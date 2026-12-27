@@ -22,6 +22,7 @@ export {
   saveSet,
   addRest,
   skipExercise,
+  goToExercise,
   pauseWorkout,
   resumeWorkout,
   finishWorkout,

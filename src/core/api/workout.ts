@@ -6,7 +6,7 @@ import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
 import { targetDuringWorkout, targetOfSet } from '../domain/progression';
 import { recordSetIds } from '../domain/records';
-import { measuredValue, workoutView, type WorkoutView } from '../domain/workoutView';
+import { exerciseStatus, measuredValue, workoutView, type ExerciseStatus, type WorkoutView } from '../domain/workoutView';
 
 /** The result of one set: load (kg; null only before it is known) and reps or seconds. */
 export interface SetResult {
@@ -22,13 +22,18 @@ export interface WorkoutScreen {
   /** Missing only if the exercise was deleted from the database. */
   exercise: Exercise | undefined;
   nextExercise: Exercise | undefined;
+  /** Its sets already saved (when it was left in the middle), and the load for its coming set. */
+  nextExerciseDone: SetLog[];
+  nextExerciseLoad: number | null;
+  /** All exercises of the workout in the order of the plan. */
+  exercises: { index: number; name: string; status: ExerciseStatus; setsDone: number; plannedSets: number; current: boolean }[];
   /** Target of the current exercise's set that is coming, running or being entered. */
   target: Target;
   /** The same target if the set is saved with another load (null = not known). */
   targetWith: (load: number | null) => Target;
   /** Target of the set after it, shown behind the window while a set is being saved. */
   targetAfter: Target;
-  /** Target of the next exercise's first set. */
+  /** Target of the next exercise's coming set. */
   nextExerciseTarget: Target | null;
   /** Pre-filled values for entering the set: the load chosen during the rest, used last, or proposed. */
   entryInitial: SetResult;
@@ -59,6 +64,8 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
   const usedLoad = view.setsDone[view.setsDone.length - 1]?.load;
   const exercise = data.exercises.get(view.exercise.exerciseId);
   const nextExercise = view.nextExercise ? data.exercises.get(view.nextExercise.exerciseId) : undefined;
+  const setsOf = (exerciseId: string) => data.sets.filter((s) => s.exerciseId === exerciseId).sort((a, b) => a.idx - b.idx);
+  const nextExerciseDone = view.nextExercise ? setsOf(view.nextExercise.exerciseId) : [];
   const targetOf = (index: number, load = chosenFor(view.exIdx)) =>
     exercise
       ? targetDuringWorkout(exercise, view.exercise, view.setsDone, index, load)
@@ -69,12 +76,22 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
     view,
     exercise,
     nextExercise,
+    nextExerciseDone,
+    nextExerciseLoad: nextExerciseDone.at(-1)?.load ?? view.nextExercise?.target.load ?? null,
+    exercises: session.exercises.map((e, index) => ({
+      index,
+      name: data.exercises.get(e.exerciseId)?.name ?? '?',
+      status: exerciseStatus(session, data.sets, index),
+      setsDone: setsOf(e.exerciseId).length,
+      plannedSets: e.plannedSets,
+      current: index === (view.nextSetExIdx ?? view.exIdx),
+    })),
     target,
     targetWith: (load) => targetOf(view.setsDone.length, load),
     targetAfter: targetOf(view.setsDone.length + 1),
     nextExerciseTarget:
       view.nextExercise && nextExercise
-        ? targetDuringWorkout(nextExercise, view.nextExercise, [], 0, chosenFor(view.exIdx + 1))
+        ? targetDuringWorkout(nextExercise, view.nextExercise, nextExerciseDone, nextExerciseDone.length, chosenFor(view.nextExIdx!))
         : null,
     entryInitial: { load: chosen ? chosen.load : usedLoad !== undefined ? usedLoad : view.exercise.target.load, value: measured ?? target.value },
     measured: measured !== null,
@@ -92,6 +109,8 @@ export const saveSet = (sessionId: string, result: SetResult) => w.saveSet(db, s
 /** +10 s to the current rest only. */
 export const addRest = (sessionId: string) => w.addRest(db, sessionId);
 export const skipExercise = (sessionId: string) => w.skipExercise(db, sessionId);
+/** Goes to any exercise (index in the workout); the one left is proposed again later. */
+export const goToExercise = (sessionId: string, exIdx: number) => w.goToExercise(db, sessionId, exIdx);
 export const pauseWorkout = (sessionId: string) => w.pauseWorkout(db, sessionId, Date.now());
 export const resumeWorkout = (sessionId: string) => w.resumeWorkout(db, sessionId, Date.now());
 export const finishWorkout = (sessionId: string) => w.finishWorkout(db, sessionId, Date.now());
@@ -158,6 +177,20 @@ export interface WorkoutSummaryView {
 
 export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises: Map<string, Exercise>, records: Set<string>): WorkoutSummaryView {
   const secs = (a?: number, b?: number) => (a !== undefined && b !== undefined ? Math.round(activeMs(session.pauses, a, b) / 1000) : null);
+  /** Without the time of other exercises done in between (the exercise was left and continued). */
+  const exerciseSec = (se: Session['exercises'][number]) => {
+    const visits: SetLog[][] = [];
+    let previous: string | undefined;
+    for (const s of [...sets].sort((a, b) => a.startedAt - b.startedAt)) {
+      if (s.exerciseId === se.exerciseId) {
+        if (previous === s.exerciseId) visits.at(-1)!.push(s);
+        else visits.push([s]);
+      }
+      previous = s.exerciseId;
+    }
+    if (visits.length < 2) return secs(se.startedAt, se.endedAt);
+    return visits.reduce((sum, v) => sum + secs(v[0]!.startedAt, v.at(-1)!.endedAt)!, 0);
+  };
   return {
     session,
     totalSec: secs(session.startedAt, session.endedAt),
@@ -173,7 +206,7 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
         {
           exercise,
           skipped: !!se.skipped,
-          durationSec: secs(se.startedAt, se.endedAt),
+          durationSec: exerciseSec(se),
           sets: own.map((set, i) => ({
             set,
             isRecord: records.has(set.id),

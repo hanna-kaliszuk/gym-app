@@ -12,6 +12,7 @@ import {
   endSet,
   endWarmup,
   finishWorkout,
+  goToExercise,
   pauseWorkout,
   resumeWorkout,
   saveSet,
@@ -241,12 +242,93 @@ describe('active workout (spec §7)', () => {
     expect(v.exIdx).toBe(2);
     expect(v.phase).toBe('rest');
     expect(v.restLeftSec).toBe(60 - 10);
-    expect((await session(s.id)).exercises[1]!.skipped).toBeUndefined(); // it has a set
+    expect((await session(s.id)).exercises[1]!.skipped).toBe(true); // not proposed again
 
     // Not possible during a set, and not on the last exercise.
     await startSet(db, s.id, at(70));
     await skipExercise(db, s.id);
     expect((await view(s.id, 71)).exIdx).toBe(2);
+    await finishWorkout(db, s.id, at(80));
+    const done = await session(s.id);
+    expect(done.exercises.map((e) => !!e.skipped)).toEqual([true, false, true]); // the middle one has a set
+  });
+
+  it('skipping the coming exercise: the one after it is proposed; skipping all of them leaves nothing', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    for (let i = 0; i < 3; i++) await doSet(s.id, 100 * i, 30, 40, 9);
+    await chooseLoad(db, s.id, 25); // for the coming one: goes away with it
+    await skipExercise(db, s.id);
+    let v = await view(s.id, 240);
+    expect(v).toMatchObject({ exIdx: 0, nextSetExIdx: 2, chosen: null, restLeftSec: 60 - 10 });
+    await skipExercise(db, s.id);
+    v = await view(s.id, 240);
+    expect(v).toMatchObject({ exIdx: 0, nextSetExIdx: null, restLeftSec: null });
+    // A skipped one can still be chosen
+    await goToExercise(db, s.id, 1);
+    v = await view(s.id, 240);
+    expect(v).toMatchObject({ exIdx: 1, nextSetExIdx: 1, restLeftSec: 120 - 10 });
+    expect((await session(s.id)).exercises[1]).not.toHaveProperty('skipped');
+  });
+
+  it('another exercise in between: the one left keeps its sets and comes back first', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await endWarmup(db, s.id, at(10));
+    await doSet(s.id, 20, 30, 40, 9); // Lat pulldown 1/3, then the machine is taken
+    await goToExercise(db, s.id, 2);
+    let v = await view(s.id, 60);
+    expect(v).toMatchObject({ exIdx: 2, phase: 'rest', restLeftSec: 60 - 10, setNumber: 1, nextExIdx: 0 });
+    expect(v.afterNextExercise?.exerciseId).toBe(s.exercises[1]!.exerciseId);
+
+    await startSet(db, s.id, at(100));
+    await goToExercise(db, s.id, 1); // not during a set
+    expect((await view(s.id, 101)).exIdx).toBe(2);
+    await endSet(db, s.id, at(130));
+    await saveSet(db, s.id, { load: 0, value: 12 });
+    await startSet(db, s.id, at(200));
+    await endSet(db, s.id, at(230));
+    expect((await view(s.id, 230)).restLeftSec).toBe(90); // already the rest of the one left
+    await saveSet(db, s.id, { load: 0, value: 12 });
+    expect((await view(s.id, 231)).nextSetExIdx).toBe(0);
+
+    await startSet(db, s.id, at(300));
+    v = await view(s.id, 301);
+    expect(v).toMatchObject({ exIdx: 0, setNumber: 2, nextExIdx: 1 });
+    await endSet(db, s.id, at(330));
+    await saveSet(db, s.id, { load: 40, value: 8 });
+    await doSet(s.id, 400, 30, 40, 8);
+    expect((await view(s.id, 440)).nextSetExIdx).toBe(1);
+    for (let i = 0; i < 3; i++) await doSet(s.id, 500 + 100 * i, 30, 30, 6);
+    expect((await view(s.id, 740)).nextSetExIdx).toBeNull();
+    await finishWorkout(db, s.id, at(800));
+    expect((await session(s.id)).endedEarly).toBe(false);
+  });
+
+  it('going to an exercise already done: the coming set is an extra one', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    for (let i = 0; i < 3; i++) await doSet(s.id, 100 * i, 30, 40, 9);
+    await goToExercise(db, s.id, 0);
+    expect(await view(s.id, 240)).toMatchObject({ exIdx: 0, nextSetExIdx: 0, setNumber: 4 });
+    await chooseLoad(db, s.id, 35);
+    await startSet(db, s.id, at(300));
+    expect((await session(s.id)).live).toMatchObject({ exIdx: 0, phase: 'set', extra: true, chosen: { exIdx: 0, load: 35 } });
+    await endSet(db, s.id, at(330));
+    await saveSet(db, s.id, { load: 35, value: 9 });
+    expect(await view(s.id, 340)).toMatchObject({ nextSetExIdx: 1, chosen: null }); // back to the plan
+    // Changed one's mind without doing it: another exercise can be chosen
+    await goToExercise(db, s.id, 0);
+    await goToExercise(db, s.id, 1);
+    expect(await view(s.id, 340)).toMatchObject({ exIdx: 1, nextSetExIdx: 1, setNumber: 1 });
+  });
+
+  it('going to an exercise during the warm-up keeps the warm-up; not possible while paused', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await goToExercise(db, s.id, 1);
+    await goToExercise(db, s.id, 99); // no such exercise
+    expect(await view(s.id, 30)).toMatchObject({ phase: 'warmup', phaseElapsedSec: 30, exIdx: 1 });
+    await endWarmup(db, s.id, at(40));
+    expect(await view(s.id, 50)).toMatchObject({ phase: 'ready', exIdx: 1, nextExIdx: 0 });
+    await pauseWorkout(db, s.id, at(60));
+    await expect(goToExercise(db, s.id, 2)).rejects.toThrow(/wstrzymany/);
   });
 
   it('nothing to start after the last planned set → finish (or an extra set)', async () => {

@@ -85,6 +85,24 @@ describe('workout summary', () => {
     expect(v.exercises[0]!.sets.map((s) => s.durationSec)).toEqual([60, 2 * 60]);
   });
 
+  it('an exercise left and continued later: its time leaves out the one done in between', () => {
+    const at = (id: string, exerciseId: string, idx: number, min: number): SetLog => ({
+      ...set(id, idx, t0 + min * MIN, t0 + (min + 1) * MIN),
+      exerciseId,
+    });
+    const interrupted: Session = {
+      ...session,
+      pauses: [],
+      exercises: [
+        { ...session.exercises[0]!, startedAt: t0 + 5 * MIN, endedAt: t0 + 23 * MIN },
+        { ...session.exercises[2]!, skipped: false, startedAt: t0 + 10 * MIN, endedAt: t0 + 13 * MIN },
+      ],
+    };
+    const mixed = [at('1', 'e1', 0, 5), at('2', 'e2', 0, 10), at('3', 'e2', 1, 12), at('4', 'e1', 1, 20), at('5', 'e1', 2, 22)];
+    const times = buildWorkoutSummary(interrupted, mixed, exercises, new Set()).exercises.map((e) => e.durationSec);
+    expect(times).toEqual([(1 + 3) * 60, 3 * 60]);
+  });
+
   it('sets in order, extra sets and records marked; missing exercises left out', () => {
     expect(v.setCount).toBe(2);
     expect(v.newRecordCount).toBe(1);

@@ -284,6 +284,81 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
 });
 
+test('any exercise can be chosen from the list under "Więcej"; the one left comes back', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/');
+  await importExample(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  const openList = async (count: string) => {
+    await button('Więcej').click();
+    await button(`Ćwiczenia · ${count}`).click();
+  };
+  const doSet = async (load: string, reps: string) => {
+    if (load) await page.locator('.stepper input').fill(load);
+    await button('Start serii').click();
+    await button('Koniec serii').click();
+    await page.locator('.value-row input').fill(reps);
+    await button('Zapisz serię').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  const name = page.locator('.ex-name');
+  const label = page.locator('.timer-label');
+
+  await button(/Zacznij trening/).click();
+  await button('Koniec rozgrzewki').click();
+  await doSet('40', '10');
+  // The machine is taken: Push-up instead
+  await openList('0/3');
+  await expect(button('Lat pulldown, do zrobienia, serie 1/3')).toHaveAttribute('aria-current', 'step');
+  for (const row of await page.locator('.exercise-list button').all()) await expect(row).toBeInViewport({ ratio: 1 });
+  await button('Push-up, do zrobienia, serie 0/2').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(name).toHaveText('Push-up');
+  await expect(label).toHaveText('Przerwa · seria 1/2');
+  await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Lat pulldown');
+
+  // Not during a set, nor before it is saved
+  await button('Start serii').click();
+  await expect(label).toHaveText('Seria 1/2');
+  await openList('0/3');
+  await expect(page.getByText('Najpierw zakończ i zapisz bieżącą serię.')).toBeVisible();
+  await expect(button(/^Lat pulldown/)).toBeDisabled();
+  await button('Wróć').click();
+  await button('Zamknij').click();
+  await button('Koniec serii').click();
+  await button('Zapisz serię').click();
+  await doSet('', '12');
+
+  // Back to the one left, where it was: its second set, with the load used
+  await expect(name).toHaveText('Lat pulldown');
+  await expect(label).toHaveText('Przerwa · seria 2/3');
+  await expect(page.locator('.stepper input')).toHaveValue('40');
+  await expect(page.locator('.set-table tbody tr')).toHaveText([/40 kg × 10/, /–/, /–/]);
+  await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Assisted dip');
+  await page.reload();
+  await expect(name).toHaveText('Lat pulldown');
+  await doSet('', '9');
+  await doSet('', '8');
+
+  // "Pomiń" = not today: nothing left, but it can still be chosen; a done one gets an extra set
+  await expect(name).toHaveText('Assisted dip');
+  await button('Więcej').click();
+  await button('Pomiń ćwiczenie').click();
+  await expect(button('Zakończ trening')).toBeVisible();
+  await openList('2/3');
+  await expect(button('Assisted dip, pominięte, serie 0/3')).toBeEnabled();
+  await button('Push-up, zrobione, serie 2/2').click();
+  await expect(label).toHaveText('Przerwa · seria dodatkowa');
+  await doSet('', '10');
+  await expect(button('Zakończ trening')).toBeVisible();
+  await openList('2/3');
+  await button(/^Assisted dip/).click();
+  await expect(name).toHaveText('Assisted dip');
+  await expect(label).toHaveText('Przerwa · seria 1/3');
+  expect(errors).toEqual([]);
+});
+
 test('small phone: load, reps and the save button are all visible; settings are under "Więcej"', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');

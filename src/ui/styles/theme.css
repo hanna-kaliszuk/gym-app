@@ -1990,6 +1990,43 @@ button.count-row:active {
   padding: 4px 0;
 }
 
+/* Exercises of the workout, under "Więcej". */
+.exercise-list {
+  margin-bottom: 12px;
+}
+
+.exercise-list .tap-row button {
+  min-height: var(--tap);
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 4px 8px;
+}
+
+.exercise-list .tap-row button:disabled {
+  opacity: 0.5;
+}
+
+.exercise-list [aria-current] {
+  background: var(--bg);
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.exercise-list .status-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+
+.exercise-list .done .status-icon {
+  color: var(--positive);
+}
+
+.exercise-list .skipped :is(button, .status-icon) {
+  color: var(--muted);
+}
+
 /* The only thing that changes when an activity is ticked off. */
 .today-box {
   display: grid;

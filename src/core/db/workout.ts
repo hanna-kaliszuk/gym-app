@@ -2,7 +2,7 @@ import type { GymDB } from './db';
 import { logSet } from './repo';
 import type { LiveState, Session, SetLog } from './types';
 import { isPaused } from '../domain/pauses';
-import { restAfterSet, sideOfSet, workoutView } from '../domain/workoutView';
+import { exerciseStatus, nextToDo, restAfterSet, sideOfSet, workoutView } from '../domain/workoutView';
 
 /*
  * Active-workout actions. Each one runs in a single transaction and saves the new live state
@@ -32,9 +32,11 @@ function tx<T>(db: GymDB, fn: () => Promise<T>): Promise<T> {
   return db.transaction('rw', [db.sessions, db.sets, db.exercises], fn);
 }
 
-/** The load chosen during the rest, as long as it is for this exercise or a later one. */
-const chosenFrom = ({ chosen }: LiveState, exIdx: number): Pick<LiveState, 'chosen'> =>
-  chosen && chosen.exIdx >= exIdx ? { chosen } : {};
+const allSets = (db: GymDB, sessionId: string) => db.sets.where('sessionId').equals(sessionId).toArray();
+
+/** The load chosen during the rest, unless it was for exercise `used` (saved or skipped). */
+const keepChosen = ({ chosen }: LiveState, used?: number): Pick<LiveState, 'chosen'> =>
+  chosen && chosen.exIdx !== used ? { chosen } : {};
 
 export function endWarmup(db: GymDB, sessionId: string, now: number) {
   return tx(db, async () => {
@@ -49,7 +51,7 @@ export function endWarmup(db: GymDB, sessionId: string, now: number) {
 
 /**
  * "Start serii" (also "Pomiń przerwę"). When the current exercise's planned sets are done,
- * starts the first set of the next exercise, unless `extra` is set (a set beyond the plan).
+ * starts a set of the next exercise to do, unless `extra` is set (a set beyond the plan).
  */
 export function startSet(db: GymDB, sessionId: string, now: number, opts: { extra?: boolean } = {}) {
   return tx(db, async () => {
@@ -59,16 +61,16 @@ export function startSet(db: GymDB, sessionId: string, now: number, opts: { extr
     if (live.phase === 'warmup') {
       await db.sessions.update(sessionId, { warmupEndedAt: now });
     }
-    const current = session.exercises[exIdx]!;
-    const done = (await setsFor(db, sessionId, current.exerciseId)).length;
+    const sets = await allSets(db, sessionId);
     let extra = false;
-    if (done >= current.plannedSets) {
-      if (opts.extra) extra = true;
-      else if (exIdx < session.exercises.length - 1) exIdx++;
+    if (exerciseStatus(session, sets, exIdx) === 'done') {
+      const next = nextToDo(session, sets, exIdx);
+      if (opts.extra || live.extra) extra = true;
+      else if (next !== null) exIdx = next;
       else return; // nothing left: the screen offers "Zakończ trening"
     }
     await db.sessions.update(sessionId, {
-      live: { exIdx, phase: 'set', since: now, setStartedAt: now, ...(extra ? { extra } : {}), ...chosenFrom(live, exIdx) },
+      live: { exIdx, phase: 'set', since: now, setStartedAt: now, ...(extra ? { extra } : {}), ...keepChosen(live) },
     });
   });
 }
@@ -78,7 +80,7 @@ export function chooseLoad(db: GymDB, sessionId: string, kg: number | null) {
   return tx(db, async () => {
     const { session, live } = await load(db, sessionId);
     if (live.phase !== 'ready' && live.phase !== 'rest') return;
-    const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+    const sets = await allSets(db, sessionId);
     const exIdx = workoutView(session, sets, live.since)?.nextSetExIdx ?? null;
     if (exIdx === null) return;
     await db.sessions.update(sessionId, { live: { ...live, chosen: { exIdx, load: kg } } });
@@ -90,9 +92,7 @@ export function endSet(db: GymDB, sessionId: string, now: number) {
   return tx(db, async () => {
     const { session, live } = await load(db, sessionId);
     if (live.phase !== 'set') return;
-    const ex = session.exercises[live.exIdx]!;
-    const doneAfter = (await setsFor(db, sessionId, ex.exerciseId)).length + 1;
-    const restSec = restAfterSet(session, live.exIdx, doneAfter);
+    const restSec = restAfterSet(session, await allSets(db, sessionId), live.exIdx);
     await db.sessions.update(sessionId, {
       live: {
         ...live,
@@ -126,7 +126,7 @@ export function saveSet(db: GymDB, sessionId: string, result: { load: number | n
       },
       session.pauses,
     );
-    const rest: LiveState = { exIdx: live.exIdx, phase: 'rest', since: live.since, ...chosenFrom(live, live.exIdx + 1) };
+    const rest: LiveState = { exIdx: live.exIdx, phase: 'rest', since: live.since, ...keepChosen(live, live.exIdx) };
     if (live.restSec !== undefined) rest.restSec = live.restSec;
     await db.sessions.update(sessionId, { live: rest });
   });
@@ -141,23 +141,60 @@ export function addRest(db: GymDB, sessionId: string, seconds = 10) {
   });
 }
 
-/** "Pomiń ćwiczenie": moves on to the next exercise (not available during a set). */
+/**
+ * "Pomiń ćwiczenie": the coming exercise is not proposed any more in this workout (not available
+ * during a set). Sets already saved stay, and it can still be chosen with goToExercise.
+ */
 export function skipExercise(db: GymDB, sessionId: string) {
   return tx(db, async () => {
     const { session, live } = await load(db, sessionId);
+    if (live.phase === 'set' || live.phase === 'entry' || live.extra) return;
+    const sets = await allSets(db, sessionId);
+    const skipped = workoutView(session, sets, live.since)?.nextSetExIdx ?? null;
+    if (skipped === null) return;
+    const next = nextToDo(session, sets, live.exIdx, skipped);
+    if (skipped === live.exIdx && next === null) return; // the only one left: finish instead
+    const { restSec: _old, ...rest } = live;
+    await db.sessions.update(sessionId, {
+      exercises: session.exercises.map((e, i) => (i === skipped ? { ...e, skipped: true } : e)),
+      live: {
+        exIdx: skipped === live.exIdx ? next! : live.exIdx,
+        phase: rest.phase,
+        since: rest.since,
+        // Keep counting the break; its suggested length becomes the next exercise's rest.
+        ...(live.phase === 'rest' && next !== null ? { restSec: session.exercises[next]!.restSec } : {}),
+        ...keepChosen(live, skipped),
+      },
+    });
+  });
+}
+
+/**
+ * Goes to any exercise of the workout, e.g. when a machine is taken (not available during a set).
+ * The one left keeps its sets and is proposed again later. In one already done the coming set is
+ * an extra one. The order in the plan does not change.
+ */
+export function goToExercise(db: GymDB, sessionId: string, exIdx: number) {
+  return tx(db, async () => {
+    const { session, live } = await load(db, sessionId);
     if (live.phase === 'set' || live.phase === 'entry') return;
-    if (live.exIdx >= session.exercises.length - 1) return;
-    const ex = session.exercises[live.exIdx]!;
-    const done = (await setsFor(db, sessionId, ex.exerciseId)).length;
-    const exercises = session.exercises.map((e, i) => (i === live.exIdx && done === 0 ? { ...e, skipped: true } : e));
-    const exIdx = live.exIdx + 1;
-    const next = exercises[exIdx]!;
-    // Keep counting the break; its suggested length becomes the next exercise's rest.
-    const newLive: LiveState =
-      live.phase === 'rest'
-        ? { exIdx, phase: 'rest', since: live.since, restSec: next.restSec, ...chosenFrom(live, exIdx) }
-        : { exIdx, phase: live.phase, since: live.since, ...chosenFrom(live, exIdx) };
-    await db.sessions.update(sessionId, { exercises, live: newLive });
+    const exercise = session.exercises[exIdx];
+    const sets = await allSets(db, sessionId);
+    if (!exercise || workoutView(session, sets, live.since)?.nextSetExIdx === exIdx) return;
+    await db.sessions.update(sessionId, {
+      exercises: session.exercises.map((e, i) => {
+        const { skipped: _skipped, ...chosen } = e;
+        return i === exIdx ? chosen : e;
+      }),
+      live: {
+        exIdx,
+        phase: live.phase,
+        since: live.since,
+        ...(live.phase === 'rest' ? { restSec: exercise.restSec } : {}),
+        ...(exerciseStatus(session, sets, exIdx) === 'done' ? { extra: true } : {}),
+        ...keepChosen(live),
+      },
+    });
   });
 }
 
@@ -178,9 +215,10 @@ export function finishWorkout(db: GymDB, sessionId: string, now: number) {
     const exercises = session.exercises.map((e) => {
       const own = sets.filter((s) => s.exerciseId === e.exerciseId);
       if (own.length < e.plannedSets) allPlannedDone = false;
-      if (own.length === 0) return { ...e, skipped: true };
+      const { skipped: _skipped, ...done } = e;
+      if (own.length === 0) return { ...done, skipped: true };
       return {
-        ...e,
+        ...done,
         startedAt: Math.min(...own.map((s) => s.startedAt)),
         endedAt: Math.max(...own.map((s) => s.endedAt)),
       };

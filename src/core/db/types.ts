@@ -60,6 +60,7 @@ export interface SessionExercise {
   setValues?: number[];
   /** True if this was the exercise's first-ever workout when the target was set. */
   firstTime: boolean;
+  /** During the workout: not to be proposed. After it: no set was done. */
   skipped?: boolean;
   startedAt?: number;
   endedAt?: number;
@@ -87,7 +88,7 @@ export interface LiveState {
   setStartedAt?: number;
   /** Rest countdown length in seconds, incl. +10 s taps (phases entry/rest). */
   restSec?: number;
-  /** The running/entered set is beyond the plan. */
+  /** The running/entered set is beyond the plan; in ready/rest: the coming one will be. */
   extra?: boolean;
   /** Load chosen during the rest for the coming set of that exercise (null = field cleared). */
   chosen?: { exIdx: number; load: number | null };
