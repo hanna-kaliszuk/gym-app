@@ -396,21 +396,6 @@ test('small phone: load, reps and the save button are all visible; no bottom bar
   await page.getByRole('button', { name: 'Zamknij' }).click();
   await expect(page.locator('.tabbar')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Ustawienia|motyw/ })).toHaveCount(0);
-  // Out of it without ending it
-  const leave = async () => {
-    await page.getByRole('button', { name: 'Więcej' }).click();
-    await page.getByRole('button', { name: 'Wyjdź bez kończenia' }).click();
-  };
-  await leave();
-  await page.getByRole('button', { name: 'Ustawienia' }).click();
-  await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
-  // Back to the workout: with the round button, or from the start screen
-  await page.locator('.tabbar').getByRole('button', { name: 'Wróć do treningu' }).click();
-  await sheet.getByRole('button', { name: 'Później' }).click(); // the unsaved set is asked for again
-  await leave();
-  await expect(page.locator('.start-card h2')).toHaveText('Trening w toku');
-  await page.locator('.start-card').getByRole('button', { name: 'Wróć do treningu' }).click();
-  await expect(page.getByRole('button', { name: 'Zapisz serię' })).toBeVisible();
 });
 
 test('reps without weight have a row to swipe too; seconds come from the clock', async ({ page }) => {

@@ -76,7 +76,7 @@ export function App() {
         {place === 'workout' && !home ? null : inWorkout && summaryId ? (
           <WorkoutSummary sessionId={summaryId} onClose={() => open('today')} />
         ) : inWorkout && active ? (
-          <ActiveWorkout session={active} onFinished={setSummaryId} onLeave={() => open('today')} />
+          <ActiveWorkout session={active} onFinished={setSummaryId} />
         ) : tab === 'settings' ? (
           <SettingsScreen page={settings} onPage={setSettings} />
         ) : tab === 'today' ? (
@@ -98,7 +98,7 @@ export function App() {
           />
         )}
       </main>
-      {/* Not in a workout: only its own buttons there; "Więcej" has the way out. */}
+      {/* Not in a workout: only its own buttons there, and no way out before it ends. */}
       {!(inWorkout && !summaryId) && (
         <nav className="tabbar" aria-label="Zakładki">
           {tabButton('plans', <ListIcon />)}

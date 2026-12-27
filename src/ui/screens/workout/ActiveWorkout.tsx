@@ -38,12 +38,9 @@ import { LoadStepper, loadLabel, loadText, SetEntry } from './SetEntry';
 export function ActiveWorkout({
   session,
   onFinished,
-  onLeave,
 }: {
   session: Session;
   onFinished: (id: string) => void;
-  /** To the rest of the app; the workout goes on. */
-  onLeave: () => void;
 }) {
   // The clock ticks a few times a second, so its last tick may be older than a pause just started;
   // without this the frozen time could still jump by a second.
@@ -250,7 +247,6 @@ export function ActiveWorkout({
           onExtraSet={v.plannedDone && comingIdx !== v.exIdx && resting && !v.paused ? () => startSet(id, { extra: true }) : undefined}
           // The one the screen is about. The only one left, just begun, is not skipped: the workout is finished.
           onSkip={resting && !v.paused && (onNext || (!v.plannedDone && v.nextExIdx !== null)) ? () => skipExercise(id) : undefined}
-          onLeave={onLeave}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
         />
@@ -400,7 +396,6 @@ function MoreSheet({
   onExtraSet,
   onCorrectLast,
   onSkip,
-  onLeave,
   onFinish,
   onDiscard,
 }: {
@@ -414,7 +409,6 @@ function MoreSheet({
   onExtraSet?: () => unknown;
   onCorrectLast?: () => unknown;
   onSkip?: () => unknown;
-  onLeave: () => void;
   onFinish: () => unknown;
   onDiscard: () => unknown;
 }) {
@@ -434,7 +428,6 @@ function MoreSheet({
             {onExtraSet && <button className="btn secondary" onClick={pick(onExtraSet)}>{extraSetLabel}</button>}
             {onCorrectLast && <button className="btn secondary" onClick={pick(onCorrectLast)}>Popraw ostatnią serię</button>}
             {onSkip && <button className="btn secondary" onClick={pick(onSkip)}>Pomiń ćwiczenie</button>}
-            <button className="btn secondary" onClick={onLeave}>Wyjdź bez kończenia</button>
             <button className="btn secondary" onClick={() => setConfirm('finish')}>Zakończ trening</button>
             <button className="btn secondary danger-text" onClick={() => setConfirm('discard')}>Odrzuć trening</button>
             <button className="btn quiet" onClick={onClose}>Zamknij</button>

@@ -104,21 +104,28 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await expect(page.getByRole('button', { name: /Push.*następny.*Pn · 2 ćwiczenia/ })).toBeVisible();
 
   // Workout follows the new order; the plan can't be reordered meanwhile
+  // (a workout has no way to the plans, so they are open in another tab of the browser)
+  const other = await page.context().newPage();
+  await other.goto('/');
+  await tab(other, 'Plany').click();
+  await other.getByRole('button', { name: /Push/ }).click();
+  await expect(other.getByRole('button', { name: 'Cable fly: w górę' })).toBeEnabled();
   await tab(page, 'Dziś').click();
   await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await expect(page.locator('.ex-name')).toHaveText('Plank');
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/2');
 
-  await page.getByRole('button', { name: 'Więcej' }).click();
-  await page.getByRole('button', { name: 'Wyjdź bez kończenia' }).click();
-  await tab(page, 'Plany').click();
-  await page.getByRole('button', { name: /Push/ }).click();
-  await expect(page.getByText(/kolejności nie można teraz zmieniać/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cable fly: w górę' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Usuń plan' })).toHaveCount(0);
+  await expect(other.getByText(/kolejności nie można teraz zmieniać/)).toBeVisible();
+  await expect(other.getByRole('button', { name: 'Cable fly: w górę' })).toBeDisabled();
+  await expect(other.getByRole('button', { name: 'Usuń plan' })).toHaveCount(0);
+  // From there the round button, or the start screen, leads to the workout
+  await tab(other, 'Dziś').click();
+  await expect(other.locator('.start-card h2')).toHaveText('Trening w toku');
+  await tab(other, 'Wróć do treningu').click();
+  await expect(other.locator('.ex-name')).toHaveText('Plank');
+  await other.close();
 
-  await page.getByRole('button', { name: 'Wróć do treningu' }).click();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
