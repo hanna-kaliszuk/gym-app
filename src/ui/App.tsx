@@ -1,54 +1,69 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
+import { StartSheet } from './screens/StartSheet';
 import { TrainingScreen } from './screens/TrainingScreen';
-import { applyUpdate, useUpdateReady } from '../core';
+import { ActiveWorkout } from './screens/workout/ActiveWorkout';
+import { WorkoutSummary } from './screens/workout/WorkoutSummary';
+import { applyUpdate, useTrainingHome, useUpdateReady } from '../core';
 import { applyTheme, useTheme } from './theme';
 import { TitleContext } from './title';
 
-type Tab = 'plan' | 'training' | 'progress';
+type Tab = 'today' | 'plans' | 'progress' | 'settings';
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'plan', label: 'Plan' },
-  { id: 'training', label: 'Trening' },
-  { id: 'progress', label: 'Postępy' },
-];
-
-const TITLES: Record<Tab, string> = { plan: 'Plan', training: 'Trening', progress: 'Postępy' };
+const TITLES: Record<Tab, string> = { today: 'Dziś', plans: 'Plany', progress: 'Postępy', settings: 'Ustawienia' };
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('training');
-  const [settings, setSettings] = useState<SettingsPage | null>(null);
+  // An unfinished workout is resumed by itself (e.g. after closing the app); without one,
+  // 'workout' shows the start screen.
+  const [place, setPlace] = useState<Tab | 'workout'>('workout');
+  const [summaryId, setSummaryId] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [settings, setSettings] = useState<SettingsPage>('list');
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
   // Name of a page opened inside a tab (see useTitle).
   const [pageTitle, setPageTitle] = useState<string | null>(null);
   const theme = useTheme();
   const updateReady = useUpdateReady();
+  const home = useTrainingHome();
   // Tapping Postępy always shows its start page (remount), even from a workout opened inside.
   const [progressKey, setProgressKey] = useState(0);
+
+  const active = home?.activeWorkout ?? null;
+  const inWorkout = place === 'workout' && (summaryId !== null || active !== null);
+  const tab: Tab = place === 'workout' ? 'today' : place;
+
+  function open(next: Tab | 'workout') {
+    setPlace(next);
+    setSummaryId(null);
+    setStarting(false);
+    setSettings('list');
+    if (next === 'progress') {
+      setProgressExercise(null);
+      setProgressKey((k) => k + 1);
+    }
+  }
+
+  const tabButton = (id: Tab, icon: ReactNode) => (
+    <button aria-current={!inWorkout && tab === id ? 'page' : undefined} onClick={() => open(id)}>
+      {icon}
+      {TITLES[id]}
+    </button>
+  );
 
   return (
     <TitleContext value={setPageTitle}>
       <main className="app">
         <header className="topbar">
-          <h1>{settings ? settingsTitle(settings) : (pageTitle ?? TITLES[tab])}</h1>
-          <div className="topbar-actions">
-            <button
-              className="icon-btn"
-              aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
-              onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
-            >
-              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-            </button>
-            <button
-              className="icon-btn"
-              aria-label={settings ? 'Zamknij ustawienia' : 'Ustawienia'}
-              onClick={() => setSettings(settings ? null : 'list')}
-            >
-              {settings ? <CloseIcon /> : <GearIcon />}
-            </button>
-          </div>
+          <h1>{inWorkout ? 'Trening' : tab === 'settings' ? settingsTitle(settings) : (pageTitle ?? TITLES[tab])}</h1>
+          <button
+            className="icon-btn"
+            aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
+            onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
         </header>
         {updateReady && (
           <div className="notice update" role="status">
@@ -58,39 +73,48 @@ export function App() {
             </button>
           </div>
         )}
-        {settings ? (
+        {place === 'workout' && !home ? null : inWorkout && summaryId ? (
+          <WorkoutSummary sessionId={summaryId} onClose={() => open('today')} />
+        ) : inWorkout && active ? (
+          <ActiveWorkout session={active} onFinished={setSummaryId} />
+        ) : tab === 'settings' ? (
           <SettingsScreen page={settings} onPage={setSettings} />
-        ) : tab === 'training' ? (
-          <TrainingScreen onOpenBackup={() => setSettings('backup')} />
-        ) : tab === 'plan' ? (
+        ) : tab === 'today' ? (
+          <TrainingScreen
+            onOpenBackup={() => {
+              open('settings');
+              setSettings('backup');
+            }}
+            onOpenWorkout={() => open('workout')}
+          />
+        ) : tab === 'plans' ? (
           <PlanTab />
         ) : (
           <ProgressScreen
             key={progressKey}
             exerciseId={progressExercise}
             onExerciseChange={setProgressExercise}
-            onStart={() => setTab('training')}
+            onStart={() => open('today')}
           />
         )}
       </main>
       <nav className="tabbar" aria-label="Zakładki">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            aria-current={!settings && tab === t.id ? 'page' : undefined}
-            onClick={() => {
-              setTab(t.id);
-              setSettings(null);
-              if (t.id === 'progress') {
-                setProgressExercise(null);
-                setProgressKey((k) => k + 1);
-              }
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
+        {tabButton('plans', <ListIcon />)}
+        {tabButton('today', <HomeIcon />)}
+        <button
+          className="start-round"
+          aria-label={active ? 'Wróć do treningu' : 'Wybierz trening'}
+          aria-current={inWorkout ? 'page' : undefined}
+          onClick={() => (active ? open('workout') : setStarting(true))}
+        >
+          <PlayIcon />
+        </button>
+        {tabButton('progress', <ChartIcon />)}
+        {tabButton('settings', <GearIcon />)}
       </nav>
+      {starting && home && (
+        <StartSheet home={home} onStarted={() => open('workout')} onOpenPlans={() => open('plans')} onClose={() => setStarting(false)} />
+      )}
     </TitleContext>
   );
 }
@@ -122,10 +146,34 @@ function GearIcon() {
   );
 }
 
-function CloseIcon() {
+function HomeIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 11l9-8 9 8M5.5 9v11.5h13V9M10 20.5v-6h4v6" />
+    </svg>
+  );
+}
+
+function ListIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </svg>
+  );
+}
+
+function ChartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20h16M7 16v-4M12 16V5M17 16V9" />
+    </svg>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 5.5v13l10.5-6.5z" />
     </svg>
   );
 }

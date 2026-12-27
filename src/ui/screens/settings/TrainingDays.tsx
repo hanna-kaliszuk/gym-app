@@ -13,7 +13,7 @@ export function TrainingDays() {
   if (plans.length === 0)
     return (
       <div className="card">
-        <p className="muted">Najpierw dodaj plan w zakładce Plan albo zaimportuj go z pliku.</p>
+        <p className="muted">Najpierw dodaj plan w zakładce Plany albo zaimportuj go z pliku.</p>
       </div>
     );
 

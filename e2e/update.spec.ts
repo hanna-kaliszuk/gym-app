@@ -100,7 +100,7 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
   await expect
     .poll(() => cacheNames(page), { timeout: 15_000 })
     .toBe('gym-app-test-new');
-  await expect(page.getByRole('heading', { name: 'Trening' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dziś' })).toBeVisible();
 
   // Offline: a clear message, the app keeps working.
   await page.getByRole('button', { name: 'Ustawienia' }).click();
@@ -155,7 +155,7 @@ test('a half-published update (old start page) is refused — the app keeps work
   await expect(card.getByText(/Nowa wersja jest właśnie publikowana/)).toBeVisible();
   expect(await cacheNames(page)).toBe(before); // nothing replaced
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Trening' })).toBeVisible(); // still works
+  await expect(page.getByRole('heading', { name: 'Dziś' })).toBeVisible(); // still works
 
   // Publishing finishes (the new start page) → the update goes through.
   site.stale = oldStart.replace(`assets/${entry}`, 'assets/index-next.js');
@@ -165,7 +165,7 @@ test('a half-published update (old start page) is refused — the app keeps work
   await expect(card.getByText('Dostępna nowa wersja.')).toBeVisible();
   await Promise.all([page.waitForEvent('load'), card.getByRole('button', { name: 'Zaktualizuj teraz' }).click()]);
   await expect.poll(() => cacheNames(page), { timeout: 15_000 }).toBe('gym-app-test-new');
-  await expect(page.getByRole('heading', { name: 'Trening' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dziś' })).toBeVisible();
 });
 
 test('repair: a phone left blank by the old update bug fixes itself on opening, data kept', async ({ page }) => {
@@ -192,7 +192,7 @@ test('repair: a phone left blank by the old update bug fixes itself on opening, 
   });
 
   await page.goto(site.base);
-  await expect(page.getByRole('heading', { name: 'Trening' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Dziś' })).toBeVisible({ timeout: 15_000 });
   expect(page.url()).toContain('odswiezone=');
   const marker = await page.evaluate(
     () =>

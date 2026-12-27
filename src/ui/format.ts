@@ -1,4 +1,4 @@
-import { formatNumber, type Exercise, type Target, type Weekday } from '../core';
+import { formatNumber, plural, type Exercise, type Plan, type Target, type Weekday } from '../core';
 import { WEEKDAY_SHORT } from './components';
 
 /** "40 kg × 10", "wsp. 25 kg × 6", "35 s", "5 kg × 40 s", "? kg × 8" (first time). */
@@ -29,4 +29,14 @@ export function formatSetTargets(type: Exercise['type'], load: number | null, va
 /** Days of a plan or activity: "Cz, Nd" or "bez dnia". */
 export function formatWeekdays(days: Weekday[]): string {
   return days.length === 0 ? 'bez dnia' : days.map((d) => WEEKDAY_SHORT[d]).join(', ');
+}
+
+/** "Plan A" for "A"; a name that already says it stays. */
+export const planTitle = (name: string): string => (/^plan\b/i.test(name) ? name : `Plan ${name}`);
+
+/** "5 ćwiczeń · ok. 60 min"; a line may break only between the parts. */
+export function planFacts(plan: Plan, minutes: number | undefined): string {
+  const n = plan.items.length;
+  const parts = [`${n} ${plural(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`, ...(minutes === undefined ? [] : [`ok. ${minutes} min`])];
+  return parts.map((part) => part.replaceAll(' ', '\u00a0')).join(' · ');
 }

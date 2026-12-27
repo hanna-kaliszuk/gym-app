@@ -28,7 +28,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.goto('/');
 
   // New plan
-  await tab(page, 'Plan').click();
+  await tab(page, 'Plany').click();
   await page.getByRole('button', { name: '+ Nowy plan' }).click();
   await page.getByLabel('Nazwa nowego planu').fill('Push');
   await page.getByRole('button', { name: 'Utwórz' }).click();
@@ -94,7 +94,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
     )
     .toBe(true);
   await page.reload(); // saved, not just shown (the app reopens on Trening)
-  await tab(page, 'Plan').click();
+  await tab(page, 'Plany').click();
   await page.getByRole('button', { name: /Push/ }).click();
   await expect(page.getByRole('group', { name: 'Plank: przerwa' })).toContainText('1:00');
   await expect(page.getByRole('group', { name: 'Plank: serie' })).toContainText('2');
@@ -104,25 +104,25 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await expect(page.getByRole('button', { name: /Push.*następny.*Pn · 2 ćwiczenia/ })).toBeVisible();
 
   // Workout follows the new order; the plan can't be reordered meanwhile
-  await tab(page, 'Trening').click();
+  await tab(page, 'Dziś').click();
   await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await expect(page.locator('.ex-name')).toHaveText('Plank');
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/2');
 
-  await tab(page, 'Plan').click();
+  await tab(page, 'Plany').click();
   await page.getByRole('button', { name: /Push/ }).click();
   await expect(page.getByText(/kolejności nie można teraz zmieniać/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cable fly: w górę' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Usuń plan' })).toHaveCount(0);
 
-  await tab(page, 'Trening').click();
+  await page.getByRole('button', { name: 'Wróć do treningu' }).click();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
 
   // Archive from the library: leaves the plan, shows up in the archive
-  await tab(page, 'Plan').click();
+  await tab(page, 'Plany').click();
   await page.getByRole('tab', { name: 'Ćwiczenia' }).click();
   await page.locator('li', { hasText: 'Cable fly' }).getByRole('button', { name: 'Edytuj' }).click();
   await page.getByRole('button', { name: 'Archiwizuj ćwiczenie' }).click();
@@ -153,7 +153,7 @@ test('activities and training days in settings', async ({ page }) => {
   await expect(page.locator('li', { hasText: 'Yoga' })).toContainText('Wt, So');
 
   // A plan, its day set from Settings → queue
-  await tab(page, 'Plan').click();
+  await tab(page, 'Plany').click();
   await page.getByRole('button', { name: '+ Nowy plan' }).click();
   await page.getByLabel('Nazwa nowego planu').fill('Legs');
   await page.getByRole('button', { name: 'Utwórz' }).click();
@@ -172,8 +172,8 @@ test('activities and training days in settings', async ({ page }) => {
   await page.getByRole('button', { name: '‹ Ustawienia' }).click();
   await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('Legs Cz, Nd');
 
-  await tab(page, 'Trening').click();
-  await expect(page.getByText(/Za\s2\sdni,\sCz/)).toBeVisible();
+  await tab(page, 'Dziś').click();
+  await expect(page.getByText('Następny: Plan Legs, czwartek')).toBeVisible();
   await expect(page.locator('.strip-day.ahead')).toHaveText(['Cz7', 'Nd10']);
   const yoga = page.getByRole('button', { name: /Yoga 30 min/ });
   await yoga.click();
@@ -202,7 +202,7 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
 
-  const rows = page.locator('.today-card .tap-row');
+  const rows = page.locator('.today-list .tap-row');
   const other = page.getByRole('button', { name: 'Dodaj inną aktywność' });
   await expect(rows).toHaveText([/^Yoga/]);
   await other.click();
@@ -256,7 +256,7 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   await page.getByRole('button', { name: /^Aktywności/ }).click();
   await expect(page.locator('li', { hasText: 'Basen' })).toBeVisible();
   await expect(page.locator('li', { hasText: 'Kajaki' })).toHaveCount(0);
-  await tab(page, 'Trening').click();
+  await tab(page, 'Dziś').click();
   await page.clock.setSystemTime(new Date(2027, 0, 13, 9, 0, 0));
   await page.reload();
   await expect(rows).toHaveCount(2);

@@ -106,8 +106,8 @@ test('export → wiped app → import restores workouts, measurements and photos
   await expect(p2.getByRole('button', { name: 'Włącz jasny motyw' })).toBeVisible();
 
   // Everything is back: workout, record history, measurement, photo
-  await tab(p2, 'Trening');
-  await expect(p2.locator('.goal-head')).toContainText('1 z 2 treningów');
+  await tab(p2, 'Dziś');
+  await expect(p2.locator('.goal-head')).toContainText('1/2');
   await tab(p2, 'Postępy');
   await p2.locator('.count-row').click();
   await expect(p2.locator('.workouts li', { hasText: 'Góra' })).toContainText('1 seria'); // workout history
@@ -157,7 +157,7 @@ test('importing a plan again warns that its exercise list is replaced', async ({
   await page.locator('input[type=file]').setInputFiles(fixture);
   await expect(page.getByText(/Import zastąpi listę ćwiczeń/)).toHaveCount(0); // only new plans
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
+  await expect(page.locator('.start-card')).toBeVisible();
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: /^Plan z pliku/ }).click();
   await page.locator('input[type=file]').setInputFiles(fixture);
@@ -178,12 +178,13 @@ test('works offline after the first visit (airplane mode)', async ({ page, conte
   });
   await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible(); // import saved
+  await expect(page.locator('.start-card')).toBeVisible(); // import saved
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
-  await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await expect(page.locator('.start-card')).toBeVisible();
+  await page.getByRole('button', { name: 'Wybierz trening' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Zacznij trening' }).click();
   await expect(page.locator('.ex-name')).toHaveText('Rozgrzewka');
 
   // The icons and manifest are available offline too.

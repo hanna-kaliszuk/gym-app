@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { dateKey, plural, useTrainingHome, useWorkoutHistory, type Session } from '../../../core';
 import { Calendar } from '../../charts/Calendar';
+import { WeekBars } from '../../charts/WeekBars';
 import { BackLink, Dialog, ListRow, PeriodPicker } from '../../components';
 import { formatResult } from '../../format';
 import { inPeriod, periodLabel, periodOf, type PeriodChoice } from '../../periods';
@@ -138,6 +139,8 @@ export function Overview({
           </div>
         )}
         {planned > 0 && done >= planned && <p className="goal-done">✓ Cel osiągnięty</p>}
+        {/* One week alone says nothing more than the number above. */}
+        {home.weeks.filter((w) => w.count > 0).length > 1 && <WeekBars weeks={home.weeks} goal={planned} />}
       </div>
 
       {/* Everything the period applies to is in one card. */}

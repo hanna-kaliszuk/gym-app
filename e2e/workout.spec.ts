@@ -21,6 +21,13 @@ async function importExample(page: Page) {
 
 const timer = (page: Page) => page.locator('.timer-digits');
 
+/** Any plan on any day: the round button at the bottom. */
+async function startPlan(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Wybierz trening' }).click();
+  await page.getByRole('radio', { name }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Zacznij trening' }).click();
+}
+
 /**
  * The timer shows `expected` ('m:ss') give or take SLACK seconds: the test clock also runs in real
  * time between steps, so on a slow machine (CI) a second or more passes before the timer is read.
@@ -213,8 +220,14 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: '‹ Podsumowanie' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
-  await expect(page.locator('.goal-head')).toContainText('1 z 2 treningów');
-  await expect(page.locator('.start-card h2')).toHaveText('Plan Dół');
+  await expect(page.locator('.goal-head')).toContainText('1/2');
+  await expect(page.locator('.start-card')).toHaveText('✓ Trening na dziś zrobionyNastępny: Plan Dół, piątek');
+  await expect(page.getByRole('button', { name: 'Zacznij trening' })).toHaveCount(0);
+  // Another one can still be started; the plans are always in the same order
+  await page.getByRole('button', { name: 'Wybierz trening' }).click();
+  await expect(page.getByRole('radio')).toHaveText([/^Plan Dół.*następny/, /^Plan Extra/, /^Plan Góra/]);
+  await expect(page.getByRole('radio', { checked: true })).toHaveText(/^Plan Dół/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Anuluj' }).click();
   expect(errors).toEqual([]);
 });
 
@@ -224,8 +237,7 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   await importExample(page);
   const goal = page.locator('.set-line');
   const begin = async () => {
-    await page.getByRole('radio', { name: 'Góra' }).click();
-    await page.getByRole('button', { name: 'Zacznij trening' }).click();
+    await startPlan(page, 'Góra');
     await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   };
   const doSet = async (reps: string) => {
@@ -244,10 +256,10 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Plany', exact: true }).click();
   await page.getByRole('button', { name: /Góra/ }).first().click();
   await expect(page.getByText('następny cel 40 kg × 11, 10, 9')).toBeVisible();
-  await page.getByRole('button', { name: 'Trening', exact: true }).click();
+  await page.getByRole('button', { name: 'Dziś', exact: true }).click();
 
   await page.clock.setSystemTime(new Date(2027, 0, 11, 18, 0, 0));
   await begin();
@@ -305,7 +317,7 @@ test('any exercise can be chosen from the list under "Więcej"; the one left com
   const name = page.locator('.ex-name');
   const label = page.locator('.timer-label');
 
-  await button(/Zacznij trening/).click();
+  await startPlan(page, 'Góra');
   await button('Koniec rozgrzewki').click();
   await doSet('40', '10');
   // The machine is taken: Push-up instead
@@ -363,7 +375,7 @@ test('small phone: load, reps and the save button are all visible; settings are 
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
   await importExample(page);
-  await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await startPlan(page, 'Góra');
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
@@ -382,11 +394,16 @@ test('small phone: load, reps and the save button are all visible; settings are 
   await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toHaveCount(0); // only after the planned sets
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Ustawienia' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Zamknij' }).click();
-  await expect(page.getByRole('button', { name: /Ustawienia|motyw/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await expect(page.locator('main').getByRole('button', { name: /Ustawienia|motyw/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Plany', exact: true }).click();
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
-  await page.getByRole('button', { name: 'Trening', exact: true }).click();
+  // Back to the workout: with the round button, or from the start screen
+  await page.getByRole('button', { name: 'Wróć do treningu' }).click();
+  await sheet.getByRole('button', { name: 'Później' }).click(); // the unsaved set is asked for again
+  await page.getByRole('button', { name: 'Dziś', exact: true }).click();
+  await expect(page.locator('.start-card h2')).toHaveText('Trening w toku');
+  await page.locator('.start-card').getByRole('button', { name: 'Wróć do treningu' }).click();
   await expect(page.getByRole('button', { name: 'Zapisz serię' })).toBeVisible();
 });
 
@@ -397,8 +414,7 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
   const numbers = page.locator('.value-row button');
   const picked = page.locator('.value-row input');
   const start = async (plan: string, skip: number, time = '00:20', load = '') => {
-    await page.getByRole('radio', { name: plan }).click();
-    await page.getByRole('button', { name: 'Zacznij trening' }).click();
+    await startPlan(page, plan);
     await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
     for (let i = 0; i < skip; i++) {
       await page.getByRole('button', { name: 'Więcej' }).click();
@@ -449,12 +465,12 @@ test('discarding a workout', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/');
   await importExample(page);
-  await page.getByRole('button', { name: /Zacznij trening/ }).click();
+  await startPlan(page, 'Góra');
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
-  await expect(page.getByRole('button', { name: /Zacznij trening/ })).toBeVisible();
-  await expect(page.locator('.goal-head')).toContainText('0 z 2 treningów');
+  await expect(page.locator('.start-card')).toBeVisible();
+  await expect(page.locator('.goal-head')).toContainText('0/2');
   expect(errors).toEqual([]);
 });
 
@@ -462,15 +478,16 @@ test('starting a plan out of order does not move the queue', async ({ page }) =>
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
   await page.goto('/');
   await importExample(page);
-  await expect(page.locator('.start-card')).toContainText('Dziś · 3 ćwiczenia · ok. 60 min');
-  await page.getByRole('radio', { name: 'Dół' }).click();
-  await expect(page.locator('.start-card')).toContainText('Poza kolejką · 4 ćwiczenia');
-  await page.getByRole('button', { name: 'Zacznij trening' }).click();
+  await expect(page.locator('.start-card')).toHaveText(/^Plan Góra3\sćwiczenia · ok\.\s60\smin/);
+  await startPlan(page, 'Dół');
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Tak, zakończ' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
-  await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
+  await expect(page.locator('.start-card')).toHaveText('✓ Trening na dziś zrobionyNastępny: Plan Góra, piątek');
+  await page.clock.setSystemTime(new Date(2027, 0, 5, 18, 0, 0));
+  await page.reload();
+  await expect(page.locator('.start-card')).toHaveText('Dziś wolneNastępny: Plan Góra, piątek');
 });
 
 test('a workout finished by mistake can be deleted (right away or later from the history)', async ({ page }) => {
@@ -492,7 +509,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Usuń trening' }).click();
   await expect(page.getByText(/Usunąć ten trening \(Góra, 0 serii\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Tak, usuń' }).click();
-  await expect(page.locator('.goal-head')).toContainText('0 z 2 treningów');
+  await expect(page.locator('.goal-head')).toContainText('0/2');
   await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
 
   // 2) Finished with a set, noticed later: Postępy → the workout → Usuń
@@ -505,7 +522,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await finish();
   await page.getByRole('button', { name: 'Gotowe' }).click();
-  await expect(page.locator('.start-card h2')).toHaveText('Plan Dół');
+  await expect(page.locator('.start-card')).toHaveText('✓ Trening na dziś zrobionyNastępny: Plan Dół, piątek');
 
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
   await expect(page.getByRole('tab', { name: 'Przegląd' })).toHaveAttribute('aria-selected', 'true');
@@ -525,9 +542,9 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
   await expect(page.getByText('Nie ma jeszcze zakończonych treningów.')).toBeVisible();
   await page.getByRole('button', { name: 'Przejdź do treningu' }).click();
-  await expect(page.getByRole('heading', { name: 'Trening', exact: true })).toBeVisible();
-  await page.locator('.tabbar').getByRole('button', { name: 'Trening' }).click();
-  await expect(page.locator('.goal-head')).toContainText('0 z 2 treningów');
+  await expect(page.getByRole('heading', { name: 'Dziś', exact: true })).toBeVisible();
+  await page.locator('.tabbar').getByRole('button', { name: 'Dziś' }).click();
+  await expect(page.locator('.goal-head')).toContainText('0/2');
   await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
   expect(errors).toEqual([]);
 });

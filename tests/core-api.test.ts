@@ -149,6 +149,18 @@ describe('training start screen', () => {
     expect(h.backupReminder).toBeNull(); // nothing to back up yet
   });
 
+  it('today: a workout to do, done, a day off, or no plan with a day', () => {
+    const today = (over: Partial<typeof base>, at = now) => buildTrainingHome({ ...base, ...over }, at).today;
+    const thursday = new Date(2027, 0, 7, 9);
+    const done = { id: 'x', status: 'done', planId: 'c', inQueue: false, startedAt: thursday.getTime() } as Session;
+    expect(today({})).toBe('rest'); // Tuesday
+    expect(today({}, thursday)).toBe('todo');
+    expect(today({ sessions: [{ ...done, status: 'active' }] }, thursday)).toBe('todo');
+    expect(today({ sessions: [done] }, thursday)).toBe('done'); // also out of the queue
+    expect(today({ sessions: [done] }, new Date(2027, 0, 8, 9))).toBe('rest'); // yesterday's does not count
+    expect(today({ plans: base.plans.map((p) => ({ ...p, weekdays: [] })) })).toBe('unplanned');
+  });
+
   it('activities: ones ticked off on a day they are not scheduled come after the scheduled ones', () => {
     const activity = (id: string, weekdays: Activity['weekdays'], archived = false): Activity => ({ id, name: id, weekdays, archived });
     const activities = [activity('swim', [4]), activity('bike', [0]), ...base.activities, activity('oldSwim', [4], true)];

@@ -2,48 +2,41 @@ import { useEffect, useState } from 'react';
 import {
   addOneOffActivity,
   dateKey,
-  plural,
   setActivityDone,
-  startWorkout,
   usePlanTimes,
   useTrainingHome,
   useWorkoutHistory,
+  WEEKDAY_NAMES,
   type Activity,
   type TrainingHome,
 } from '../../core';
-import { WeekBars } from '../charts/WeekBars';
 import { WeekStrip } from '../charts/WeekStrip';
 import { Dialog, WarningIcon } from '../components';
-import { formatWeekdays } from '../format';
+import { planFacts, planTitle } from '../format';
 import { useNow } from '../hooks';
 import { ImportPlan } from './ImportPlan';
+import { useStartWorkout } from './StartSheet';
 import { WeekGoalHead } from './WeekGoalHead';
 import { ActivitySheet } from './settings/ActivitiesEditor';
-import { ActiveWorkout } from './workout/ActiveWorkout';
-import { WorkoutSummary } from './workout/WorkoutSummary';
 
 interface Links {
   onOpenBackup: () => void;
+  /** Shows the workout: one just started, or the unfinished one. */
+  onOpenWorkout: () => void;
 }
 
+/** "Dziś", the start screen: is there a workout today, and what else is there to do. */
 export function TrainingScreen(links: Links) {
-  const [summaryId, setSummaryId] = useState<string | null>(null);
   // The app can stay open overnight: "today" has to follow the clock.
   useNow(60_000);
   const data = useTrainingHome();
   if (!data) return null;
 
-  if (summaryId) return <WorkoutSummary sessionId={summaryId} onClose={() => setSummaryId(null)} />;
-
-  // An unfinished workout is resumed automatically (e.g. after closing the app).
-  if (data.activeWorkout)
-    return <ActiveWorkout session={data.activeWorkout} onFinished={setSummaryId} />;
-
   if (!data.hasPlans) {
     return (
       <div className="card">
         <h2>Zacznij od planu</h2>
-        <p className="muted">Zaimportuj plan z pliku .md albo utwórz go w zakładce Plan.</p>
+        <p className="muted">Zaimportuj plan z pliku .md albo utwórz go w zakładce Plany.</p>
         <ImportPlan />
       </div>
     );
@@ -52,22 +45,26 @@ export function TrainingScreen(links: Links) {
   return <Home data={data} {...links} />;
 }
 
-/** Start screen, meant to fit without scrolling: the week, the workout to start, the goal, today's activities. */
-function Home({ data, onOpenBackup }: Links & { data: TrainingHome }) {
+/** Start screen, meant to fit without scrolling: the week, today's workout, today's activities. */
+function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHome }) {
   const plans = usePlanTimes();
   const history = useWorkoutHistory();
   if (!plans || !history) return null;
   const today = data.todaysActivities;
+  const trained = new Set(history.filter((h) => h.setCount > 0).map((h) => dateKey(new Date(h.session.startedAt))));
 
   return (
     <div className="home">
-      <WeekStrip
-        now={new Date()}
-        trained={new Set(history.filter((h) => h.setCount > 0).map((h) => dateKey(new Date(h.session.startedAt))))}
-        planned={new Set(plans.flatMap(({ plan }) => plan.weekdays))}
-      />
+      <section className="week" aria-label="Ten tydzień">
+        <WeekGoalHead week={data.week} tick />
+        <WeekStrip now={new Date()} trained={trained} planned={new Set(plans.flatMap(({ plan }) => plan.weekdays))} />
+      </section>
 
-      <StartCard data={data} minutesOf={(planId) => plans.find((p) => p.plan.id === planId)?.time.minutes} />
+      <TodayWorkout
+        data={data}
+        minutes={plans.find((p) => p.plan.id === data.defaultPlan?.id)?.time.minutes}
+        onOpenWorkout={onOpenWorkout}
+      />
 
       {data.backupReminder && (
         <button className="backup-line" onClick={onOpenBackup}>
@@ -79,13 +76,7 @@ function Home({ data, onOpenBackup }: Links & { data: TrainingHome }) {
         </button>
       )}
 
-      <div className="card">
-        <WeekGoalHead week={data.week} tick />
-        {/* One week alone says nothing more than the number above. */}
-        {data.weeks.filter((w) => w.count > 0).length > 1 && <WeekBars weeks={data.weeks} goal={data.week.workoutsPlanned} />}
-      </div>
-
-      <section className="card today-card" aria-label="Aktywności na dziś">
+      <section className="today-list" aria-label="Aktywności na dziś">
         <div className="today-head">
           <h2>Na dziś</h2>
           <OtherActivity activities={data.otherActivities} />
@@ -104,61 +95,36 @@ function Home({ data, onOpenBackup }: Links & { data: TrainingHome }) {
   );
 }
 
-/** The plan to start: the planned one is chosen, another is one tap away in the row above. */
-function StartCard({ data, minutesOf }: { data: TrainingHome; minutesOf: (planId: string) => number | undefined }) {
-  const [pickedId, setPickedId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const { next, defaultPlan, otherPlans } = data;
+/** The one thing this screen is about. Another plan, on any day: the round button at the bottom. */
+function TodayWorkout({ data, minutes, onOpenWorkout }: { data: TrainingHome; minutes: number | undefined; onOpenWorkout: () => void }) {
+  const { start, error } = useStartWorkout(onOpenWorkout);
+  const { activeWorkout, defaultPlan: plan, today } = data;
 
-  if (!defaultPlan)
+  if (activeWorkout)
     return (
-      <div className="card">
-        <h2>Plany są jeszcze puste</h2>
-        <p className="muted">Dodaj ćwiczenia w zakładce Plan, żeby zacząć trening.</p>
+      <div className="card start-card">
+        <h2>Trening w toku</h2>
+        <p className="muted">{planTitle(activeWorkout.planName)}</p>
+        <button className="btn" onClick={onOpenWorkout}>
+          Wróć do treningu
+        </button>
       </div>
     );
 
-  // The planned one first, the others in the order of their days.
-  const choices = [...otherPlans].sort((a, b) => Number(b.plan.id === defaultPlan.id) - Number(a.plan.id === defaultPlan.id));
-  const { plan, inQueue } = choices.find((c) => c.plan.id === pickedId) ?? choices[0]!;
-  const when = !data.week.nextPlan
-    ? 'Bez dnia'
-    : !inQueue || !next
-      ? 'Poza kolejką'
-      : next.daysAway === 0
-        ? 'Dziś'
-        : `${next.daysAway === 1 ? 'Jutro' : `Za ${next.daysAway} dni`}, ${formatWeekdays([next.weekday])}`;
-  const count = plan.items.length;
-
-  async function start() {
-    setError(null);
-    try {
-      await startWorkout(plan);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się rozpocząć treningu');
-    }
-  }
-
-  return (
-    <>
-      {choices.length > 1 && (
-        <div className="swipe-row plan-row" role="radiogroup" aria-label="Plan treningu">
-          {choices.map(({ plan: p }) => (
-            <button key={p.id} className={`chip ${p.id === plan.id ? 'on' : ''}`} role="radio" aria-checked={p.id === plan.id} onClick={() => setPickedId(p.id)}>
-              {p.name}
-            </button>
-          ))}
-        </div>
-      )}
+  if (!plan)
+    return (
       <div className="card start-card">
-        <h2>{/^plan\b/i.test(plan.name) ? plan.name : `Plan ${plan.name}`}</h2>
-        <p className="muted">
-          {/* A line may break only between the three parts. */}
-          {[when, `${count} ${plural(count, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`, `ok. ${minutesOf(plan.id)} min`]
-            .map((part) => part.replaceAll(' ', '\u00a0'))
-            .join(' · ')}
-        </p>
-        <button className="btn" onClick={start}>
+        <h2>Plany są jeszcze puste</h2>
+        <p className="muted">Dodaj ćwiczenia w zakładce Plany, żeby zacząć trening.</p>
+      </div>
+    );
+
+  if (today === 'todo')
+    return (
+      <div className="card start-card">
+        <h2>{planTitle(plan.name)}</h2>
+        <p className="muted">{planFacts(plan, minutes)}</p>
+        <button className="btn" onClick={() => void start(plan)}>
           Zacznij trening
         </button>
         {error && (
@@ -167,8 +133,36 @@ function StartCard({ data, minutesOf }: { data: TrainingHome; minutesOf: (planId
           </p>
         )}
       </div>
-    </>
+    );
+
+  if (today === 'unplanned')
+    return (
+      <div className="card start-card">
+        <h2>Żaden plan nie ma dnia</h2>
+        <p className="muted">Trening zaczniesz okrągłym przyciskiem na dole. Dni ustawisz w Ustawieniach.</p>
+      </div>
+    );
+
+  return (
+    <div className={`card start-card ${today === 'done' ? 'done' : ''}`}>
+      <h2>
+        {today === 'done' ? (
+          <>
+            <span aria-hidden="true">✓ </span>Trening na dziś zrobiony
+          </>
+        ) : (
+          'Dziś wolne'
+        )}
+      </h2>
+      {data.next && <p className={today === 'done' ? '' : 'muted'}>{nextWorkout(data.next)}</p>}
+    </div>
   );
+}
+
+/** "Następny: Plan B, wtorek". */
+function nextWorkout({ daysAway, weekday, planName }: NonNullable<TrainingHome['next']>): string {
+  const day = daysAway === 1 ? 'jutro' : daysAway === 7 ? 'za tydzień' : WEEKDAY_NAMES[weekday];
+  return `Następny: ${planName ? `${planTitle(planName)}, ` : ''}${day}`;
 }
 
 /**
