@@ -1817,13 +1817,61 @@ button.count-row:active {
 
 /* --- Ustawienia ------------------------------------------------------------ */
 
-/* Second after the screen title; the rows below are quieter. */
-.group-title {
-  margin: 0 0 8px;
-  padding-left: 10px;
-  border-left: 4px solid var(--accent);
-  font-size: var(--text-xl);
-  line-height: 1.25;
+/* The heading of a list, as over the activities of „Dziś”; closer to its own list than to the one above. */
+.list-title {
+  margin: 12px 0 10px;
+  font-size: var(--text-lg);
+}
+
+section + section > .list-title {
+  margin-top: 28px;
+}
+
+/* Rows that open a page: what it is and its state now. Pressed, they shrink like the buttons. */
+.link-list .tap-row button {
+  min-height: 68px;
+  padding-block: 11px;
+  font-size: 1.125rem;
+  transition: transform var(--press);
+}
+
+.link-list .tap-row button:active {
+  transform: scale(0.97);
+}
+
+.link-list .activity-name .small {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.link-list .chevron {
+  color: var(--muted);
+  font-size: var(--text-2xl-small);
+}
+
+.link-list .warning-icon {
+  width: 28px;
+  height: 28px;
+}
+
+/* The same "!" as at Ustawienia in the bottom bar. */
+.update-mark {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--primary-text);
+}
+
+.update-mark svg {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-list .tap-row button {
+    transition: none;
+  }
 }
 
 .warning-icon {
@@ -1833,20 +1881,6 @@ button.count-row:active {
 .ok-mark {
   color: var(--positive);
   font-weight: 700;
-}
-
-/* Closer to its own card than to the one above (which adds --gap). */
-.settings-group + .settings-group {
-  margin-top: 24px;
-}
-
-.settings-group:first-child {
-  margin-top: 16px;
-}
-
-/* The whole list fits on an iPhone 13 without scrolling. */
-.settings-group:last-child .card {
-  margin-bottom: 0;
 }
 
 .import-intro {
@@ -1860,17 +1894,6 @@ button.count-row:active {
 /* A page's card without a heading starts with a text. */
 .card > p:first-child {
   margin-top: 0;
-}
-
-/* The rows bring their own space. */
-.card.rows {
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-
-.row-state {
-  display: flex;
-  gap: 6px;
 }
 
 .warning {

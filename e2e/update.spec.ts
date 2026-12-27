@@ -133,6 +133,7 @@ test('an update downloaded in the background is offered at once, also offline', 
   await expect(question).toHaveCount(0);
   const row = page.getByRole('button', { name: /^Aktualizacje/ });
   await expect(row).toContainText('dostępna nowa wersja');
+  await expect(row.locator('.update-mark')).toBeVisible(); // the same mark as in the bottom bar
   await row.click();
   const card = page.locator('.card');
   await expect(card.getByRole('button', { name: 'Zaktualizuj teraz' })).toBeEnabled();

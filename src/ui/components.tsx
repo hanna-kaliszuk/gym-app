@@ -96,6 +96,16 @@ export function WarningIcon() {
   );
 }
 
+/** "!" of a waiting new version; the orange circle comes from the styles. */
+export function ExclamationIcon() {
+  return (
+    <svg viewBox="0 0 17 17" fill="currentColor" stroke="none" aria-hidden="true">
+      <rect x="7.4" y="3.6" width="2.2" height="6.2" rx="1.1" />
+      <circle cx="8.5" cy="12.4" r="1.2" />
+    </svg>
+  );
+}
+
 /** A list row that opens something: the whole row is the button. */
 export function ListRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (

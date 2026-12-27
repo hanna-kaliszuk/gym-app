@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { PlayIcon } from './components';
+import { ExclamationIcon, PlayIcon } from './components';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -64,7 +64,11 @@ export function App() {
     >
       <span className="tab-icon">
         {icon}
-        {mark && <UpdateMark />}
+        {mark && (
+          <span className="tab-mark">
+            <ExclamationIcon />
+          </span>
+        )}
       </span>
       {TITLES[id]}
     </button>
@@ -130,18 +134,6 @@ export function App() {
       {/* Never during a workout, nor before it is known if one is waiting. */}
       {updateReady && !updateLater && !onUpdatesPage && home && !inWorkout && <UpdateWindow onLater={() => setUpdateLater(true)} />}
     </TitleContext>
-  );
-}
-
-/** An exclamation mark at the corner of an icon. */
-function UpdateMark() {
-  return (
-    <span className="tab-mark">
-      <svg viewBox="0 0 17 17" fill="currentColor" stroke="none" aria-hidden="true">
-        <rect x="7.4" y="3.6" width="2.2" height="6.2" rx="1.1" />
-        <circle cx="8.5" cy="12.4" r="1.2" />
-      </svg>
-    </span>
   );
 }
 

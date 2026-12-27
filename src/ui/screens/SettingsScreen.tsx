@@ -1,6 +1,6 @@
 import { useLayoutEffect, type ReactNode } from 'react';
 import { APP_VERSION, useActivities, useLastExport, usePlanTimes, useTrainingHome, useUpdateReady } from '../../core';
-import { BackLink, ListRow, WarningIcon } from '../components';
+import { BackLink, ExclamationIcon, WarningIcon } from '../components';
 import { formatWeekdays } from '../format';
 import { ImportPlan } from './ImportPlan';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
@@ -60,13 +60,11 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
           importuj z pliku .md
         </Row>
       </Group>
-      <Group title="Dane">
-        <Row title="Kopia zapasowa" onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : 'ok'}>
+      <Group title="Aplikacja">
+        <Row title="Kopia zapasowa" onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : undefined}>
           {lastExport === null ? 'nie masz jeszcze kopii' : `ostatnia: ${DATE.format(lastExport)}`}
         </Row>
-      </Group>
-      <Group title="Aplikacja">
-        <Row title="Aktualizacje" onClick={() => onPage('updates')}>
+        <Row title="Aktualizacje" onClick={() => onPage('updates')} mark={updateReady ? 'update' : undefined}>
           {updateReady ? 'dostępna nowa wersja' : `wersja ${APP_VERSION.version}`}
         </Row>
       </Group>
@@ -76,30 +74,36 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="settings-group">
-      <h2 className="group-title">{title}</h2>
-      <div className="card rows">
-        <ul className="list">{children}</ul>
-      </div>
+    <section>
+      <h2 className="list-title">{title}</h2>
+      <ul className="list surface-list link-list">{children}</ul>
     </section>
   );
 }
 
-/** What it is, and its state now. `mark`: "warning" = needs attention (icon, stronger text), "ok" = a green tick. */
-function Row({ title, onClick, mark, children }: { title: string; onClick: () => void; mark?: 'warning' | 'ok'; children: ReactNode }) {
+/**
+ * What it is, and its state now. Only a row that needs something has a `mark`: "warning" or
+ * "update" (the same "!" as at Ustawienia in the bottom bar); the words say it too.
+ */
+function Row({ title, onClick, mark, children }: { title: string; onClick: () => void; mark?: 'warning' | 'update'; children: ReactNode }) {
   return (
-    <ListRow onClick={onClick}>
-      <strong>{title}</strong>
-      <span className={`row-state small ${mark === 'warning' ? 'warning' : 'muted'}`}>
+    <li className="tap-row">
+      <button onClick={onClick}>
+        <span className="activity-name">
+          {title}
+          <span className={`small ${mark ? 'warning' : 'muted'}`}>{children}</span>
+        </span>
         {mark === 'warning' && <WarningIcon />}
-        {mark === 'ok' && (
-          <span className="ok-mark" aria-hidden="true">
-            ✓
+        {mark === 'update' && (
+          <span className="update-mark" aria-hidden="true">
+            <ExclamationIcon />
           </span>
         )}
-        <span>{children}</span>
-      </span>
-    </ListRow>
+        <span className="chevron" aria-hidden="true">
+          ›
+        </span>
+      </button>
+    </li>
   );
 }
 
