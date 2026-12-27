@@ -100,19 +100,7 @@ export function ActiveWorkout({
         <div aria-live="polite">
           <h2 className="ex-name">{ex.name}</h2>
           <p className="set-line">
-            {v.phase === 'warmup' ? null : (
-              <>
-                <strong>
-                  {v.plannedDone && resting
-                    ? `Serie ${v.setsDone.length}/${v.plannedSets} gotowe`
-                    : session.live?.extra
-                      ? `Seria dodatkowa (${v.setNumber})`
-                      : `Seria ${v.setNumber} z ${v.plannedSets}`}
-                </strong>
-                {' · '}
-              </>
-            )}
-            cel {formatTarget(ex.type, screen.shownTarget)}
+            Cel: {formatTarget(ex.type, screen.shownTarget)}
             {ex.unilateral ? <span className="muted"> na stronę</span> : null}
           </p>
         </div>
@@ -352,36 +340,26 @@ function MoreSheet({
   );
 }
 
+/** What is happening and which set it is about: "Seria 2/3", "Przerwa · seria 2/3". */
+function phaseTitle(v: WorkoutView): string {
+  if (v.phase === 'warmup') return v.paused ? 'Pauza' : 'Rozgrzewka';
+  // After the last planned set it stays 3/3: the next one belongs to another exercise.
+  const resting = v.phase === 'ready' || v.phase === 'rest';
+  const number = resting && v.plannedDone ? v.setsDone.length : v.setNumber;
+  const set = number > v.plannedSets ? 'seria dodatkowa' : `seria ${number}/${v.plannedSets}`;
+  if (v.paused) return `Pauza · ${set}`;
+  if (v.phase === 'set') return set.replace('s', 'S');
+  return `${v.phase === 'ready' ? 'Gotowa?' : 'Przerwa'} · ${set}`;
+}
+
+/** While paused it is frozen at the moment of pausing: what it shows continues after "Wznów". */
 function Timer({ v }: { v: WorkoutView }) {
-  if (v.paused) {
-    // Frozen at the moment of pausing; the value shown is what continues after "Wznów".
-    const shown =
-      v.restLeftSec !== null
-        ? v.restLeftSec < 0
-          ? `+${formatDuration(-v.restLeftSec)}`
-          : formatDuration(v.restLeftSec)
-        : formatDuration(v.phaseElapsedSec);
-    return (
-      <div className="timer paused">
-        <span className="timer-label">Pauza</span>
-        <span className="timer-digits">{shown}</span>
-      </div>
-    );
-  }
-  if (v.restLeftSec !== null) {
-    const over = v.restLeftSec < 0;
-    return (
-      <div className={`timer ${over ? 'over' : ''}`}>
-        <span className="timer-label">Przerwa</span>
-        <span className="timer-digits">{over ? `+${formatDuration(-v.restLeftSec)}` : formatDuration(v.restLeftSec)}</span>
-      </div>
-    );
-  }
-  const label = { warmup: 'Rozgrzewka', ready: 'Gotowa?', set: 'Seria', entry: 'Przerwa', rest: 'Przerwa' }[v.phase];
+  const over = v.restLeftSec !== null && v.restLeftSec < 0;
+  const shown = v.restLeftSec === null ? v.phaseElapsedSec : Math.abs(v.restLeftSec);
   return (
-    <div className="timer">
-      <span className="timer-label">{label}</span>
-      <span className="timer-digits">{formatDuration(v.phaseElapsedSec)}</span>
+    <div className={`timer ${v.paused ? 'paused' : over ? 'over' : ''}`}>
+      <span className="timer-label" aria-live="polite">{phaseTitle(v)}</span>
+      <span className="timer-digits">{over ? '+' : ''}{formatDuration(shown)}</span>
     </div>
   );
 }
