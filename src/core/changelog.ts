@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.8',
+    date: '2026-12-27',
+    changes: [
+      '„Kopia zapasowa” in the style of „Dziś”: one card says whether you have a recent backup, with large buttons under it.',
+      'Before restoring, a window in the middle of the screen shows what is in the backup.',
+    ],
+  },
+  {
     version: '2026-12-27.7',
     date: '2026-12-27',
     changes: [
