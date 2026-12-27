@@ -64,7 +64,9 @@ describe('version info ("Sprawdź aktualizacje")', async () => {
   it('changelog: unique, newest first, non-empty', () => {
     const versions = CHANGELOG.map((r) => r.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect([...versions].sort().reverse()).toEqual(versions);
+    // By number: the 10th release of a day comes after the 9th.
+    const byNumber = (a: string, b: string) => b.localeCompare(a, 'en', { numeric: true });
+    expect([...versions].sort(byNumber)).toEqual(versions);
     for (const r of CHANGELOG) {
       expect(r.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(r.changes.length).toBeGreaterThan(0);

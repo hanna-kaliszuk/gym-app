@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.10',
+    date: '2026-12-27',
+    changes: [
+      '„Ćwiczenia” moved from „Plany” to „Ustawienia”: search, choose the type to show, add and edit; an exercise says which plans use it.',
+      'Swipe an exercise to the left to archive it. „Archiwum” in „Ustawienia” brings it back; its history stays.',
+      '„Dni treningowe” is no longer in „Ustawienia”: choose the days in the plan itself.',
+    ],
+  },
+  {
     version: '2026-12-27.9',
     date: '2026-12-27',
     changes: [
