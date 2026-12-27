@@ -1,6 +1,7 @@
-import { useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise, type SetResult } from '../../../core';
 import { Dialog } from '../../components';
+import { valueChoices } from '../../valueChoices';
 
 export function loadLabel(ex: Exercise): string {
   if (ex.type === 'assisted') return 'Wspomaganie (kg)';
@@ -58,15 +59,16 @@ export function LoadStepper({
 }
 
 /**
- * Five numbers around the target: one tap picks the result. The picked one is a text field, so
- * tapping it again opens the keyboard for anything outside the row. The row itself never moves,
- * so a number cannot slide away from under the finger.
+ * A row of numbers: one tap picks the result. The picked one is a text field, so tapping it again
+ * opens the keyboard for anything outside the row. More than five are swiped sideways, starting
+ * with the target in the middle; the row never moves by itself later, so a number cannot slide
+ * away from under the finger.
  */
 function ValueRow({
   label,
   unilateral,
+  numbers,
   start,
-  step,
   value,
   onChange,
   onSubmit,
@@ -74,25 +76,38 @@ function ValueRow({
 }: {
   label: string;
   unilateral: boolean;
+  numbers: number[];
+  /** The one picked at first (the target). */
   start: number;
-  step: number;
   value: string;
   onChange: (text: string) => void;
   onSubmit: () => void;
   invalid: boolean;
 }) {
-  // How many numbers fit below the starting one (none below 1).
-  const [below] = useState(() => Math.max(0, Math.min(2, Math.floor((start - 1) / step))));
-  const [picked, setPicked] = useState(below);
+  const [picked, setPicked] = useState(() => Math.max(0, numbers.indexOf(start)));
+  const row = useRef<HTMLDivElement>(null);
+  // Once, as soon as the row has a size (inside a window it has none until the window opens).
+  useEffect(() => {
+    const el = row.current!;
+    const ro = new ResizeObserver(() => {
+      const cell = el.querySelector('input');
+      if (!cell || el.clientWidth === 0) return;
+      const [r, c] = [el.getBoundingClientRect(), cell.getBoundingClientRect()];
+      el.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+      ro.disconnect();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <div className="field" role="group" aria-label={label}>
       <span>
         {label}
         {unilateral ? <span className="muted"> · na stronę</span> : null}
       </span>
-      <div className="value-row">
-        {[0, 1, 2, 3, 4].map((i) => {
-          const n = String(start + (i - below) * step);
+      <div className={`value-row ${numbers.length > 5 ? 'swipe' : ''}`} ref={row}>
+        {numbers.map((number, i) => {
+          const n = String(number);
           return i === picked ? (
             <input
               key={i}
@@ -148,6 +163,8 @@ export function SetEntry({
   const rules = setEntryRules(exercise);
   const [load, setLoad] = useState(loadText(initial.load));
   const [value, setValue] = useState(String(initial.value));
+  // Fixed for this set: the row must not change while a result is being entered.
+  const [numbers] = useState(() => valueChoices(exercise.type, initial.value, rules.valueStep));
   // What is wrong and in which field; the popup says it once, the field stays marked until changed.
   const [error, setError] = useState<{ field: 'load' | 'value'; text: string } | null>(null);
   const [popup, setPopup] = useState(false);
@@ -190,8 +207,8 @@ export function SetEntry({
       <ValueRow
         label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
         unilateral={exercise.unilateral}
+        numbers={numbers}
         start={initial.value}
-        step={rules.valueStep}
         value={value}
         onChange={(text) => {
           setValue(text);

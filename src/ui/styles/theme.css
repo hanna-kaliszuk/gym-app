@@ -639,7 +639,7 @@ h2 .muted {
   margin: 8px 0 16px;
 }
 
-/* Five numbers around the target; the picked one is a text field. */
+/* Numbers to pick the result from; the picked one is a text field. */
 .value-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -657,6 +657,27 @@ h2 .muted {
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * More than five: swiped sideways, up to both edges of the card. Five and a half fit, so a cut
+ * number shows that there are more. The space around is for outlines, which would be cut off.
+ */
+.value-row.swipe {
+  display: flex;
+  margin: -6px -16px;
+  padding: 6px 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.value-row.swipe::-webkit-scrollbar {
+  display: none;
+}
+
+.value-row.swipe > * {
+  flex: 0 0 max(var(--tap), calc((100% - 40px) / 5.5));
 }
 
 .value-row button {

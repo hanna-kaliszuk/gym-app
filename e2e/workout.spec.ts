@@ -64,6 +64,11 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   const [load, reps] = [page.locator('.stepper input'), page.locator('.value-row input')];
   await expect(load).toHaveValue('');
   await expect(reps).toHaveValue('8');
+  // Always 6–12 with a weight, swiped sideways; the target is in view
+  const row = page.locator('.value-row');
+  await expect(row.locator('button')).toHaveText(['6', '7', '9', '10', '11', '12']);
+  await expect(reps).toBeInViewport({ ratio: 1 });
+  expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   // Saving without a load: a popup says so, then leads to the marked field
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Wpisz ciężar');
@@ -124,6 +129,9 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
 
   // Correct a saved set
   await page.getByRole('button', { name: 'Popraw serię 1' }).click();
+  await expect(page.locator('.value-row input')).toBeInViewport({ ratio: 1 });
+  await page.locator('.value-row').getByRole('button', { name: '12' }).click(); // swiped into view
+  await expect(page.locator('.value-row input')).toHaveValue('12');
   await page.locator('.value-row input').fill('10');
   await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
   await expect(page.getByRole('button', { name: 'Popraw serię 1: 42,5 kg × 10' })).toBeVisible();
