@@ -103,7 +103,7 @@ export function App() {
       {!(inWorkout && !summaryId) && (
         <nav className="tabbar" aria-label="Zakładki">
           {tabButton('plans', <ListIcon />)}
-          {tabButton('today', <HomeIcon />)}
+          {tabButton('progress', <ChartIcon />)}
           <button
             className="start-round"
             aria-label={active ? 'Wróć do treningu' : 'Wybierz trening'}
@@ -111,7 +111,7 @@ export function App() {
           >
             <PlayIcon />
           </button>
-          {tabButton('progress', <ChartIcon />)}
+          {tabButton('today', <HomeIcon />)}
           {tabButton('settings', <SlidersIcon />)}
         </nav>
       )}

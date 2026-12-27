@@ -187,8 +187,8 @@ h2 .muted {
   right: calc(env(safe-area-inset-right) + var(--tab-side));
   bottom: var(--tab-bottom);
   display: grid;
-  /* The outer names need more room ("Ustawienia"); the round button stays in the middle. */
-  grid-template-columns: 1.1fr 0.95fr 60px 0.95fr 1.1fr;
+  /* Long names get more room, away from the round button; both sides add up to the same, so it stays in the middle. */
+  grid-template-columns: 0.9fr 1.15fr 60px 0.95fr 1.1fr;
   align-items: center;
   height: var(--tab-h);
   padding: 0 12px;
