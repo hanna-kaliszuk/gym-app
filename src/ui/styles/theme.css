@@ -559,6 +559,11 @@ h2 .muted {
   background: rgba(0, 0, 0, 0.5);
 }
 
+/* Darker than under other windows; at most this much, or the clock (3:1) cannot be read. */
+.sheet.solo::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
 /* Saving a set: only the clock and the sets of the exercise stay in view above the window. */
 .workout:has(> .sheet.solo) > .dock {
   visibility: hidden;
