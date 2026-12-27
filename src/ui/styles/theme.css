@@ -2176,6 +2176,13 @@ button.count-row:active {
   margin-top: 20px;
 }
 
+/* More air between the sections, where three activities still fit without scrolling. */
+@media (min-height: 700px) {
+  .today-list {
+    margin-top: 28px;
+  }
+}
+
 .today-head {
   display: flex;
   height: var(--tap-min);
