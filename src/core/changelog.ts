@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.4',
+    date: '2026-12-27',
+    changes: [
+      'New start screen „Dziś”: one window says if there is a workout today, if it is done, or if it is a day off.',
+      'New bottom bar with icons; the round button starts any plan on any day, or returns to the workout.',
+      'A workout has the whole screen, without the bottom bar.',
+      'The week is counted as done/planned; the chart of the last 8 weeks is in „Postępy”.',
+    ],
+  },
+  {
     version: '2026-12-27.3',
     date: '2026-12-27',
     changes: [
