@@ -125,33 +125,20 @@ export function ActiveWorkout({
       </section>
 
       {v.phase === 'entry' && (
-        <section className="card">
-          <SetEntry
-            key={`${v.exIdx}-${v.setNumber}`}
-            ref={entry}
-            exercise={ex}
-            initial={screen.entryInitial}
-            loadKnown
-            measured={
-              screen.measured && (
-                <p className="last-time">
-                  <span className="muted">Czas serii:</span> <strong>{screen.entryInitial.value} s</strong>
-                  {ex.unilateral && <span className="muted"> na stronę</span>}
-                </p>
-              )
-            }
-            onSubmit={async (r) => {
-              if (v.paused) return;
-              await saveSet(id, r);
-              setTyped(null);
-            }}
-          />
-          {last[v.setNumber - 1] && (
-            <p className="last-time">
-              <span className="muted">Ostatnio w tej serii:</span> {formatResult(ex.type, last[v.setNumber - 1]!)}
-            </p>
-          )}
-        </section>
+        <SetEntry
+          key={`${v.exIdx}-${v.setNumber}`}
+          ref={entry}
+          exercise={ex}
+          initial={screen.entryInitial}
+          measured={screen.measured}
+          last={last[v.setNumber - 1] && formatResult(ex.type, last[v.setNumber - 1]!)}
+          cards
+          onSubmit={async (r) => {
+            if (v.paused) return;
+            await saveSet(id, r);
+            setTyped(null);
+          }}
+        />
       )}
 
       {resting && !v.paused && v.nextSetExIdx !== null && coming && (
@@ -396,7 +383,7 @@ function Timer({ v, set }: { v: WorkoutView; set: string }) {
   const over = v.restLeftSec !== null && v.restLeftSec < 0;
   const shown = v.restLeftSec === null ? v.phaseElapsedSec : Math.abs(v.restLeftSec);
   // In the warm-up the heading already says it.
-  const word = v.paused ? 'Pauza' : v.phase === 'warmup' || v.phase === 'set' ? '' : 'Przerwa';
+  const word = v.paused ? 'Pauza' : v.phase === 'warmup' || v.phase === 'set' ? '' : v.phase === 'entry' ? 'Zapisz' : 'Przerwa';
   const title = v.phase === 'warmup' ? word : word ? `${word} · ${set}` : set.replace('s', 'S');
   return (
     <div className={`timer ${v.paused ? 'paused' : over ? 'over' : ''}`}>

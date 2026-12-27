@@ -372,20 +372,115 @@ h2 .muted {
   }
 }
 
-/* The tap area of "Zmień" is taller than the line: it reaches into the space around it. */
-.load-line {
+/* Entering a set: what it is on the left, something to add on the right. */
+.entry .entry-line,
+.entry .field > .entry-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  margin: -12px 0 -2px;
+  gap: 0 12px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.entry .field > .entry-line {
+  margin-bottom: 6px;
+}
+
+/*
+ * The load and the result fill the screen down to the dock. The timer does not grow: it must not
+ * move when a set ends. Not while typing: the keyboard would cover the field.
+ */
+:root:not([data-keyboard]) .workout > .entry:not(.card) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+:root:not([data-keyboard]) .workout > .entry:not(.card) > .card {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* The tap area of "Zmień" is taller than the line: it reaches into the space around it. */
+.entry .load-line .entry-line {
+  margin: -10px 0;
+}
+
+/* As big and as high as the field that "Zmień" opens. */
+.entry .big-value {
+  margin: 6px 0 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 60px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .load-line .link {
+  min-height: var(--tap-min);
   padding-right: 0;
 }
 
 .last-time {
-  margin: 12px 0 0;
+  font-size: var(--text-label);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.last-time strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.entry .big-value.none {
+  font-size: var(--text-body);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.entry .entry-line .error {
+  margin: 0;
+}
+
+/* The tallest phones: bigger numbers instead of more empty space. */
+@media (min-height: 900px) {
+  .workout .entry .big-value:not(.none),
+  .workout .entry .card .stepper input {
+    font-size: var(--text-3xl);
+  }
+
+  .workout .entry .card .value-row > * {
+    height: 52px;
+    font-size: var(--text-xl);
+  }
+}
+
+/* The smallest: the load in one line, so that the numbers stay above the dock. */
+@media (max-height: 600px) {
+  .entry .load-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .entry .load-line .entry-line {
+    display: contents;
+  }
+
+  .entry .big-value {
+    margin: 0;
+    line-height: 24px;
+    font-size: var(--text-body);
+  }
+
+  .load-line .link {
+    order: 1;
+    margin: -10px 0 -10px auto;
+  }
 }
 
 /* Typing: keep only the main button above the keyboard. */
@@ -410,7 +505,7 @@ h2 .muted {
 
 .set-table th,
 .set-table td {
-  height: 44px;
+  height: var(--tap-min);
   padding: 0 8px 0 0;
   text-align: left;
   border-top: 1px solid var(--line);
@@ -437,7 +532,7 @@ h2 .muted {
 
 .set-table .link {
   display: flex;
-  min-height: 44px;
+  min-height: var(--tap-min);
   align-items: center;
   gap: 6px;
   padding: 0;
@@ -654,6 +749,32 @@ h2 .muted {
   font-variant-numeric: tabular-nums;
 }
 
+.with-unit {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.with-unit > span {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: var(--text-label);
+  pointer-events: none;
+}
+
+@media (max-width: 350px) {
+  .with-unit input {
+    padding: 0 24px 0 2px;
+  }
+
+  .with-unit > span {
+    right: 7px;
+  }
+}
+
 .stepper input::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -688,24 +809,25 @@ h2 .muted {
 }
 
 .value-row > * {
-  height: 56px;
+  height: var(--tap-min);
   min-width: 0;
   padding: 0;
   border: 2px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--card);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 /*
- * More than five: swiped sideways, up to both edges of the card. Five and a half fit, so a cut
- * number shows that there are more. The space around is for outlines, which would be cut off.
+ * More than five: swiped sideways, up to both edges of the card. Seven (6–12) just fit on
+ * most phones; of more, one is cut, which shows that there are more. The space around is for outlines, which would be cut off.
  */
 .value-row.swipe {
   display: flex;
+  gap: 5px;
   margin: -6px -16px;
   padding: 6px 16px;
   overflow-x: auto;
@@ -718,7 +840,18 @@ h2 .muted {
 }
 
 .value-row.swipe > * {
-  flex: 0 0 max(var(--tap), calc((100% - 40px) / 5.5));
+  flex: 1 0 39px;
+}
+
+/* Narrow numbers: the gaps belong to the tap areas too. */
+.value-row.swipe button {
+  position: relative;
+}
+
+.value-row.swipe button::after {
+  content: '';
+  position: absolute;
+  inset: -4px -4.5px;
 }
 
 .value-row button {
@@ -731,11 +864,13 @@ h2 .muted {
 
 .value-row input {
   border-color: var(--primary-bg);
-  background: var(--primary-bg);
+  /* The line says that it can be typed into, for a number outside the row. (Not an underline:
+     Safari cuts it off in a field this low.) */
+  background: linear-gradient(currentcolor, currentcolor) center bottom 6px / 20px 2px no-repeat var(--primary-bg);
   color: var(--primary-text);
 }
 
-.workout .entry .field:last-child {
+.workout .card .field:last-child {
   margin-bottom: 0;
 }
 

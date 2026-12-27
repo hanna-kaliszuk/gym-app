@@ -68,15 +68,23 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   const [load, reps] = [page.locator('.stepper input'), page.locator('.value-row input')];
   await expect(load).toHaveValue('');
   await expect(reps).toHaveValue('8');
-  // Always 6–12, swiped sideways; the target is in view
+  // Always 6–12, all in view on this phone
   const row = page.locator('.value-row');
   await expect(row.locator('button')).toHaveText(['6', '7', '9', '10', '11', '12']);
   await expect(reps).toBeInViewport({ ratio: 1 });
-  expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  // The cards fill the screen: only the gap between cards is left above the dock
+  const bottom = await page.locator('.workout > .entry > .card').last().evaluate((el) => el.getBoundingClientRect().bottom);
+  const dock = await page.locator('.dock').evaluate((el) => el.getBoundingClientRect().top);
+  expect(dock - bottom).toBeGreaterThan(0);
+  expect(dock - bottom).toBeLessThanOrEqual(12);
+  expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   // Saving without a load: a popup says so, then leads to the marked field
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Wpisz ciężar');
   await page.getByRole('button', { name: 'Uzupełnij' }).click();
+  // The message does not push the numbers below the dock
+  const [numbers, buttons] = [(await row.boundingBox())!, (await page.locator('.dock').boundingBox())!];
+  expect(numbers.y + numbers.height).toBeLessThanOrEqual(buttons.y);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(load).toBeFocused();
   await expect(load).toHaveAttribute('aria-invalid', 'true');
@@ -112,7 +120,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   // Keeps the load used in this workout; after a set it is only a line of text
   const loadLine = page.locator('.load-line');
-  await expect(loadLine).toContainText('Ciężar: 42,5 kg');
+  await expect(loadLine).toHaveText(/^Ciężar.*42,5 kg$/);
   await expect(load).toHaveCount(0);
   await expect(reps).toHaveValue('8');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
@@ -123,7 +131,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // Correct a saved set
   await page.getByRole('button', { name: 'Popraw serię 1' }).click();
   await expect(page.locator('.value-row input')).toBeInViewport({ ratio: 1 });
-  await page.locator('.value-row').getByRole('button', { name: '12' }).click(); // swiped into view
+  await page.locator('.value-row').getByRole('button', { name: '12' }).click();
   await expect(page.locator('.value-row input')).toHaveValue('12');
   await page.locator('.value-row input').fill('10');
   await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
@@ -144,7 +152,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.timer-label')).toHaveText('Seria 3/3');
   await page.reload();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await expect(loadLine).toContainText('Ciężar: 45 kg'); // as set during the rest
+  await expect(loadLine).toHaveText(/^Ciężar.*45 kg$/); // as set during the rest
   // A mistake can still be corrected: "Zmień" opens the field
   await loadLine.getByRole('button', { name: 'Zmień' }).click();
   await expect(load).toHaveValue('45');
@@ -239,6 +247,8 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
 
   await start('Góra', 2); // Push-up 10–20
   await expect(page.locator('.ex-name')).toHaveText('Push-up');
+  await expect(page.locator('.load-line')).toHaveText(/^Obciążenie.*bez obciążenia$/);
+  await expect(page.getByRole('button', { name: 'Dodaj', exact: true })).toBeVisible();
   await expect(picked).toHaveValue('10');
   await expect(picked).toBeInViewport({ ratio: 1 });
   await expect(numbers.first()).toHaveText('6');
@@ -251,11 +261,12 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
 
   // Seconds are not entered: the result is the time of the set (one set = one side)
   await start('Extra', 0, '00:35', '20'); // Farmer walk 20–40 s, one-sided
-  await expect(page.getByText(/Czas serii: 3[5-7] s na stronę/)).toBeVisible();
+  await expect(page.getByText('Czas serii')).toBeVisible();
+  await expect(page.locator('.big-value').last()).toHaveText(/^3[5-7] s$/);
   await expect(picked).toHaveCount(0);
   // The title says which side it is: left, then right
-  await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/2 · L');
-  await expect(page.locator('.load-line')).toContainText('Obciążenie: 20 kg');
+  await expect(page.locator('.timer-label')).toHaveText('Zapisz · seria 1/2 · L');
+  await expect(page.locator('.load-line')).toHaveText(/^Obciążenie.*20 kg$/);
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/2 · P');
   await expect(page.locator('.set-table tbody th')).toHaveText(['1 L', '2 P']);

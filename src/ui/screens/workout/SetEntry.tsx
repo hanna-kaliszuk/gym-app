@@ -3,12 +3,10 @@ import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, typ
 import { Dialog } from '../../components';
 import { valueChoices } from '../../valueChoices';
 
-function loadName(ex: Exercise): string {
+export function loadLabel(ex: Exercise): string {
   if (ex.type === 'assisted') return 'Wspomaganie';
   return setEntryRules(ex).loadOptional ? 'Obciążenie' : 'Ciężar';
 }
-
-export const loadLabel = (ex: Exercise): string => `${loadName(ex)} (kg)`;
 
 /** The load as text for a field: "42,5", or empty while it is not known. */
 export const loadText = (load: number | null): string => (load === null ? '' : formatNumber(load));
@@ -21,6 +19,7 @@ const onEnter = (action?: () => void) => (e: KeyboardEvent) => {
 export function LoadStepper({
   exercise,
   label,
+  aside,
   value,
   onChange,
   onSubmit,
@@ -28,6 +27,8 @@ export function LoadStepper({
 }: {
   exercise: Exercise;
   label: string;
+  /** At the other end of the label's line. */
+  aside?: ReactNode;
   value: string;
   onChange: (text: string) => void;
   onSubmit?: () => void;
@@ -37,22 +38,28 @@ export function LoadStepper({
   const bump = (delta: number) => onChange(formatNumber(Math.max(0, roundLoad((parseNumber(value) ?? 0) + delta))));
   return (
     <div className="field" role="group" aria-label={label}>
-      <span>
-        {label}
-        {exercise.unilateral ? <span className="muted"> · na stronę</span> : null}
+      <span className="entry-line">
+        <span>
+          {label}
+          {exercise.unilateral ? <span className="muted"> · na stronę</span> : null}
+        </span>
+        {aside}
       </span>
       <div className="stepper">
         <button type="button" aria-label="zmniejsz" onClick={() => bump(-loadStep)}>−</button>
-        <input
-          aria-label={label}
-          aria-invalid={invalid}
-          inputMode="decimal"
-          enterKeyHint="done"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={onEnter(onSubmit)}
-          placeholder={loadOptional ? '0' : 'kg'}
-        />
+        <span className="with-unit">
+          <input
+            aria-label={`${label} (kg)`}
+            aria-invalid={invalid}
+            inputMode="decimal"
+            enterKeyHint="done"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={onEnter(onSubmit)}
+            placeholder={loadOptional ? '0' : undefined}
+          />
+          <span aria-hidden="true">kg</span>
+        </span>
         <button type="button" aria-label="zwiększ" onClick={() => bump(loadStep)}>+</button>
       </div>
     </div>
@@ -67,6 +74,7 @@ export function LoadStepper({
  */
 function ValueRow({
   label,
+  aside,
   unilateral,
   numbers,
   start,
@@ -76,6 +84,8 @@ function ValueRow({
   invalid,
 }: {
   label: string;
+  /** At the other end of the label's line. */
+  aside?: ReactNode;
   unilateral: boolean;
   numbers: number[];
   /** The one picked at first (the target). */
@@ -102,9 +112,12 @@ function ValueRow({
   }, []);
   return (
     <div className="field" role="group" aria-label={label}>
-      <span>
-        {label}
-        {unilateral ? <span className="muted"> · na stronę</span> : null}
+      <span className="entry-line">
+        <span>
+          {label}
+          {unilateral ? <span className="muted"> · na stronę</span> : null}
+        </span>
+        {aside}
       </span>
       <div className={`value-row ${numbers.length > 5 ? 'swipe' : ''}`} ref={row}>
         {numbers.map((number, i) => {
@@ -145,13 +158,15 @@ export interface SetEntryHandle {
 /**
  * Entry of one set: load + reps/seconds. With `submitLabel` it has its own save button; without
  * it the parent saves through `ref` (the active workout has one main button, in a fixed place).
- * `loadKnown`: the load was set before the set, so it is only a line of text with "Zmień".
+ * `cards`: for the active workout. Load and result are two cards; the load was set before the
+ * set, so it is only text with "Zmień".
  */
 export function SetEntry({
   exercise,
   initial,
   measured,
-  loadKnown = false,
+  last,
+  cards = false,
   submitLabel,
   onSubmit,
   onCancel,
@@ -159,9 +174,11 @@ export function SetEntry({
 }: {
   exercise: Exercise;
   initial: SetResult;
-  /** Shown in place of the reps/seconds, when `initial.value` is already the result. */
-  measured?: ReactNode;
-  loadKnown?: boolean;
+  /** `initial.value` is already the result (from the clock): shown, not entered. */
+  measured?: boolean;
+  /** The result of the same set last time, as text. */
+  last?: string;
+  cards?: boolean;
   submitLabel?: string;
   onSubmit: (r: SetResult) => void;
   onCancel?: () => void;
@@ -169,7 +186,7 @@ export function SetEntry({
 }) {
   const rules = setEntryRules(exercise);
   const [load, setLoad] = useState(loadText(initial.load));
-  const [loadOpen, setLoadOpen] = useState(!loadKnown || initial.load === null);
+  const [loadOpen, setLoadOpen] = useState(!cards || initial.load === null);
   const [value, setValue] = useState(String(initial.value));
   // Fixed for this set: the row must not change while a result is being entered.
   const [numbers] = useState(() => valueChoices(exercise, initial.value, rules.valueStep));
@@ -200,46 +217,70 @@ export function SetEntry({
     box.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
   }
 
+  const part = cards ? 'card' : undefined;
+  const lastTime = last && (
+    <span className="last-time">
+      Ostatnio: <strong>{last}</strong>
+    </span>
+  );
+  // In the label's line, so that it does not push the numbers below the dock.
+  const problem = (field: 'load' | 'value') => error?.field === field && <span className="error small">{error.text}</span>;
+  const noLoad = rules.loadOptional && !parseNumber(load);
+
   return (
     <div className="entry" ref={box}>
-      {loadOpen ? (
-        <LoadStepper
-          exercise={exercise}
-          label={loadLabel(exercise)}
-          value={load}
-          onChange={(text) => {
-            setLoad(text);
-            setError(null);
-          }}
-          onSubmit={submit}
-          invalid={error?.field === 'load'}
-        />
-      ) : (
-        <p className="load-line">
-          <span>
-            {loadName(exercise)}: <strong>{load} kg</strong>
-          </span>
-          <button type="button" className="link" onClick={() => setLoadOpen(true)}>
-            Zmień
-          </button>
-        </p>
-      )}
-      {measured || (
-        <ValueRow
-          label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
-          unilateral={exercise.unilateral}
-          numbers={numbers}
-          start={initial.value}
-          value={value}
-          onChange={(text) => {
-            setValue(text);
-            setError(null);
-          }}
-          onSubmit={submit}
-          invalid={error?.field === 'value'}
-        />
-      )}
-      {error && <p className="error small">{error.text}</p>}
+      <div className={part}>
+        {loadOpen ? (
+          <LoadStepper
+            exercise={exercise}
+            label={loadLabel(exercise)}
+            aside={problem('load')}
+            value={load}
+            onChange={(text) => {
+              setLoad(text);
+              setError(null);
+            }}
+            onSubmit={submit}
+            invalid={error?.field === 'load'}
+          />
+        ) : (
+          <div className="load-line">
+            <div className="entry-line">
+              <span>{loadLabel(exercise)}</span>
+              <button type="button" className="link" onClick={() => setLoadOpen(true)}>
+                {noLoad ? 'Dodaj' : 'Zmień'}
+              </button>
+            </div>
+            <p className={`big-value ${noLoad ? 'none' : ''}`}>{noLoad ? 'bez obciążenia' : `${load} kg`}</p>
+          </div>
+        )}
+      </div>
+      <div className={part}>
+        {measured ? (
+          <>
+            <div className="entry-line">
+              <span>Czas serii</span>
+              {lastTime}
+            </div>
+            <p className="big-value">{initial.value} s</p>
+          </>
+        ) : (
+          <ValueRow
+            label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
+            aside={problem('value') || lastTime}
+            unilateral={exercise.unilateral && !cards}
+            numbers={numbers}
+            start={initial.value}
+            value={value}
+            onChange={(text) => {
+              setValue(text);
+              setError(null);
+            }}
+            onSubmit={submit}
+            invalid={error?.field === 'value'}
+          />
+        )}
+      </div>
       {error && popup && (
         <Dialog label={error.text} className="popup" role="alertdialog" onClose={closePopup}>
           <h2>{error.text}</h2>
