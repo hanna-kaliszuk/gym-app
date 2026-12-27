@@ -131,7 +131,7 @@ export type {
   Target,
   Weekday,
 } from './db/types';
-export type { WorkoutView } from './domain/workoutView';
+export { sideOfSet, type WorkoutView } from './domain/workoutView';
 export type { PlanTime } from './domain/planTime';
 export type { ChartMetric } from './domain/records';
 export type { MetricSummary, RecordEvent } from './domain/progress';

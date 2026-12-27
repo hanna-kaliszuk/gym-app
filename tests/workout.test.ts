@@ -21,7 +21,7 @@ import {
 import type { Session } from '../src/core/db/types';
 import { activeMs, isPaused, pausedMs } from '../src/core/domain/pauses';
 import { nextQueuedPlan } from '../src/core/domain/queue';
-import { workoutView } from '../src/core/domain/workoutView';
+import { measuredValue, workoutView } from '../src/core/domain/workoutView';
 import { applyImport } from '../src/core/import/applyImport';
 import { parsePlanMarkdown } from '../src/core/import/planMarkdown';
 
@@ -58,6 +58,29 @@ async function doSet(id: string, s: number, dur: number, load: number | null, va
 }
 
 describe('active workout (spec §7)', () => {
+  it('one-sided exercises: every set is saved with its side, left first; others have none', async () => {
+    const s = await startSession(db, await plan('Extra'), at(0));
+    await endWarmup(db, s.id, at(10));
+    await doSet(s.id, 20, 30, 20, 30);
+    await doSet(s.id, 60, 30, 20, 30);
+    await startSet(db, s.id, at(100), { extra: true });
+    await endSet(db, s.id, at(130));
+    await saveSet(db, s.id, { load: 20, value: 30 });
+    const saved = (await db.sets.where('sessionId').equals(s.id).toArray()).sort((a, b) => a.idx - b.idx);
+    expect(saved.map((x) => x.side)).toEqual(['L', 'P', 'L']);
+    await discardWorkout(db, s.id);
+
+    const g = await startSession(db, await plan('Góra'), at(200));
+    await doSet(g.id, 210, 30, 40, 8);
+    expect(await db.sets.where('sessionId').equals(g.id).first()).not.toHaveProperty('side');
+  });
+
+  it('a timed set: its clock gives the result; reps are never measured', () => {
+    expect(measuredValue({ type: 'time' }, 47)).toBe(47);
+    expect(measuredValue({ type: 'time' }, null)).toBeNull();
+    for (const type of ['weight', 'assisted', 'bodyweight'] as const) expect(measuredValue({ type }, 47)).toBeNull();
+  });
+
   it('warm-up → sets with rest → next exercise → summary, all times recorded', async () => {
     const s = await startSession(db, await plan('Góra'), at(0));
     expect((await view(s.id, 30)).phase).toBe('warmup');
@@ -335,6 +358,7 @@ describe('pause', () => {
     expect((await view(s.id, 900)).phaseElapsedSec).toBe(20);
     await resumeWorkout(db, s.id, at(900));
     await endSet(db, s.id, at(910)); // set = 30 s active
+    expect((await view(s.id, 930)).setSec).toBe(30); // the rest does not change it
     await saveSet(db, s.id, { load: 40, value: 8 });
 
     // Rest countdown 90 s: 30 s pass, pause 5 min, the countdown still shows 60 s

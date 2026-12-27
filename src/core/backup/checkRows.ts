@@ -111,6 +111,7 @@ const FIELDS = {
     endedAt: time,
     load: nullable(num),
     value: num,
+    side: optional(oneOf('L', 'P')),
     restBeforeSec: optional(nullable(num)),
   },
   activities: { id, name: text, weekdays: list(weekday), durationMin: optional(num), archived: bool },

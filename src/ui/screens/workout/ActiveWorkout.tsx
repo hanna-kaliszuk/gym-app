@@ -12,6 +12,7 @@ import {
   pauseWorkout,
   resumeWorkout,
   saveSet,
+  sideOfSet,
   skipExercise,
   startSet,
   useExerciseProgress,
@@ -96,7 +97,7 @@ export function ActiveWorkout({
   return (
     <div className="workout">
       <section className="card timer-card">
-        <Timer v={v} />
+        <Timer v={v} exercise={ex} />
         <div aria-live="polite">
           <h2 className="ex-name">{ex.name}</h2>
           <p className="set-line">
@@ -113,6 +114,14 @@ export function ActiveWorkout({
             ref={entry}
             exercise={ex}
             initial={{ ...screen.entryInitial, load: entryChosen === null ? screen.entryInitial.load : parseNumber(entryChosen) }}
+            measured={
+              screen.measured && (
+                <p className="last-time">
+                  <span className="muted">Czas serii:</span> <strong>{screen.entryInitial.value} s</strong>
+                  {ex.unilateral && <span className="muted"> na stronę</span>}
+                </p>
+              )
+            }
             onSubmit={async (r) => {
               if (v.paused) return;
               await saveSet(id, r);
@@ -177,7 +186,10 @@ export function ActiveWorkout({
 
       {edited && (
         <Dialog label="Popraw serię" className="sheet" onClose={() => setEditing(null)}>
-          <h2>Popraw serię {v.setsDone.indexOf(edited) + 1}</h2>
+          <h2>
+            Popraw serię {v.setsDone.indexOf(edited) + 1}
+            {edited.side ? ` · ${edited.side}` : ''}
+          </h2>
           <SetEntry
             exercise={ex}
             initial={{ load: edited.load, value: edited.value }}
@@ -258,7 +270,7 @@ function SetTable({
             return (
               <tr key={i}>
                 <th scope="row">
-                  {i + 1}
+                  {i + 1} {today?.side ?? sideOfSet(exercise, i)}
                   {i >= planned ? <span className="muted small"> dod.</span> : null}
                 </th>
                 {last.length > 0 && <td className="muted">{before ? formatResult(exercise.type, before) : '–'}</td>}
@@ -340,25 +352,26 @@ function MoreSheet({
   );
 }
 
-/** What is happening and which set it is about: "Seria 2/3", "Przerwa · seria 2/3". */
-function phaseTitle(v: WorkoutView): string {
+/** What is happening and which set it is about: "Seria 2/3", "Przerwa · seria 2/3 · P". */
+function phaseTitle(v: WorkoutView, exercise: Exercise): string {
   if (v.phase === 'warmup') return v.paused ? 'Pauza' : 'Rozgrzewka';
   // After the last planned set it stays 3/3: the next one belongs to another exercise.
   const resting = v.phase === 'ready' || v.phase === 'rest';
   const number = resting && v.plannedDone ? v.setsDone.length : v.setNumber;
-  const set = number > v.plannedSets ? 'seria dodatkowa' : `seria ${number}/${v.plannedSets}`;
+  const side = sideOfSet(exercise, number - 1);
+  const set = (number > v.plannedSets ? 'seria dodatkowa' : `seria ${number}/${v.plannedSets}`) + (side ? ` · ${side}` : '');
   if (v.paused) return `Pauza · ${set}`;
   if (v.phase === 'set') return set.replace('s', 'S');
   return `${v.phase === 'ready' ? 'Gotowa?' : 'Przerwa'} · ${set}`;
 }
 
 /** While paused it is frozen at the moment of pausing: what it shows continues after "Wznów". */
-function Timer({ v }: { v: WorkoutView }) {
+function Timer({ v, exercise }: { v: WorkoutView; exercise: Exercise }) {
   const over = v.restLeftSec !== null && v.restLeftSec < 0;
   const shown = v.restLeftSec === null ? v.phaseElapsedSec : Math.abs(v.restLeftSec);
   return (
     <div className={`timer ${v.paused ? 'paused' : over ? 'over' : ''}`}>
-      <span className="timer-label" aria-live="polite">{phaseTitle(v)}</span>
+      <span className="timer-label" aria-live="polite">{phaseTitle(v, exercise)}</span>
       <span className="timer-digits">{over ? '+' : ''}{formatDuration(shown)}</span>
     </div>
   );

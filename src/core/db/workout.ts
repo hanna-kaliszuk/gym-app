@@ -2,7 +2,7 @@ import type { GymDB } from './db';
 import { logSet } from './repo';
 import type { LiveState, Session, SetLog } from './types';
 import { isPaused } from '../domain/pauses';
-import { restAfterSet } from '../domain/workoutView';
+import { restAfterSet, sideOfSet } from '../domain/workoutView';
 
 /*
  * Active-workout actions. Each one runs in a single transaction and saves the new live state
@@ -29,7 +29,7 @@ async function setsFor(db: GymDB, sessionId: string, exerciseId: string): Promis
 }
 
 function tx<T>(db: GymDB, fn: () => Promise<T>): Promise<T> {
-  return db.transaction('rw', [db.sessions, db.sets], fn);
+  return db.transaction('rw', [db.sessions, db.sets, db.exercises], fn);
 }
 
 export function endWarmup(db: GymDB, sessionId: string, now: number) {
@@ -95,6 +95,8 @@ export function saveSet(db: GymDB, sessionId: string, result: { load: number | n
     const { session, live } = await load(db, sessionId);
     if (live.phase !== 'entry') return;
     const ex = session.exercises[live.exIdx]!;
+    const exercise = await db.exercises.get(ex.exerciseId);
+    const side = exercise && sideOfSet(exercise, (await setsFor(db, sessionId, ex.exerciseId)).length);
     await logSet(
       db,
       {
@@ -104,6 +106,7 @@ export function saveSet(db: GymDB, sessionId: string, result: { load: number | n
         endedAt: live.since,
         load: result.load,
         value: result.value,
+        ...(side ? { side } : {}),
       },
       session.pauses,
     );

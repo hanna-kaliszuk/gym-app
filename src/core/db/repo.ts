@@ -1,7 +1,7 @@
 import type { GymDB } from './db';
 import { activeMs, type Pause } from '../domain/pauses';
 import { newId } from './db';
-import type { Exercise, Plan, Session, SessionExercise, SetLog } from './types';
+import type { Exercise, Plan, Session, SessionExercise, SetLog, Side } from './types';
 import { nextTarget, type LastPerformance, type ProposedTarget } from '../domain/progression';
 import { nextInQueue } from '../domain/queue';
 
@@ -82,6 +82,7 @@ export interface LogSetInput {
   endedAt: number;
   load: number | null;
   value: number;
+  side?: Side;
 }
 
 /** `pauses` of the workout are left out of the recorded rest. */

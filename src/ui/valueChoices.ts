@@ -6,12 +6,14 @@ const MOST_REPS = 12;
 /**
  * Numbers offered for the result of a set, the same in every set of an exercise. Reps: 6–12,
  * longer if the exercise's limits or the target go beyond it. Seconds: the limits and two steps
- * more on each side, in steps from the target.
+ * more on each side; the result is there too, as it is (measured times are rarely round).
  */
 export function valueChoices({ type, lower, upper }: Pick<Exercise, 'type' | 'lower' | 'upper'>, target: number, step: number): number[] {
-  const time = type === 'time';
-  const from = time ? Math.max(1, Math.min(lower, target) - 2 * step) : Math.min(FEWEST_REPS, lower, target);
-  const to = time ? Math.max(upper, target) + 2 * step : Math.max(MOST_REPS, upper, target);
-  const first = target - Math.floor((target - from) / step) * step;
-  return Array.from({ length: Math.floor((to - first) / step) + 1 }, (_, i) => first + i * step);
+  if (type === 'time') {
+    const numbers = new Set([target]);
+    for (let n = lower - 2 * step; n <= upper + 2 * step; n += step) if (n > 0) numbers.add(n);
+    return [...numbers].sort((a, b) => a - b);
+  }
+  const from = Math.min(FEWEST_REPS, lower, target);
+  return Array.from({ length: Math.max(MOST_REPS, upper, target) - from + 1 }, (_, i) => from + i);
 }

@@ -1,4 +1,4 @@
-import type { Session, SessionExercise, SetLog, Target } from '../db/types';
+import type { Exercise, Session, SessionExercise, SetLog, Side, Target } from '../db/types';
 import { activeMs, isPaused } from './pauses';
 
 export interface WorkoutView {
@@ -22,6 +22,8 @@ export interface WorkoutView {
   /** Rest countdown: seconds left (negative = overtime). null when there is no countdown. */
   restLeftSec: number | null;
   totalElapsedSec: number;
+  /** How long the set being entered took; null in other phases. */
+  setSec: number | null;
   target: Target;
   /** All clocks are stopped. */
   paused: boolean;
@@ -67,9 +69,24 @@ export function workoutView(session: Session, sets: SetLog[], now: number): Work
     phaseElapsedSec: active(live.since),
     restLeftSec,
     totalElapsedSec: active(session.startedAt),
+    setSec: live.phase === 'entry' ? sec(activeMs(session.pauses, live.setStartedAt ?? live.since, live.since)) : null,
     target: exercise.target,
     paused: isPaused(session),
   };
+}
+
+/** Sides of a one-sided exercise take turns, always from the left. `index` = 0 for the first set. */
+export function sideOfSet(exercise: Pick<Exercise, 'unilateral'>, index: number): Side | undefined {
+  if (!exercise.unilateral) return undefined;
+  return index % 2 === 0 ? 'L' : 'P';
+}
+
+/**
+ * Result of a timed set, straight from its clock; null for exercises counted in reps. In
+ * one-sided exercises one set is one side, so the time is already per side.
+ */
+export function measuredValue(exercise: Pick<Exercise, 'type'>, setSec: number | null): number | null {
+  return exercise.type === 'time' ? setSec : null;
 }
 
 /** Rest countdown after saving a set: current exercise's rest, or the next exercise's (spec §7). */

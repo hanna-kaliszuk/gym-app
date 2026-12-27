@@ -21,10 +21,12 @@ describe('numbers offered for the result of a set', () => {
     expect(valueChoices(ex('weight', 8, 12), 14, 1)).toEqual(range(6, 14));
   });
 
-  it('seconds: the limits and two steps more on each side, always with the target', () => {
+  it('seconds: the limits and two steps more on each side, always with the result', () => {
     expect(valueChoices(ex('time', 30, 45), 30, 5)).toEqual(range(20, 55, 5));
     expect(valueChoices(ex('time', 30, 45), 45, 5)).toEqual(range(20, 55, 5));
-    expect(valueChoices(ex('time', 30, 45), 38, 5)).toEqual(range(23, 53, 5));
+    expect(valueChoices(ex('time', 30, 45), 38, 5)).toEqual([20, 25, 30, 35, 38, 40, 45, 50, 55]);
+    // "Koniec serii" tapped much too late: one number more, not a hundred
+    expect(valueChoices(ex('time', 30, 45), 600, 5)).toEqual([...range(20, 55, 5), 600]);
     expect(valueChoices(ex('time', 5, 10), 5, 5)).toEqual([5, 10, 15, 20]);
   });
 });

@@ -110,6 +110,9 @@ export interface Session {
   pauses?: Pause[];
 }
 
+/** Side of a set of a one-sided exercise: left or right (as shown: "lewa", "prawa"). */
+export type Side = 'L' | 'P';
+
 export interface SetLog {
   id: string;
   sessionId: string;
@@ -120,6 +123,8 @@ export interface SetLog {
   endedAt: number;
   load: number | null;
   value: number;
+  /** One-sided exercises only; missing in sets saved before sides were recorded. */
+  side?: Side;
   /** Actual rest before this set, seconds (null for the first set). */
   restBeforeSec: number | null;
 }

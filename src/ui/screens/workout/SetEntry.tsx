@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise, type SetResult } from '../../../core';
 import { Dialog } from '../../components';
 import { valueChoices } from '../../valueChoices';
@@ -148,6 +148,7 @@ export interface SetEntryHandle {
 export function SetEntry({
   exercise,
   initial,
+  measured,
   submitLabel,
   onSubmit,
   onCancel,
@@ -155,6 +156,8 @@ export function SetEntry({
 }: {
   exercise: Exercise;
   initial: SetResult;
+  /** Shown in place of the reps/seconds, when `initial.value` is already the result. */
+  measured?: ReactNode;
   submitLabel?: string;
   onSubmit: (r: SetResult) => void;
   onCancel?: () => void;
@@ -204,19 +207,21 @@ export function SetEntry({
         onSubmit={submit}
         invalid={error?.field === 'load'}
       />
-      <ValueRow
-        label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
-        unilateral={exercise.unilateral}
-        numbers={numbers}
-        start={initial.value}
-        value={value}
-        onChange={(text) => {
-          setValue(text);
-          setError(null);
-        }}
-        onSubmit={submit}
-        invalid={error?.field === 'value'}
-      />
+      {measured || (
+        <ValueRow
+          label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
+          unilateral={exercise.unilateral}
+          numbers={numbers}
+          start={initial.value}
+          value={value}
+          onChange={(text) => {
+            setValue(text);
+            setError(null);
+          }}
+          onSubmit={submit}
+          invalid={error?.field === 'value'}
+        />
+      )}
       {error && <p className="error small">{error.text}</p>}
       {error && popup && (
         <Dialog label={error.text} className="popup" role="alertdialog" onClose={closePopup}>

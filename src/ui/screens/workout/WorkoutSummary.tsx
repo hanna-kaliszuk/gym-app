@@ -65,7 +65,7 @@ export function WorkoutSummary({
               ) : (
                 <li key={s.id}>
                   <span>
-                    {i + 1}. {formatResult(ex.type, s)}
+                    {i + 1}. {s.side ? `${s.side} · ` : ''}{formatResult(ex.type, s)}
                     {isRecord ? <span className="record" title="Rekord">rekord</span> : null}
                     <br />
                     <span className="muted small">

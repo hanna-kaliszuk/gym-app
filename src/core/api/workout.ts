@@ -5,7 +5,7 @@ import * as w from '../db/workout';
 import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
 import { recordSetIds } from '../domain/records';
-import { workoutView, type WorkoutView } from '../domain/workoutView';
+import { measuredValue, workoutView, type WorkoutView } from '../domain/workoutView';
 
 /** The result of one set: load (kg; null only before it is known) and reps or seconds. */
 export interface SetResult {
@@ -25,6 +25,8 @@ export interface WorkoutScreen {
   shownTarget: Target;
   /** Pre-filled values for entering the set: the proposal, or the load used last (fewer taps). */
   entryInitial: SetResult;
+  /** The value was measured by the clock of the set (time exercises), so only the load is entered. */
+  measured: boolean;
   /** The primary button starts a set of the next exercise. */
   startsNextExercise: boolean;
 }
@@ -46,12 +48,15 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
   const view = workoutView(session, data.sets, now);
   if (!view) return null;
   const usedLoad = view.setsDone[view.setsDone.length - 1]?.load;
+  const exercise = data.exercises.get(view.exercise.exerciseId);
+  const measured = exercise ? measuredValue(exercise, view.setSec) : null;
   return {
     view,
-    exercise: data.exercises.get(view.exercise.exerciseId),
+    exercise,
     nextExercise: view.nextExercise ? data.exercises.get(view.nextExercise.exerciseId) : undefined,
     shownTarget: view.target.load === null && usedLoad != null ? { ...view.target, load: usedLoad } : view.target,
-    entryInitial: { load: usedLoad !== undefined ? usedLoad : view.target.load, value: view.target.value },
+    entryInitial: { load: usedLoad !== undefined ? usedLoad : view.target.load, value: measured ?? view.target.value },
+    measured: measured !== null,
     startsNextExercise: view.nextSetExIdx !== null && view.nextSetExIdx !== view.exIdx,
   };
 }

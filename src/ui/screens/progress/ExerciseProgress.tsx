@@ -105,7 +105,7 @@ export function ExerciseProgress({
                     <br />
                     {h.sets.map(({ set: s, isRecord }, i) => (
                       <span key={s.id} className="set-chip">
-                        {formatResult(ex.type, s)}
+                        {s.side ? `${s.side} ` : ''}{formatResult(ex.type, s)}
                         {isRecord ? <span className="record">rekord</span> : null}
                         {i < h.sets.length - 1 ? ' · ' : ''}
                       </span>

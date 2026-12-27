@@ -38,7 +38,7 @@ const bytes = (...b: number[]) => new Uint8Array(b).buffer;
 
 /** A bit of everything: plan, finished workout with a set, measurement, photo, settings. */
 async function seed(target: GymDB) {
-  const ex = await createExercise(target, { name: 'Goblet squat', type: 'weight', unilateral: false, lower: 8, upper: 12, increment: 2 }, []);
+  const ex = await createExercise(target, { name: 'Goblet squat', type: 'weight', unilateral: true, lower: 8, upper: 12, increment: 2 }, []);
   const plan = await createPlan(target, 'Dół');
   await addPlanItem(target, plan.id, ex.id);
   const s = await startSession(target, (await target.plans.get(plan.id))!, 1_000);
@@ -80,6 +80,7 @@ describe('backup', () => {
     expect(parsed.counts).toEqual({ sessions: 1, sets: 1, photos: 1, measurements: 1, plans: 1, exercises: 1 });
     await restoreBackup(fresh, parsed);
     expect(await dump(fresh)).toEqual(before);
+    expect((await fresh.sets.toArray())[0]!.side).toBe('L');
     expect((await fresh.settings.get(LAST_EXPORT_KEY))?.value).toBe(Date.UTC(2027, 0, 5));
     fresh.close();
     await fresh.delete();
@@ -195,11 +196,17 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     ['sessions', 'pauses', [{}]],
     ['sessions', 'status', 'active'], // without its live state
     ['sets', 'value', null],
+    ['sets', 'side', 'X'],
     ['measurements', 'date', 'javascript:alert(1)'],
     ['photos', 'pose', 'x'],
   ])('%s.%s = %j', (table, field, value) => {
     json.tables[table]![0]![field] = value;
     expect(() => parse()).toThrow(new RegExp(`${table}, wiersz 1, pole`));
+  });
+
+  it('sets from before sides were recorded are still accepted', () => {
+    delete json.tables.sets![0]!.side;
+    expect(parse().counts.sets).toBe(1);
   });
 
   it('unknown settings are left out', () => {
