@@ -25,6 +25,8 @@ export interface WorkoutView {
   /** How long the set being entered took; null in other phases. */
   setSec: number | null;
   target: Target;
+  /** Load chosen during the rest, and the exercise it is for. */
+  chosen: { exIdx: number; load: number | null } | null;
   /** All clocks are stopped. */
   paused: boolean;
 }
@@ -71,6 +73,7 @@ export function workoutView(session: Session, sets: SetLog[], now: number): Work
     totalElapsedSec: active(session.startedAt),
     setSec: live.phase === 'entry' ? sec(activeMs(session.pauses, live.setStartedAt ?? live.since, live.since)) : null,
     target: exercise.target,
+    chosen: live.chosen ?? null,
     paused: isPaused(session),
   };
 }

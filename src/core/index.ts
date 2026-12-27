@@ -17,6 +17,7 @@ export {
   useWorkoutScreen,
   endWarmup,
   startSet,
+  chooseLoad,
   endSet,
   saveSet,
   addRest,

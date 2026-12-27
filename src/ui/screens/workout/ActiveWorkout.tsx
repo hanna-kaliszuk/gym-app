@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   addRest,
+  chooseLoad,
   correctSet,
   discardWorkout,
   endSet,
@@ -57,8 +58,8 @@ export function ActiveWorkout({
   const entry = useRef<SetEntryHandle>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [more, setMore] = useState(false);
-  // Load chosen during the rest for the coming set. Not saved until the set is.
-  const [chosen, setChosen] = useState<{ exIdx: number; load: string } | null>(null);
+  // The load field of the rest exactly as typed ("42,"); the number itself is saved at once.
+  const [typed, setTyped] = useState<{ exIdx: number; text: string } | null>(null);
 
   if (!screen) return null;
   const { view: v, exercise: ex, nextExercise: next } = screen;
@@ -78,15 +79,20 @@ export function ActiveWorkout({
   // The exercise and proposed load of the set that "Start serii" begins.
   const coming = screen.startsNextExercise ? next : ex;
   const comingLoad = screen.startsNextExercise ? (v.nextExercise?.target.load ?? null) : screen.entryInitial.load;
-  const chosenFor = (exIdx: number) => (chosen?.exIdx === exIdx ? chosen.load : null);
-  const entryChosen = chosenFor(v.exIdx);
+  const comingText = typed?.exIdx === v.nextSetExIdx ? typed.text : loadText(v.chosen?.exIdx === v.nextSetExIdx ? v.chosen.load : comingLoad);
+
+  function changeLoad(text: string) {
+    setTyped({ exIdx: v.nextSetExIdx!, text });
+    const load = parseNumber(text);
+    void chooseLoad(id, load !== null && load >= 0 ? load : null);
+  }
 
   const shown =
     onNext && next && v.nextExercise
       ? { exercise: next, planned: v.nextExercise.plannedSets, done: [], target: v.nextExercise.target }
       : { exercise: ex, planned: v.plannedSets, done: v.setsDone, target: screen.shownTarget };
   // The load chosen during the rest is the target from then on.
-  const chosenLoad = parseNumber(chosenFor(v.exIdx + (onNext ? 1 : 0)) ?? '');
+  const chosenLoad = v.chosen?.exIdx === v.exIdx + (onNext ? 1 : 0) ? v.chosen.load : null;
   const target = chosenLoad === null ? shown.target : { ...shown.target, load: chosenLoad };
   // With all sets done and nothing after them it stays 3/3.
   const finished = resting && !onNext && v.plannedDone;
@@ -124,7 +130,7 @@ export function ActiveWorkout({
             key={`${v.exIdx}-${v.setNumber}`}
             ref={entry}
             exercise={ex}
-            initial={{ ...screen.entryInitial, load: entryChosen === null ? screen.entryInitial.load : parseNumber(entryChosen) }}
+            initial={screen.entryInitial}
             loadKnown
             measured={
               screen.measured && (
@@ -137,7 +143,7 @@ export function ActiveWorkout({
             onSubmit={async (r) => {
               if (v.paused) return;
               await saveSet(id, r);
-              setChosen(null);
+              setTyped(null);
             }}
           />
           {last[v.setNumber - 1] && (
@@ -153,8 +159,8 @@ export function ActiveWorkout({
           <LoadStepper
             exercise={coming}
             label={`Następna seria: ${loadLabel(coming).toLowerCase()}`}
-            value={chosenFor(v.nextSetExIdx) ?? loadText(comingLoad)}
-            onChange={(load) => setChosen({ exIdx: v.nextSetExIdx!, load })}
+            value={comingText}
+            onChange={changeLoad}
           />
         </section>
       )}

@@ -6,6 +6,7 @@ import { GymDB } from '../src/core/db/db';
 import { getActiveSession, proposeTarget, startSession } from '../src/core/db/repo';
 import {
   addRest,
+  chooseLoad,
   deleteWorkout,
   discardWorkout,
   endSet,
@@ -73,6 +74,45 @@ describe('active workout (spec §7)', () => {
     const g = await startSession(db, await plan('Góra'), at(200));
     await doSet(g.id, 210, 30, 40, 8);
     expect(await db.sets.where('sessionId').equals(g.id).first()).not.toHaveProperty('side');
+  });
+
+  it('the load chosen during the rest is saved at once and lasts until its set is saved', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    const chosen = async () => (await view(s.id, 1)).chosen;
+    await chooseLoad(db, s.id, 40); // warm-up: there is no field yet
+    expect(await chosen()).toBeNull();
+    await endWarmup(db, s.id, at(10));
+    await chooseLoad(db, s.id, 40);
+    await chooseLoad(db, s.id, 42.5);
+    expect(await chosen()).toEqual({ exIdx: 0, load: 42.5 });
+    await startSet(db, s.id, at(20));
+    await chooseLoad(db, s.id, 99); // too late for this set
+    await endSet(db, s.id, at(50));
+    await addRest(db, s.id);
+    expect(await chosen()).toEqual({ exIdx: 0, load: 42.5 });
+    await saveSet(db, s.id, { load: 42.5, value: 8 });
+    expect(await chosen()).toBeNull();
+    await chooseLoad(db, s.id, null); // field cleared
+    expect(await chosen()).toEqual({ exIdx: 0, load: null });
+
+    // After the last planned set it is for the next exercise, and an extra set does not lose it
+    await doSet(s.id, 100, 30, 42.5, 8);
+    await doSet(s.id, 200, 30, 42.5, 8);
+    await chooseLoad(db, s.id, 30);
+    await startSet(db, s.id, at(300), { extra: true });
+    await endSet(db, s.id, at(330));
+    await saveSet(db, s.id, { load: 42.5, value: 8 });
+    expect(await chosen()).toEqual({ exIdx: 1, load: 30 });
+    await startSet(db, s.id, at(400));
+    expect((await view(s.id, 401)).exIdx).toBe(1);
+    expect(await chosen()).toEqual({ exIdx: 1, load: 30 });
+    await endSet(db, s.id, at(430));
+    await saveSet(db, s.id, { load: 30, value: 8 });
+
+    // A skipped exercise takes its load with it
+    await chooseLoad(db, s.id, 35);
+    await skipExercise(db, s.id);
+    expect(await chosen()).toBeNull();
   });
 
   it('a timed set: its clock gives the result; reps are never measured', () => {

@@ -2,7 +2,7 @@ import type { GymDB } from './db';
 import { logSet } from './repo';
 import type { LiveState, Session, SetLog } from './types';
 import { isPaused } from '../domain/pauses';
-import { restAfterSet, sideOfSet } from '../domain/workoutView';
+import { restAfterSet, sideOfSet, workoutView } from '../domain/workoutView';
 
 /*
  * Active-workout actions. Each one runs in a single transaction and saves the new live state
@@ -31,6 +31,10 @@ async function setsFor(db: GymDB, sessionId: string, exerciseId: string): Promis
 function tx<T>(db: GymDB, fn: () => Promise<T>): Promise<T> {
   return db.transaction('rw', [db.sessions, db.sets, db.exercises], fn);
 }
+
+/** The load chosen during the rest, as long as it is for this exercise or a later one. */
+const chosenFrom = ({ chosen }: LiveState, exIdx: number): Pick<LiveState, 'chosen'> =>
+  chosen && chosen.exIdx >= exIdx ? { chosen } : {};
 
 export function endWarmup(db: GymDB, sessionId: string, now: number) {
   return tx(db, async () => {
@@ -64,8 +68,20 @@ export function startSet(db: GymDB, sessionId: string, now: number, opts: { extr
       else return; // nothing left: the screen offers "Zakończ trening"
     }
     await db.sessions.update(sessionId, {
-      live: { exIdx, phase: 'set', since: now, setStartedAt: now, ...(extra ? { extra } : {}) },
+      live: { exIdx, phase: 'set', since: now, setStartedAt: now, ...(extra ? { extra } : {}), ...chosenFrom(live, exIdx) },
     });
+  });
+}
+
+/** Sets the load of the coming set, before it starts; null = not known (the field was cleared). */
+export function chooseLoad(db: GymDB, sessionId: string, kg: number | null) {
+  return tx(db, async () => {
+    const { session, live } = await load(db, sessionId);
+    if (live.phase !== 'ready' && live.phase !== 'rest') return;
+    const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+    const exIdx = workoutView(session, sets, live.since)?.nextSetExIdx ?? null;
+    if (exIdx === null) return;
+    await db.sessions.update(sessionId, { live: { ...live, chosen: { exIdx, load: kg } } });
   });
 }
 
@@ -110,7 +126,7 @@ export function saveSet(db: GymDB, sessionId: string, result: { load: number | n
       },
       session.pauses,
     );
-    const rest: LiveState = { exIdx: live.exIdx, phase: 'rest', since: live.since };
+    const rest: LiveState = { exIdx: live.exIdx, phase: 'rest', since: live.since, ...chosenFrom(live, live.exIdx + 1) };
     if (live.restSec !== undefined) rest.restSec = live.restSec;
     await db.sessions.update(sessionId, { live: rest });
   });
@@ -139,8 +155,8 @@ export function skipExercise(db: GymDB, sessionId: string) {
     // Keep counting the break; its suggested length becomes the next exercise's rest.
     const newLive: LiveState =
       live.phase === 'rest'
-        ? { exIdx, phase: 'rest', since: live.since, restSec: next.restSec }
-        : { exIdx, phase: live.phase, since: live.since };
+        ? { exIdx, phase: 'rest', since: live.since, restSec: next.restSec, ...chosenFrom(live, exIdx) }
+        : { exIdx, phase: live.phase, since: live.since, ...chosenFrom(live, exIdx) };
     await db.sessions.update(sessionId, { exercises, live: newLive });
   });
 }

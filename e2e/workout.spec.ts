@@ -133,11 +133,16 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'zwiększ' }).click();
   await expect(load).toHaveValue('45');
   await expect(page.getByText('Cel: 45 kg × 8')).toBeVisible(); // the target follows
+  // Closing the app does not lose it, during the rest or during the set
+  await page.reload();
+  await expect(load).toHaveValue('45');
+  await expect(page.getByText('Cel: 45 kg × 8')).toBeVisible();
 
   // "Start serii" during the countdown starts set 3 right away
   await page.clock.fastForward('00:10');
   await page.getByRole('button', { name: 'Start serii' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Seria 3/3');
+  await page.reload();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   await expect(loadLine).toContainText('Ciężar: 45 kg'); // as set during the rest
   // A mistake can still be corrected: "Zmień" opens the field

@@ -23,7 +23,7 @@ export interface WorkoutScreen {
   nextExercise: Exercise | undefined;
   /** Target to show; on a first time (no proposed load) the load used in the last set. */
   shownTarget: Target;
-  /** Pre-filled values for entering the set: the proposal, or the load used last (fewer taps). */
+  /** Pre-filled values for entering the set: the load chosen during the rest, used last, or proposed. */
   entryInitial: SetResult;
   /** The value was measured by the clock of the set (time exercises), so only the load is entered. */
   measured: boolean;
@@ -47,6 +47,7 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
   if (!data) return undefined;
   const view = workoutView(session, data.sets, now);
   if (!view) return null;
+  const chosen = view.chosen?.exIdx === view.exIdx ? view.chosen : undefined;
   const usedLoad = view.setsDone[view.setsDone.length - 1]?.load;
   const exercise = data.exercises.get(view.exercise.exerciseId);
   const measured = exercise ? measuredValue(exercise, view.setSec) : null;
@@ -55,7 +56,7 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
     exercise,
     nextExercise: view.nextExercise ? data.exercises.get(view.nextExercise.exerciseId) : undefined,
     shownTarget: view.target.load === null && usedLoad != null ? { ...view.target, load: usedLoad } : view.target,
-    entryInitial: { load: usedLoad !== undefined ? usedLoad : view.target.load, value: measured ?? view.target.value },
+    entryInitial: { load: chosen ? chosen.load : usedLoad !== undefined ? usedLoad : view.target.load, value: measured ?? view.target.value },
     measured: measured !== null,
     startsNextExercise: view.nextSetExIdx !== null && view.nextSetExIdx !== view.exIdx,
   };
@@ -64,6 +65,8 @@ export function useWorkoutScreen(session: Session, now: number): WorkoutScreen |
 // Every step of a workout. Times are taken at the moment of the call.
 export const endWarmup = (sessionId: string) => w.endWarmup(db, sessionId, Date.now());
 export const startSet = (sessionId: string, opts: { extra?: boolean } = {}) => w.startSet(db, sessionId, Date.now(), opts);
+/** Load of the coming set, chosen during the rest; saved right away. null = not known. */
+export const chooseLoad = (sessionId: string, load: number | null) => w.chooseLoad(db, sessionId, load);
 export const endSet = (sessionId: string) => w.endSet(db, sessionId, Date.now());
 export const saveSet = (sessionId: string, result: SetResult) => w.saveSet(db, sessionId, result);
 /** +10 s to the current rest only. */

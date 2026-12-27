@@ -98,6 +98,7 @@ const FIELDS = {
         setStartedAt: optional(time),
         restSec: optional(num),
         extra: optional(bool),
+        chosen: optional(object({ exIdx: whole(0, 10_000), load: nullable(num) })),
       }),
     ),
     pauses: optional(list(object({ from: time, to: optional(time) }))),

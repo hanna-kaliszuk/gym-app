@@ -87,6 +87,8 @@ export interface LiveState {
   restSec?: number;
   /** The running/entered set is beyond the plan. */
   extra?: boolean;
+  /** Load chosen during the rest for the coming set of that exercise (null = field cleared). */
+  chosen?: { exIdx: number; load: number | null };
 }
 
 export interface Session {

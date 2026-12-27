@@ -195,6 +195,7 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     ['sessions', 'exercises', [{ exerciseId: 'x' }]],
     ['sessions', 'pauses', [{}]],
     ['sessions', 'status', 'active'], // without its live state
+    ['sessions', 'live', { exIdx: 0, phase: 'rest', since: 1, chosen: { exIdx: 0, load: '40' } }],
     ['sets', 'value', null],
     ['sets', 'side', 'X'],
     ['measurements', 'date', 'javascript:alert(1)'],
@@ -207,6 +208,14 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
   it('sets from before sides were recorded are still accepted', () => {
     delete json.tables.sets![0]!.side;
     expect(parse().counts.sets).toBe(1);
+  });
+
+  it('a load chosen during the rest is accepted, also when cleared or missing', () => {
+    const live = { exIdx: 0, phase: 'rest', since: 1 };
+    for (const more of [{}, { chosen: { exIdx: 0, load: 40 } }, { chosen: { exIdx: 0, load: null } }]) {
+      json.tables.sessions![0]!.live = { ...live, ...more };
+      expect(parse().counts.sessions).toBe(1);
+    }
   });
 
   it('unknown settings are left out', () => {
