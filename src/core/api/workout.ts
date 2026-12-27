@@ -6,6 +6,7 @@ import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
 import { targetDuringWorkout, targetOfSet } from '../domain/progression';
 import { recordSetIds } from '../domain/records';
+import { countedWorkouts } from '../domain/weekSummary';
 import { exerciseStatus, measuredValue, workoutView, type ExerciseStatus, type WorkoutView } from '../domain/workoutView';
 
 /** The result of one set: load (kg; null only before it is known) and reps or seconds. */
@@ -237,12 +238,24 @@ export function useWorkoutSummary(sessionId: string): WorkoutSummaryView | null 
   }, [sessionId]);
 }
 
+export interface WorkoutHistoryItem {
+  session: Session;
+  setCount: number;
+  /** Counts as a workout in the calendar and the weekly goal (see countedWorkouts). */
+  counts: boolean;
+}
+
 /** All finished workouts, newest first — also ones without any set. */
-export function useWorkoutHistory(): { session: Session; setCount: number }[] | undefined {
-  return useLiveQuery(async () => {
-    const sessions = (await db.sessions.where('status').equals('done').toArray()).sort((a, b) => b.startedAt - a.startedAt);
-    const counts = new Map<string, number>();
-    for (const s of await db.sets.toArray()) counts.set(s.sessionId, (counts.get(s.sessionId) ?? 0) + 1);
-    return sessions.map((session) => ({ session, setCount: counts.get(session.id) ?? 0 }));
-  });
+export function buildWorkoutHistory(sessions: Session[], sets: Pick<SetLog, 'sessionId'>[]): WorkoutHistoryItem[] {
+  const setCounts = new Map<string, number>();
+  for (const s of sets) setCounts.set(s.sessionId, (setCounts.get(s.sessionId) ?? 0) + 1);
+  const counted = new Set(countedWorkouts(sessions, sets).map((s) => s.id));
+  return sessions
+    .filter((s) => s.status === 'done')
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .map((session) => ({ session, setCount: setCounts.get(session.id) ?? 0, counts: counted.has(session.id) }));
+}
+
+export function useWorkoutHistory(): WorkoutHistoryItem[] | undefined {
+  return useLiveQuery(async () => buildWorkoutHistory(await db.sessions.toArray(), await db.sets.toArray()));
 }

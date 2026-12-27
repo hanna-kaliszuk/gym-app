@@ -1,11 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   addOneOffActivity,
-  dateKey,
   setActivityDone,
   usePlanTimes,
   useTrainingHome,
-  useWorkoutHistory,
   WEEKDAY_NAMES,
   type Activity,
   type TrainingHome,
@@ -48,16 +46,14 @@ export function TrainingScreen(links: Links) {
 /** Start screen, meant to fit without scrolling: the week, today's workout, today's activities. */
 function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHome }) {
   const plans = usePlanTimes();
-  const history = useWorkoutHistory();
-  if (!plans || !history) return null;
+  if (!plans) return null;
   const today = data.todaysActivities;
-  const trained = new Set(history.filter((h) => h.setCount > 0).map((h) => dateKey(new Date(h.session.startedAt))));
 
   return (
     <div className="home">
       <section className="week" aria-label="Ten tydzień">
         <WeekGoalHead week={data.week} tick />
-        <WeekStrip now={new Date()} trained={trained} planned={new Set(plans.flatMap(({ plan }) => plan.weekdays))} />
+        <WeekStrip days={data.week.days} />
       </section>
 
       <TodayWorkout

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
-import { dateKey, plural, useTrainingHome, useWorkoutHistory, type Session } from '../../../core';
+import { dateKey, plural, useTrainingHome, useWorkoutHistory, type Session, type WorkoutHistoryItem } from '../../../core';
 import { Calendar } from '../../charts/Calendar';
 import { WeekBars } from '../../charts/WeekBars';
 import { BackLink, Dialog, ListRow, PeriodPicker } from '../../components';
@@ -13,7 +13,7 @@ const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', 
 const TIME = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
 const SHORT = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 
-const listedIn = (choice: PeriodChoice, history: { session: Session; setCount: number }[]) => {
+const listedIn = (choice: PeriodChoice, history: WorkoutHistoryItem[]) => {
   const period = periodOf(choice, new Date());
   return history.filter((h) => inPeriod(period, h.session.startedAt));
 };
@@ -107,9 +107,9 @@ export function Overview({
 
   const period = periodOf(choice, new Date());
   // The list also has workouts without sets (e.g. finished by mistake), so they can be deleted;
-  // everything else counts any workout with at least one set, whatever the plan.
+  // everything else shows the ones that count.
   const listed = listedIn(choice, history);
-  const trained = listed.filter((h) => h.setCount > 0);
+  const trained = listed.filter((h) => h.counts);
   const dayOf = (h: (typeof trained)[number]) => dateKey(new Date(h.session.startedAt));
   const days = new Set(trained.map(dayOf));
   const ofDay = trained.filter((h) => dayOf(h) === day);

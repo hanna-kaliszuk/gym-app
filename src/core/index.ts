@@ -33,6 +33,7 @@ export {
   checkSetEntry,
   useWorkoutSummary,
   useWorkoutHistory,
+  type WorkoutHistoryItem,
   type SetResult,
   type SetEntryRules,
   type WorkoutScreen,
@@ -138,5 +139,5 @@ export { sideOfSet, type WorkoutView } from './domain/workoutView';
 export type { PlanTime } from './domain/planTime';
 export type { ChartMetric } from './domain/records';
 export type { MetricSummary, RecordEvent } from './domain/progress';
-export type { WeekSummary } from './domain/weekSummary';
+export type { WeekDay, WeekSummary } from './domain/weekSummary';
 export type { ImportPreview } from './import/applyImport';

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Activity, ActivityCheck, Plan, Session } from '../src/core/db/types';
 import { formatDuration, formatNumber, parseNumber } from '../src/core/domain/numbers';
 import { chartSeries, recordSetIds } from '../src/core/domain/records';
+import { buildWorkoutHistory } from '../src/core/api/workout';
 import { weekSummary, workoutsPerWeek } from '../src/core/domain/weekSummary';
 
 describe('numbers', () => {
@@ -128,6 +129,33 @@ describe('week summary (decision 14)', () => {
     expect(s.activitiesPlanned).toBe(2);
     expect(s.activitiesDone).toBe(1);
     expect(s.nextPlan?.id).toBe('B');
+  });
+
+  it('days of the week: trained, still ahead, today', () => {
+    const marks = (sessions: Session[], at = now, sets = setsOf(sessions)) =>
+      weekSummary(plans, sessions, sets, [], [], at)
+        .days.map((d) => (d.trained ? 'T' : d.ahead ? 'a' : '-') + (d.today ? '!' : ''))
+        .join(' ');
+    // Training days: Tuesday and Thursday. Thursday noon; Tuesday was missed, so it is not marked.
+    expect(marks([])).toBe('- - - a! - - -');
+    expect(marks([], new Date(2027, 0, 4, 8))).toBe('-! a - a - - -');
+    // A workout on any day counts; last week's does not.
+    expect(marks([session(new Date(2027, 0, 4)), session(new Date(2026, 11, 31))])).toBe('T - - a! - - -');
+    expect(marks([session(new Date(2027, 0, 7, 9))])).toBe('- - - T! - - -');
+    // Finished without any set: no tick, but today's workout is no longer ahead.
+    expect(marks([session(new Date(2027, 0, 7, 9))], now, [])).toBe('- - - -! - - -');
+    // An unfinished workout changes nothing.
+    expect(marks([{ ...session(new Date(2027, 0, 7, 9)), status: 'active' }])).toBe('- - - a! - - -');
+  });
+
+  it('history: finished workouts, newest first; one without sets is listed but does not count', () => {
+    const [older, empty] = [session(new Date(2027, 0, 4)), session(new Date(2027, 0, 5))];
+    const active: Session = { ...session(new Date(2027, 0, 6)), status: 'active' };
+    const history = buildWorkoutHistory([older, empty, active], setsOf([older, older, active]));
+    expect(history.map((h) => [h.session.id, h.setCount, h.counts])).toEqual([
+      [empty.id, 0, false],
+      [older.id, 2, true],
+    ]);
   });
 
   it('workouts per week, oldest first', () => {

@@ -1,4 +1,4 @@
-import type { Activity, ActivityCheck, Plan, Session, SetLog } from '../db/types';
+import type { Activity, ActivityCheck, Plan, Session, SetLog, Weekday } from '../db/types';
 import { addDays, dateKey, startOfWeek, weekdayOf } from './dates';
 import { nextQueuedPlan, trainingWeekdays } from './queue';
 
@@ -13,8 +13,22 @@ export function countedWorkouts(sessions: Session[], sets: SetOwner[]): Session[
   return sessions.filter((s) => s.status === 'done' && withSets.has(s.id));
 }
 
+export interface WeekDay {
+  date: Date;
+  /** There was a workout that counts (see countedWorkouts). */
+  trained: boolean;
+  /**
+   * A training day still to come, or today with its workout still to do. A missed one is not
+   * ahead: its workout waits in the queue.
+   */
+  ahead: boolean;
+  today: boolean;
+}
+
 export interface WeekSummary {
   weekStart: Date;
+  /** Monday to Sunday. */
+  days: WeekDay[];
   workoutsDone: number;
   /** Number of training days in the current Monday–Sunday week. */
   workoutsPlanned: number;
@@ -36,7 +50,20 @@ export function weekSummary(
   const inWeek = (t: number) => t >= weekStart.getTime() && t < weekEnd.getTime();
 
   const workoutsDone = countedWorkouts(sessions, sets).filter((s) => inWeek(s.startedAt)).length;
-  const workoutsPlanned = trainingWeekdays(plans).size;
+  const trainingDays = trainingWeekdays(plans);
+  const workoutsPlanned = trainingDays.size;
+
+  const today = dateKey(now);
+  const trainedOn = new Set(countedWorkouts(sessions, sets).map((s) => dateKey(new Date(s.startedAt))));
+  // Any finished workout settles today, also one without sets, the same as in the queue.
+  const doneToday = sessions.some((s) => s.status === 'done' && dateKey(new Date(s.startedAt)) === today);
+  const days = Array.from({ length: 7 }, (_, i): WeekDay => {
+    const date = addDays(weekStart, i);
+    const key = dateKey(date);
+    const trained = trainedOn.has(key);
+    const toCome = key > today || (key === today && !doneToday);
+    return { date, trained, ahead: !trained && toCome && trainingDays.has(i as Weekday), today: key === today };
+  });
 
   // Activity slots this week: one per (activity, scheduled day).
   const slots = new Set<string>();
@@ -50,6 +77,7 @@ export function weekSummary(
 
   return {
     weekStart,
+    days,
     workoutsDone,
     workoutsPlanned,
     activitiesDone,
