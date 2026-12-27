@@ -89,21 +89,21 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
   await openInstalled(page);
 
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  const card = page.locator('.card');
+  const card = page.locator('.settings');
   await page.getByRole('button', { name: /^Aktualizacje/ }).click();
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
-  await expect(card.getByText('Masz najnowszą wersję.')).toBeVisible();
+  await expect(card.getByText('Aktualna wersja')).toBeVisible();
 
   publishNewVersion(site.dir);
 
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
-  await expect(card.getByText('Dostępna nowa wersja.')).toBeVisible();
+  await expect(card.getByText('Dostępna nowa wersja')).toBeVisible();
   await expect(card.getByText('Testowa nowa funkcja')).toBeVisible();
   await expect(card.getByText('Twoje dane zostają')).toBeVisible();
   // The app reloads on the new version (its new cache exists, the old one is gone).
   await Promise.all([
     page.waitForEvent('load'),
-    card.getByRole('button', { name: 'Zaktualizuj teraz' }).click(),
+    card.getByRole('button', { name: 'Zaktualizuj' }).click(),
   ]);
   await expect
     .poll(() => cacheNames(page), { timeout: 15_000 })
@@ -115,7 +115,7 @@ test('"Sprawdź aktualizacje": latest → new version with its changes → updat
   await page.getByRole('button', { name: /^Aktualizacje/ }).click();
   await context.setOffline(true);
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
-  await expect(card.getByText(/Brak połączenia z internetem/)).toBeVisible();
+  await expect(card.getByText('Brak internetu')).toBeVisible();
   await context.setOffline(false);
   expect(errors).toEqual([]);
 });
@@ -135,16 +135,16 @@ test('an update downloaded in the background is offered at once, also offline', 
   await expect(row).toContainText('dostępna nowa wersja');
   await expect(row.locator('.update-mark')).toBeVisible(); // the same mark as in the bottom bar
   await row.click();
-  const card = page.locator('.card');
-  await expect(card.getByRole('button', { name: 'Zaktualizuj teraz' })).toBeEnabled();
+  const card = page.locator('.settings');
+  await expect(card.getByRole('button', { name: 'Zaktualizuj' })).toBeEnabled();
   await expect(card.getByText('Testowa nowa funkcja')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Sprawdź aktualizacje' })).toHaveCount(0);
 
   await page.getByRole('button', { name: '‹ Ustawienia' }).click();
   await context.setOffline(true);
   await row.click();
-  await expect(card.getByRole('button', { name: 'Zaktualizuj teraz' })).toBeEnabled();
-  await expect(card.getByText(/Brak połączenia/)).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Zaktualizuj' })).toBeEnabled();
+  await expect(card.getByText('Brak internetu')).toHaveCount(0);
   await context.setOffline(false);
 });
 
@@ -196,7 +196,7 @@ test('a half-published update (old start page) is refused — the app keeps work
   site.stale = oldStart;
 
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  const card = page.locator('.card');
+  const card = page.locator('.settings');
   await page.getByRole('button', { name: /^Aktualizacje/ }).click();
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
   await expect(card.getByText(/Nowa wersja jest właśnie publikowana/)).toBeVisible();
@@ -209,8 +209,8 @@ test('a half-published update (old start page) is refused — the app keeps work
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: /^Aktualizacje/ }).click();
   await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
-  await expect(card.getByText('Dostępna nowa wersja.')).toBeVisible();
-  await Promise.all([page.waitForEvent('load'), card.getByRole('button', { name: 'Zaktualizuj teraz' }).click()]);
+  await expect(card.getByText('Dostępna nowa wersja')).toBeVisible();
+  await Promise.all([page.waitForEvent('load'), card.getByRole('button', { name: 'Zaktualizuj' }).click()]);
   await expect.poll(() => cacheNames(page), { timeout: 15_000 }).toBe('gym-app-test-new');
   await expect(page.getByRole('heading', { name: 'Dziś' })).toBeVisible();
 });

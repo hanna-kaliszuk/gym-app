@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { applyUpdate } from '../core';
-import { Dialog, useDialogOpen, useSettled } from './components';
+import { ArrowsIcon, Dialog, useDialogOpen, useSettled } from './components';
 
 const CALM_MS = 400; // one window may be followed by another, or by a workout just started
 const LEAVE_MS = 160; // as long as .window.update.leaving in theme.css
-const SPIN_MS = 600; // the app reloads almost at once: without this the arrows would only flicker
-const GIVE_UP_MS = 15_000;
+export const SPIN_MS = 600; // the app reloads almost at once: without this the arrows would only flicker
+export const GIVE_UP_MS = 15_000;
 
 /** "A new version is ready". Waits until no other window is open. `onLater`: closed without updating. */
 export function UpdateWindow({ onLater }: { onLater: () => void }) {
@@ -48,9 +48,7 @@ function Question({ onLater }: { onLater: () => void }) {
   return (
     <Dialog label="Dostępna nowa wersja aplikacji" className={step === 'leaving' ? 'window update leaving' : 'window update'} role="alertdialog" onClose={later}>
       <span className={step === 'updating' ? 'update-icon turning' : 'update-icon'}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.2M3.5 4.5v4.7h4.7M4 13a8 8 0 0 0 14.3 4l2.2-2.2M20.5 19.5v-4.7h-4.7" />
-        </svg>
+        <ArrowsIcon />
       </span>
       <h2 aria-live="polite">{step === 'updating' ? 'Aktualizuję…' : 'Dostępna nowa wersja aplikacji!'}</h2>
       {step !== 'updating' && (

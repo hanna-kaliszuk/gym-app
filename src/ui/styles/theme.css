@@ -1881,8 +1881,110 @@ section + section > .list-title {
   font-size: 1rem;
 }
 
-.start-card + .btn.raised {
+.start-card + .btn.raised,
+.btn.page-btn {
   margin-top: 24px;
+}
+
+.btn.page-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn-icon,
+.btn-icon svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+/* A picture of the state, at the right of a page's first card. */
+.status-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--surface-button);
+  box-shadow: var(--shadow-raised);
+}
+
+.status-mark svg {
+  width: 28px;
+  height: 28px;
+}
+
+.status-mark .update-mark,
+.status-mark .update-mark svg {
+  width: 32px;
+  height: 32px;
+}
+
+.turning svg {
+  animation: turn 0.9s linear infinite;
+}
+
+/* On a plain card the tick is green, as in the week; just done, it is drawn like that of an activity. */
+.start-card:not(.done) .start-tick {
+  background: var(--positive);
+  color: var(--on-positive);
+}
+
+.start-tick.fresh {
+  animation: grow 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.start-tick.fresh path {
+  stroke-dasharray: 1;
+  animation: draw 0.2s ease-out 0.06s backwards;
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turning svg,
+  .start-tick.fresh,
+  .start-tick.fresh path {
+    animation: none;
+  }
+}
+
+.surface-card {
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.surface-card p {
+  margin: 0;
+}
+
+.surface-card .changes {
+  margin: 6px 0 0;
+}
+
+.surface-card > div + div {
+  margin-top: 16px;
+}
+
+.page-note {
+  margin: 20px 4px 0;
+  font-size: 1rem;
 }
 
 .import-intro {
@@ -2645,13 +2747,15 @@ section + section > .list-title {
 }
 
 .window .btn,
+.btn.action,
 .btn.raised {
   min-height: 60px;
   border-radius: 30px;
   font-size: 1.125rem;
 }
 
-.window .btn {
+.window .btn,
+.btn.action {
   background: var(--action);
   box-shadow: var(--shadow-action);
   font-weight: 700;
@@ -2686,6 +2790,7 @@ section + section > .list-title {
 
 /* Pressed, they shrink like the start button. */
 .window .btn,
+.btn.action,
 .btn.raised,
 .window .chip,
 .kinds button,
@@ -2696,6 +2801,7 @@ section + section > .list-title {
 }
 
 .window .btn:active:not(:disabled),
+.btn.action:active:not(:disabled),
 .btn.raised:active:not(:disabled) {
   opacity: 1;
   box-shadow: var(--shadow-raised);
@@ -2719,6 +2825,7 @@ section + section > .list-title {
 @media (prefers-reduced-motion: reduce) {
   .swipe-content,
   .window .btn,
+  .btn.action,
   .btn.raised,
   .window .chip,
   .kinds button,

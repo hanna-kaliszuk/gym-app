@@ -18,6 +18,7 @@ export const CHANGELOG: Release[] = [
     changes: [
       '„Ustawienia”: a simpler list in the style of „Dziś”. Only what needs you is marked: no recent backup, or a new version („!”).',
       '„Dni treningowe” in the same style; the days of a plan are chosen in a window in the middle of the screen, also in „Plany”.',
+      '„Aktualizacje” in the same style: how things are now is in one card, with a large button under it.',
       'Larger text on „Dziś”, in „Ustawienia” and in the lists of activities.',
     ],
   },

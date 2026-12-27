@@ -96,6 +96,15 @@ export function WarningIcon() {
   );
 }
 
+/** Two arrows in a circle: a new version, checking for one. */
+export function ArrowsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.2M3.5 4.5v4.7h4.7M4 13a8 8 0 0 0 14.3 4l2.2-2.2M20.5 19.5v-4.7h-4.7" />
+    </svg>
+  );
+}
+
 /** "!" of a waiting new version; the orange circle comes from the styles. */
 export function ExclamationIcon() {
   return (
@@ -107,13 +116,14 @@ export function ExclamationIcon() {
 }
 
 /** The card a page of Ustawienia starts with: how things are now. Looks like the main card of „Dziś”. */
-export function StatusCard({ title, children }: { title: string; children: ReactNode }) {
+export function StatusCard({ title, mark, children }: { title: string; mark?: ReactNode; children: ReactNode }) {
   return (
     <section className="start-card">
       <div className="start-text">
         <h2>{title}</h2>
         <p className="muted">{children}</p>
       </div>
+      {mark}
     </section>
   );
 }
