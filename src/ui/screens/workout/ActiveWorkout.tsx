@@ -97,9 +97,6 @@ export function ActiveWorkout({
     <div className="workout">
       <section className="card timer-card">
         <Timer v={v} />
-        <p className="muted small">
-          Ćwiczenie {v.exIdx + 1} z {session.exercises.length}
-        </p>
         <div aria-live="polite">
           <h2 className="ex-name">{ex.name}</h2>
           <p className="set-line">
@@ -184,14 +181,6 @@ export function ActiveWorkout({
           <button className="btn secondary" disabled={v.restLeftSec === null || v.paused} onClick={() => addRest(id)}>
             +10 s
           </button>
-          <button
-            className="btn secondary"
-            aria-label="+ Seria dodatkowa"
-            disabled={!v.plannedDone || !resting || v.paused}
-            onClick={() => startSet(id, { extra: true })}
-          >
-            + Seria
-          </button>
           <button className="btn secondary" onClick={() => setMore(true)}>
             Więcej
           </button>
@@ -218,6 +207,7 @@ export function ActiveWorkout({
         <MoreSheet
           unsaved={v.phase === 'set' || v.phase === 'entry'}
           onClose={() => setMore(false)}
+          onExtraSet={v.plannedDone && resting && !v.paused ? () => startSet(id, { extra: true }) : undefined}
           onSkip={resting && !v.paused && !v.plannedDone && !v.isLastExercise ? () => skipExercise(id) : undefined}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
@@ -306,6 +296,7 @@ function SetTable({
 function MoreSheet({
   unsaved,
   onClose,
+  onExtraSet,
   onSkip,
   onFinish,
   onDiscard,
@@ -313,6 +304,7 @@ function MoreSheet({
 }: {
   unsaved: boolean;
   onClose: () => void;
+  onExtraSet?: () => unknown;
   onSkip?: () => unknown;
   onFinish: () => unknown;
   onDiscard: () => unknown;
@@ -328,6 +320,7 @@ function MoreSheet({
     <Dialog label="Więcej" className="sheet" onClose={onClose}>
         {confirm === null ? (
           <>
+            {onExtraSet && <button className="btn secondary" onClick={pick(onExtraSet)}>Seria dodatkowa</button>}
             {onSkip && <button className="btn secondary" onClick={pick(onSkip)}>Pomiń ćwiczenie</button>}
             <button className="btn secondary" onClick={() => setConfirm('finish')}>Zakończ trening</button>
             <button className="btn secondary danger-text" onClick={() => setConfirm('discard')}>Odrzuć trening</button>

@@ -125,7 +125,12 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // Planned sets done → rest uses the next exercise's rest (120 s); extra set possible
   await expect(page.getByText('Serie 3/3 gotowe')).toBeVisible();
   await expectTimer(page, '2:00', 'down');
-  await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Seria dodatkowa' }).click();
+  await expect(page.getByText('Seria dodatkowa (4)')).toBeVisible();
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await expect(page.getByText('Serie 4/3 gotowe')).toBeVisible();
 
   // Correct a saved set
   await page.getByRole('button', { name: 'Popraw serię 1' }).click();
@@ -174,6 +179,7 @@ test('small phone: load, reps and the save button are all visible; settings are 
   expect(reps.y + reps.height).toBeLessThanOrEqual(dock.y);
 
   await page.getByRole('button', { name: 'Więcej' }).click();
+  await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toHaveCount(0); // only after the planned sets
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
   await page.getByRole('button', { name: 'Zamknij ustawienia' }).click();
@@ -319,8 +325,8 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   const warmup = await timer(page).innerText();
   await page.clock.fastForward('10:00');
   await expect(timer(page)).toHaveText(warmup); // exactly: frozen
-  // Under the timer only the exercise number: no workout time, no plan name
-  await expect(page.locator('.timer-card > p').first()).toHaveText(/^Ćwiczenie 1 z \d+$/);
+  // Nothing between the timer and the exercise: no workout time, plan name or exercise number
+  await expect(page.locator('.timer-card > p')).toHaveCount(0);
 
   // "Close the app" while paused: still paused
   await page.reload();
