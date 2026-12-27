@@ -8,7 +8,7 @@ import {
   type TrainingHome,
 } from '../../core';
 import { WeekStrip } from '../charts/WeekStrip';
-import { CheckIcon, Dialog, PlayIcon, WarningIcon } from '../components';
+import { CheckIcon, Dialog, PlayIcon, PlusIcon, WarningIcon } from '../components';
 import { planFactParts, planTitle } from '../format';
 import { useNow } from '../hooks';
 import { SwipeRow } from '../SwipeRow';
@@ -283,13 +283,5 @@ function OtherActivity({ data, leaving, onDelete }: { data: TrainingHome; leavin
       )}
       {step === 'new' && <ActivityForm today onClose={close} />}
     </>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
   );
 }

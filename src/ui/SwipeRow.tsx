@@ -3,21 +3,59 @@ import { TrashIcon } from './components';
 
 /**
  * In px. A finger has to go START to the left, clearly more sideways than up or down, before the
- * row moves at all: a light or shaky touch must not show „Usuń”. Then the row follows it, at most
+ * row moves at all: a light or shaky touch must not show what is under it. Then the row follows it, at most
  * FARTHEST; let go past ENOUGH, it counts.
  */
 const START = 28;
 const ENOUGH = 88;
 const FARTHEST = 140;
 
+const FOLD_MS = 220; // as long as .swipe-row.leaving in theme.css
+
+/** A row that goes away: it folds up (`leaving` = its id), then `action` runs. Ask first. */
+export function useLeavingRow() {
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  function leave(id: string, action: () => Promise<void>, failure: string) {
+    setFailed(null);
+    setLeaving(id);
+    // Not cancelled when the screen changes: it was confirmed.
+    window.setTimeout(() => {
+      action()
+        .catch(() => setFailed(failure))
+        .finally(() => setLeaving(null));
+    }, FOLD_MS);
+  }
+
+  const error = failed && (
+    <p className="error small" role="alert">
+      {failed}
+    </p>
+  );
+  return { leaving, leave, error };
+}
+
 /**
- * A row of a list, swiped to the left to delete it: „Usuń” shows under it. The row itself deletes
- * nothing: `onSwipe` asks first. `leaving`: deleted, folds up.
+ * A row of a list, swiped to the left to delete it: „Usuń” (or another `label`) shows under it. The
+ * row itself does nothing: `onSwipe` asks first. `leaving`: gone from the list, folds up.
  */
-export function SwipeRow({ onSwipe, leaving = false, children }: { onSwipe: () => void; leaving?: boolean; children: ReactNode }) {
+export function SwipeRow({
+  onSwipe,
+  leaving = false,
+  label = 'Usuń',
+  icon = <TrashIcon />,
+  children,
+}: {
+  onSwipe: () => void;
+  leaving?: boolean;
+  label?: string;
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
   const [x, setX] = useState(0);
   const [dragging, setDragging] = useState(false);
-  // „Usuń” stays under the row until it is back in its place.
+  // The label stays under the row until it is back in its place.
   const [open, setOpen] = useState(false);
   const from = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef(false);
@@ -66,8 +104,8 @@ export function SwipeRow({ onSwipe, leaving = false, children }: { onSwipe: () =
     >
       {open && (
         <span className="swipe-under" aria-hidden="true">
-          <TrashIcon />
-          Usuń
+          {icon}
+          {label}
         </span>
       )}
       <div

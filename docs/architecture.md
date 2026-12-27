@@ -15,9 +15,10 @@ src/
   ui/               LOOK — everything you see and tap
     App.tsx         top bar, bottom bar, which screen is shown
     UpdateWindow.tsx  the window about a new version
-    screens/        one file per screen or card
+    screens/        one file per screen or card (exercises/: the page and windows of one exercise,
+                    used by both Ustawienia and Plany)
     components.tsx  shared pieces (back link, confirm button, steppers, weekday pickers)
-    SwipeRow.tsx    a row of a list, swiped to the left to delete it
+    SwipeRow.tsx    a row of a list, swiped to the left to delete or archive it
     charts/         line chart, weekly bars, calendar, week strip
     format.ts       how results are written ("40 kg × 10")
     periods.ts      week / month / 3 months / year, for Postępy

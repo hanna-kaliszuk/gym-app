@@ -1,30 +1,12 @@
 import { useState } from 'react';
 import { addOneOffActivity, deleteActivity, saveActivity, type Activity, type ActivityInput, type Weekday } from '../../core';
 import { Dialog, WeekdayChips } from '../components';
-
-const FOLD_MS = 220; // as long as .swipe-row.leaving in theme.css
+import { useLeavingRow } from '../SwipeRow';
 
 /** Deleting an activity: its row folds up (`leaving` = its id), then it is gone. Ask first (DeleteActivity). */
 export function useDeleteActivity() {
-  const [leaving, setLeaving] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  function remove({ id }: Activity) {
-    setFailed(false);
-    setLeaving(id);
-    // Not cancelled when the screen changes: it was confirmed.
-    window.setTimeout(() => {
-      deleteActivity(id)
-        .catch(() => setFailed(true))
-        .finally(() => setLeaving(null));
-    }, FOLD_MS);
-  }
-
-  const error = failed && (
-    <p className="error small" role="alert">
-      Nie udało się usunąć. Spróbuj jeszcze raz.
-    </p>
-  );
+  const { leaving, leave, error } = useLeavingRow();
+  const remove = ({ id }: Activity) => leave(id, () => deleteActivity(id), 'Nie udało się usunąć. Spróbuj jeszcze raz.');
   return { leaving, remove, error };
 }
 

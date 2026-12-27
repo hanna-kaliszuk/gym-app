@@ -2,20 +2,23 @@ import { useLayoutEffect, type ReactNode } from 'react';
 import { APP_VERSION, useLastExport, useTrainingHome, useUpdateReady } from '../../core';
 import { BackLink, ExclamationIcon, WarningIcon } from '../components';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
+import { ArchivePage } from './settings/ArchivePage';
 import { BackupCard } from './settings/BackupCard';
+import { ExercisesPage } from './settings/ExercisesPage';
 import { PlanFromFile } from './settings/PlanFromFile';
-import { TrainingDays } from './settings/TrainingDays';
 import { UpdatesCard } from './settings/UpdatesCard';
 
-export type SettingsPage = 'list' | 'days' | 'activities' | 'import' | 'backup' | 'updates';
+export type SettingsPage = 'list' | 'exercises' | 'activities' | 'import' | 'archive' | 'backup' | 'updates';
 
-/** Title at the top of the screen. */
+/** Title at the top of the screen, unless the page sets its own (see useTitle). */
 export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 'Ustawienia' : PAGES[page].title);
 
-const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (onPage: (page: SettingsPage) => void) => ReactNode }> = {
-  days: { title: 'Dni treningowe', content: (onPage) => <TrainingDays onImport={() => onPage('import')} /> },
+const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (back: () => void) => ReactNode }> = {
+  /** With its own way back: an exercise opens inside it. */
+  exercises: { title: 'Ćwiczenia', content: (back) => <ExercisesPage onBack={back} /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
   import: { title: 'Plan z pliku .md', content: () => <PlanFromFile /> },
+  archive: { title: 'Archiwum', content: () => <ArchivePage /> },
   backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
   updates: { title: 'Aktualizacje', content: () => <UpdatesCard /> },
 };
@@ -26,8 +29,8 @@ export function SettingsScreen({ page, onPage }: { page: SettingsPage; onPage: (
   if (page === 'list') return <SettingsList onPage={onPage} />;
   return (
     <div className="settings">
-      <BackLink onClick={() => onPage('list')} label="Ustawienia" />
-      {PAGES[page].content(onPage)}
+      {page !== 'exercises' && <BackLink onClick={() => onPage('list')} label="Ustawienia" />}
+      {PAGES[page].content(() => onPage('list'))}
     </div>
   );
 }
@@ -43,9 +46,10 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
   return (
     <div className="settings">
       <Group title="Trening">
-        <Row title={PAGES.days.title} onClick={() => onPage('days')} />
+        <Row title={PAGES.exercises.title} onClick={() => onPage('exercises')} />
         <Row title={PAGES.activities.title} onClick={() => onPage('activities')} />
         <Row title={PAGES.import.title} onClick={() => onPage('import')} />
+        <Row title={PAGES.archive.title} onClick={() => onPage('archive')} />
       </Group>
       <Group title="Aplikacja">
         <Row title="Kopia zapasowa" onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : undefined}>

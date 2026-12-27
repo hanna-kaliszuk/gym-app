@@ -13,9 +13,9 @@ function watchErrors(page: Page): string[] {
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name });
 
 async function newExercise(page: Page, o: { name: string; type?: string; lower: string; upper: string; inc?: string }) {
-  await page.getByRole('button', { name: '+ Nowe ćwiczenie' }).click();
-  await page.getByLabel('Nazwa (po angielsku)').fill(o.name);
-  if (o.type) await page.getByRole('radio', { name: new RegExp(o.type) }).check();
+  await page.getByRole('button', { name: 'Nowe ćwiczenie' }).click();
+  await page.getByLabel('Nazwa').fill(o.name);
+  if (o.type) await page.getByRole('radio', { name: o.type, exact: true }).click();
   await page.getByLabel(/Dolny limit/).fill(o.lower);
   await page.getByLabel(/Górny limit/).fill(o.upper);
   if (o.inc) await page.getByLabel('Skok (kg)').fill(o.inc);
@@ -60,7 +60,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   // Validation: duplicate name and bad limits
   await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
   await page.getByRole('button', { name: '+ Nowe ćwiczenie' }).click();
-  await page.getByLabel('Nazwa (po angielsku)').fill('cable FLY');
+  await page.getByLabel('Nazwa').fill('cable FLY');
   await page.getByLabel(/Dolny limit/).fill('12');
   await page.getByLabel(/Górny limit/).fill('8');
   await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
@@ -130,21 +130,26 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
 
-  // Archive from the library: leaves the plan, shows up in the archive
+  // The library is in Ustawienia, not here. Archived there, an exercise leaves the plan
   await tab(page, 'Plany').click();
-  await page.getByRole('tab', { name: 'Ćwiczenia' }).click();
-  await page.locator('li', { hasText: 'Cable fly' }).getByRole('button', { name: 'Edytuj' }).click();
+  await expect(page.getByRole('button', { name: /Push.*2 ćwiczenia/ })).toBeVisible();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await tab(page, 'Ustawienia').click();
+  await page.getByRole('button', { name: 'Ćwiczenia' }).click();
+  await page.getByRole('button', { name: /^Cable fly/ }).click();
+  await expect(page.locator('.surface-card')).toHaveText('Push');
   await page.getByRole('button', { name: 'Archiwizuj ćwiczenie' }).click();
-  await expect(page.getByText(/zniknie z biblioteki i z planów: Push/)).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toContainText('Cable fly zniknie z listy i z planów: Push.');
   await page.getByRole('button', { name: 'Archiwizuj', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Archiwum (1)' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Plany' }).click();
+  await expect(page.getByRole('button', { name: /^Plank/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Cable fly/ })).toHaveCount(0);
+  await tab(page, 'Plany').click();
   await expect(page.getByRole('button', { name: /Push.*1 ćwiczenie/ })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
 
-test('activities and training days in settings', async ({ page }) => {
+test('activities in settings, days of a plan in the plan', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 0, 5, 9, 0, 0) }); // Tuesday
   await page.goto('/');
@@ -161,24 +166,23 @@ test('activities and training days in settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
   await expect(page.locator('li', { hasText: 'Yoga' })).toContainText('Wt, So');
 
-  // A plan, its day set from Settings → queue
+  // A plan and its days → queue
   await tab(page, 'Plany').click();
   await page.getByRole('button', { name: '+ Nowy plan' }).click();
   await page.getByLabel('Nazwa nowego planu').fill('Legs');
   await page.getByRole('button', { name: 'Utwórz' }).click();
   await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
   await newExercise(page, { name: 'Goblet squat', lower: '8', upper: '12' });
-  await page.getByRole('button', { name: 'Ustawienia' }).click();
-  await page.getByRole('button', { name: /^Dni treningowe/ }).click();
-  const legs = page.getByRole('button', { name: /^Legs/ });
-  await expect(legs).toContainText('ok. 60 min'); // no workouts yet
-  await expect(legs).toContainText('bez dnia');
-  await legs.click();
+  const days = page.getByRole('button', { name: /^Dni treningowe/ });
+  await expect(days).toContainText('bez dnia');
+  await days.click();
+  await expect(page.getByRole('dialog')).toContainText('Trwa ok. 60 min'); // no workouts yet
   await page.getByRole('button', { name: 'niedziela' }).click();
   await page.getByRole('button', { name: 'czwartek' }).click();
   await page.getByRole('button', { name: 'Zapisz' }).click();
-  await expect(legs).toContainText('Cz, Nd');
-  await page.getByRole('button', { name: '‹ Ustawienia' }).click();
+  await expect(days).toContainText('Cz, Nd');
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toHaveCount(0);
 
   await tab(page, 'Dziś').click();
   await expect(page.getByText('Następny: Plan Legs, czwartek')).toBeVisible();
@@ -283,6 +287,103 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   await other.click();
   await expect(dialog.getByRole('button', { name: 'Yoga' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Kajaki' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('exercises in settings: find, add, edit, archive with a swipe, restore, delete', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  const title = page.locator('.topbar h1');
+  const row = (name: string) => page.locator('li', { hasText: name });
+  const openPage = async (name: string) => {
+    await tab(page, 'Ustawienia').click();
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(title).toHaveText(name);
+  };
+
+  // Nothing yet
+  await openPage('Archiwum');
+  await expect(page.getByRole('heading', { name: 'Archiwum jest puste' })).toBeVisible();
+  await openPage('Ćwiczenia');
+  await expect(page.getByRole('heading', { name: 'Brak ćwiczeń' })).toBeVisible();
+
+  // A new one; limits that were not changed follow the type
+  await page.getByRole('button', { name: 'Nowe ćwiczenie' }).click();
+  await expect(title).toHaveText('Nowe ćwiczenie');
+  await page.getByLabel('Nazwa').fill('Hollow hold');
+  await expect(page.getByLabel('Dolny limit (powt.)')).toHaveValue('8');
+  await page.getByRole('radio', { name: 'Czas' }).click();
+  await expect(page.getByLabel('Dolny limit (s)')).toHaveValue('30');
+  await expect(page.getByLabel('Górny limit (s)')).toHaveValue('45');
+  await page.getByRole('radio', { name: 'Jednostronne' }).click();
+  await expect(page.getByText('Każda seria to jedna strona.')).toBeVisible();
+  await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
+  await expect(row('Hollow hold')).toContainText('Czas');
+
+  // Exercises of a plan; the list has only names and types, the page of one has its plans
+  await tab(page, 'Dziś').click();
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await openPage('Ćwiczenia');
+  await expect(row('Lat pulldown')).toHaveText('Lat pulldownCiężar i powtórzenia›');
+  await page.getByLabel('Szukaj ćwiczenia').fill('PULL');
+  await expect(page.locator('.swipe-row')).toHaveCount(1);
+  await page.getByRole('button', { name: /^Lat pulldown/ }).click();
+  await expect(title).toHaveText('Lat pulldown');
+  await expect(page.locator('.surface-card')).toHaveText('Dół, Góra');
+
+  // Changed and saved; the search is still there after coming back
+  await page.getByLabel('Górny limit (powt.)').fill('7');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Górny limit nie może być mniejszy od dolnego');
+  await page.getByLabel('Górny limit (powt.)').fill('15');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByLabel('Szukaj ćwiczenia')).toHaveValue('PULL');
+  await page.getByRole('button', { name: /^Lat pulldown/ }).click();
+  await expect(page.getByLabel('Górny limit (powt.)')).toHaveValue('15');
+  await page.getByRole('button', { name: '‹ Ćwiczenia' }).click();
+  await page.getByLabel('Szukaj ćwiczenia').fill('nic takiego');
+  await expect(page.getByText('Nie ma takiego ćwiczenia.')).toBeVisible();
+  await page.getByLabel('Szukaj ćwiczenia').fill('');
+
+  // Swiped to the left: asks first
+  const swipe = async (name: string) => {
+    const box = (await row(name).boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 250, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 100, y, { steps: 8 });
+    await expect(row(name)).toContainText('Archiwizuj');
+    await page.mouse.up();
+  };
+  const question = page.getByRole('alertdialog');
+  await swipe('Lat pulldown');
+  await expect(question).toContainText('Lat pulldown zniknie z listy i z planów: Dół, Góra. Historia i rekordy zostaną.');
+  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(row('Lat pulldown')).toBeVisible();
+  await swipe('Lat pulldown');
+  await question.getByRole('button', { name: 'Archiwizuj' }).click();
+  await expect(row('Lat pulldown')).toHaveCount(0);
+  await swipe('Hollow hold');
+  await expect(question).toContainText('Hollow hold zniknie z listy. Historia');
+  await question.getByRole('button', { name: 'Archiwizuj' }).click();
+  await expect(row('Hollow hold')).toHaveCount(0);
+
+  // The archive: one comes back (not to the plans), one is deleted for good, after a second question
+  await openPage('Archiwum');
+  await page.getByRole('button', { name: /^Lat pulldown/ }).click();
+  await page.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(row('Lat pulldown')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Hollow hold/ }).click();
+  await page.getByRole('button', { name: 'Usuń na zawsze' }).click();
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(page.getByRole('heading', { name: 'Archiwum jest puste' })).toBeVisible();
+  await openPage('Ćwiczenia');
+  await expect(row('Hollow hold')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Lat pulldown/ }).click();
+  await expect(page.locator('.surface-card')).toHaveText('Nie ma go w żadnym planie.');
+
   expect(errors).toEqual([]);
 });
 

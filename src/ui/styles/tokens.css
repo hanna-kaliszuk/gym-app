@@ -38,7 +38,7 @@
   --surface-border: #8f7a69; /* empty circle of an activity */
   --surface-button: #ffffff;
   --surface-row: #fdf9f3; /* a row pulled aside: one colour, as nothing may show through */
-  --surface-well: #e2d5c5; /* the hollow a two-way switch moves in */
+  --surface-well: #e5d9ca; /* the hollow a two-way switch moves in */
   --done: linear-gradient(#3c8712, #377f0e);
   --rest: linear-gradient(#dfc49c, #d2b487);
   --action: linear-gradient(#e87233, #db5e1c); /* the start button; the same in both themes */

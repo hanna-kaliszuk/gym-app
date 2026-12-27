@@ -37,7 +37,7 @@ export function PlanFromFile() {
       </button>
       <div role="status">{error && <p className="page-message error">{error}</p>}</div>
       <p className="muted page-note">
-        Import zastąpi listę ćwiczeń w planach o tych samych nazwach. Ćwiczenia w bibliotece i historia zostaną.
+        Import zastąpi listę ćwiczeń w planach o tych samych nazwach. Lista ćwiczeń w Ustawieniach i historia zostaną.
       </p>
       {ui}
     </>

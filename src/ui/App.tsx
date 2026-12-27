@@ -78,7 +78,7 @@ export function App() {
     <TitleContext value={setPageTitle}>
       <main className="app">
         <header className="topbar">
-          <h1>{inWorkout ? 'Trening' : tab === 'settings' ? settingsTitle(settings) : (pageTitle ?? TITLES[tab])}</h1>
+          <h1>{inWorkout ? 'Trening' : (pageTitle ?? (tab === 'settings' ? settingsTitle(settings) : TITLES[tab]))}</h1>
           <button
             className="icon-btn"
             aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}

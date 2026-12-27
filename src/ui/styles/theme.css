@@ -313,19 +313,6 @@ h2 .muted {
   font-weight: 600;
 }
 
-.toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 56px;
-}
-
-.toggle input {
-  width: 28px;
-  height: 28px;
-  accent-color: var(--primary-bg);
-}
-
 /* --- Active workout ------------------------------------------------------ */
 
 /* The screen fills the height, so the dock sits at the bottom even above short content. */
@@ -1014,21 +1001,6 @@ h2 .muted {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-}
-
-.radio {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 8px 0;
-}
-
-.radio input {
-  width: 24px;
-  height: 24px;
-  margin-top: 2px;
-  accent-color: var(--primary-bg);
-  flex-shrink: 0;
 }
 
 .confirm {
@@ -2664,6 +2636,107 @@ section + section > .list-title {
 .add-row svg {
   width: 28px;
   padding: 4px;
+}
+
+/* --- Exercises: the list and the page of one ------------------------------- */
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+
+.find-row .surface-fields {
+  flex: 1;
+  min-width: 0;
+}
+
+.find-row label > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+
+/* The iOS search field has its own look; the card is the field here. */
+.find-row input {
+  appearance: none;
+}
+
+.round-add {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-button);
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+  transition: transform var(--press);
+}
+
+.round-add svg {
+  width: 24px;
+  height: 24px;
+}
+
+.round-add:active {
+  transform: scale(0.92);
+}
+
+.exercise-form .list-title {
+  margin-top: 28px;
+}
+
+/* Names of the fields in one column. */
+.exercise-form .surface-fields span:first-child {
+  min-width: 126px;
+}
+
+/* Chosen plans are not "done": they do not step back. */
+.exercise-form [aria-pressed='true'] > .activity-name {
+  color: var(--text);
+}
+
+.exercise-form [aria-checked='false'] > .radio-mark {
+  border-color: var(--surface-border);
+}
+
+.exercise-form .kinds {
+  margin-top: 16px;
+}
+
+.form-note,
+.exercise-form .error {
+  margin: 10px 4px 0;
+}
+
+.form-note {
+  font-size: 1rem;
+}
+
+.exercise-form .btn.action {
+  margin-top: 28px;
+}
+
+.exercise-form .btn.quiet {
+  margin-top: 8px;
+  font-size: 1rem;
+}
+
+@media (max-width: 350px) {
+  .exercise-form .surface-fields label {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .round-add {
+    transition: none;
+  }
 }
 
 /* --- Windows in the middle of the screen, in the style of "Dziś" ------------- */

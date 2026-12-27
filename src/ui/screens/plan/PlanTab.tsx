@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import { createPlan, useExercise, usePlanList } from '../../../core';
 import { formatWeekdays } from '../../format';
-import { ExerciseForm } from './ExerciseForm';
-import { ExerciseLibrary } from './ExerciseLibrary';
+import { ExerciseForm } from '../exercises/ExerciseForm';
+import { ExercisePicker } from './ExercisePicker';
 import { PlanEditor } from './PlanEditor';
 
 type View =
   | { kind: 'plans' }
-  | { kind: 'library' }
   | { kind: 'plan'; id: string }
   | { kind: 'pick'; planId: string }
   /** back = where Cancel goes; done = where saving goes (defaults to back). */
   | { kind: 'exercise'; id?: string; planId?: string; back: View; done?: View };
 
-/** Plan tab: plans and the exercise library (spec §4 Plan). */
+/** Plan tab: the plans (spec §4 Plan). The exercise library is in Ustawienia. */
 export function PlanTab() {
   const [view, setView] = useState<View>({ kind: 'plans' });
 
@@ -29,36 +28,16 @@ export function PlanTab() {
       );
     case 'pick':
       return (
-        <ExerciseLibrary
-          pickForPlanId={view.planId}
+        <ExercisePicker
+          planId={view.planId}
           onBack={() => setView({ kind: 'plan', id: view.planId })}
-          onOpen={(id) => setView({ kind: 'exercise', id, back: view })}
           onNew={() => setView({ kind: 'exercise', planId: view.planId, back: view, done: { kind: 'plan', id: view.planId } })}
         />
       );
     case 'exercise':
       return <ExerciseView view={view} setView={setView} />;
     default:
-      return (
-        <>
-          <div className="segmented" role="tablist">
-            <button role="tab" aria-selected={view.kind === 'plans'} onClick={() => setView({ kind: 'plans' })}>
-              Plany
-            </button>
-            <button role="tab" aria-selected={view.kind === 'library'} onClick={() => setView({ kind: 'library' })}>
-              Ćwiczenia
-            </button>
-          </div>
-          {view.kind === 'plans' ? (
-            <PlanList onOpen={(id) => setView({ kind: 'plan', id })} />
-          ) : (
-            <ExerciseLibrary
-              onOpen={(id) => setView({ kind: 'exercise', id, back: view })}
-              onNew={() => setView({ kind: 'exercise', back: view })}
-            />
-          )}
-        </>
-      );
+      return <PlanList onOpen={(id) => setView({ kind: 'plan', id })} />;
   }
 }
 

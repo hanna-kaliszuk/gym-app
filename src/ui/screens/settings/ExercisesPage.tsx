@@ -1,0 +1,96 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { archiveExercise, matchesSearch, useExerciseLibrary, type Exercise } from '../../../core';
+import { BackLink, BoxIcon, PlusIcon, SearchIcon, StatusCard } from '../../components';
+import { SwipeRow, useLeavingRow } from '../../SwipeRow';
+import { ExerciseForm, TYPE_LABEL } from '../exercises/ExerciseForm';
+import { ArchiveExercise } from '../exercises/ExerciseWindows';
+
+/** The exercise library (spec §4): a row opens the exercise, a swipe to the left archives it. */
+export function ExercisesPage({ onBack }: { onBack: () => void }) {
+  const data = useExerciseLibrary();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<Exercise | 'new' | null>(null);
+  const [asking, setAsking] = useState<Exercise | null>(null);
+  const { leaving, leave, error } = useLeavingRow();
+  // Back from an exercise, the list is where it was.
+  const scroll = useRef(0);
+  useLayoutEffect(() => {
+    if (!open) window.scrollTo(0, scroll.current);
+  }, [open]);
+  if (!data) return null;
+
+  function show(what: Exercise | 'new') {
+    scroll.current = window.scrollY;
+    setOpen(what);
+  }
+
+  if (open)
+    return (
+      <ExerciseForm
+        {...(open === 'new' ? {} : { exercise: open })}
+        backLabel="Ćwiczenia"
+        onDone={() => setOpen(null)}
+        onCancel={() => setOpen(null)}
+      />
+    );
+
+  const all = data.exercises.filter((e) => !e.archived);
+  const shown = all.filter((e) => matchesSearch(e.name, query));
+  return (
+    <>
+      <BackLink onClick={onBack} label="Ustawienia" />
+      {all.length === 0 ? (
+        <>
+          <StatusCard title="Brak ćwiczeń">Dodaj nowe ćwiczenie, aby zobaczyć listę.</StatusCard>
+          <button className="btn raised" onClick={() => show('new')}>
+            + Nowe ćwiczenie
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="find-row">
+            <div className="surface-fields">
+              <label>
+                <SearchIcon />
+                <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </label>
+            </div>
+            <button className="round-add" aria-label="Nowe ćwiczenie" onClick={() => show('new')}>
+              <PlusIcon />
+            </button>
+          </div>
+          {error}
+          {shown.length === 0 ? (
+            <p className="muted page-note">Nie ma takiego ćwiczenia.</p>
+          ) : (
+            <ul className="list surface-list link-list">
+              {shown.map((e) => (
+                <SwipeRow key={e.id} leaving={e.id === leaving} label="Archiwizuj" icon={<BoxIcon />} onSwipe={() => setAsking(e)}>
+                  <button onClick={() => show(e)}>
+                    <span className="activity-name">
+                      {e.name}
+                      <span className="muted small">{TYPE_LABEL[e.type]}</span>
+                    </span>
+                    <span className="chevron" aria-hidden="true">
+                      ›
+                    </span>
+                  </button>
+                </SwipeRow>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      {asking && (
+        <ArchiveExercise
+          exercise={asking}
+          onArchive={() => {
+            setAsking(null);
+            leave(asking.id, () => archiveExercise(asking.id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.');
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
+    </>
+  );
+}
