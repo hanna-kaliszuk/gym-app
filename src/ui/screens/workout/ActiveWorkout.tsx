@@ -158,7 +158,7 @@ export function ActiveWorkout({
         <p className="next-line small">
           {upNext ? (
             <>
-              <span className="muted">Następne:</span> <strong>{upNext.name}</strong>
+              <span className="muted">Następne ćwiczenie:</span> <strong>{upNext.name}</strong>
             </>
           ) : (
             <span className="muted">To ostatnie ćwiczenie.</span>
