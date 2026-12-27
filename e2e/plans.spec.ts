@@ -327,6 +327,21 @@ test('exercises in settings: find, add, edit, archive with a swipe, restore, del
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await openPage('Ćwiczenia');
   await expect(row('Lat pulldown')).toHaveText('Lat pulldownCiężar i powtórzenia›');
+  // Only one type, also together with the search; the choice is still there after coming back
+  const type = page.getByRole('combobox', { name: 'Typ ćwiczeń' });
+  const names = page.locator('.activity-name');
+  await expect(type.locator('option')).toHaveText(['Wszystkie typy', 'Ciężar i powtórzenia', 'Wspomaganie i powtórzenia', 'Powtórzenia', 'Czas']);
+  await expect(page.locator('.type-filter')).not.toHaveClass(/\bon\b/);
+  await type.selectOption('Czas');
+  await expect(page.locator('.type-filter')).toHaveClass(/\bon\b/);
+  await expect(names).toHaveText(['Farmer walkCzas', 'Hollow holdCzas', 'PlankCzas']);
+  await page.getByLabel('Szukaj ćwiczenia').fill('pl');
+  await expect(names).toHaveText(['PlankCzas']);
+  await page.getByRole('button', { name: /^Plank/ }).click();
+  await page.getByRole('button', { name: '‹ Ćwiczenia' }).click();
+  await expect(type).toHaveValue('time');
+  await expect(names).toHaveText(['PlankCzas']);
+  await type.selectOption('Wszystkie typy');
   await page.getByLabel('Szukaj ćwiczenia').fill('PULL');
   await expect(page.locator('.swipe-row')).toHaveCount(1);
   await page.getByRole('button', { name: /^Lat pulldown/ }).click();
@@ -344,7 +359,7 @@ test('exercises in settings: find, add, edit, archive with a swipe, restore, del
   await expect(page.getByLabel('Górny limit (powt.)')).toHaveValue('15');
   await page.getByRole('button', { name: '‹ Ćwiczenia' }).click();
   await page.getByLabel('Szukaj ćwiczenia').fill('nic takiego');
-  await expect(page.getByText('Nie ma takiego ćwiczenia.')).toBeVisible();
+  await expect(page.getByText('Nie ma takich ćwiczeń.')).toBeVisible();
   await page.getByLabel('Szukaj ćwiczenia').fill('');
 
   // Swiped to the left: asks first

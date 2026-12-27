@@ -19,7 +19,8 @@ export const TYPE_LABEL: Record<ExerciseType, string> = {
   bodyweight: 'Powtórzenia',
   time: 'Czas',
 };
-const TYPES = Object.keys(TYPE_LABEL) as ExerciseType[];
+/** In the order in which they are listed. */
+export const TYPES = Object.keys(TYPE_LABEL) as ExerciseType[];
 
 type Field = keyof ExerciseInput;
 
