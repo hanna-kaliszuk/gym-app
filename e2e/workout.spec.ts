@@ -117,32 +117,8 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(reps).toHaveValue('8');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
-  // The load of the next set can be changed during the rest already (+2,5 kg)
-  await page.getByRole('button', { name: 'zwiększ' }).click();
-  await expect(load).toHaveValue('45');
-
-  // "Pomiń przerwę" during the countdown starts set 3 right away
-  await page.clock.fastForward('00:10');
-  await page.getByRole('button', { name: /Pomiń przerwę/ }).click();
-  await expect(page.locator('.timer-label')).toHaveText('Seria 3/3');
-  await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await expect(loadLine).toContainText('Ciężar: 45 kg'); // as set during the rest
-  // A mistake can still be corrected: "Zmień" opens the field
-  await loadLine.getByRole('button', { name: 'Zmień' }).click();
-  await expect(load).toHaveValue('45');
-  await load.fill('47,5');
-  await page.getByRole('button', { name: 'Zapisz serię' }).click();
-  await expect(page.getByRole('button', { name: /Popraw serię 3: 47,5 kg/ })).toBeVisible();
-
-  // Planned sets done → rest uses the next exercise's rest (120 s); extra set possible
-  await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 3/3');
-  await expectTimer(page, '2:00', 'down');
-  await page.getByRole('button', { name: 'Więcej' }).click();
-  await page.getByRole('button', { name: 'Seria dodatkowa' }).click();
-  await expect(page.locator('.timer-label')).toHaveText('Seria dodatkowa');
-  await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await page.getByRole('button', { name: 'Zapisz serię' }).click();
-  await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria dodatkowa');
+  // The coming set is marked in the table
+  await expect(page.locator('.set-table [aria-current] th')).toHaveText('3');
 
   // Correct a saved set
   await page.getByRole('button', { name: 'Popraw serię 1' }).click();
@@ -153,9 +129,46 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
   await expect(page.getByRole('button', { name: 'Popraw serię 1: 42,5 kg × 10' })).toBeVisible();
 
-  // Next exercise
-  await page.getByRole('button', { name: /następne ćwiczenie/ }).click();
+  // The load of the next set can be changed during the rest already (+2,5 kg)
+  await page.getByRole('button', { name: 'zwiększ' }).click();
+  await expect(load).toHaveValue('45');
+  await expect(page.getByText('Cel: 45 kg × 8')).toBeVisible(); // the target follows
+
+  // "Start serii" during the countdown starts set 3 right away
+  await page.clock.fastForward('00:10');
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await expect(page.locator('.timer-label')).toHaveText('Seria 3/3');
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await expect(loadLine).toContainText('Ciężar: 45 kg'); // as set during the rest
+  // A mistake can still be corrected: "Zmień" opens the field
+  await loadLine.getByRole('button', { name: 'Zmień' }).click();
+  await expect(load).toHaveValue('45');
+  await load.fill('47,5');
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+
+  // Planned sets done → the whole screen is about the next exercise, with its rest (120 s)
   await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
+  await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/3');
+  await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Push-up');
+  await expectTimer(page, '2:00', 'down');
+  // The last set can be corrected, and an extra one added, under "Więcej"
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Popraw ostatnią serię' }).click();
+  await expect(page.getByRole('heading', { name: 'Popraw serię 3' })).toBeVisible();
+  await expect(page.getByRole('dialog').locator('.stepper input')).toHaveValue('47,5');
+  await page.getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Seria dodatkowa: Lat pulldown' }).click();
+  await expect(page.locator('.ex-name')).toHaveText('Lat pulldown');
+  await expect(page.locator('.timer-label')).toHaveText('Seria dodatkowa');
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+
+  // Next exercise
+  await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await expect(page.locator('.timer-label')).toHaveText('Seria 1/3');
+  await expect(page.getByRole('button', { name: '+10 s' })).toHaveCount(0); // no rest to lengthen
 
   // Finish early
   await page.getByRole('button', { name: 'Więcej' }).click();

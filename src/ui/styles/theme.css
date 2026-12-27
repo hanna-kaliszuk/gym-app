@@ -372,11 +372,16 @@ h2 .muted {
   }
 }
 
+/* The tap area of "Zmień" is taller than the line: it reaches into the space around it. */
 .load-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0;
+  margin: -12px 0 -2px;
+}
+
+.load-line .link {
+  padding-right: 0;
 }
 
 .last-time {
@@ -390,8 +395,14 @@ h2 .muted {
   display: none;
 }
 
+.workout .card:has(.set-table) {
+  padding-top: 10px;
+  padding-bottom: 6px;
+}
+
 .set-table {
-  width: 100%;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
   table-layout: fixed; /* columns do not jump when results appear */
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
@@ -399,28 +410,46 @@ h2 .muted {
 
 .set-table th,
 .set-table td {
-  height: var(--tap);
+  height: 44px;
   padding: 0 8px 0 0;
   text-align: left;
   border-top: 1px solid var(--line);
 }
 
 .set-table th:first-child {
-  width: 64px;
+  width: 72px;
+  padding-left: 8px;
 }
 
 .set-table thead th {
   height: auto;
-  padding-bottom: 6px;
+  padding-bottom: 4px;
   border-top: 0;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--muted);
 }
 
+/* The set being done or coming next. */
+.set-table [aria-current] :is(th, td) {
+  background: var(--bg);
+}
+
 .set-table .link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
   padding: 0;
   text-align: left;
+  text-decoration: none;
+}
+
+.pencil {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
 }
 
 .sheet {
