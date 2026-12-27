@@ -1756,26 +1756,6 @@ button.count-row:active {
   margin-left: auto;
 }
 
-.today-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.today-head h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-
-.today-head .link {
-  padding-right: 0;
-  font-size: var(--text-label);
-}
-
-.home section > p {
-  margin: 0;
-}
-
 /* Tighter than in Postępy: everything has to fit without scrolling. */
 .home .goal-head {
   margin-bottom: 0;
@@ -1789,50 +1769,61 @@ button.count-row:active {
   margin: 0;
 }
 
-.today-chip {
+.today-card {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  margin-bottom: 0;
+}
+
+.today-head {
   display: flex;
-  flex: none;
-  min-height: var(--tap);
-  max-width: 85%;
+  height: 40px;
   align-items: center;
-  gap: 8px;
-  padding: 4px 14px 4px 10px;
-  border: 2px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--card);
-  font-size: var(--text-label);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
+  justify-content: space-between;
 }
 
-.chip-note {
-  color: var(--muted);
-  font-weight: 400;
+.today-head h2 {
+  margin: 0;
 }
 
+/* A small icon in line with the boxes below, with a full-size area to tap. */
+.today-head .icon-btn {
+  margin-right: -14px;
+}
+
+.today-head .icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.today-card p {
+  margin: 0 0 12px;
+}
+
+.today-card .tap-row button {
+  min-height: var(--tap);
+  padding: 4px 0;
+}
+
+/* The only thing that changes when an activity is ticked off. */
 .today-box {
   display: grid;
   flex: none;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border: 2px solid var(--border);
   border-radius: 7px;
+  font-weight: 700;
   line-height: 1;
 }
 
-.today-chip.on,
-.today-chip.on .today-box {
+.today-box.on {
   border-color: var(--positive);
-}
-
-.today-chip.on .today-box {
   background: var(--positive);
   color: var(--on-positive);
 }
 
-.backup-line:active,
-.today-chip:active {
+.backup-line:active {
   opacity: 0.7;
 }

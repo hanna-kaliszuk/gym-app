@@ -87,28 +87,19 @@ function Home({ data, onOpenActivities, onOpenBackup }: Links & { data: Training
       </div>
 
       {activities.length > 0 && (
-        <section aria-label="Aktywności na dziś">
+        <section className="card today-card" aria-label="Aktywności na dziś">
           <div className="today-head">
-            <h2>
-              Na dziś
-              {/* Some may be beyond the edge of the screen. */}
-              {today.length > 1 && (
-                <span className="muted small">
-                  {' '}
-                  {today.filter((t) => t.done).length} z {today.length}
-                </span>
-              )}
-            </h2>
-            <button className="link" onClick={onOpenActivities}>
-              Zmień dni
+            <h2>Na dziś</h2>
+            <button className="icon-btn" aria-label="Zmień dni aktywności" onClick={onOpenActivities}>
+              <CalendarIcon />
             </button>
           </div>
           {today.length > 0 ? (
-            <div className="swipe-row">
+            <ul className="list">
               {today.map(({ activity: a, done }) => (
-                <ActivityChip key={a.id} activity={a} checked={done} />
+                <ActivityRow key={a.id} activity={a} checked={done} />
               ))}
-            </div>
+            </ul>
           ) : (
             <p className="muted small">Brak aktywności.</p>
           )}
@@ -189,7 +180,7 @@ function StartCard({ data, minutesOf }: { data: TrainingHome; minutesOf: (planId
  * Today's activity, ticked off with a tap. It flips immediately and is saved in the background;
  * if saving fails it flips back. Waiting for the database would feel like a missed tap.
  */
-function ActivityChip({ activity: a, checked }: { activity: Activity; checked: boolean }) {
+function ActivityRow({ activity: a, checked }: { activity: Activity; checked: boolean }) {
   const [on, setOn] = useState(checked);
   useEffect(() => setOn(checked), [checked]);
 
@@ -203,14 +194,25 @@ function ActivityChip({ activity: a, checked }: { activity: Activity; checked: b
   }
 
   return (
-    <button className={`today-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => void toggle()}>
-      <span className="today-box" aria-hidden="true">
-        {on ? '✓' : ''}
-      </span>
-      <span>
-        {a.name}
-        {a.durationMin ? <span className="chip-note"> {a.durationMin} min</span> : null}
-      </span>
-    </button>
+    <li className="tap-row">
+      <button aria-pressed={on} onClick={() => void toggle()}>
+        <span>
+          {a.name}
+          {a.durationMin ? <span className="muted small"> {a.durationMin} min</span> : null}
+        </span>
+        <span className={`today-box ${on ? 'on' : ''}`} aria-hidden="true">
+          {on ? '✓' : ''}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 2.8V7M16 2.8V7" />
+    </svg>
   );
 }

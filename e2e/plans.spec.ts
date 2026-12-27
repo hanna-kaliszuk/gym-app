@@ -179,7 +179,7 @@ test('activities and training days in settings', async ({ page }) => {
   await expect(yoga).toHaveAttribute('aria-pressed', 'true');
   await yoga.click();
   await expect(yoga).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('button', { name: 'Zmień dni' }).click();
+  await page.getByRole('button', { name: 'Zmień dni aktywności' }).click();
   await expect(page.locator('.topbar h1')).toHaveText('Aktywności');
 
   // Deleting the activity keeps today's check-off in history
