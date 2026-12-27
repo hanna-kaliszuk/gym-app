@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.7',
+    date: '2026-12-27',
+    changes: [
+      '„Ustawienia”: a simpler list in the style of „Dziś”. Only what needs you is marked: no recent backup, or a new version („!”).',
+      '„Dni treningowe” in the same style; the days of a plan are chosen in a window in the middle of the screen, also in „Plany”.',
+      'Larger text on „Dziś”, in „Ustawienia” and in the lists of activities.',
+    ],
+  },
+  {
     version: '2026-12-27.6',
     date: '2026-12-27',
     changes: [
