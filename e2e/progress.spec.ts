@@ -62,6 +62,9 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await expect(history.first().locator('.record')).toHaveText('rekord');
 
   // Readout on tap (keyboard works the same way)
+  // The mouse is still where the row was clicked, maybe over the chart, which would show a value already.
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.readout')).toHaveCount(0);
   await page.locator('.chart .hit').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.readout')).toContainText('40 kg');
