@@ -15,7 +15,7 @@ export function TrainingDays({ onImport }: { onImport: () => void }) {
       <>
         <StatusCard title="Nie masz jeszcze planu">Dodaj go w zakładce Plany albo wczytaj z pliku.</StatusCard>
         <button className="btn raised" onClick={onImport}>
-          Plan z pliku
+          Plan z pliku .md
         </button>
       </>
     );

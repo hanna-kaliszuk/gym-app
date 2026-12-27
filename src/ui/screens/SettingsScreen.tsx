@@ -1,7 +1,6 @@
 import { useLayoutEffect, type ReactNode } from 'react';
-import { APP_VERSION, useActivities, useLastExport, usePlanTimes, useTrainingHome, useUpdateReady } from '../../core';
+import { APP_VERSION, useLastExport, useTrainingHome, useUpdateReady } from '../../core';
 import { BackLink, ExclamationIcon, WarningIcon } from '../components';
-import { formatWeekdays } from '../format';
 import { ImportPlan } from './ImportPlan';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { BackupCard } from './settings/BackupCard';
@@ -16,12 +15,12 @@ export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 
 const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (onPage: (page: SettingsPage) => void) => ReactNode }> = {
   days: { title: 'Dni treningowe', content: (onPage) => <TrainingDays onImport={() => onPage('import')} /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
-  import: { title: 'Plan z pliku', content: () => <PlanFromFile /> },
+  import: { title: 'Plan z pliku .md', content: () => <PlanFromFile /> },
   backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
   updates: { title: 'Aktualizacje', content: () => <UpdatesCard /> },
 };
 
-/** A short list with the current state of everything; each row opens its own page. */
+/** A short list; each row opens its own page. The backup and the version also say how they are now. */
 export function SettingsScreen({ page, onPage }: { page: SettingsPage; onPage: (page: SettingsPage) => void }) {
   useLayoutEffect(() => window.scrollTo(0, 0), [page]);
   if (page === 'list') return <SettingsList onPage={onPage} />;
@@ -36,29 +35,17 @@ export function SettingsScreen({ page, onPage }: { page: SettingsPage; onPage: (
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
 function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
-  const plans = usePlanTimes();
-  const activities = useActivities();
   const lastExport = useLastExport();
   const home = useTrainingHome();
   const updateReady = useUpdateReady();
-  if (!plans || !activities || lastExport === undefined || !home) return null;
-
-  const days = plans
-    .filter(({ plan }) => plan.weekdays.length > 0)
-    .map(({ plan }) => `${plan.name} ${formatWeekdays(plan.weekdays)}`);
+  if (lastExport === undefined || !home) return null;
 
   return (
     <div className="settings">
       <Group title="Trening">
-        <Row title="Dni treningowe" onClick={() => onPage('days')}>
-          {days.length > 0 ? days.join(' · ') : plans.length > 0 ? 'żaden plan nie ma dnia' : 'nie masz jeszcze planu'}
-        </Row>
-        <Row title="Aktywności" onClick={() => onPage('activities')}>
-          {activities.length > 0 ? activities.map((a) => a.name).join(', ') : 'brak'}
-        </Row>
-        <Row title="Plan z pliku" onClick={() => onPage('import')}>
-          importuj z pliku .md
-        </Row>
+        <Row title={PAGES.days.title} onClick={() => onPage('days')} />
+        <Row title={PAGES.activities.title} onClick={() => onPage('activities')} />
+        <Row title={PAGES.import.title} onClick={() => onPage('import')} />
       </Group>
       <Group title="Aplikacja">
         <Row title="Kopia zapasowa" onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : undefined}>
@@ -82,16 +69,16 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * What it is, and its state now. Only a row that needs something has a `mark`: "warning" or
+ * What it is, and its state now, if any. Only a row that needs something has a `mark`: "warning" or
  * "update" (the same "!" as at Ustawienia in the bottom bar); the words say it too.
  */
-function Row({ title, onClick, mark, children }: { title: string; onClick: () => void; mark?: 'warning' | 'update'; children: ReactNode }) {
+function Row({ title, onClick, mark, children }: { title: string; onClick: () => void; mark?: 'warning' | 'update'; children?: ReactNode }) {
   return (
     <li className="tap-row">
       <button onClick={onClick}>
         <span className="activity-name">
           {title}
-          <span className={`small ${mark ? 'warning' : 'muted'}`}>{children}</span>
+          {children && <span className={`small ${mark ? 'warning' : 'muted'}`}>{children}</span>}
         </span>
         {mark === 'warning' && <WarningIcon />}
         {mark === 'update' && (

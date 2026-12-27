@@ -179,7 +179,6 @@ test('activities and training days in settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await expect(legs).toContainText('Cz, Nd');
   await page.getByRole('button', { name: '‹ Ustawienia' }).click();
-  await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('Legs Cz, Nd');
 
   await tab(page, 'Dziś').click();
   await expect(page.getByText('Następny: Plan Legs, czwartek')).toBeVisible();

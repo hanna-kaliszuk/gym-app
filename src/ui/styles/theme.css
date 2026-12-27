@@ -2295,7 +2295,8 @@ section + section > .list-title {
   padding: 4px 16px;
 }
 
-/* Two lines: the name and what is under it. */
+/* Rows of Ustawienia: one height, with or without a second line under the name. */
+.surface-list.link-list .tap-row button,
 .surface-list .tap-row button:has(.activity-name > .small) {
   min-height: 68px;
   padding-block: 10px;
