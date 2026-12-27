@@ -5,11 +5,10 @@ import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { ArchivePage } from './settings/ArchivePage';
 import { BackupCard } from './settings/BackupCard';
 import { ExercisesPage } from './settings/ExercisesPage';
-import { PlanFromFile } from './settings/PlanFromFile';
 import { ResetData } from './settings/ResetData';
 import { UpdatesCard } from './settings/UpdatesCard';
 
-export type SettingsPage = 'list' | 'exercises' | 'activities' | 'import' | 'archive' | 'backup' | 'updates';
+export type SettingsPage = 'list' | 'exercises' | 'activities' | 'archive' | 'backup' | 'updates';
 
 /** Title at the top of the screen, unless the page sets its own (see useTitle). */
 export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 'Ustawienia' : PAGES[page].title);
@@ -18,7 +17,6 @@ const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (ba
   /** With its own way back: an exercise opens inside it. */
   exercises: { title: 'Ćwiczenia', content: (back) => <ExercisesPage onBack={back} /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
-  import: { title: 'Plan z pliku .md', content: () => <PlanFromFile /> },
   archive: { title: 'Archiwum', content: () => <ArchivePage /> },
   backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
   updates: { title: 'Aktualizacje', content: () => <UpdatesCard /> },
@@ -58,7 +56,6 @@ function SettingsList({ onPage, onReset }: { onPage: (page: SettingsPage) => voi
       <Group title="Trening">
         <Row title={PAGES.exercises.title} onClick={() => onPage('exercises')} />
         <Row title={PAGES.activities.title} onClick={() => onPage('activities')} />
-        <Row title={PAGES.import.title} onClick={() => onPage('import')} />
         <Row title={PAGES.archive.title} onClick={() => onPage('archive')} />
       </Group>
       <Group title="Aplikacja">

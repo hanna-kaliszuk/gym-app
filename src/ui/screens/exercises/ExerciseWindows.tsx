@@ -14,7 +14,7 @@ export function ArchiveExercise({ exercise, onArchive, onClose }: { exercise: Ex
         <strong>{exercise.name}</strong> zniknie z listy{plans.length > 0 && ` i z planów: ${plans.join(', ')}`}. Historia i rekordy zostaną.
       </p>
       <div className="row even">
-        <button className="btn secondary" onClick={onClose}>
+        <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
         <button className="btn danger-btn" onClick={onArchive}>
@@ -48,7 +48,7 @@ export function RestoreExercise({
           <strong>{exercise.name}</strong> nie ma historii. Tego nie da się cofnąć.
         </p>
         <div className="row even">
-          <button className="btn secondary" onClick={() => setDeleting(false)}>
+          <button className="btn secondary cancel" onClick={() => setDeleting(false)}>
             Anuluj
           </button>
           <button className="btn danger-btn" onClick={onDelete}>
@@ -64,7 +64,7 @@ export function RestoreExercise({
         <strong>{exercise.name}</strong> wróci na listę ćwiczeń. Do planów dodasz je ręcznie.
       </p>
       <div className="row even">
-        <button className="btn secondary" onClick={onClose}>
+        <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
         <button className="btn" onClick={onRestore}>

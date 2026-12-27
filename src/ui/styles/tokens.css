@@ -40,6 +40,8 @@
   --surface-button: #ffffff;
   --surface-row: #fdf9f3; /* a row pulled aside: one colour, as nothing may show through */
   --surface-well: #e5d9ca; /* the hollow a two-way switch moves in */
+  --field: #e5d9ca; /* a sunken field */
+  --on-tile: #4f3b2f; /* the name of a plan at a day: between --text and --muted */
   --done: linear-gradient(#3c8712, #377f0e);
   --rest: linear-gradient(#dfc49c, #d2b487);
   --action: linear-gradient(#e87233, #db5e1c); /* the start button; the same in both themes */
@@ -88,6 +90,8 @@
   --shadow-drop: 0 14px 30px rgba(88, 54, 30, 0.13), 0 2px 5px rgba(88, 54, 30, 0.09);
   --shadow-surface: inset 0 1px 0 #ffffff, var(--shadow-drop);
   --shadow-tile: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--shadow-drop); /* on a coloured card */
+  --shadow-low: inset 0 1px 0 #ffffff, 0 5px 12px rgba(88, 54, 30, 0.13), 0 1px 3px rgba(88, 54, 30, 0.1); /* tiles in a list, cards in windows */
+  --shadow-well: inset 0 1px 3px rgba(88, 54, 30, 0.22), inset 0 0 0 1px rgba(88, 54, 30, 0.12); /* a sunken field */
   /* The start button; pressed, it sinks. */
   --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(150, 58, 12, 0.28);
   --shadow-action-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(150, 58, 12, 0.28);
@@ -116,6 +120,8 @@
   --surface-button: #544336;
   --surface-row: #41332a;
   --surface-well: #30251e;
+  --field: #17100d;
+  --on-tile: #e0d1bf;
   --done: linear-gradient(#88da58, #77d043);
   --rest: linear-gradient(#d3b48d, #c5a47b);
   --day: linear-gradient(#594738, #49392d);
@@ -128,6 +134,8 @@
 
   --shadow-drop: 0 14px 30px rgba(0, 0, 0, 0.38), 0 2px 5px rgba(0, 0, 0, 0.3);
   --shadow-surface: inset 0 1px 0 rgba(255, 232, 210, 0.1), var(--shadow-drop);
+  --shadow-low: inset 0 1px 0 rgba(255, 232, 210, 0.1), 0 5px 12px rgba(0, 0, 0, 0.26), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --shadow-well: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 232, 210, 0.1);
   --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.38);
   --shadow-action-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(0, 0, 0, 0.38);
   --shadow-danger: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(90, 20, 36, 0.22), 0 8px 18px rgba(0, 0, 0, 0.45),

@@ -81,7 +81,7 @@ function ResetWindow({ onDone, onClose }: { onDone: () => void; onClose: () => v
         </p>
       )}
       <div className="row even">
-        <button className="btn secondary" disabled={busy} onClick={onClose}>
+        <button className="btn secondary cancel" disabled={busy} onClick={onClose}>
           Anuluj
         </button>
         <button className="btn danger-btn" disabled={!allowed || busy} onClick={() => void reset()}>

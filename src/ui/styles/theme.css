@@ -86,6 +86,29 @@ select {
   stroke-width: 1.8;
 }
 
+.top-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.top-actions > span {
+  display: contents;
+}
+
+/* The page's own plus, beside the theme icon: the circle is the one of .today-head. */
+.topbar .icon-btn.add {
+  margin-right: 0;
+  color: var(--text);
+}
+
+.topbar .icon-btn.add svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.5;
+}
+
 .icon-btn {
   width: 48px;
   height: 48px;
@@ -171,7 +194,7 @@ h2 .muted {
   transform: scale(0.92);
 }
 
-:where(.tap-row button, .plan-card, .cal-month, .count-row, .backup-line, .photo-btn):where(:active:not(:disabled)) {
+:where(.tap-row button, .plan-week button, .cal-month, .count-row, .backup-line, .photo-btn):where(:active:not(:disabled)) {
   transform: scale(0.97);
 }
 
@@ -659,12 +682,7 @@ h2 .muted {
 .sheet::backdrop,
 .popup::backdrop,
 .window::backdrop {
-  background: rgba(0, 0, 0, 0.5);
-}
-
-/* Darker than under other windows; at most this much, or the clock (3:1) cannot be read. */
-.sheet.solo::backdrop {
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.6); /* at most this much, or the clock of the workout (3:1) cannot be read */
 }
 
 /* Saving a set: only the clock and the sets of the exercise stay in view above the window. */
@@ -1067,21 +1085,6 @@ h2 .muted {
   background: var(--primary-bg);
   color: var(--primary-text);
   box-shadow: var(--shadow-raised);
-}
-
-.plan-card {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  align-items: center;
-  border: 0;
-  text-align: left;
-  cursor: pointer;
-  font-size: var(--text-body);
-}
-
-.plan-card .tag {
-  margin-left: 8px;
 }
 
 .plan-items {
@@ -2418,7 +2421,8 @@ section + section > .list-title {
   margin-right: -7px;
 }
 
-.today-head .icon-btn span {
+.today-head .icon-btn span,
+.icon-btn.add span {
   display: grid;
   place-items: center;
   width: 34px;
@@ -2429,11 +2433,13 @@ section + section > .list-title {
   transition: transform var(--press);
 }
 
-.today-head .icon-btn:active {
+.today-head .icon-btn:active,
+.icon-btn.add:active {
   transform: none; /* the circle in it shrinks */
 }
 
-.today-head .icon-btn:active span {
+.today-head .icon-btn:active span,
+.icon-btn.add:active span {
   transform: scale(0.92);
 }
 
@@ -2547,6 +2553,7 @@ section + section > .list-title {
 @media (prefers-reduced-motion: reduce) {
   .start-btn,
   .today-head .icon-btn span,
+  .icon-btn.add span,
   .activity-name,
   .activity-mark span,
   .activity-mark path {
@@ -2946,7 +2953,13 @@ section + section > .list-title {
   padding: 8px;
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow-surface);
+}
+
+/* Cards in a window stand out less than on the screen itself. */
+.window .surface-list,
+.window .surface-fields,
+.window .chips {
+  box-shadow: var(--shadow-low);
 }
 
 .window .kinds + .chips {
@@ -3049,6 +3062,22 @@ section + section > .list-title {
   font-weight: 600;
 }
 
+/* "Anuluj": a button like the others, but the quietest one in the window. */
+.window .btn.cancel {
+  background: var(--surface-well);
+  box-shadow: none;
+}
+
+.window .btn.cancel.only {
+  min-height: var(--tap);
+  margin-top: 16px;
+}
+
+/* The main action, as long as something required is missing. */
+.window .btn:disabled {
+  box-shadow: none;
+}
+
 /* Pressed, they shrink like the start button. */
 .window .btn,
 .btn.action,
@@ -3069,7 +3098,8 @@ section + section > .list-title {
   transform: scale(0.95);
 }
 
-.window .btn.quiet:active:not(:disabled) {
+.window .btn.quiet:active:not(:disabled),
+.window .btn.cancel:active:not(:disabled) {
   box-shadow: none;
 }
 
@@ -3226,4 +3256,211 @@ section + section > .list-title {
 
 .exercise-list .skipped :is(button, .status-icon) {
   color: var(--muted);
+}
+
+/* --- Plany ------------------------------------------------------------------ */
+
+/* Clearly larger than the text of the rows below. */
+.plans .list-title {
+  margin: 8px 0 10px;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.plans .plan-week + .list-title {
+  margin-top: 24px;
+}
+
+/* The week: a quiet panel, in which only the days with a plan are raised. */
+.plan-week {
+  margin: 0;
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--surface-well);
+  list-style: none;
+}
+
+.plan-week button {
+  display: flex;
+  width: 100%;
+  min-height: var(--tap-min);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-week .has button {
+  min-height: 50px;
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.plan-week .has + .has {
+  margin-top: 6px;
+}
+
+/* Plans without a day: the same tiles, without the panel. */
+.plan-week.extra {
+  padding: 0;
+  background: none;
+}
+
+.plan-week.extra button {
+  min-height: 52px;
+  padding-inline: 20px 16px;
+}
+
+.plan-week.extra .has + .has {
+  margin-top: 8px;
+}
+
+.extra-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-week .chevron {
+  flex: none;
+  width: 16px;
+  color: var(--muted);
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.day-plan {
+  flex: 1;
+  min-width: 0;
+  color: var(--on-tile);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-align: right;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.day-plan > span {
+  display: block;
+}
+
+.day-plan > span + span {
+  margin-top: 6px;
+}
+
+.day-plan:has(span + span) {
+  padding-block: 4px;
+}
+
+/* In the place of the arrow: a tap adds something here. */
+.row-plus {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  color: var(--muted);
+}
+
+.row-plus svg {
+  width: 16px;
+  height: 16px;
+}
+
+.window .row-plus svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* A heading with a cross that closes the window. */
+.window .win-head {
+  margin: -8px 0 10px;
+}
+
+.window .win-head h2 {
+  margin: 0;
+}
+
+/* Two equal choices next to each other. */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.tiles button {
+  display: flex;
+  min-height: 104px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tiles svg {
+  width: 26px;
+  height: 26px;
+  color: inherit;
+}
+
+/* Under a list they are second to it. */
+.window .list ~ .tiles {
+  margin-top: 16px;
+}
+
+.window .list ~ .tiles button {
+  min-height: 88px;
+  gap: 8px;
+}
+
+/* A field with its name above it; a little sunken, so that it does not look like a button. */
+.well-field {
+  display: block;
+}
+
+.well-field span {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.well-field input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--field);
+  box-shadow: var(--shadow-well);
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.well-field input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.window .hint {
+  margin-inline: 0;
 }

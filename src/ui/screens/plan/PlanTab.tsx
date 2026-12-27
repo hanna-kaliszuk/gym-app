@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { createPlan, useExercise, usePlanList } from '../../../core';
-import { formatWeekdays } from '../../format';
+import { flushSync } from 'react-dom';
+import { useExercise, usePlanList, type Plan, type Weekday } from '../../../core';
+import { PlusIcon } from '../../components';
+import { TopAction } from '../../TopAction';
 import { ExerciseForm } from '../exercises/ExerciseForm';
+import { usePlanImport } from '../ImportPlan';
 import { ExercisePicker } from './ExercisePicker';
 import { PlanEditor } from './PlanEditor';
+import { AddPlan, ChoosePlan, dayTitle, NewPlan, PickPlan } from './PlanWindows';
 
 type View =
   | { kind: 'plans' }
@@ -55,63 +59,113 @@ function ExerciseView({ view, setView }: { view: Extract<View, { kind: 'exercise
   );
 }
 
+/** The week, Monday to Sunday, with the plan of each day; under it the plans without a day. */
 function PlanList({ onOpen }: { onOpen: (id: string) => void }) {
-  const [name, setName] = useState('');
-  const [adding, setAdding] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<OpenWindow | null>(null);
+  const file = usePlanImport();
   const data = usePlanList();
   if (!data) return null;
-  const { ordered, nextPlanId, clashDays: clash } = data;
+  const extra = data.plans.filter((p) => p.weekdays.length === 0).sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }));
+  const ordered = [...data.ordered.filter((p) => p.weekdays.length > 0), ...extra];
+  const close = () => setOpen(null);
 
-  async function add() {
-    try {
-      const p = await createPlan(name);
-      setName('');
-      setAdding(false);
-      setError(null);
-      onOpen(p.id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Błąd');
-    }
+  function fromFile() {
+    // The window goes first: under an open one the file input is inactive.
+    flushSync(close);
+    file.choose();
   }
 
   return (
-    <>
-      {data.plans.length === 0 && (
-        <p className="muted">Brak planów. Dodaj plan albo zaimportuj go z pliku .md (Ustawienia).</p>
-      )}
-      {ordered.map((p) => (
-        <button key={p.id} className="card plan-card" onClick={() => onOpen(p.id)}>
+    <div className="plans">
+      <TopAction>
+        <button className="icon-btn add" aria-label="Dodaj plan" onClick={() => setOpen({ kind: 'add' })}>
           <span>
-            <strong>{p.name}</strong>
-            {p.id === nextPlanId && <span className="tag">następny</span>}
-            <br />
-            <span className="muted small">
-              {formatWeekdays(p.weekdays)}
-              {p.weekdays.some((d) => clash.has(d)) ? ' · ten sam dzień co inny plan' : ''} · {p.items.length}{' '}
-              {p.items.length === 1 ? 'ćwiczenie' : p.items.length >= 2 && p.items.length <= 4 ? 'ćwiczenia' : 'ćwiczeń'}
-            </span>
-          </span>
-          <span className="chevron" aria-hidden="true">
-            ›
+            <PlusIcon />
           </span>
         </button>
-      ))}
-      {adding ? (
-        <div className="card form">
-          <label className="field">
-            <span>Nazwa nowego planu</span>
-            <input className="input" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-          </label>
-          {error && <p className="error small">{error}</p>}
-          <div className="row">
-            <button className="btn" onClick={add}>Utwórz</button>
-            <button className="btn secondary" onClick={() => { setAdding(false); setError(null); }}>Anuluj</button>
-          </div>
-        </div>
-      ) : (
-        <button className="btn" onClick={() => setAdding(true)}>+ Nowy plan</button>
+      </TopAction>
+      <div role="status">
+        {file.done && <p className="muted page-message">Zaimportowano.</p>}
+        {file.error && <p className="page-message error">{file.error}</p>}
+      </div>
+
+      <h2 className="list-title">Twój tydzień</h2>
+      <ul className="plan-week">
+        {WEEK.map((day) => {
+          const plans = plansOn(ordered, day);
+          return <DayRow key={day} day={day} plans={plans} onClick={() => (plans.length === 1 ? onOpen(plans[0]!.id) : setOpen({ kind: 'day', day }))} />;
+        })}
+      </ul>
+
+      {extra.length > 0 && (
+        <>
+          <h2 className="list-title">Dodatkowe plany</h2>
+          <ul className="plan-week extra">
+            {extra.map((p) => (
+              <li key={p.id} className="has">
+                <button onClick={() => onOpen(p.id)}>
+                  <span className="extra-name">{p.name}</span>
+                  <Arrow />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-    </>
+
+      {open?.kind === 'add' && <AddPlan onNew={() => setOpen({ kind: 'new' })} onFile={fromFile} onClose={close} />}
+      {open?.kind === 'new' && <NewPlan {...(open.day === undefined ? {} : { day: open.day })} onCreated={onOpen} onClose={close} />}
+      {open?.kind === 'day' &&
+        (plansOn(ordered, open.day).length > 0 ? (
+          <ChoosePlan day={open.day} plans={plansOn(ordered, open.day)} onOpen={onOpen} onClose={close} />
+        ) : (
+          <PickPlan day={open.day} plans={ordered} onNew={() => setOpen({ kind: 'new', day: open.day })} onFile={fromFile} onClose={close} />
+        ))}
+      {file.ui}
+    </div>
+  );
+}
+
+type OpenWindow = { kind: 'add' } | { kind: 'new'; day?: Weekday } | { kind: 'day'; day: Weekday };
+
+const WEEK: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
+
+/** Plans of one day, in the order of the queue: the older one first. */
+const plansOn = (plans: Plan[], day: Weekday): Plan[] =>
+  plans.filter((p) => p.weekdays.includes(day)).sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name));
+
+/** With a plan a raised tile that opens it; without one a quiet row with a plus. */
+function DayRow({ day, plans, onClick }: { day: Weekday; plans: Plan[]; onClick: () => void }) {
+  const free = plans.length === 0;
+  const name = dayTitle(day);
+  return (
+    <li className={free ? 'free' : 'has'}>
+      <button aria-label={`${name}: ${free ? 'dodaj plan' : plans.map((p) => p.name).join(', ')}`} onClick={onClick}>
+        <span>{name}</span>
+        <span className="day-plan">
+          {plans.map((p, i) => (
+            <span key={p.id}>
+              {p.name}
+              {i < plans.length - 1 && ' +'}
+            </span>
+          ))}
+        </span>
+        {free ? (
+          <span className="row-plus">
+            <PlusIcon />
+          </span>
+        ) : (
+          <Arrow />
+        )}
+      </button>
+    </li>
+  );
+}
+
+function Arrow() {
+  return (
+    <span className="chevron" aria-hidden="true">
+      ›
+    </span>
   );
 }

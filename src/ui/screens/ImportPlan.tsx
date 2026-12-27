@@ -124,7 +124,7 @@ function Preview({ file, busy, onConfirm, onClose }: { file: PlanFile; busy: boo
         </button>
       ) : (
         <div className="row">
-          <button className="btn secondary" disabled={busy} onClick={onClose}>
+          <button className="btn secondary cancel" disabled={busy} onClick={onClose}>
             Anuluj
           </button>
           <button className="btn" disabled={busy} onClick={onConfirm}>

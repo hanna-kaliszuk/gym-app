@@ -20,7 +20,7 @@ export function DeleteActivity({ activity, onDelete, onClose }: { activity: Acti
         {activity.onceOn ? 'zniknie z dzisiejszej listy.' : 'zniknie ze wszystkich dni. To, co już odhaczone, zostanie w historii.'}
       </p>
       <div className="row even">
-        <button className="btn secondary" onClick={onClose}>
+        <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
         <button className="btn danger-btn" onClick={onDelete}>
@@ -120,7 +120,7 @@ export function ActivityForm({
         </p>
       )}
       <div className="row">
-        <button className="btn secondary" onClick={onClose}>
+        <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
         <button className="btn" disabled={saving} onClick={() => void save()}>

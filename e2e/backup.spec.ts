@@ -238,7 +238,15 @@ test('importing a plan again warns that its exercise list is replaced', async ({
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
   await expect(page.locator('.start-card')).toBeVisible();
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  await page.getByRole('button', { name: /^Plan z pliku/ }).click();
+  await expect(page.getByRole('button', { name: /^Archiwum/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Plan z pliku/ })).toHaveCount(0);
+  // In Plany, under the plus; the window closes and the phone asks for a file
+  await page.getByRole('button', { name: 'Plany' }).click();
+  await page.getByRole('button', { name: 'Dodaj plan', exact: true }).click();
+  const asked = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Z pliku .md' }).click();
+  await asked;
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const preview = page.getByRole('dialog', { name: 'Podgląd importu' });
   const md = (name: string, text: string) => ({ name, mimeType: 'text/markdown', buffer: Buffer.from(text) });
 
@@ -257,10 +265,10 @@ test('importing a plan again warns that its exercise list is replaced', async ({
   // "Anuluj" changes nothing
   await preview.getByRole('button', { name: 'Anuluj' }).click();
   await expect(preview).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Wczytaj plan' })).toBeVisible();
+  await expect(page.getByText('Zaimportowano.')).toHaveCount(0);
   await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Zaimportowano' })).toBeVisible();
+  await expect(page.getByText('Zaimportowano.')).toBeVisible();
 });
 
 test('works offline after the first visit (airplane mode)', async ({ page, context }) => {

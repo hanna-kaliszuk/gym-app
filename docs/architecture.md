@@ -25,6 +25,7 @@ src/
     valueChoices.ts numbers offered for the result of a set
     hooks.ts        ticking clock, keep-screen-on
     title.ts        title of a page opened inside a tab
+    TopAction.tsx   a page's own button beside the theme icon (the plus of Plany)
     theme.ts        light/dark switch
     styles/
       tokens.css    colors, fonts, sizes, shadows — light and dark

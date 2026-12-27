@@ -33,7 +33,7 @@ export function PlanDaysWindow({ plan, time, onClose }: { plan: Plan; time: Plan
         </p>
       )}
       <div className="row">
-        <button className="btn secondary" onClick={onClose}>
+        <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
         <button className="btn" onClick={() => void save()}>
