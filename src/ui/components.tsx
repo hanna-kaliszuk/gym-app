@@ -96,6 +96,15 @@ export function WarningIcon() {
   );
 }
 
+/** A sheet of text: a file. */
+export function FileIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5zM13.5 3.5v5h5M9 13h6M9 16.5h4" />
+    </svg>
+  );
+}
+
 /** Two arrows in a circle: a new version, checking for one. */
 export function ArrowsIcon() {
   return (

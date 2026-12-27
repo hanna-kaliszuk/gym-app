@@ -15,7 +15,7 @@ async function importExample(page: Page) {
   await expect(page.getByText('Zacznij od planu')).toBeVisible();
   await page.locator('input[type=file]').setInputFiles(fixture);
   await expect(page.getByText('Podgląd importu')).toBeVisible();
-  await expect(page.getByText('Nowe plany: Góra, Dół, Extra')).toBeVisible();
+  await expect(page.locator('.facts')).toContainText('Góra, Dół, Extra');
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
 }
 

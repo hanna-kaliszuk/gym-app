@@ -181,15 +181,33 @@ test('closing the share sheet does not count as a backup', async ({ page }) => {
 test('importing a plan again warns that its exercise list is replaced', async ({ page }) => {
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles(fixture);
-  await expect(page.getByText(/Import zastąpi listę ćwiczeń/)).toHaveCount(0); // only new plans
+  await expect(page.getByText(/Zastąpi ćwiczenia w planach/)).toHaveCount(0); // only new plans
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
   await expect(page.locator('.start-card')).toBeVisible();
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: /^Plan z pliku/ }).click();
+  const preview = page.getByRole('dialog', { name: 'Podgląd importu' });
+  const md = (name: string, text: string) => ({ name, mimeType: 'text/markdown', buffer: Buffer.from(text) });
+
+  // A file with errors: they are listed with their lines, nothing can be imported
+  await page.locator('input[type=file]').setInputFiles(md('zly.md', 'To nie jest plan'));
+  const errors = page.getByRole('alertdialog', { name: 'Błędy w pliku' });
+  await expect(errors).toContainText('Wiersz 1');
+  await expect(errors).toContainText('Nie znaleziono tabeli planów ani aktywności');
+  await expect(page.getByRole('button', { name: 'Importuj', exact: true })).toHaveCount(0);
+  await errors.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(errors).toHaveCount(0);
+
   await page.locator('input[type=file]').setInputFiles(fixture);
-  await expect(page.getByText('Import zastąpi listę ćwiczeń w planach: Góra, Dół, Extra.')).toBeVisible();
+  await expect(preview).toContainText('Zastąpi ćwiczenia w planach: Góra, Dół, Extra.');
+  await expect(preview).toContainText('Ręczne zmiany w nich przepadną.');
+  // "Anuluj" changes nothing
+  await preview.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Wczytaj plan' })).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
-  await expect(page.getByText('Zaimportowano.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Zaimportowano' })).toBeVisible();
 });
 
 test('works offline after the first visit (airplane mode)', async ({ page, context }) => {

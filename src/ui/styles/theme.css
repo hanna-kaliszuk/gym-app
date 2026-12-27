@@ -1991,10 +1991,6 @@ section + section > .list-title {
   font-size: 1rem;
 }
 
-.import-intro {
-  margin-top: 0;
-}
-
 .settings .list strong {
   font-weight: 400;
 }
@@ -2022,18 +2018,128 @@ section + section > .list-title {
   white-space: nowrap;
 }
 
-.import-preview h2 {
-  margin-top: 4px;
+/* What a file brings: a name and a value in each row of one raised card. */
+.facts {
+  margin: 0;
+  padding: 4px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
 }
 
-.import-preview ul {
-  padding-left: 20px;
+.facts div {
+  display: flex;
+  flex-wrap: wrap; /* a long value goes under its name */
+  gap: 2px 16px;
+  padding: 12px 0;
+}
+
+.facts div + div {
+  border-top: 1px solid var(--surface-line);
+}
+
+.facts dt {
+  flex: none;
+  color: var(--muted);
+}
+
+.facts dd {
+  max-width: 100%;
+  margin: 0 0 0 auto;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .import-warning {
   display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin: 16px 4px 0;
+  overflow-wrap: anywhere;
+}
+
+/* A file that cannot be used: the danger colour, so that it stands out from the page behind. */
+.problem {
+  text-align: center;
+}
+
+.problem-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.problem-icon .warning-icon {
+  width: 32px;
+  height: 32px;
+  margin-top: -3px;
+  color: inherit;
+}
+
+.window .problem h2 {
+  margin: 0;
+  color: var(--danger);
+}
+
+.window .problem p {
+  margin: 6px 0 0;
+  text-wrap: balance;
+}
+
+.problems {
+  margin: 20px 0 0;
+  padding: 0 16px;
+  list-style: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.problems li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.problems li + li {
+  border-top: 1px solid var(--surface-line);
+}
+
+.problem-line {
+  flex: none;
+  min-width: 80px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--on-danger);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.problem-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.window .btn.only {
+  margin-top: 24px;
+}
+
+@media (max-width: 350px) {
+  .problems li {
+    flex-direction: column;
+    gap: 6px;
+  }
 }
 
 /* The narrowest phones: "Kopia zapasowa" stays on one line next to the icons. */

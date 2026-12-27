@@ -1,44 +1,45 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { importPlan, readPlanFile, type PlanFile } from '../../core';
-import { WarningIcon } from '../components';
+import { Dialog, WarningIcon } from '../components';
 
-type Loaded = PlanFile;
-
-/** "Importuj plan z pliku .md" — parse, show a preview, apply only after confirmation. */
-export function ImportPlan({
-  onDone,
-  label = 'Importuj plan z pliku .md',
-  intro,
-}: {
-  onDone?: () => void;
-  /** Text of the button that chooses the file. */
-  label?: string;
-  /** Shown until a file is chosen; the preview then says the same about that file. */
-  intro?: string;
-}) {
+/**
+ * A plan from a .md file: read it, show what would change, apply only after confirmation.
+ * `ui` = the file input and the windows; it has to be on the page.
+ */
+export function usePlanImport(): { choose: () => void; done: boolean; error: string | null; ui: ReactNode } {
   const input = useRef<HTMLInputElement>(null);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<PlanFile | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function onFile(file: File) {
-    setStatus(null);
-    setLoaded(await readPlanFile(file));
+    setDone(false);
+    setError(null);
+    try {
+      setLoaded(await readPlanFile(file));
+    } catch {
+      setError('Nie udało się odczytać pliku.');
+    }
   }
 
   async function confirm() {
     if (!loaded) return;
+    setBusy(true);
     try {
       await importPlan(loaded);
-      setLoaded(null);
-      setStatus('Zaimportowano.');
-      onDone?.();
+      setDone(true);
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : 'Import nie powiódł się');
+      setError(e instanceof Error ? e.message : 'Import nie powiódł się');
+    } finally {
+      setLoaded(null);
+      setBusy(false);
     }
   }
 
-  return (
-    <div>
+  const close = () => !busy && setLoaded(null);
+  const ui = (
+    <>
       <input
         ref={input}
         type="file"
@@ -49,82 +50,113 @@ export function ImportPlan({
           e.target.value = '';
         }}
       />
-      {!loaded && (
-        <>
-          {intro && <p className="muted small import-intro">{intro}</p>}
-          <button className="btn" onClick={() => input.current?.click()}>
-            {label}
-          </button>
-        </>
-      )}
-      {status && <p className="small" role="status">{status}</p>}
-      {loaded && <Preview loaded={loaded} onConfirm={confirm} onCancel={() => setLoaded(null)} />}
+      {loaded &&
+        (loaded.parsed.errors.length > 0 ? (
+          <FileErrors errors={loaded.parsed.errors} onClose={close} />
+        ) : (
+          <Preview file={loaded} busy={busy} onConfirm={confirm} onClose={close} />
+        ))}
+    </>
+  );
+  return { choose: () => input.current?.click(), done, error, ui };
+}
+
+/** "Importuj plan z pliku .md" on the empty start screen. */
+export function ImportPlan() {
+  const { choose, done, error, ui } = usePlanImport();
+  return (
+    <div>
+      <button className="btn" onClick={choose}>
+        Importuj plan z pliku .md
+      </button>
+      <div role="status">
+        {done && <p className="small">Zaimportowano.</p>}
+        {error && <p className="error small">{error}</p>}
+      </div>
+      {ui}
     </div>
   );
 }
 
-function Preview({ loaded, onConfirm, onCancel }: { loaded: Loaded; onConfirm: () => void; onCancel: () => void }) {
-  const { parsed, preview: p, fileName } = loaded;
-  const hasErrors = parsed.errors.length > 0;
-  const nothing =
-    !p.exercisesToAdd.length && !p.exercisesToUpdate.length && !p.plansToAdd.length &&
-    !p.plansToReplace.length && !p.activitiesToAdd.length && !p.activitiesToUpdate.length;
+/** Only what matters: what is new, what changes, and what would be lost. */
+function Preview({ file, busy, onConfirm, onClose }: { file: PlanFile; busy: boolean; onConfirm: () => void; onClose: () => void }) {
+  const { parsed, preview: p } = file;
+  const facts: [string, string | number][] = [
+    ['Nowe plany', p.plansToAdd.join(', ')],
+    ['Nowe ćwiczenia', p.exercisesToAdd.length],
+    ['Zmienione ćwiczenia', p.exercisesToUpdate.length],
+    ['Nowe aktywności', p.activitiesToAdd.join(', ')],
+    ['Zmienione aktywności', p.activitiesToUpdate.join(', ')],
+  ];
+  const shown = facts.filter(([, value]) => value);
+  const nothing = shown.length === 0 && p.plansToReplace.length === 0;
 
   return (
-    <div className="import-preview">
+    <Dialog label="Podgląd importu" className="window" onClose={onClose}>
       <h2>Podgląd importu</h2>
-      <p className="muted small">{fileName}</p>
-
-      {hasErrors && (
-        <>
-          <p className="error">Błędy — popraw plik i spróbuj ponownie:</p>
-          <ul className="small">
-            {parsed.errors.map((e, i) => (
-              <li key={i}>wiersz {e.line}: {e.message}</li>
-            ))}
-          </ul>
-        </>
-      )}
-      {parsed.warnings.length > 0 && (
-        <ul className="small muted">
-          {parsed.warnings.map((w, i) => (
-            <li key={i}>wiersz {w.line}: {w.message}</li>
+      {nothing && <p>Ten plik niczego nie zmieni.</p>}
+      {shown.length > 0 && (
+        <dl className="facts">
+          {shown.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       )}
-
-      {!hasErrors && (
-        <ul className="small">
-          {p.plansToAdd.length > 0 && <li>Nowe plany: {p.plansToAdd.join(', ')}</li>}
-          {p.exercisesToAdd.length > 0 && <li>Nowe ćwiczenia: {p.exercisesToAdd.length}</li>}
-          {p.exercisesToUpdate.map((c) => (
-            <li key={c.existing.id}>
-              {c.existing.name}: {c.changes.join(', ')}
-            </li>
-          ))}
-          {p.exercisesUnchanged > 0 && <li className="muted">Bez zmian: {p.exercisesUnchanged} ćwiczeń</li>}
-          {p.activitiesToAdd.length > 0 && <li>Nowe aktywności: {p.activitiesToAdd.join(', ')}</li>}
-          {p.activitiesToUpdate.length > 0 && <li>Zmienione aktywności: {p.activitiesToUpdate.join(', ')}</li>}
-          {nothing && <li>Brak zmian.</li>}
-        </ul>
-      )}
-      {!hasErrors && p.plansToReplace.length > 0 && (
-        <div className="import-warning small">
+      {p.plansToReplace.length > 0 && (
+        <div className="import-warning">
           <WarningIcon />
           <span>
-            <strong>Import zastąpi listę ćwiczeń w planach: {p.plansToReplace.join(', ')}.</strong> Zmiany zrobione w nich ręcznie
-            (dodane ćwiczenia, serie, przerwy, kolejność) przepadną.
+            <strong>Zastąpi ćwiczenia w planach: {p.plansToReplace.join(', ')}.</strong> Ręczne zmiany w nich przepadną.
           </span>
         </div>
       )}
-      {!hasErrors && <p className="small muted">Ćwiczenia w bibliotece i historia zostaną.</p>}
+      {parsed.warnings.map((w, i) => (
+        <p key={i} className="small muted">
+          Wiersz {w.line}: {w.message}
+        </p>
+      ))}
+      {nothing ? (
+        <button className="btn secondary only" onClick={onClose}>
+          Zamknij
+        </button>
+      ) : (
+        <div className="row">
+          <button className="btn secondary" disabled={busy} onClick={onClose}>
+            Anuluj
+          </button>
+          <button className="btn" disabled={busy} onClick={onConfirm}>
+            Importuj
+          </button>
+        </div>
+      )}
+    </Dialog>
+  );
+}
 
-      <button className="btn" disabled={hasErrors || nothing} onClick={onConfirm}>
-        Importuj
+function FileErrors({ errors, onClose }: { errors: PlanFile['parsed']['errors']; onClose: () => void }) {
+  return (
+    <Dialog label="Błędy w pliku" className="window" role="alertdialog" onClose={onClose}>
+      <div className="problem">
+        <span className="problem-icon">
+          <WarningIcon />
+        </span>
+        <h2>Błędy w pliku</h2>
+        <p>Popraw je i wybierz plik jeszcze raz.</p>
+      </div>
+      <ul className="problems">
+        {errors.map((e, i) => (
+          <li key={i}>
+            <span className="problem-line">Wiersz {e.line}</span>
+            <span className="problem-text">{e.message}</span>
+          </li>
+        ))}
+      </ul>
+      <button className="btn secondary only" onClick={onClose}>
+        Zamknij
       </button>
-      <button className="btn secondary" onClick={onCancel}>
-        Anuluj
-      </button>
-    </div>
+    </Dialog>
   );
 }

@@ -1,9 +1,9 @@
 import { useLayoutEffect, type ReactNode } from 'react';
 import { APP_VERSION, useLastExport, useTrainingHome, useUpdateReady } from '../../core';
 import { BackLink, ExclamationIcon, WarningIcon } from '../components';
-import { ImportPlan } from './ImportPlan';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { BackupCard } from './settings/BackupCard';
+import { PlanFromFile } from './settings/PlanFromFile';
 import { TrainingDays } from './settings/TrainingDays';
 import { UpdatesCard } from './settings/UpdatesCard';
 
@@ -91,16 +91,5 @@ function Row({ title, onClick, mark, children }: { title: string; onClick: () =>
         </span>
       </button>
     </li>
-  );
-}
-
-function PlanFromFile() {
-  return (
-    <div className="card">
-      <ImportPlan
-        label="Wybierz plik .md"
-        intro="Import zastąpi listę ćwiczeń w planach o tych samych nazwach. Ćwiczenia w bibliotece i historia zostaną. Przed importem zobaczysz podgląd zmian."
-      />
-    </div>
   );
 }
