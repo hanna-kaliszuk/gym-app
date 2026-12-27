@@ -13,6 +13,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-27.5',
+    date: '2026-12-27',
+    changes: [
+      'New look of „Dziś”: raised cards, a green one after the workout and a sand one on a day off; activities are ticked off with a small animation.',
+      'The week always shows the dates; today is raised, with a dot while its workout is waiting.',
+      'New floating bottom bar; „Postępy” and „Dziś” changed places.',
+      'A workout ends only by finishing or discarding it: „Wyjdź bez kończenia” is gone.',
+      'Fix: after a workout without any set, today is no longer marked as waiting.',
+    ],
+  },
+  {
     version: '2026-12-27.4',
     date: '2026-12-27',
     changes: [
