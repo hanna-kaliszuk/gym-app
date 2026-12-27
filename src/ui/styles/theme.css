@@ -256,7 +256,7 @@ h2 .muted {
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--tab-h));
 }
 
-/* All the room goes to the workout; settings are under "Więcej". */
+/* All the room goes to the workout; settings and the theme are on the other tabs. */
 .app:has(.workout) .topbar {
   display: none;
 }

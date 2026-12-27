@@ -26,7 +26,7 @@ interface Links {
   onOpenBackup: () => void;
 }
 
-export function TrainingScreen({ onOpenSettings, ...links }: Links & { onOpenSettings: () => void }) {
+export function TrainingScreen(links: Links) {
   const [summaryId, setSummaryId] = useState<string | null>(null);
   // The app can stay open overnight: "today" has to follow the clock.
   useNow(60_000);
@@ -37,7 +37,7 @@ export function TrainingScreen({ onOpenSettings, ...links }: Links & { onOpenSet
 
   // An unfinished workout is resumed automatically (e.g. after closing the app).
   if (data.activeWorkout)
-    return <ActiveWorkout session={data.activeWorkout} onFinished={setSummaryId} onOpenSettings={onOpenSettings} />;
+    return <ActiveWorkout session={data.activeWorkout} onFinished={setSummaryId} />;
 
   if (!data.hasPlans) {
     return (

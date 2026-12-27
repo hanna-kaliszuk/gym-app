@@ -359,7 +359,7 @@ test('any exercise can be chosen from the list under "Więcej"; the one left com
   expect(errors).toEqual([]);
 });
 
-test('small phone: load, reps and the save button are all visible; settings are under "Więcej"', async ({ page }) => {
+test('small phone: load, reps and the save button are all visible; settings are only on the other tabs', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
   await importExample(page);
@@ -380,9 +380,13 @@ test('small phone: load, reps and the save button are all visible; settings are 
 
   await page.getByRole('button', { name: 'Więcej' }).click();
   await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toHaveCount(0); // only after the planned sets
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Ustawienia' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(page.getByRole('button', { name: /Ustawienia|motyw/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await expect(page.getByRole('heading', { name: 'Ustawienia' })).toBeVisible();
-  await page.getByRole('button', { name: 'Zamknij ustawienia' }).click();
+  await page.getByRole('button', { name: 'Trening', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Zapisz serię' })).toBeVisible();
 });
 

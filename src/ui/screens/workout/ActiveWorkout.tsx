@@ -38,11 +38,9 @@ import { LoadStepper, loadLabel, loadText, SetEntry } from './SetEntry';
 export function ActiveWorkout({
   session,
   onFinished,
-  onOpenSettings,
 }: {
   session: Session;
   onFinished: (id: string) => void;
-  onOpenSettings: () => void;
 }) {
   // The clock ticks a few times a second, so its last tick may be older than a pause just started;
   // without this the frozen time could still jump by a second.
@@ -251,7 +249,6 @@ export function ActiveWorkout({
           onSkip={resting && !v.paused && (onNext || (!v.plannedDone && v.nextExIdx !== null)) ? () => skipExercise(id) : undefined}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
-          onOpenSettings={onOpenSettings}
         />
       )}
     </div>
@@ -401,7 +398,6 @@ function MoreSheet({
   onSkip,
   onFinish,
   onDiscard,
-  onOpenSettings,
 }: {
   unsaved: boolean;
   exercises: WorkoutScreen['exercises'];
@@ -415,7 +411,6 @@ function MoreSheet({
   onSkip?: () => unknown;
   onFinish: () => unknown;
   onDiscard: () => unknown;
-  onOpenSettings: () => void;
 }) {
   const [confirm, setConfirm] = useState<'exercises' | 'finish' | 'discard' | null>(null);
   const pick = (action: () => unknown) => () => {
@@ -435,7 +430,6 @@ function MoreSheet({
             {onSkip && <button className="btn secondary" onClick={pick(onSkip)}>Pomiń ćwiczenie</button>}
             <button className="btn secondary" onClick={() => setConfirm('finish')}>Zakończ trening</button>
             <button className="btn secondary danger-text" onClick={() => setConfirm('discard')}>Odrzuć trening</button>
-            <button className="btn secondary" onClick={pick(onOpenSettings)}>Ustawienia</button>
             <button className="btn quiet" onClick={onClose}>Zamknij</button>
           </>
         ) : confirm === 'exercises' ? (
