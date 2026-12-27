@@ -13,12 +13,15 @@ src/
     backup/  import/  photos/  pwa/   backups, .md plan import, photo processing, offline + updates
     changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
   ui/               LOOK — everything you see and tap
-    App.tsx         top bar, tabs, which screen is shown
+    App.tsx         top bar, bottom bar, which screen is shown
     screens/        one file per screen or card
     components.tsx  shared pieces (back link, confirm button, steppers, weekday pickers)
-    charts/         line chart, weekly bars
+    charts/         line chart, weekly bars, calendar, week strip
     format.ts       how results are written ("40 kg × 10")
+    periods.ts      week / month / 3 months / year, for Postępy
+    valueChoices.ts numbers offered for the result of a set
     hooks.ts        ticking clock, keep-screen-on
+    title.ts        title of a page opened inside a tab
     theme.ts        light/dark switch
     styles/
       tokens.css    colors, fonts, sizes, shadows — light and dark
@@ -52,7 +55,7 @@ The full list, grouped by feature, is in `src/core/index.ts`.
 | Colors, fonts, sizes, shadows, dark theme | `src/ui/styles/tokens.css` |
 | Spacing, cards, buttons, layout | `src/ui/styles/theme.css` |
 | A screen's layout, texts, order, what is shown | `src/ui/screens/…` |
-| Tabs, top bar, navigation | `src/ui/App.tsx` |
+| Bottom bar, top bar, navigation | `src/ui/App.tsx` |
 | Shared controls | `src/ui/components.tsx` |
 | Charts' look | `src/ui/charts/` |
 | How results are written | `src/ui/format.ts` |
