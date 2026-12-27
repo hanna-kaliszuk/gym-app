@@ -1,6 +1,6 @@
-import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise, type SetResult } from '../../../core';
-import { Dialog } from '../../components';
+import { Dialog, useSettled } from '../../components';
 import { valueChoices } from '../../valueChoices';
 
 export function loadLabel(ex: Exercise): string {
@@ -151,26 +151,20 @@ function ValueRow({
   );
 }
 
-export interface SetEntryHandle {
-  submit: () => void;
-}
-
 /**
- * Entry of one set: load + reps/seconds. With `submitLabel` it has its own save button; without
- * it the parent saves through `ref` (the active workout has one main button, in a fixed place).
- * `cards`: for the active workout. Load and result are two cards; the load was set before the
- * set, so it is only text with "Zmień".
+ * Entry of one set: load + reps/seconds. `boxes`: for a set just done. Load and result are two
+ * boxes; the load was set before the set, so it is only text with "Zmień".
  */
 export function SetEntry({
   exercise,
   initial,
   measured,
   last,
-  cards = false,
+  boxes = false,
   submitLabel,
   onSubmit,
+  cancelLabel = 'Anuluj',
   onCancel,
-  ref,
 }: {
   exercise: Exercise;
   initial: SetResult;
@@ -178,15 +172,15 @@ export function SetEntry({
   measured?: boolean;
   /** The result of the same set last time, as text. */
   last?: string;
-  cards?: boolean;
-  submitLabel?: string;
+  boxes?: boolean;
+  submitLabel: string;
   onSubmit: (r: SetResult) => void;
-  onCancel?: () => void;
-  ref?: Ref<SetEntryHandle>;
+  cancelLabel?: string;
+  onCancel: () => void;
 }) {
   const rules = setEntryRules(exercise);
   const [load, setLoad] = useState(loadText(initial.load));
-  const [loadOpen, setLoadOpen] = useState(!cards || initial.load === null);
+  const [loadOpen, setLoadOpen] = useState(!boxes || initial.load === null);
   const [value, setValue] = useState(String(initial.value));
   // Fixed for this set: the row must not change while a result is being entered.
   const [numbers] = useState(() => valueChoices(exercise, initial.value, rules.valueStep));
@@ -194,6 +188,7 @@ export function SetEntry({
   const [error, setError] = useState<{ field: 'load' | 'value'; text: string } | null>(null);
   const [popup, setPopup] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const settled = useSettled();
 
   function submit() {
     const checked = checkSetEntry(exercise, load, value);
@@ -207,7 +202,6 @@ export function SetEntry({
     setError(null);
     onSubmit(checked.result);
   }
-  useImperativeHandle(ref, () => ({ submit }));
 
   function closePopup() {
     // Close first: nothing behind an open window can take focus. Focusing within the tap itself
@@ -217,13 +211,13 @@ export function SetEntry({
     box.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
   }
 
-  const part = cards ? 'card' : undefined;
+  const part = boxes ? 'box' : undefined;
   const lastTime = last && (
     <span className="last-time">
       Ostatnio: <strong>{last}</strong>
     </span>
   );
-  // In the label's line, so that it does not push the numbers below the dock.
+  // In the label's line, so that nothing moves.
   const problem = (field: 'load' | 'value') => error?.field === field && <span className="error small">{error.text}</span>;
   const noLoad = rules.loadOptional && !parseNumber(load);
 
@@ -244,31 +238,29 @@ export function SetEntry({
             invalid={error?.field === 'load'}
           />
         ) : (
-          <div className="load-line">
-            <div className="entry-line">
-              <span>{loadLabel(exercise)}</span>
-              <button type="button" className="link" onClick={() => setLoadOpen(true)}>
-                {noLoad ? 'Dodaj' : 'Zmień'}
-              </button>
-            </div>
-            <p className={`big-value ${noLoad ? 'none' : ''}`}>{noLoad ? 'bez obciążenia' : `${load} kg`}</p>
+          <div className="entry-line load-line">
+            <span>
+              {loadLabel(exercise)}: {noLoad ? <span className="muted">brak</span> : <strong>{load} kg</strong>}
+            </span>
+            <button type="button" className="link" onClick={() => setLoadOpen(true)}>
+              {noLoad ? 'Dodaj' : 'Zmień'}
+            </button>
           </div>
         )}
       </div>
       <div className={part}>
         {measured ? (
-          <>
-            <div className="entry-line">
-              <span>Czas serii</span>
-              {lastTime}
-            </div>
-            <p className="big-value">{initial.value} s</p>
-          </>
+          <div className="entry-line">
+            <span>
+              Czas serii: <strong>{initial.value} s</strong>
+            </span>
+            {lastTime}
+          </div>
         ) : (
           <ValueRow
             label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
             aside={problem('value') || lastTime}
-            unilateral={exercise.unilateral && !cards}
+            unilateral={exercise.unilateral && !boxes}
             numbers={numbers}
             start={initial.value}
             value={value}
@@ -290,16 +282,14 @@ export function SetEntry({
           </button>
         </Dialog>
       )}
-      {submitLabel && (
-        <button className="btn" onClick={submit}>
+      <div className={boxes ? 'main-row' : undefined}>
+        <button className="btn" disabled={!settled} onClick={submit}>
           {submitLabel}
         </button>
-      )}
-      {onCancel && (
         <button className="btn secondary" onClick={onCancel}>
-          Anuluj
+          {cancelLabel}
         </button>
-      )}
+      </div>
     </div>
   );
 }

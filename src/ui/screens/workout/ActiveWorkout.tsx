@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   addRest,
   chooseLoad,
@@ -24,10 +24,10 @@ import {
   type SetLog,
   type WorkoutView,
 } from '../../../core';
-import { Dialog } from '../../components';
+import { Dialog, useSettled } from '../../components';
 import { formatResult, formatTarget } from '../../format';
 import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
-import { LoadStepper, loadLabel, loadText, SetEntry, type SetEntryHandle } from './SetEntry';
+import { LoadStepper, loadLabel, loadText, SetEntry } from './SetEntry';
 
 /**
  * The workout in progress. What happens now is at the top; the main button is always in the same
@@ -49,15 +49,19 @@ export function ActiveWorkout({
   useWakeLock(!isPaused(session));
   const keyboard = useKeyboardHeight();
   const screen = useWorkoutScreen(session, now);
-  // After the last set of an exercise the whole screen is already about the next one.
-  const onNext = !!screen?.startsNextExercise && !!screen.nextExercise;
-  const shownId = (onNext ? screen?.nextExercise : screen?.exercise)?.id ?? '';
-  const progress = useExerciseProgress(shownId);
-  const last = progress?.exercise.id === shownId ? (progress.history[0]?.sets.map((x) => x.set) ?? []) : [];
+  // A set just done is saved in a window over the rest; the screen behind is already as it will
+  // be after saving. After the last set of an exercise it is about the next one.
+  const saving = screen?.view.phase === 'entry';
+  const doneAfter = screen ? screen.view.setsDone.length + (saving ? 1 : 0) : 0;
+  const plannedDone = !!screen && doneAfter >= screen.view.plannedSets;
+  const onNext = !!screen?.nextExercise && (saving ? plannedDone : screen.startsNextExercise);
+  const last = useLastSets(screen?.exercise?.id);
+  const lastOfNext = useLastSets(onNext ? screen?.nextExercise?.id : undefined);
   const afterNext = useExercise(screen ? session.exercises[screen.view.exIdx + 2]?.exerciseId : undefined);
-  const entry = useRef<SetEntryHandle>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  // The set whose window was closed with "Później"; the main button opens it again.
+  const [later, setLater] = useState<string | null>(null);
   // The load field of the rest exactly as typed ("42,"); the number itself is saved at once.
   const [typed, setTyped] = useState<{ exIdx: number; text: string } | null>(null);
 
@@ -76,10 +80,14 @@ export function ActiveWorkout({
     onFinished(id);
   }
 
+  const setKey = `${v.exIdx}-${v.setNumber}`;
+  const entryOpen = saving && !v.paused && later !== setKey;
+
   // The exercise and proposed load of the set that "Start serii" begins.
-  const coming = screen.startsNextExercise ? next : ex;
-  const comingLoad = screen.startsNextExercise ? (v.nextExercise?.target.load ?? null) : screen.entryInitial.load;
-  const comingText = typed?.exIdx === v.nextSetExIdx ? typed.text : loadText(v.chosen?.exIdx === v.nextSetExIdx ? v.chosen.load : comingLoad);
+  const coming = onNext ? next : ex;
+  const comingIdx = saving ? (onNext ? v.exIdx + 1 : plannedDone ? null : v.exIdx) : v.nextSetExIdx;
+  const comingLoad = onNext ? (v.nextExercise?.target.load ?? null) : screen.entryInitial.load;
+  const comingText = typed?.exIdx === comingIdx ? typed.text : loadText(v.chosen?.exIdx === comingIdx ? v.chosen.load : comingLoad);
 
   function changeLoad(text: string) {
     setTyped({ exIdx: v.nextSetExIdx!, text });
@@ -93,10 +101,11 @@ export function ActiveWorkout({
       : { exercise: ex, planned: v.plannedSets, done: v.setsDone, target: screen.shownTarget };
   // The load chosen during the rest is the target from then on.
   const chosenLoad = v.chosen?.exIdx === v.exIdx + (onNext ? 1 : 0) ? v.chosen.load : null;
+  const entryTarget = v.chosen?.exIdx === v.exIdx && v.chosen.load !== null ? { ...screen.shownTarget, load: v.chosen.load } : screen.shownTarget;
   const target = chosenLoad === null ? shown.target : { ...shown.target, load: chosenLoad };
   // With all sets done and nothing after them it stays 3/3.
-  const finished = resting && !onNext && v.plannedDone;
-  const setNumber = shown.done.length + (finished ? 0 : 1);
+  const finished = (resting || saving) && !onNext && plannedDone;
+  const setNumber = (onNext ? 0 : doneAfter) + (finished ? 0 : 1);
 
   const counting = v.restLeftSec !== null && v.restLeftSec > 0;
   // `quiet` = only a frame: while the rest is counting down, nothing should hurry.
@@ -104,8 +113,8 @@ export function ActiveWorkout({
     if (v.paused) return { label: 'Wznów trening', run: () => resumeWorkout(id) };
     if (v.phase === 'warmup') return { label: 'Koniec rozgrzewki', run: () => endWarmup(id) };
     if (v.phase === 'set') return { label: 'Koniec serii', run: () => endSet(id) };
-    if (v.phase === 'entry') return { label: 'Zapisz serię', run: () => entry.current?.submit() };
-    if (v.nextSetExIdx === null) return { label: 'Zakończ trening', run: finish };
+    if (saving && !entryOpen) return { label: 'Zapisz serię', run: () => setLater(null) };
+    if (comingIdx === null) return { label: 'Zakończ trening', run: finish };
     return { label: 'Start serii', run: () => startSet(id), quiet: counting };
   })();
 
@@ -124,24 +133,7 @@ export function ActiveWorkout({
         )}
       </section>
 
-      {v.phase === 'entry' && (
-        <SetEntry
-          key={`${v.exIdx}-${v.setNumber}`}
-          ref={entry}
-          exercise={ex}
-          initial={screen.entryInitial}
-          measured={screen.measured}
-          last={last[v.setNumber - 1] && formatResult(ex.type, last[v.setNumber - 1]!)}
-          cards
-          onSubmit={async (r) => {
-            if (v.paused) return;
-            await saveSet(id, r);
-            setTyped(null);
-          }}
-        />
-      )}
-
-      {resting && !v.paused && v.nextSetExIdx !== null && coming && (
+      {(resting || entryOpen) && !v.paused && comingIdx !== null && coming && (
         <section className="card entry">
           <LoadStepper
             exercise={coming}
@@ -152,9 +144,8 @@ export function ActiveWorkout({
         </section>
       )}
 
-      {/* While a set is being entered, only its own result from last time: no room for more. */}
-      {v.phase !== 'entry' && !warmup && (
-        <SetTable exercise={shown.exercise} planned={shown.planned} done={shown.done} last={last} current={finished ? null : setNumber} onEdit={setEditing} />
+      {!warmup && (
+        <SetTable exercise={shown.exercise} planned={shown.planned} done={shown.done} last={onNext ? lastOfNext : last} current={finished ? null : setNumber} onEdit={setEditing} />
       )}
 
       <section className="dock" style={keyboard > 0 ? { bottom: keyboard } : undefined}>
@@ -168,7 +159,7 @@ export function ActiveWorkout({
           )}
         </p>
         <div className="main-row">
-          <MainButton key={`${v.exIdx}-${v.setNumber}-${v.phase}-${v.paused}`} onPress={main.run} quiet={main.quiet}>
+          <MainButton key={`${setKey}-${v.phase}-${v.paused}-${entryOpen}`} onPress={main.run} quiet={main.quiet}>
             {main.label}
           </MainButton>
           {!v.paused && (
@@ -192,6 +183,30 @@ export function ActiveWorkout({
           </button>
         </div>
       </section>
+
+      {entryOpen && (
+        <Dialog label="Zapisz serię" className="sheet light" tapOutside={false} onClose={() => setLater(setKey)}>
+          <h2>{ex.name}</h2>
+          <p className="muted">
+            {capital(setTitle(ex, v.setNumber, v.plannedSets))} · cel: {formatTarget(ex.type, entryTarget)}
+          </p>
+          <SetEntry
+            key={setKey}
+            exercise={ex}
+            initial={screen.entryInitial}
+            measured={screen.measured}
+            last={last[v.setNumber - 1] && formatResult(ex.type, last[v.setNumber - 1]!)}
+            boxes
+            submitLabel="Zapisz serię"
+            onSubmit={async (r) => {
+              await saveSet(id, r);
+              setTyped(null);
+            }}
+            cancelLabel="Później"
+            onCancel={() => setLater(setKey)}
+          />
+        </Dialog>
+      )}
 
       {edited && (
         <Dialog label="Popraw serię" className="sheet" onClose={() => setEditing(null)}>
@@ -217,7 +232,7 @@ export function ActiveWorkout({
           unsaved={v.phase === 'set' || v.phase === 'entry'}
           onClose={() => setMore(false)}
           extraSetLabel={onNext ? `Seria dodatkowa: ${ex.name}` : 'Seria dodatkowa'}
-          onCorrectLast={onNext && v.setsDone.length > 0 ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
+          onCorrectLast={onNext && !saving && v.setsDone.length > 0 ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
           onExtraSet={v.plannedDone && resting && !v.paused ? () => startSet(id, { extra: true }) : undefined}
           onSkip={resting && !v.paused && !v.plannedDone && !v.isLastExercise ? () => skipExercise(id) : undefined}
           onFinish={finish}
@@ -229,16 +244,18 @@ export function ActiveWorkout({
   );
 }
 
+/** Sets of the exercise in its last workout; empty while loading. */
+function useLastSets(exerciseId = ''): SetLog[] {
+  const progress = useExerciseProgress(exerciseId);
+  return progress?.exercise.id === exerciseId ? (progress.history[0]?.sets.map((x) => x.set) ?? []) : [];
+}
+
 /**
  * The one main button. It changes meaning in place, so for a moment after each change (it is
  * remounted by its key) it ignores taps: a double tap must not also do the next step.
  */
 function MainButton({ onPress, quiet = false, children }: { onPress: () => unknown; quiet?: boolean; children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const id = window.setTimeout(() => setReady(true), 500);
-    return () => window.clearTimeout(id);
-  }, []);
+  const ready = useSettled();
   return (
     <button className={`btn big ${quiet ? 'secondary' : ''}`} disabled={!ready} onClick={onPress}>
       {children}
@@ -372,6 +389,8 @@ function MoreSheet({
   );
 }
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** "seria 2/3", "seria 2/3 · P", "seria dodatkowa". */
 function setTitle(exercise: Exercise, number: number, planned: number): string {
   const side = sideOfSet(exercise, number - 1);
@@ -383,8 +402,8 @@ function Timer({ v, set }: { v: WorkoutView; set: string }) {
   const over = v.restLeftSec !== null && v.restLeftSec < 0;
   const shown = v.restLeftSec === null ? v.phaseElapsedSec : Math.abs(v.restLeftSec);
   // In the warm-up the heading already says it.
-  const word = v.paused ? 'Pauza' : v.phase === 'warmup' || v.phase === 'set' ? '' : v.phase === 'entry' ? 'Zapisz' : 'Przerwa';
-  const title = v.phase === 'warmup' ? word : word ? `${word} · ${set}` : set.replace('s', 'S');
+  const word = v.paused ? 'Pauza' : v.phase === 'warmup' || v.phase === 'set' ? '' : 'Przerwa';
+  const title = v.phase === 'warmup' ? word : word ? `${word} · ${set}` : capital(set);
   return (
     <div className={`timer ${v.paused ? 'paused' : over ? 'over' : ''}`}>
       {title && <span className="timer-label" aria-live="polite">{title}</span>}

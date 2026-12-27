@@ -388,99 +388,67 @@ h2 .muted {
   margin-bottom: 6px;
 }
 
-/*
- * The load and the result fill the screen down to the dock. The timer does not grow: it must not
- * move when a set ends. Not while typing: the keyboard would cover the field.
- */
-:root:not([data-keyboard]) .workout > .entry:not(.card) {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+/* A set just done: the load and the result are two boxes in the window. */
+.entry .box {
+  margin-bottom: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  background: var(--bg);
 }
 
-:root:not([data-keyboard]) .workout > .entry:not(.card) > .card {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.entry .box .field {
+  margin-bottom: 0;
 }
 
-/* The tap area of "Zmień" is taller than the line: it reaches into the space around it. */
-.entry .load-line .entry-line {
-  margin: -10px 0;
-}
-
-/* As big and as high as the field that "Zmień" opens. */
-.entry .big-value {
-  margin: 6px 0 0;
-  font-size: var(--text-2xl);
+.entry .box strong {
   font-weight: 700;
-  line-height: 60px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
+.entry .box .entry-line {
+  min-height: 28px;
+}
+
+.entry .main-row {
+  margin-top: 12px;
+}
+
+.entry .main-row .btn {
+  flex: 1;
+}
+
+.entry .main-row .btn:first-child {
+  flex: 2;
+}
+
+/* Locked only for a moment: no flicker. */
+.entry .btn:disabled {
+  opacity: 1;
+}
+
+/* The tap area of "Zmień" is taller than the line: it reaches into the edges of the box. */
 .load-line .link {
   min-height: var(--tap-min);
+  margin: -8px 0;
   padding-right: 0;
 }
 
-.last-time {
+.entry .last-time {
   font-size: var(--text-label);
   font-weight: 400;
   color: var(--muted);
 }
 
-.last-time strong {
+.entry .last-time strong {
   font-weight: 600;
   color: var(--text);
 }
 
-.entry .big-value.none {
-  font-size: var(--text-body);
+.entry .entry-line .muted {
   font-weight: 400;
-  color: var(--muted);
 }
 
 .entry .entry-line .error {
   margin: 0;
-}
-
-/* The tallest phones: bigger numbers instead of more empty space. */
-@media (min-height: 900px) {
-  .workout .entry .big-value:not(.none),
-  .workout .entry .card .stepper input {
-    font-size: var(--text-3xl);
-  }
-
-  .workout .entry .card .value-row > * {
-    height: 52px;
-    font-size: var(--text-xl);
-  }
-}
-
-/* The smallest: the load in one line, so that the numbers stay above the dock. */
-@media (max-height: 600px) {
-  .entry .load-line {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .entry .load-line .entry-line {
-    display: contents;
-  }
-
-  .entry .big-value {
-    margin: 0;
-    line-height: 24px;
-    font-size: var(--text-body);
-  }
-
-  .load-line .link {
-    order: 1;
-    margin: -10px 0 -10px auto;
-  }
 }
 
 /* Typing: keep only the main button above the keyboard. */
@@ -585,6 +553,10 @@ h2 .muted {
   background: rgba(0, 0, 0, 0.5);
 }
 
+.sheet.light::backdrop {
+  background: rgba(0, 0, 0, 0.2);
+}
+
 .dialog-body {
   padding: 20px 16px 16px;
 }
@@ -597,6 +569,10 @@ h2 .muted {
 .sheet h2 {
   margin: 0 0 12px;
   font-size: var(--text-lg);
+}
+
+.sheet h2:has(+ p.muted) {
+  margin-bottom: 0;
 }
 
 .dialog-body p {

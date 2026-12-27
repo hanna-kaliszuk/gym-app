@@ -181,20 +181,35 @@ export function WeekdayChips({ value, onChange }: { value: Weekday[]; onChange: 
 export const formatRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`);
 
 /**
+ * False for a moment after mounting. For a button that appears where another one was just
+ * tapped: a double tap must not also do the next step.
+ */
+export function useSettled(): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setSettled(true), 500);
+    return () => window.clearTimeout(id);
+  }, []);
+  return settled;
+}
+
+/**
  * A window over the screen; mount it to open, unmount to close. The screen behind is inactive;
- * Esc and a tap outside call `onClose`.
+ * Esc and a tap outside call `onClose` (with `tapOutside={false}` only Esc: nothing typed is lost).
  */
 export function Dialog({
   label,
   className,
   role,
+  tapOutside = true,
   onClose,
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom, "popup" = in the middle. */
-  className: 'sheet' | 'popup';
+  /** "sheet" = from the bottom ("light" = the screen behind stays readable), "popup" = in the middle. */
+  className: 'sheet' | 'sheet light' | 'popup';
   role?: 'alertdialog';
+  tapOutside?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -214,13 +229,13 @@ export function Dialog({
       aria-label={label}
       tabIndex={-1}
       // A sheet at the bottom has to move above the keyboard.
-      style={keyboard > 0 && className === 'sheet' ? { marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 24}px)` } : undefined}
+      style={keyboard > 0 && className !== 'popup' ? { marginBottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 24}px)` } : undefined}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
       // A tap outside the content lands on the dialog itself.
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => tapOutside && e.target === e.currentTarget && onClose()}
     >
       <div className="dialog-body">{children}</div>
     </dialog>

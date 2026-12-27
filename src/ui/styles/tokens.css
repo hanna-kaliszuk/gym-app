@@ -42,7 +42,6 @@
   --text-xl: 1.375rem; /* exercise name, main button */
   --text-2xl: 1.75rem; /* screen title, key numbers */
   --text-2xl-small: 1.5rem; /* screen title on the narrowest phones */
-  --text-3xl: 2.25rem; /* key numbers on the tallest phones */
   --text-timer: 4.5rem;
   --text-timer-small: 3.25rem; /* small phones */
   --line-height: 1.4;

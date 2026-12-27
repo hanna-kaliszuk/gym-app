@@ -65,26 +65,32 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expectTimer(page, '0:40', 'up');
   await page.getByRole('button', { name: 'Koniec serii' }).click();
 
-  const [load, reps] = [page.locator('.stepper input'), page.locator('.value-row input')];
+  // Saving the set is a window over the rest, which already counts and shows the next set
+  const sheet = page.getByRole('dialog', { name: 'Zapisz serię' });
+  await expect(sheet).toContainText('Lat pulldown');
+  await expect(sheet).toContainText('Seria 1/3 · cel: 8 powt.');
+  await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/3');
+  await expectTimer(page, '1:30', 'down');
+  // "Później" leaves it for a moment; the main button brings it back, a tap outside does not close it
+  await sheet.getByRole('button', { name: 'Później' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('.stepper')).toHaveCount(0); // first this set, then the next one
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await page.mouse.click(100, 100);
+  await expect(sheet).toBeVisible();
+  // The last one: in the window when it is open, else in the rest
+  const [load, reps] = [page.locator('.stepper input').last(), page.locator('.value-row input')];
   await expect(load).toHaveValue('');
   await expect(reps).toHaveValue('8');
   // Always 6–12, all in view on this phone
   const row = page.locator('.value-row');
   await expect(row.locator('button')).toHaveText(['6', '7', '9', '10', '11', '12']);
   await expect(reps).toBeInViewport({ ratio: 1 });
-  // The cards fill the screen: only the gap between cards is left above the dock
-  const bottom = await page.locator('.workout > .entry > .card').last().evaluate((el) => el.getBoundingClientRect().bottom);
-  const dock = await page.locator('.dock').evaluate((el) => el.getBoundingClientRect().top);
-  expect(dock - bottom).toBeGreaterThan(0);
-  expect(dock - bottom).toBeLessThanOrEqual(12);
   expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   // Saving without a load: a popup says so, then leads to the marked field
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Wpisz ciężar');
   await page.getByRole('button', { name: 'Uzupełnij' }).click();
-  // The message does not push the numbers below the dock
-  const [numbers, buttons] = [(await row.boundingBox())!, (await page.locator('.dock').boundingBox())!];
-  expect(numbers.y + numbers.height).toBeLessThanOrEqual(buttons.y);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(load).toBeFocused();
   await expect(load).toHaveAttribute('aria-invalid', 'true');
@@ -120,8 +126,8 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   // Keeps the load used in this workout; after a set it is only a line of text
   const loadLine = page.locator('.load-line');
-  await expect(loadLine).toHaveText(/^Ciężar.*42,5 kg$/);
-  await expect(load).toHaveCount(0);
+  await expect(loadLine).toContainText('Ciężar: 42,5 kg');
+  await expect(sheet.locator('.stepper')).toHaveCount(0);
   await expect(reps).toHaveValue('8');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
 
@@ -152,7 +158,10 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.timer-label')).toHaveText('Seria 3/3');
   await page.reload();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await expect(loadLine).toHaveText(/^Ciężar.*45 kg$/); // as set during the rest
+  await expect(loadLine).toContainText('Ciężar: 45 kg'); // as set during the rest
+  // The last set: the window is about it, the rest behind already about the next exercise
+  await expect(sheet).toContainText('Lat pulldownSeria 3/3');
+  await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
   // A mistake can still be corrected: "Zmień" opens the field
   await loadLine.getByRole('button', { name: 'Zmień' }).click();
   await expect(load).toHaveValue('45');
@@ -212,9 +221,12 @@ test('small phone: load, reps and the save button are all visible; settings are 
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
-  const reps = (await page.locator('.value-row').boundingBox())!;
-  const dock = (await page.locator('.dock').boundingBox())!;
-  expect(reps.y + reps.height).toBeLessThanOrEqual(dock.y);
+  const sheet = page.getByRole('dialog');
+  for (const part of ['.stepper', '.value-row', '.btn']) await expect(sheet.locator(part).first()).toBeInViewport({ ratio: 1 });
+  // The clock of the rest stays in view above the window
+  const clock = (await page.locator('.timer-digits').boundingBox())!;
+  expect(clock.y + clock.height).toBeLessThanOrEqual((await sheet.boundingBox())!.y);
+  await sheet.getByRole('button', { name: 'Później' }).click();
 
   await page.getByRole('button', { name: 'Więcej' }).click();
   await expect(page.getByRole('button', { name: 'Seria dodatkowa' })).toHaveCount(0); // only after the planned sets
@@ -247,7 +259,7 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
 
   await start('Góra', 2); // Push-up 10–20
   await expect(page.locator('.ex-name')).toHaveText('Push-up');
-  await expect(page.locator('.load-line')).toHaveText(/^Obciążenie.*bez obciążenia$/);
+  await expect(page.locator('.load-line')).toContainText('Obciążenie: brak');
   await expect(page.getByRole('button', { name: 'Dodaj', exact: true })).toBeVisible();
   await expect(picked).toHaveValue('10');
   await expect(picked).toBeInViewport({ ratio: 1 });
@@ -255,18 +267,18 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
   await expect(numbers.last()).toHaveText('20');
   await numbers.last().click();
   await expect(picked).toHaveValue('20');
+  await page.getByRole('button', { name: 'Później' }).click();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
 
   // Seconds are not entered: the result is the time of the set (one set = one side)
   await start('Extra', 0, '00:35', '20'); // Farmer walk 20–40 s, one-sided
-  await expect(page.getByText('Czas serii')).toBeVisible();
-  await expect(page.locator('.big-value').last()).toHaveText(/^3[5-7] s$/);
+  await expect(page.getByText(/^Czas serii: 3[5-7] s$/)).toBeVisible();
   await expect(picked).toHaveCount(0);
   // The title says which side it is: left, then right
-  await expect(page.locator('.timer-label')).toHaveText('Zapisz · seria 1/2 · L');
-  await expect(page.locator('.load-line')).toHaveText(/^Obciążenie.*20 kg$/);
+  await expect(page.getByRole('dialog')).toContainText('Seria 1/2 · L · cel: 20 kg × 20 s');
+  await expect(page.locator('.load-line')).toContainText('Obciążenie: 20 kg');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/2 · P');
   await expect(page.locator('.set-table tbody th')).toHaveText(['1 L', '2 P']);
@@ -335,7 +347,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await page.locator('.stepper input').nth(0).fill('40');
+  await page.locator('.stepper input').last().fill('40');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await finish();
   await page.getByRole('button', { name: 'Gotowe' }).click();
@@ -402,7 +414,7 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.clock.fastForward('00:30');
   await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await page.locator('.stepper input').nth(0).fill('40');
+  await page.locator('.stepper input').last().fill('40');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expectTimer(page, '1:30', 'down');
   await page.clock.fastForward('00:20');
