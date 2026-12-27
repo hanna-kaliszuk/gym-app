@@ -4,6 +4,7 @@ import { saveFile, type SaveResult } from '../backup/saveFile';
 import { CURRENT, changesSince, type Release } from '../changelog';
 import { db, requestPersistentStorage } from '../db/db';
 import * as p from '../db/plans';
+import { resetAll } from '../db/reset';
 import type { Activity } from '../db/types';
 import { applyImport, buildImportPreview, type ImportPreview } from '../import/applyImport';
 import { parsePlanMarkdown, type ParsedPlanFile } from '../import/planMarkdown';
@@ -117,6 +118,11 @@ export async function restoreFromBackup(parsed: backup.ParsedBackup): Promise<{ 
   await backup.restoreBackup(db, parsed);
   return { theme: parsed.tables.settings.find((s) => s.key === 'theme')?.value === 'dark' ? 'dark' : 'light' };
 }
+
+// --- Reset -----------------------------------------------------------------------------------------
+
+/** Deletes ALL data for good (all or nothing); the app is as on the first launch. Ask first. */
+export const resetAllData = () => resetAll(db);
 
 // --- Updates ---------------------------------------------------------------------------------------
 

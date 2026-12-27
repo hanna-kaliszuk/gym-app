@@ -18,9 +18,21 @@ const listedIn = (choice: PeriodChoice, history: WorkoutHistoryItem[]) => {
   return history.filter((h) => inPeriod(period, h.session.startedAt));
 };
 
+const hintKey = (name: 'day' | 'month') => `hint-calendar-${name}`;
+
+/** The hints are shown again, as on the first launch. */
+export function forgetHints() {
+  try {
+    localStorage.removeItem(hintKey('day'));
+    localStorage.removeItem(hintKey('month'));
+  } catch {
+    /* private mode */
+  }
+}
+
 /** A hint about tapping the calendar goes away once it has been done (kept on this device). */
 function useHint(name: 'day' | 'month'): [visible: boolean, done: () => void] {
-  const key = `hint-calendar-${name}`;
+  const key = hintKey(name);
   const [visible, setVisible] = useState(() => {
     try {
       return localStorage.getItem(key) === null;

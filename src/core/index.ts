@@ -102,6 +102,7 @@ export {
   exportBackup,
   readBackupFile,
   restoreFromBackup,
+  resetAllData,
   APP_VERSION,
   checkForUpdates,
   applyUpdate,

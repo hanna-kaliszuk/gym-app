@@ -2767,6 +2767,46 @@ section + section > .list-title {
   }
 }
 
+/* --- Deleting all data ----------------------------------------------------- */
+
+/* Well away from the lists: not to be tapped by the way. */
+.btn.reset-btn {
+  margin-top: 40px;
+}
+
+/* What has to be typed: in its own line, in one piece, not to be copied. */
+.reset-phrase {
+  display: block;
+  margin-top: 4px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.window .reset-ask {
+  margin-inline: 0;
+}
+
+.window .reset-field {
+  margin-top: 16px;
+}
+
+/* The whole phrase in one line, also as it is typed. */
+@media (max-width: 350px) {
+  .reset-phrase {
+    font-size: 1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .window .reset-field label {
+    padding: 0 10px;
+  }
+
+  .window .reset-field input {
+    font-size: 1rem;
+    letter-spacing: -0.02em;
+  }
+}
+
 /* --- Windows in the middle of the screen, in the style of "Dziś" ------------- */
 
 .window {
@@ -2999,9 +3039,12 @@ section + section > .list-title {
   margin-top: 24px;
 }
 
-.window .btn.danger-btn {
-  background: var(--danger);
-  box-shadow: var(--shadow-float);
+.window .btn.danger-btn,
+.btn.raised.danger-btn {
+  background: var(--danger-action);
+  box-shadow: var(--shadow-danger);
+  color: var(--on-danger);
+  font-weight: 700;
 }
 
 .window .btn.quiet {

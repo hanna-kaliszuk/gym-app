@@ -6,6 +6,7 @@ import { ArchivePage } from './settings/ArchivePage';
 import { BackupCard } from './settings/BackupCard';
 import { ExercisesPage } from './settings/ExercisesPage';
 import { PlanFromFile } from './settings/PlanFromFile';
+import { ResetData } from './settings/ResetData';
 import { UpdatesCard } from './settings/UpdatesCard';
 
 export type SettingsPage = 'list' | 'exercises' | 'activities' | 'import' | 'archive' | 'backup' | 'updates';
@@ -24,9 +25,18 @@ const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (ba
 };
 
 /** A short list; each row opens its own page. The backup and the version also say how they are now. */
-export function SettingsScreen({ page, onPage }: { page: SettingsPage; onPage: (page: SettingsPage) => void }) {
+export function SettingsScreen({
+  page,
+  onPage,
+  onReset,
+}: {
+  page: SettingsPage;
+  onPage: (page: SettingsPage) => void;
+  /** All data has been deleted. */
+  onReset: () => void;
+}) {
   useLayoutEffect(() => window.scrollTo(0, 0), [page]);
-  if (page === 'list') return <SettingsList onPage={onPage} />;
+  if (page === 'list') return <SettingsList onPage={onPage} onReset={onReset} />;
   return (
     <div className="settings">
       {page !== 'exercises' && <BackLink onClick={() => onPage('list')} label="Ustawienia" />}
@@ -37,7 +47,7 @@ export function SettingsScreen({ page, onPage }: { page: SettingsPage; onPage: (
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
-function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
+function SettingsList({ onPage, onReset }: { onPage: (page: SettingsPage) => void; onReset: () => void }) {
   const lastExport = useLastExport();
   const home = useTrainingHome();
   const updateReady = useUpdateReady();
@@ -59,6 +69,7 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
           {updateReady ? 'dostępna nowa wersja' : `wersja ${APP_VERSION.version}`}
         </Row>
       </Group>
+      <ResetData onDone={onReset} />
     </div>
   );
 }

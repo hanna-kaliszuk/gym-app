@@ -127,6 +127,59 @@ test('export → wiped app → import restores workouts, measurements and photos
   await fresh.close();
 });
 
+test('all data can be deleted, only after typing the phrase', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Włącz ciemny motyw' }).click();
+
+  const open = async () => {
+    await page.getByRole('button', { name: 'Ustawienia', exact: true }).click();
+    await page.getByRole('button', { name: 'Wyzeruj dane' }).click();
+  };
+  const question = page.getByRole('alertdialog');
+  const field = question.getByLabel('Potwierdzenie');
+  const confirm = question.getByRole('button', { name: 'Wyzeruj' });
+
+  // Nothing, a part of it, or something else is not enough; a paste does nothing
+  await open();
+  await expect(confirm).toBeDisabled();
+  await field.fill('chcewyzerowac');
+  await expect(confirm).toBeDisabled();
+  await field.fill('ChceWyzerowacWszystkieDane');
+  await expect(confirm).toBeDisabled();
+  await field.fill('');
+  const pasteAllowed = await field.evaluate((e) => e.dispatchEvent(new Event('paste', { bubbles: true, cancelable: true })));
+  expect(pasteAllowed).toBe(false);
+
+  // Cancelled: the data stays, and the phrase has to be typed again
+  await field.pressSequentially('chcewyzerowacwszystkiedane');
+  await expect(confirm).toBeEnabled();
+  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
+  await expect(page.locator('.swipe-row')).toHaveCount(7);
+  await open();
+  await expect(field).toHaveValue('');
+
+  // Confirmed: the app is as on the first launch, also after opening it again
+  await field.pressSequentially('chcewyzerowacwszystkiedane');
+  await confirm.click();
+  await expect(page.getByText('Zacznij od planu')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.getByText('Zacznij od planu')).toBeVisible();
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Brak ćwiczeń' })).toBeVisible();
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await expect(page.getByLabel('Waga ciała (kg)')).toBeVisible(); // built in, not user data
+
+  expect(errors).toEqual([]);
+});
+
 test('backup reminder after 30 days without an export', async ({ page }) => {
   await noShareSheet(page);
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });

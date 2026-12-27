@@ -46,7 +46,7 @@ What the UI gets from the core:
   (`undefined` while loading; `null` when the thing does not exist).
 - **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,
   `createPlan(name)`, `saveExercise(input)`, `addPhoto(file, date, pose)`, `exportBackup()`,
-  `checkForUpdates()`… Errors are thrown (or returned) as Polish messages, ready to show.
+  `resetAllData()`, `checkForUpdates()`… Errors are thrown (or returned) as Polish messages, ready to show.
 - **Helpers** for showing values: `formatNumber`, `formatDuration`, `plural`, `WEEKDAY_NAMES`…
 
 The full list, grouped by feature, is in `src/core/index.ts`.

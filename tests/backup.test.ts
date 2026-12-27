@@ -17,8 +17,9 @@ import {
   TABLES,
 } from '../src/core/backup/backup';
 import { addPhoto, saveMeasurement } from '../src/core/db/body';
-import { GymDB } from '../src/core/db/db';
+import { BUILTIN_METRICS, GymDB } from '../src/core/db/db';
 import { createExercise, createPlan, addPlanItem } from '../src/core/db/plans';
+import { resetAll } from '../src/core/db/reset';
 import { startSession } from '../src/core/db/repo';
 import { endSet, endWarmup, finishWorkout, saveSet, startSet } from '../src/core/db/workout';
 
@@ -271,5 +272,32 @@ describe('backup reminder (spec §11: more than 30 days)', () => {
     expect(await oldestDataAt(db)).toBe(1_000); // the workout started at t=1000
     await markExported(db, 42);
     expect((await db.settings.get(LAST_EXPORT_KEY))?.value).toBe(42);
+  });
+});
+
+describe('deleting all data', () => {
+  it('empties every table; only the built-in measurements are left, as on the first launch', async () => {
+    await seed(db);
+    expect(await db.sets.count()).toBeGreaterThan(0);
+    expect(await db.photos.count()).toBeGreaterThan(0);
+    await resetAll(db);
+    for (const table of db.tables) if (table.name !== 'metrics') expect(await table.count(), table.name).toBe(0);
+    const fresh = new GymDB(`backup-${n++}`);
+    expect(await db.metrics.toArray()).toEqual(await fresh.metrics.toArray());
+    expect(await db.metrics.count()).toBe(BUILTIN_METRICS.length);
+    await fresh.delete();
+  });
+
+  it('if anything fails, nothing is deleted', async () => {
+    await seed(db);
+    const before = await db.sets.count();
+    const fail = () => {
+      throw new Error('disk');
+    };
+    db.metrics.hook('creating', fail);
+    await expect(resetAll(db)).rejects.toThrow();
+    db.metrics.hook('creating').unsubscribe(fail);
+    expect(await db.sets.count()).toBe(before);
+    expect(await db.plans.count()).toBeGreaterThan(0);
   });
 });

@@ -92,7 +92,7 @@ export function App() {
         ) : inWorkout && active ? (
           <ActiveWorkout session={active} onFinished={setSummaryId} />
         ) : tab === 'settings' ? (
-          <SettingsScreen page={settings} onPage={setSettings} />
+          <SettingsScreen page={settings} onPage={setSettings} onReset={() => open('today')} />
         ) : tab === 'today' ? (
           <TrainingScreen
             onOpenBackup={() => {
