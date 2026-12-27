@@ -167,8 +167,8 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.set-table caption')).toHaveText('Lat pulldown');
   await expect(page.locator('.set-table tbody tr')).toHaveText([/42,5 kg × 10/, /42,5 kg × 8/, /–/]);
   await expect(page.locator('.set-table [aria-current] th')).toHaveText('3');
-  // A mistake can still be corrected: "Zmień" opens the field
-  await loadLine.getByRole('button', { name: 'Zmień' }).click();
+  // A mistake can still be corrected: the pencil opens the field
+  await loadLine.getByRole('button', { name: 'Zmień ciężar' }).click();
   await expect(load).toHaveValue('45');
   await load.fill('47,5');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
@@ -270,7 +270,7 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   // The load changed only in the window: the target and the picked reps follow it too
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await sheet.getByRole('button', { name: 'Zmień' }).click();
+  await sheet.getByRole('button', { name: 'Zmień ciężar' }).click();
   await sheet.getByRole('button', { name: 'zwiększ' }).click();
   await sheet.getByRole('button', { name: 'zwiększ' }).click();
   await expect(sheet).toContainText('Seria 3/3 · cel: 45 kg × 8');
@@ -414,7 +414,7 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
   await start('Góra', 2); // Push-up 10–20
   await expect(page.locator('.ex-name')).toHaveText('Push-up');
   await expect(page.locator('.load-line')).toContainText('Obciążenie: brak');
-  await expect(page.getByRole('button', { name: 'Dodaj', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dodaj obciążenie' })).toBeVisible();
   await expect(picked).toHaveValue('10');
   await expect(picked).toBeInViewport({ ratio: 1 });
   await expect(numbers.first()).toHaveText('6');

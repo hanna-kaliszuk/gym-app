@@ -63,6 +63,14 @@ export function PeriodPicker({
 }
 
 /** Needs attention; always next to words that say what. */
+export function PencilIcon() {
+  return (
+    <svg className="pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20z" />
+    </svg>
+  );
+}
+
 export function WarningIcon() {
   return (
     <svg className="warning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

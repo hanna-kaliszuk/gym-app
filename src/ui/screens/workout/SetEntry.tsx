@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise, type SetResult } from '../../../core';
-import { Dialog, useSettled } from '../../components';
+import { Dialog, PencilIcon, useSettled } from '../../components';
 import { valueChoices } from '../../valueChoices';
 
 export function loadLabel(ex: Exercise): string {
@@ -160,7 +160,7 @@ function ValueRow({
 
 /**
  * Entry of one set: load + reps/seconds. `boxes`: for a set just done. Load and result are two
- * boxes; the load was set before the set, so it is only text with "Zmień".
+ * boxes; the load was set before the set, so it is only text with a pencil.
  */
 export function SetEntry({
   exercise,
@@ -256,8 +256,13 @@ export function SetEntry({
             <span>
               {loadLabel(exercise)}: {noLoad ? <span className="muted">brak</span> : <strong>{load} kg</strong>}
             </span>
-            <button type="button" className="link" onClick={() => setLoadOpen(true)}>
-              {noLoad ? 'Dodaj' : 'Zmień'}
+            <button
+              type="button"
+              className="link"
+              aria-label={`${noLoad ? 'Dodaj' : 'Zmień'} ${loadLabel(exercise).toLowerCase()}`}
+              onClick={() => setLoadOpen(true)}
+            >
+              <PencilIcon />
             </button>
           </div>
         )}

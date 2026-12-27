@@ -425,11 +425,20 @@ h2 .muted {
   opacity: 1;
 }
 
-/* The tap area of "Zmień" is taller than the line: it reaches into the edges of the box. */
+/* The tap area of the pencil is bigger than the line: it reaches into the edges of the box. */
 .load-line .link {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
   min-height: var(--tap-min);
-  margin: -8px 0;
-  padding-right: 0;
+  margin: -8px -12px -8px 0;
+  padding: 0;
+}
+
+.load-line .pencil {
+  width: 22px;
+  height: 22px;
+  color: var(--text);
 }
 
 .entry .last-time {

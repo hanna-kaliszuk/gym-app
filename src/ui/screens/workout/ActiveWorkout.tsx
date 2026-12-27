@@ -26,7 +26,7 @@ import {
   type WorkoutScreen,
   type WorkoutView,
 } from '../../../core';
-import { Dialog, useSettled } from '../../components';
+import { Dialog, PencilIcon, useSettled } from '../../components';
 import { formatResult, formatTarget } from '../../format';
 import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
 import { LoadStepper, loadLabel, loadText, SetEntry } from './SetEntry';
@@ -484,13 +484,5 @@ function Timer({ v, set }: { v: WorkoutView; set: string }) {
       {title && <span className="timer-label" aria-live="polite">{title}</span>}
       <span className="timer-digits">{over ? '+' : ''}{formatDuration(shown)}</span>
     </div>
-  );
-}
-
-function PencilIcon() {
-  return (
-    <svg className="pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20z" />
-    </svg>
   );
 }
