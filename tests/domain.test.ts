@@ -131,6 +131,15 @@ describe('week summary (decision 14)', () => {
     expect(s.nextPlan?.id).toBe('B');
   });
 
+  it('the goal is met with as many workouts as training days, never without training days', () => {
+    const [a, b, c] = [4, 5, 6].map((d) => session(new Date(2027, 0, d))) as [Session, Session, Session];
+    const met = (sessions: Session[], of = plans) => weekSummary(of, sessions, setsOf(sessions), [], [], now).goalMet;
+    expect(met([a])).toBe(false);
+    expect(met([a, b])).toBe(true);
+    expect(met([a, b, c])).toBe(true);
+    expect(met([a], [])).toBe(false);
+  });
+
   it('days of the week: trained, still ahead, today', () => {
     const marks = (sessions: Session[], at = now, sets = setsOf(sessions)) =>
       weekSummary(plans, sessions, sets, [], [], at)

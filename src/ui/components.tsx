@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type InputHTMLAttributes } from 'react';
-import { WEEKDAY_NAMES, type Weekday } from '../core';
+import { WEEKDAY_NAMES, periodOf, type PeriodChoice, type Weekday } from '../core';
 import { useKeyboardHeight } from './hooks';
-import { periodLabel, periodOf, RANGES, type PeriodChoice } from './periods';
+import { periodLabel, RANGES } from './periods';
 
 /**
  * Local copy of a stored value that updates immediately on input and re-syncs when the stored

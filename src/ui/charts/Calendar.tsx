@@ -1,7 +1,6 @@
 import type { MouseEvent } from 'react';
-import { dateKey } from '../../core';
+import { dateKey, weeksOf, type Period } from '../../core';
 import { WEEKDAY_SHORT } from '../components';
-import { weeksOf, type Period } from '../periods';
 
 const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
 const MONTH_YEAR = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' });

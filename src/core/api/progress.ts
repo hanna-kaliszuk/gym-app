@@ -3,6 +3,7 @@ import * as body from '../db/body';
 import { db } from '../db/db';
 import type { Exercise, Measurement, Metric, Photo, PhotoPose, SetLog } from '../db/types';
 import { parseNumber } from '../domain/numbers';
+import { inPeriod, periodOf, type PeriodChoice } from '../domain/periods';
 import { exerciseHistory, metricSeries, metricSummary, type MetricSummary } from '../domain/progress';
 import { bestSet, chartSeries, recordSetIds, type ChartMetric } from '../domain/records';
 import { processPhoto } from '../photos/processImage';
@@ -53,6 +54,30 @@ export function useExerciseProgress(exerciseId: string): ExerciseProgressData | 
       history: history.map((h) => ({ ...h, sets: h.sets.map((set) => ({ set, isRecord: records.has(set.id) })) })),
     };
   }, [exerciseId]);
+}
+
+/** The part of an exercise's chart and history that falls in one period. */
+export function exerciseInPeriod(
+  { points, history }: Pick<ExerciseProgressData, 'points' | 'history'>,
+  choice: PeriodChoice,
+  now: Date,
+): Pick<ExerciseProgressData, 'points' | 'history'> {
+  const period = periodOf(choice, now);
+  return {
+    points: points.filter((p) => inPeriod(period, p.date)),
+    history: history.filter((h) => inPeriod(period, h.date)),
+  };
+}
+
+export interface ExercisePeriodData extends ExerciseProgressData {
+  /** Points and history of the chosen period only; the record and `history` are of all time. */
+  shown: Pick<ExerciseProgressData, 'points' | 'history'>;
+}
+
+/** Like useExerciseProgress, with the part for the chosen period. */
+export function useExercisePeriod(exerciseId: string, choice: PeriodChoice): ExercisePeriodData | null | undefined {
+  const data = useExerciseProgress(exerciseId);
+  return data && { ...data, shown: exerciseInPeriod(data, choice, new Date()) };
 }
 
 // --- Body measurements ---------------------------------------------------------------------------

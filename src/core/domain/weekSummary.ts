@@ -33,6 +33,8 @@ export interface WeekSummary {
   workoutsDone: number;
   /** Number of training days in the current Monday–Sunday week. */
   workoutsPlanned: number;
+  /** As many workouts as training days; never without training days. */
+  goalMet: boolean;
   activitiesDone: number;
   activitiesPlanned: number;
   nextPlan: Plan | null;
@@ -81,6 +83,7 @@ export function weekSummary(
     days,
     workoutsDone,
     workoutsPlanned,
+    goalMet: workoutsPlanned > 0 && workoutsDone >= workoutsPlanned,
     activitiesDone,
     activitiesPlanned: slots.size,
     nextPlan: nextQueuedPlan(plans, sessions),
