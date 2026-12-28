@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ExclamationIcon, PlayIcon } from './components';
+import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, PlayIcon } from './components';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -23,7 +23,7 @@ export function App() {
   const [summaryId, setSummaryId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [settings, setSettings] = useState<SettingsPage>('list');
-  // Just after „Wyzeruj dane”: „Dziś” says that it is done, until something else is opened.
+  // Just after „Wyzeruj dane”: a window over „Dziś” says that it is done.
   const [wiped, setWiped] = useState(false);
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
   // Name of a page opened inside a tab (see useTitle).
@@ -107,11 +107,7 @@ export function App() {
           />
         ) : tab === 'today' ? (
           <>
-            {wiped && (
-              <p className="wiped-note" role="status">
-                Dane zostały usunięte.
-              </p>
-            )}
+            {wiped && <WipedWindow onClose={() => setWiped(false)} />}
             <TrainingScreen
               onOpenBackup={() => {
                 open('settings');
@@ -153,6 +149,25 @@ export function App() {
       {/* Never during a workout, nor before it is known if one is waiting. */}
       {updateReady && !updateLater && !onUpdatesPage && home && !inWorkout && <UpdateWindow onLater={() => setUpdateLater(true)} />}
     </TitleContext>
+  );
+}
+
+/** Only says that „Wyzeruj dane” is done. */
+function WipedWindow({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog label="Dane zostały usunięte pomyślnie" className="window" onClose={onClose}>
+      <div className="today-head wiped">
+        <button className="icon-btn" aria-label="Zamknij" onClick={onClose}>
+          <span>
+            <CrossIcon />
+          </span>
+        </button>
+        <span className="wiped-tick">
+          <CheckIcon />
+        </span>
+        <h2>Dane zostały usunięte pomyślnie</h2>
+      </div>
+    </Dialog>
   );
 }
 

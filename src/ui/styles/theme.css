@@ -2798,10 +2798,43 @@ section + section > .list-title {
   width: auto;
 }
 
-/* On „Dziś”, right after deleting. */
-.wiped-note {
-  margin: 0 4px 16px;
-  font-weight: 600;
+/* The window on „Dziś”, right after deleting: a tick and one sentence, the cross in the corner. */
+.today-head.wiped {
+  position: relative;
+  display: block;
+  height: auto;
+  padding: 12px 0 8px;
+  text-align: center;
+}
+
+.wiped .icon-btn {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  margin: 0;
+}
+
+.wiped-tick {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--done);
+  color: var(--on-positive);
+}
+
+.wiped-tick svg {
+  width: 32px;
+  height: 32px;
+}
+
+.today-head.wiped h2 {
+  margin: 16px 0 0;
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
 /* Before the phrase is typed: a pale fill, unlike a field; the name stays easy to read. */

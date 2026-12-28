@@ -202,12 +202,15 @@ test('all data can be deleted, only after typing the phrase', async ({ page }) =
   // Confirmed: the app is as on the first launch, also after opening it again
   await field.pressSequentially('chcewyzerowacwszystkiedane');
   await confirm.click();
-  await expect(page.getByText('Dane zostały usunięte.')).toBeVisible();
+  const info = page.getByRole('dialog', { name: 'Dane zostały usunięte pomyślnie' });
+  await expect(info).toBeVisible();
+  await info.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(info).toHaveCount(0);
   await expect(page.getByText('Zacznij od planu')).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.getByText('Zacznij od planu')).toBeVisible();
-  await expect(page.getByText('Dane zostały usunięte.')).toHaveCount(0);
+  await expect(info).toHaveCount(0);
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Brak ćwiczeń' })).toBeVisible();
