@@ -56,7 +56,7 @@ data yet, and several items at once.
 | --- | --- | --- |
 | Pressing | Shrinks to 95% (small ones 92%, wide rows 97%) and springs back; no motion with reduced motion | agreed |
 | Deleting: two ways | Everywhere a row can be swiped to the left to delete it, there is also a visible button that does the same, on the page or in the window of that thing: a gesture alone cannot be found, or used with a screen reader | agreed for the whole app; missing on "Dziś" |
-| Deleting from one day | The button and the question name the day ("Usuń z czwartku"), and the question says that it goes only from that day, and what stays | agreed, to do |
+| Deleting from one day | The button and the question name the day ("Usuń z czwartku"), and the question says that it goes only from that day, and what stays | agreed |
 | Orange | Only the main action, the chosen item, an active filter | agreed |
 | Deleting, in a window | Raised, burgundy in the light theme and pink in the dark one | agreed |
 | "Wyzeruj dane" in "Ustawienia" | Transparent with a delicate outline | agreed, to do |

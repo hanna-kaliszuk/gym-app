@@ -322,6 +322,25 @@ test('the page of a day: add and delete, only on this day', async ({ page }) => 
   await question.getByRole('button', { name: 'Usuń' }).click();
   await expect(activities).toHaveText([/^Bieganie/]);
 
+  // The window of an activity: also a visible button; „Anuluj” goes back to what was typed
+  await activities.getByRole('button', { name: /^Bieganie/ }).click();
+  await expect(dialog).toContainText('są wspólne dla wszystkich dni');
+  await dialog.getByLabel('Czas (min)').fill('40');
+  await dialog.getByRole('button', { name: 'Usuń z\u00a0wtorku' }).click();
+  await expect(question).toContainText('Zostaje: środa.');
+  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(activities).toHaveText([/^Bieganie 40 min/]);
+  await activities.getByRole('button', { name: /^Bieganie/ }).click();
+  await dialog.getByRole('button', { name: 'Usuń z\u00a0wtorku' }).click();
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(activities).toHaveCount(0);
+  await back.click();
+  await page.getByRole('button', { name: /^Środa/ }).click();
+  await activities.getByRole('button', { name: /^Bieganie/ }).click();
+  await expect(dialog).not.toContainText('są wspólne'); // only one day now
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+
   // From its only day a plan goes to the extra ones; an empty section is one row that adds
   await back.click();
   await page.getByRole('button', { name: 'Niedziela: Brzuch' }).click();

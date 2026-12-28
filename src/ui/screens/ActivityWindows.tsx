@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { addOneOffActivity, deleteActivity, saveActivity, type Activity, type ActivityInput, type Weekday } from '../../core';
-import { Dialog, WeekdayChips } from '../components';
+import { Dialog, TrashIcon, WeekdayChips } from '../components';
 import { useLeavingRow } from '../SwipeRow';
+import { FROM_DAY, RemoveActivity } from './RemoveFromDay';
 
 /** Deleting an activity: its row folds up (`leaving` = its id), then it is gone. Ask first (DeleteActivity). */
 export function useDeleteActivity() {
@@ -33,7 +34,9 @@ export function DeleteActivity({ activity, onDelete, onClose }: { activity: Acti
 
 /**
  * A new activity or an existing one. `today`: opened from „Dziś”, where a new one can also be only
- * for today (ticked off at once). `day`: the day a new one is added from. `onDelete`: called after the question.
+ * for today (ticked off at once). `day`: opened from the page of this
+ * day: a new one has it chosen, an existing one is deleted only from it. `onDelete`: called after the
+ * question.
  */
 export function ActivityForm({
   activity,
@@ -70,7 +73,14 @@ export function ActivityForm({
     setSaving(false);
   }
 
-  if (activity && onDelete && deleting) return <DeleteActivity activity={activity} onDelete={onDelete} onClose={() => setDeleting(false)} />;
+  if (activity && onDelete && deleting) {
+    const back = () => setDeleting(false);
+    return day === undefined ? (
+      <DeleteActivity activity={activity} onDelete={onDelete} onClose={back} />
+    ) : (
+      <RemoveActivity activity={activity} day={day} onRemove={onDelete} onClose={back} />
+    );
+  }
 
   const kind = (value: boolean, label: string) => (
     <button
@@ -106,6 +116,10 @@ export function ActivityForm({
           <span className="unit">min</span>
         </label>
       </div>
+      {/* Opened from one day, it could look as if the changes were only for that day. */}
+      {activity && day !== undefined && activity.weekdays.length > 1 && (
+        <p className="muted small">Nazwa i{'\u00a0'}czas są wspólne dla wszystkich dni.</p>
+      )}
       {today ? (
         <div className="kinds" role="radiogroup" aria-label="Kiedy">
           {kind(true, 'Tylko dziś')}
@@ -130,8 +144,9 @@ export function ActivityForm({
         </button>
       </div>
       {onDelete && (
-        <button className="btn quiet danger-text" onClick={() => setDeleting(true)}>
-          Usuń aktywność
+        <button className="btn quiet danger-text with-icon" onClick={() => setDeleting(true)}>
+          <TrashIcon />
+          {day === undefined ? 'Usuń aktywność' : `Usuń ${FROM_DAY[day]}`}
         </button>
       )}
     </Dialog>

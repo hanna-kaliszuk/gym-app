@@ -1,0 +1,42 @@
+import { WEEKDAY_NAMES, type Activity, type Weekday } from '../../core';
+import { Dialog } from '../components';
+
+/** "ze środy": the day something is taken off. The two words stay in one line. */
+export const FROM_DAY = ['z\u00a0poniedziałku', 'z\u00a0wtorku', 'ze\u00a0środy', 'z\u00a0czwartku', 'z\u00a0piątku', 'z\u00a0soboty', 'z\u00a0niedzieli'] as const;
+
+/** The days left without this one: "wtorek, piątek". */
+export const otherDays = (days: Weekday[], day: Weekday): string =>
+  days
+    .filter((d) => d !== day)
+    .map((d) => WEEKDAY_NAMES[d])
+    .join(', ');
+
+/** The question before taking an activity off this day. */
+export function RemoveActivity({ activity, day, onRemove, onClose }: { activity: Activity; day: Weekday; onRemove: () => void; onClose: () => void }) {
+  const others = otherDays(activity.weekdays, day);
+  return (
+    <RemoveFromDay title={`Usunąć „${activity.name}” ${FROM_DAY[day]}?`} onRemove={onRemove} onClose={onClose}>
+      {others === ''
+        ? 'To jej jedyny dzień, więc aktywność zniknie całkiem. To, co już odhaczone, zostanie w\u00a0historii.'
+        : `Aktywność zniknie tylko ${FROM_DAY[day]}. Zostaje: ${others}.`}
+    </RemoveFromDay>
+  );
+}
+
+/** The question before taking something off this day; the text says what stays. */
+export function RemoveFromDay({ title, onRemove, onClose, children }: { title: string; onRemove: () => void; onClose: () => void; children: string }) {
+  return (
+    <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
+      <h2>{title}</h2>
+      <p className="muted">{children}</p>
+      <div className="row even">
+        <button className="btn secondary cancel" onClick={onClose}>
+          Anuluj
+        </button>
+        <button className="btn danger-btn" onClick={onRemove}>
+          Usuń
+        </button>
+      </div>
+    </Dialog>
+  );
+}
