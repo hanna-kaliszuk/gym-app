@@ -31,8 +31,8 @@ type View =
   | { kind: 'exercise'; id?: string; planId?: string; back: View; done?: View };
 
 /** Plan tab: the week, a day, a plan (spec §4 Plan). The exercise library is in Ustawienia. */
-export function PlanTab() {
-  const [view, setView] = useState<View>({ kind: 'plans' });
+export function PlanTab({ openPlan }: { /** Starts on the page of this plan. */ openPlan: string | null }) {
+  const [view, setView] = useState<View>(openPlan === null ? { kind: 'plans' } : { kind: 'plan', id: openPlan });
 
   switch (view.kind) {
     case 'day':

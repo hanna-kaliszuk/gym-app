@@ -28,6 +28,33 @@ async function newExercise(page: Page, o: { name: string; type?: string; lower: 
   await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
 }
 
+test('the first plan can be made from „Dziś”: its page opens, ready for exercises', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+
+  // The card is in the middle between the title and the bar
+  const [head, card, bar] = await Promise.all(
+    ['.topbar', '.first-plan', '.tabbar'].map(async (s) => {
+      const b = (await page.locator(s).boundingBox())!;
+      return { top: b.y, bottom: b.y + b.height };
+    }),
+  );
+  expect(Math.abs(card!.top - head!.bottom - (bar!.top - card!.bottom))).toBeLessThan(30);
+
+  await page.getByRole('button', { name: 'Stwórz własny plan' }).click();
+  await page.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(page.getByText('Zacznij od planu')).toBeVisible();
+  await page.getByRole('button', { name: 'Stwórz własny plan' }).click();
+  await page.getByLabel('Nazwa').fill('Góra');
+  await page.getByRole('button', { name: 'poniedziałek' }).click();
+  await page.getByRole('button', { name: 'Utwórz' }).click();
+  await expect(page.getByLabel('Nazwa planu')).toHaveValue('Góra');
+  await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('Pn');
+  await page.getByRole('button', { name: '‹ Plany' }).click();
+  await expect(page.getByRole('button', { name: /Poniedziałek.*Góra/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('build a plan by hand, reorder, workout follows the order and locks it', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) }); // Monday

@@ -61,23 +61,6 @@ export function usePlanImport(): { choose: () => void; done: boolean; error: str
   return { choose: () => input.current?.click(), done, error, ui };
 }
 
-/** "Importuj plan z pliku .md" on the empty start screen. */
-export function ImportPlan() {
-  const { choose, done, error, ui } = usePlanImport();
-  return (
-    <div>
-      <button className="btn" onClick={choose}>
-        Importuj plan z pliku .md
-      </button>
-      <div role="status">
-        {done && <p className="small">Zaimportowano.</p>}
-        {error && <p className="error small">{error}</p>}
-      </div>
-      {ui}
-    </div>
-  );
-}
-
 /** Only what matters: what is new, what changes, and what would be lost. */
 function Preview({ file, busy, onConfirm, onClose }: { file: PlanFile; busy: boolean; onConfirm: () => void; onClose: () => void }) {
   const { parsed, preview: p } = file;

@@ -8,12 +8,13 @@ import {
   type TrainingHome,
 } from '../../core';
 import { WeekStrip } from '../charts/WeekStrip';
-import { CheckIcon, Dialog, PlayIcon, PlusIcon, WarningIcon } from '../components';
+import { CheckIcon, Dialog, FileIcon, PencilIcon, PlayIcon, PlusIcon, WarningIcon } from '../components';
 import { planFactParts, planTitle } from '../format';
 import { useNow } from '../hooks';
 import { SwipeRow } from '../SwipeRow';
 import { ActivityForm, DeleteActivity, useDeleteActivity } from './ActivityWindows';
-import { ImportPlan } from './ImportPlan';
+import { usePlanImport } from './ImportPlan';
+import { NewPlan } from './plan/PlanWindows';
 import { useStartWorkout } from './StartSheet';
 import { WeekGoalHead } from './WeekGoalHead';
 
@@ -21,6 +22,8 @@ interface Links {
   onOpenBackup: () => void;
   /** Shows the workout: one just started, or the unfinished one. */
   onOpenWorkout: () => void;
+  /** The first plan, made by hand: next its exercises, on its page. */
+  onPlanCreated: (id: string) => void;
 }
 
 /** "Dziś", the start screen: is there a workout today, and what else is there to do. */
@@ -28,19 +31,43 @@ export function TrainingScreen(links: Links) {
   // The app can stay open overnight: "today" has to follow the clock.
   useNow(60_000);
   const data = useTrainingHome();
+  // The plan exists a moment before its days are saved: the window stays until both are done.
+  const [creating, setCreating] = useState(false);
   if (!data) return null;
+  if (data.hasPlans && !creating) return <Home data={data} {...links} />;
+  return (
+    <>
+      <FirstPlan onNew={() => setCreating(true)} />
+      {creating && <NewPlan onCreated={links.onPlanCreated} onClose={() => setCreating(false)} />}
+    </>
+  );
+}
 
-  if (!data.hasPlans) {
-    return (
-      <div className="card">
+/** Without any plan (the first launch, or all data deleted): the two ways to the first one. */
+function FirstPlan({ onNew }: { onNew: () => void }) {
+  const file = usePlanImport();
+  return (
+    <>
+      <section className="start-card plan first-plan" aria-label="Pierwszy plan">
         <h2>Zacznij od planu</h2>
-        <p className="muted">Zaimportuj plan z pliku .md albo utwórz go w zakładce Plany.</p>
-        <ImportPlan />
-      </div>
-    );
-  }
-
-  return <Home data={data} {...links} />;
+        <p>Bez niego nie zaczniesz treningu.</p>
+        <p className="first-note" id="first-note">
+          Polecane
+        </p>
+        <button className="btn action with-icon" aria-describedby="first-note" onClick={file.choose}>
+          <FileIcon />
+          Wczytaj z pliku .md
+        </button>
+        <button className="btn raised with-icon" onClick={onNew}>
+          <PencilIcon />
+          Stwórz własny plan
+        </button>
+        <div role="status">{file.error && <p className="error">{file.error}</p>}</div>
+      </section>
+      {/* Outside the card: its windows do not take over the look of the card. */}
+      {file.ui}
+    </>
+  );
 }
 
 /** Start screen, meant to fit without scrolling: the week, today's workout, today's activities. */

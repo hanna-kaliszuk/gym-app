@@ -23,6 +23,8 @@ export function App() {
   const [summaryId, setSummaryId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [settings, setSettings] = useState<SettingsPage>('list');
+  // A plan just created on „Dziś”: Plany opens on its page.
+  const [newPlan, setNewPlan] = useState<string | null>(null);
   // Just after „Wyzeruj dane”: a window over „Dziś” says that it is done.
   const [wiped, setWiped] = useState(false);
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export function App() {
     setSummaryId(null);
     setStarting(false);
     setWiped(false);
+    setNewPlan(null);
     setSettings('list');
     if (next === 'progress') {
       setProgressExercise(null);
@@ -114,10 +117,14 @@ export function App() {
                 setSettings('backup');
               }}
               onOpenWorkout={() => open('workout')}
+              onPlanCreated={(id) => {
+                open('plans');
+                setNewPlan(id);
+              }}
             />
           </>
         ) : tab === 'plans' ? (
-          <PlanTab />
+          <PlanTab openPlan={newPlan} />
         ) : (
           <ProgressScreen
             key={progressKey}
