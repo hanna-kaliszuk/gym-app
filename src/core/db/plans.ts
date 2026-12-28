@@ -157,6 +157,15 @@ export async function setPlanWeekdays(db: GymDB, id: string, weekdays: Weekday[]
   });
 }
 
+/** Takes a plan off one day; without any day left it is outside the queue. */
+export async function removePlanFromDay(db: GymDB, id: string, day: Weekday): Promise<void> {
+  await db.transaction('rw', db.plans, async () => {
+    const plan = await db.plans.get(id);
+    if (!plan) throw new Error('Nie ma takiego planu');
+    await db.plans.update(id, { weekdays: plan.weekdays.filter((d) => d !== day) });
+  });
+}
+
 /** Deletes a plan. Past workouts keep their copy of the plan name and their sets. */
 export async function deletePlan(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', [db.plans, db.sessions], async () => {
@@ -294,6 +303,25 @@ export async function updateActivity(db: GymDB, id: string, input: ActivityInput
     if (!current) throw new Error('Nie ma takiej aktywności');
     const { durationMin: _old, ...rest } = current;
     await db.activities.put({ ...rest, ...cleanActivity(input) });
+  });
+}
+
+/** A regular activity also on this day; its other days stay. */
+export async function addActivityToDay(db: GymDB, id: string, day: Weekday): Promise<void> {
+  await db.transaction('rw', db.activities, async () => {
+    const activity = await db.activities.get(id);
+    if (!activity || activity.archived) throw new Error('Nie ma takiej aktywności');
+    await db.activities.update(id, { weekdays: sortedDays([...activity.weekdays, day]) });
+  });
+}
+
+/** Takes a regular activity off one day. From its only day: deleted, past check-offs are kept. */
+export async function removeActivityFromDay(db: GymDB, id: string, day: Weekday): Promise<void> {
+  await db.transaction('rw', db.activities, async () => {
+    const activity = await db.activities.get(id);
+    if (!activity) throw new Error('Nie ma takiej aktywności');
+    const weekdays = activity.weekdays.filter((d) => d !== day);
+    await db.activities.update(id, weekdays.length > 0 ? { weekdays } : { archived: true });
   });
 }
 

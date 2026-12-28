@@ -77,6 +77,8 @@ export const renamePlan = (planId: string, name: string) => p.renamePlan(db, pla
 export const deletePlan = (planId: string) => p.deletePlan(db, planId);
 /** Any number of days; none = outside the queue. */
 export const setPlanWeekdays = (planId: string, weekdays: Weekday[]) => p.setPlanWeekdays(db, planId, weekdays);
+/** Its other days stay; without any it is one of the extra plans. */
+export const removePlanFromDay = (planId: string, day: Weekday) => p.removePlanFromDay(db, planId, day);
 export const addExerciseToPlan = (planId: string, exerciseId: string) => p.addPlanItem(db, planId, exerciseId);
 export const movePlanItem = (planId: string, from: number, to: number) => p.movePlanItem(db, planId, from, to);
 export const updatePlanItem = (planId: string, index: number, changes: { sets?: number; restSec?: number }) =>

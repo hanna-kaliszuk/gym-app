@@ -33,22 +33,24 @@ export function DeleteActivity({ activity, onDelete, onClose }: { activity: Acti
 
 /**
  * A new activity or an existing one. `today`: opened from „Dziś”, where a new one can also be only
- * for today (ticked off at once). `onDelete`: called after the question.
+ * for today (ticked off at once). `day`: the day a new one is added from. `onDelete`: called after the question.
  */
 export function ActivityForm({
   activity,
   today = false,
+  day,
   onDelete,
   onClose,
 }: {
   activity?: Activity;
   today?: boolean;
+  day?: Weekday;
   onDelete?: () => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState(activity?.name ?? '');
   const [duration, setDuration] = useState(activity?.durationMin ? String(activity.durationMin) : '');
-  const [weekdays, setWeekdays] = useState<Weekday[]>(activity?.weekdays ?? []);
+  const [weekdays, setWeekdays] = useState<Weekday[]>(activity?.weekdays ?? (day === undefined ? [] : [day]));
   const [once, setOnce] = useState(today);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

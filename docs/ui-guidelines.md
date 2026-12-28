@@ -20,13 +20,14 @@ data yet, and several items at once.
 | Colour | The window is darker (`--bg`), what can be chosen or filled in on it is lighter (`--surface`), as in "Dodaj kolejną aktywność" on "Dziś". The same in every window; a window all in one light brown was tried and dropped | agreed |
 | Two equal choices | Next to each other, as two buttons with an icon, never one under the other | agreed |
 | Main action | One orange button; "Anuluj" next to it or under it | agreed |
-| Choosing from a list | No "Anuluj": a small round cross at the title closes the window ("Plany": a day with two plans, "Jaki plan w środę?") | agreed |
+| Choosing from a list | No "Anuluj": a small round cross at the title closes the window ("Plany": "Jaki plan w środę?") | agreed |
 | Text field | Its name above it, like other small headings; the field flat or a little sunken (`.well-field`), never raised like a button. First in "Nowy plan"; **! to do after "Plany": the other windows, which still have the old raised fields** | agreed |
 | Main action not possible yet | Dimmed until what is required is filled in | agreed for "Nowy plan" |
 | Hint for one state | Shown only in that state, but its place is always kept, so that the window does not jump; in line with the left edge of the headings | agreed |
 | Nothing chosen for the user | A day is selected at the start only if the window was opened from that day | agreed |
-| "Anuluj" | A full button, not bare text, but the quietest one in the window: a fill only a little different from the window, no outline, no shadow. 48 px high on its own; next to another button as high as that one | agreed: quieter than the choices |
-| — values | Class `cancel`, fill `--surface-well`. The sheets from the bottom (choosing a workout, saving a set) keep their own | agreed |
+| "Anuluj" | A full button, raised like the cards, still calmer than the main action. 48 px high on its own; next to another button as high as that one. A flat, quiet fill was tried and dropped: it looked as if it could not be tapped | agreed, to do |
+| — values | Class `cancel`, `--surface` with `--shadow-low`. The sheets from the bottom (choosing a workout, saving a set) keep their own | agreed, to do |
+| Days to choose | Two chosen days next to each other never touch: a circle of at most 38 px (narrower on small screens) with at least 4 px between them, while the whole cell stays tappable. In every window with days | agreed, to do |
 
 ## Lists and cards
 
@@ -40,11 +41,12 @@ data yet, and several items at once.
 | — values | `--shadow-low`; also for the cards in every window | agreed |
 | Name of the plan in a row | Capitals, in a colour close to the name of the day, clearly stronger than free days | agreed |
 | — values | `--on-tile` | agreed |
-| Two plans on one day | Under each other with a "+" after the first name; one arrow, which opens a window to choose | agreed |
+| Two plans on one day | Under each other with a "+" after the first name; one arrow, which opens the page of the day | agreed |
 | Rows that open something | A small muted arrow on the right | agreed |
 | Rows that add something | A small muted plus in the place of the arrow (a day without a plan) | agreed |
 | Nothing to show in a row | Leave it blank, no "BRAK PLANU": the quiet row and the plus say it. Screen readers still get a full label | agreed |
 | Plus that adds to the whole screen | In the title row, left of the theme icon, not at the heading of one section ("Plany") | agreed |
+| Empty section of a page | No "Brak…": one flat row over the full width (`--surface-well`) that adds the first thing, with a plus on the right ("Dodaj plan"). The round plus at the heading appears only when the section has something in it. "Dziś" stays as it is for now | agreed for the page of a day |
 | Short labels on the right | Muted small capitals, as "SERIA" in the workout timer | agreed |
 | Adding | A small round plus next to the heading of the list | agreed on "Dziś"; in "Plany" it is in the title row |
 
@@ -53,7 +55,18 @@ data yet, and several items at once.
 | What | Rule | Status |
 | --- | --- | --- |
 | Pressing | Shrinks to 95% (small ones 92%, wide rows 97%) and springs back; no motion with reduced motion | agreed |
+| Deleting: two ways | Everywhere a row can be swiped to the left to delete it, there is also a visible button that does the same, on the page or in the window of that thing: a gesture alone cannot be found, or used with a screen reader | agreed for the whole app; missing on "Dziś" |
+| Deleting from one day | The button and the question name the day ("Usuń z czwartku"), and the question says that it goes only from that day, and what stays | agreed, to do |
 | Orange | Only the main action, the chosen item, an active filter | agreed |
 | Deleting, in a window | Raised, burgundy in the light theme and pink in the dark one | agreed |
 | "Wyzeruj dane" in "Ustawienia" | Transparent with a delicate outline | agreed, to do |
 | Updating the app ("Zaktualizuj") | Green instead of orange | agreed, to do |
+
+## Names
+
+| What | Rule | Status |
+| --- | --- | --- |
+| One word, one meaning | The same word is not used for a tab, a section and a link back on one screen | agreed |
+| Page of a day ("Plany") | Title: the day. Back: "‹ Tydzień". Sections: "Trening" ("Treningi" with two or more plans) and "Aktywności" | agreed |
+| Page of a plan | Title: the plan's name, not "Plany", with a pencil next to it that opens a window to change the name; no field with the name on the page. Back: the page it was opened from, e.g. "‹ Poniedziałek" | agreed, to do |
+| Deleting on the page of a plan | At the bottom, under the exercises: "Usuń z poniedziałku" as a raised button; lower, behind a line, "Usuń cały plan" as quiet text with a note that it goes from every day | agreed: at the bottom and apart; the look is proposed |

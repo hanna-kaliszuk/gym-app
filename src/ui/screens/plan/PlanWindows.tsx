@@ -1,10 +1,10 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { createPlan, setPlanWeekdays, WEEKDAY_NAMES, type Plan, type Weekday } from '../../../core';
 import { CrossIcon, Dialog, FileIcon, PencilIcon, PlusIcon, WeekdayChips } from '../../components';
 import { formatWeekdays } from '../../format';
 
-/** "w środę": when a plan is to be done. */
-const ON_DAY = ['w poniedziałek', 'we wtorek', 'w środę', 'w czwartek', 'w piątek', 'w sobotę', 'w niedzielę'] as const;
+/** "w środę": when a plan is to be done. The two words stay in one line. */
+const ON_DAY = ['w\u00a0poniedziałek', 'we\u00a0wtorek', 'w\u00a0środę', 'w\u00a0czwartek', 'w\u00a0piątek', 'w\u00a0sobotę', 'w\u00a0niedzielę'] as const;
 
 export const dayTitle = (day: Weekday): string => WEEKDAY_NAMES[day]!.replace(/^./, (c) => c.toUpperCase());
 
@@ -25,7 +25,7 @@ function NewPlanTiles({ onNew, onFile }: { onNew: () => void; onFile: () => void
 }
 
 /** The heading of a window in which a tap on a row is the choice: a cross closes it, there is no „Anuluj”. */
-function WindowHead({ title, onClose }: { title: string; onClose: () => void }) {
+export function WindowHead({ title, onClose }: { title: string; onClose: () => void }) {
   return (
     <div className="today-head win-head">
       <h2>{title}</h2>
@@ -38,15 +38,18 @@ function WindowHead({ title, onClose }: { title: string; onClose: () => void }) 
   );
 }
 
-function PlanRow({ name, note, end, onClick }: { name: string; note?: string; end: ReactNode; onClick: () => void }) {
+/** A row that adds this plan or activity to the day. */
+export function AddRow({ name, note, onClick }: { name: string; note: string; onClick: () => void }) {
   return (
     <li className="tap-row">
       <button onClick={onClick}>
         <span className="activity-name">
           {name}
-          {note && <span className="muted small">{note}</span>}
+          <span className="muted small">{note}</span>
         </span>
-        {end}
+        <span className="row-plus">
+          <PlusIcon />
+        </span>
       </button>
     </li>
   );
@@ -65,7 +68,7 @@ export function AddPlan({ onNew, onFile, onClose }: { onNew: () => void; onFile:
   );
 }
 
-/** A day without a plan: one of the plans also on this day (it keeps its other days), or a new one. */
+/** The plans that are not on this day (`plans`): one of them also on this day (it keeps its other days), or a new one. */
 export function PickPlan({
   day,
   plans,
@@ -97,15 +100,10 @@ export function PickPlan({
       {plans.length > 0 && (
         <ul className="list surface-list link-list">
           {plans.map((p) => (
-            <PlanRow
+            <AddRow
               key={p.id}
               name={p.name}
               note={p.weekdays.length > 0 ? formatWeekdays(p.weekdays) : 'dodatkowy'}
-              end={
-                <span className="row-plus">
-                  <PlusIcon />
-                </span>
-              }
               onClick={() => void pick(p)}
             />
           ))}
@@ -117,29 +115,6 @@ export function PickPlan({
         </p>
       )}
       <NewPlanTiles onNew={onNew} onFile={onFile} />
-    </Dialog>
-  );
-}
-
-/** A day with more than one plan: which one to open. */
-export function ChoosePlan({ day, plans, onOpen, onClose }: { day: Weekday; plans: Plan[]; onOpen: (id: string) => void; onClose: () => void }) {
-  return (
-    <Dialog label={dayTitle(day)} className="window" onClose={onClose}>
-      <WindowHead title={dayTitle(day)} onClose={onClose} />
-      <ul className="list surface-list link-list">
-        {plans.map((p) => (
-          <PlanRow
-            key={p.id}
-            name={p.name}
-            end={
-              <span className="chevron" aria-hidden="true">
-                ›
-              </span>
-            }
-            onClick={() => onOpen(p.id)}
-          />
-        ))}
-      </ul>
     </Dialog>
   );
 }

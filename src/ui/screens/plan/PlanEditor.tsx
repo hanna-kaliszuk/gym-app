@@ -15,11 +15,14 @@ import { PlanDaysWindow } from './PlanDaysWindow';
 /** Edit one plan: name, day, exercises (order, sets, rest). Changes save immediately. */
 export function PlanEditor({
   planId,
+  backLabel,
   onBack,
   onAddExercise,
   onOpenExercise,
 }: {
   planId: string;
+  /** Where „back” leads. */
+  backLabel: string;
   onBack: () => void;
   onAddExercise: () => void;
   onOpenExercise: (id: string) => void;
@@ -29,7 +32,7 @@ export function PlanEditor({
   const [editingDays, setEditingDays] = useState(false);
 
   if (data === undefined) return null;
-  if (data === null) return <BackLink onClick={onBack} label="Plany" />;
+  if (data === null) return <BackLink onClick={onBack} label={backLabel} />;
   const { plan, items, locked } = data;
 
   const run = async (fn: () => Promise<void>) => {
@@ -43,7 +46,7 @@ export function PlanEditor({
 
   return (
     <>
-      <BackLink onClick={onBack} label="Plany" />
+      <BackLink onClick={onBack} label={backLabel} />
       <div className="card form">
         <PlanNameField key={plan.id} planId={plan.id} initial={plan.name} />
         <ul className="list">

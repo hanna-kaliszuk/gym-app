@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GymDB } from '../src/core/db/db';
 import {
+  addActivityToDay,
   addPlanItem,
   deleteActivity,
   archiveExercise,
@@ -14,6 +15,8 @@ import {
   hasHistory,
   movePlanItem,
   plansUsing,
+  removeActivityFromDay,
+  removePlanFromDay,
   removePlanItem,
   renamePlan,
   restoreExercise,
@@ -163,6 +166,17 @@ describe('plans', () => {
     expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(c.id);
   });
 
+  it('taken off one day keeps the others; off its only day it is outside the queue', async () => {
+    const a = await createPlan(db, 'A', [0, 4]);
+    await removePlanFromDay(db, a.id, 0);
+    expect((await db.plans.get(a.id))!.weekdays).toEqual([4]);
+    await removePlanFromDay(db, a.id, 2); // not its day
+    await removePlanFromDay(db, a.id, 4);
+    expect((await db.plans.get(a.id))!.weekdays).toEqual([]);
+    expect(nextQueuedPlan(await db.plans.toArray(), [])).toBeNull();
+    await expect(removePlanFromDay(db, 'none', 0)).rejects.toThrow(/planu/);
+  });
+
   it('items: add (no duplicates), update with limits, move, remove', async () => {
     const p = await createPlan(db, 'P');
     const [e1, e2, e3] = await Promise.all(['One', 'Two', 'Three'].map((name) => createExercise(db, input({ name }))));
@@ -232,6 +246,20 @@ describe('activities', () => {
     expect((await db.activities.get(a.id))!.archived).toBe(true);
     expect(await db.activityChecks.count()).toBe(1); // history kept
     await createActivity(db, { name: 'Yoga flow', weekdays: [3] }); // archived names can be reused
+  });
+
+  it('one day more, one day less; off its only day it is deleted, history stays', async () => {
+    const a = await createActivity(db, { name: 'Yoga', weekdays: [4], durationMin: 30 });
+    await addActivityToDay(db, a.id, 1);
+    await addActivityToDay(db, a.id, 1); // tapped twice
+    expect(await db.activities.get(a.id)).toEqual({ ...a, weekdays: [1, 4] });
+    await removeActivityFromDay(db, a.id, 4);
+    expect(await db.activities.get(a.id)).toEqual({ ...a, weekdays: [1] });
+    await db.activityChecks.put({ activityId: a.id, date: '2027-01-05', checkedAt: 1 });
+    await removeActivityFromDay(db, a.id, 1);
+    expect((await db.activities.get(a.id))!.archived).toBe(true);
+    expect(await db.activityChecks.count()).toBe(1);
+    await expect(addActivityToDay(db, a.id, 2)).rejects.toThrow(/aktywności/);
   });
 
   it('one-off activity: ticked off on its day only, never on the list of regular ones', async () => {

@@ -194,7 +194,7 @@ h2 .muted {
   transform: scale(0.92);
 }
 
-:where(.tap-row button, .plan-week button, .cal-month, .count-row, .backup-line, .photo-btn):where(:active:not(:disabled)) {
+:where(.tap-row button, .plan-week button, .add-flat, .cal-month, .count-row, .backup-line, .photo-btn):where(:active:not(:disabled)) {
   transform: scale(0.97);
 }
 
@@ -3383,7 +3383,9 @@ section + section > .list-title {
 
 /* A heading with a cross that closes the window. */
 .window .win-head {
-  margin: -8px 0 10px;
+  height: auto; /* a long title takes two lines */
+  min-height: var(--tap-min);
+  margin: -8px 0 14px;
 }
 
 .window .win-head h2 {
@@ -3463,4 +3465,88 @@ section + section > .list-title {
 
 .window .hint {
   margin-inline: 0;
+}
+
+/* --- Plany: the page of a day ----------------------------------------------- */
+
+.day-page section + section {
+  margin-top: 28px;
+}
+
+.day-page .surface-list {
+  margin-top: 6px;
+}
+
+.day-page .chevron {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-2xl-small);
+}
+
+/* Each plan is a card of its own, like the one on „Dziś”. */
+.day-plans {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.day-plans li.swipe-row {
+  border: 0;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.day-plans .start-card {
+  width: 100%;
+  min-height: 96px;
+  flex-wrap: nowrap;
+  padding: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.day-plans .start-card strong {
+  display: block;
+  font-size: var(--text-2xl-small);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.day-plans .start-card .muted {
+  display: block;
+  margin-top: 4px;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Nothing here yet: a flat, quiet row that adds the first thing. */
+.add-flat {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-well);
+  color: var(--muted);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-flat .row-plus svg {
+  width: 18px;
+  height: 18px;
 }

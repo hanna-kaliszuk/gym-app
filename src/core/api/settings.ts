@@ -5,7 +5,7 @@ import { CURRENT, changesSince, type Release } from '../changelog';
 import { db, requestPersistentStorage } from '../db/db';
 import * as p from '../db/plans';
 import { resetAll } from '../db/reset';
-import type { Activity } from '../db/types';
+import type { Activity, Weekday } from '../db/types';
 import { applyImport, buildImportPreview, type ImportPreview } from '../import/applyImport';
 import { parsePlanMarkdown, type ParsedPlanFile } from '../import/planMarkdown';
 import { checkForUpdate, registerServiceWorker } from '../pwa/serviceWorker';
@@ -44,6 +44,12 @@ export const addOneOffActivity = (input: Omit<p.ActivityInput, 'weekdays'>) => p
 
 /** Removes a regular activity from all days (ticked ones stay in history), or a one-off one from today. */
 export const deleteActivity = (id: string) => p.deleteActivity(db, id);
+
+/** One day more for a regular activity. */
+export const addActivityToDay = (id: string, day: Weekday) => p.addActivityToDay(db, id, day);
+
+/** Its other days stay; from its only day it is deleted (ticked ones stay in history). */
+export const removeActivityFromDay = (id: string, day: Weekday) => p.removeActivityFromDay(db, id, day);
 
 // --- Theme -----------------------------------------------------------------------------------------
 

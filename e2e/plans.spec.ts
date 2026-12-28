@@ -12,6 +12,12 @@ function watchErrors(page: Page): string[] {
 
 const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name });
 
+/** From the week through the page of its day. */
+async function openPlan(page: Page, name: string) {
+  await page.locator('.plan-week').getByRole('button', { name }).click();
+  await page.locator('.day-plans').getByRole('button', { name }).click();
+}
+
 async function newExercise(page: Page, o: { name: string; type?: string; lower: string; upper: string; inc?: string }) {
   await page.getByRole('button', { name: 'Nowe ćwiczenie' }).click();
   await page.getByLabel('Nazwa').fill(o.name);
@@ -43,7 +49,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.getByLabel('Nazwa planu').press('Enter');
   await page.getByRole('button', { name: '‹ Plany' }).click();
   await expect(page.getByRole('button', { name: /Push day/ })).toBeVisible();
-  await page.getByRole('button', { name: /Push day/ }).click();
+  await openPlan(page, 'Push day');
   await page.getByLabel('Nazwa planu').fill('Push');
   await page.getByLabel('Nazwa planu').press('Enter');
   await expect(page.getByText('Plan jest pusty.')).toBeVisible();
@@ -96,12 +102,13 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
     .toBe(true);
   await page.reload(); // saved, not just shown (the app reopens on Trening)
   await tab(page, 'Plany').click();
-  await page.getByRole('button', { name: /Push/ }).click();
+  await openPlan(page, 'Push');
   await expect(page.getByRole('group', { name: 'Plank: przerwa' })).toContainText('1:00');
   await expect(page.getByRole('group', { name: 'Plank: serie' })).toContainText('2');
 
-  // The week shows the plan at its day
-  await page.getByRole('button', { name: '‹ Plany' }).click();
+  // The week shows the plan at its day; back goes through the page of the day
+  await page.getByRole('button', { name: '‹ Poniedziałek' }).click();
+  await page.getByRole('button', { name: '‹ Tydzień' }).click();
   await expect(page.getByRole('button', { name: 'Poniedziałek: Push', exact: true })).toBeVisible();
 
   // Workout follows the new order; the plan can't be reordered meanwhile
@@ -109,7 +116,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   const other = await page.context().newPage();
   await other.goto('/');
   await tab(other, 'Plany').click();
-  await other.getByRole('button', { name: /Push/ }).click();
+  await openPlan(other, 'Push');
   await expect(other.getByRole('button', { name: 'Cable fly: w górę' })).toBeEnabled();
   await tab(page, 'Dziś').click();
   await page.getByRole('button', { name: 'Zacznij trening' }).click();
@@ -133,7 +140,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
 
   // The library is in Ustawienia, not here. Archived there, an exercise leaves the plan
   await tab(page, 'Plany').click();
-  await page.getByRole('button', { name: /Push/ }).click();
+  await openPlan(page, 'Push');
   await expect(page.locator('.plan-items > li')).toHaveCount(2);
   await expect(page.getByRole('tab')).toHaveCount(0);
   await tab(page, 'Ustawienia').click();
@@ -146,7 +153,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await expect(page.getByRole('button', { name: /^Plank/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Cable fly/ })).toHaveCount(0);
   await tab(page, 'Plany').click();
-  await page.getByRole('button', { name: /Push/ }).click();
+  await openPlan(page, 'Push');
   await expect(page.locator('.plan-items > li')).toHaveCount(1);
 
   expect(errors).toEqual([]);
@@ -221,7 +228,7 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   await expect(day('Piątek: Góra')).toBeVisible();
   await expect(day('Wtorek: Góra')).toBeVisible();
 
-  // One plan opens at once; with two, a window asks which
+  // Two plans on one day: one row, both on the page of the day
   await day('Dodaj plan').click();
   await dialog.getByRole('button', { name: 'Nowy plan' }).click();
   await dialog.getByLabel('Nazwa').fill('Brzuch');
@@ -230,12 +237,110 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   await back.click();
   await expect(day('Piątek: Góra, Brzuch').locator('.day-plan > span')).toHaveText(['Góra +', 'Brzuch']);
   await day('Piątek: Góra, Brzuch').click();
-  await expect(dialog.getByRole('heading', { name: 'Piątek' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Brzuch' }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Piątek');
+  await expect(page.getByRole('heading', { name: 'Treningi' })).toBeVisible();
+  await page.getByRole('button', { name: /^Plan Brzuch/ }).click();
   await expect(page.getByLabel('Nazwa planu')).toHaveValue('Brzuch');
+  await page.getByRole('button', { name: '‹ Piątek' }).click();
+  await page.getByRole('button', { name: '‹ Tydzień' }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Plany');
+  expect(errors).toEqual([]);
+});
+
+test('the page of a day: add and delete, only on this day', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture); // Yoga: Tuesday, Saturday
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await tab(page, 'Plany').click();
+  const dialog = page.getByRole('dialog');
+  const question = page.getByRole('alertdialog');
+  const plans = page.locator('.day-plans li');
+  const activities = page.locator('.day-page .surface-list li');
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+  const back = button('‹ Tydzień');
+  const swipe = async (row: Locator) => {
+    const box = (await row.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 250, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 100, y, { steps: 8 });
+    await expect(row).toContainText('Usuń');
+    await page.mouse.up();
+  };
+
+  // An extra plan put on Tuesday, next to nothing; the day has Yoga
+  await button('Dodaj plan').click();
+  await dialog.getByRole('button', { name: 'Nowy plan' }).click();
+  await dialog.getByLabel('Nazwa').fill('Brzuch');
+  await dialog.getByRole('button', { name: 'wtorek' }).click();
+  await dialog.getByRole('button', { name: 'niedziela' }).click();
+  await dialog.getByRole('button', { name: 'Utwórz' }).click();
+  await button('‹ Plany').click();
+  await page.getByRole('button', { name: /^Wtorek: .*Brzuch/ }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Wtorek');
+  await expect(activities).toHaveText([/^Yoga 30 min/]);
+
+  // An activity of other days, then a new one with this day chosen
+  await button('Dodaj aktywność').click();
+  await expect(dialog.getByRole('button', { name: /^Yoga/ })).toHaveCount(0); // already here
+  await dialog.getByRole('button', { name: 'Zamknij' }).click();
+  await button('Dodaj aktywność').click();
+  await dialog.getByRole('button', { name: /^Bieganie/ }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(activities).toHaveText([/^Bieganie/, /^Yoga/]);
+  await button('Dodaj aktywność').click(); // nothing left to choose from: a new one at once
+  await expect(dialog.locator('.chip[aria-pressed="true"]')).toHaveText(['Wt']);
+  await dialog.getByLabel('Nazwa').fill('Basen');
+  await dialog.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(activities).toHaveText([/^Basen/, /^Bieganie/, /^Yoga/]);
+
+  // A plan off this day: it stays on the other one
+  const brzuch = plans.filter({ hasText: 'Brzuch' });
+  await swipe(brzuch);
+  await expect(question).toContainText('Usunąć plan Brzuch z\u00a0wtorku?');
+  await expect(question).toContainText('Niedziela i\u00a0historia treningów zostają bez zmian.');
+  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(brzuch).toHaveCount(1);
+  await swipe(brzuch);
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(brzuch).toHaveCount(0);
+
+  // Activities: one with other days, one with only this day
+  await swipe(activities.filter({ hasText: 'Yoga' }));
+  await expect(question).toContainText('Zostaje: sobota.');
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(activities).toHaveText([/^Basen/, /^Bieganie/]);
+  await swipe(activities.filter({ hasText: 'Basen' }));
+  await expect(question).toContainText('To jej jedyny dzień, więc aktywność zniknie całkiem.');
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(activities).toHaveText([/^Bieganie/]);
+
+  // From its only day a plan goes to the extra ones; an empty section is one row that adds
   await back.click();
-  await day('Wtorek: Góra').click();
-  await expect(page.getByLabel('Nazwa planu')).toHaveValue('Góra');
+  await page.getByRole('button', { name: 'Niedziela: Brzuch' }).click();
+  await expect(page.getByRole('heading', { name: 'Trening', exact: true })).toBeVisible();
+  await swipe(brzuch);
+  await expect(question).toContainText('trafi do dodatkowych planów');
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(plans).toHaveCount(0);
+  await expect(page.locator('.day-page .icon-btn')).toHaveCount(0);
+  await button('Dodaj plan').click();
+  await expect(dialog.getByRole('heading', { name: 'Jaki plan w niedzielę?' })).toBeVisible();
+  await dialog.getByRole('button', { name: /^Brzuch/ }).click();
+  await expect(plans).toHaveText([/^Plan Brzuch/]);
+  await swipe(brzuch);
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(plans).toHaveCount(0);
+  await back.click();
+  await expect(page.locator('.plan-week.extra')).toContainText('Brzuch');
+
+  // Yoga is still on its other day
+  await tab(page, 'Ustawienia').click();
+  await page.getByRole('button', { name: /^Aktywności/ }).click();
+  await expect(page.locator('li', { hasText: 'Yoga' })).toContainText('So');
+  await expect(page.locator('li', { hasText: 'Basen' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
