@@ -2949,8 +2949,7 @@ section + section > .list-title {
 /* Days: the chosen ones in the colours of the round button of the bottom bar. */
 .window .chips {
   gap: 0;
-  justify-items: center;
-  padding: 8px;
+  padding: 8px 6px;
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -2967,8 +2966,9 @@ section + section > .list-title {
 }
 
 .window .chip {
+  position: relative;
+  isolation: isolate;
   width: 100%;
-  max-width: 44px;
   min-height: var(--tap-min);
   border: 0;
   border-radius: 22px;
@@ -2979,8 +2979,22 @@ section + section > .list-title {
 }
 
 .window .chip.on {
-  background: var(--text);
+  background: none;
   color: var(--bg);
+}
+
+/* The circle is smaller than what can be tapped: two chosen days next to each other do not touch. */
+.window .chip.on::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: min(38px, calc(100% - 4px));
+  height: 38px;
+  border-radius: 19px;
+  background: var(--text);
+  transform: translate(-50%, -50%);
 }
 
 .window .row {
