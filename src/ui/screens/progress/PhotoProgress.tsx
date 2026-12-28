@@ -47,18 +47,18 @@ function Img({ photo, size, alt, className }: { photo: Photo; size: 'image' | 't
   return url ? <img src={url} alt={alt} className={className} /> : <div className={`${className ?? ''} img-placeholder`} />;
 }
 
-type View = { kind: 'list' } | { kind: 'photo'; id: string };
-
-export function PhotoProgress() {
-  const [view, setView] = useState<View>({ kind: 'list' });
+/** The page of one photo. */
+export function PhotoPage({ photoId, onBack }: { photoId: string; onBack: () => void }) {
   const photos = usePhotos();
   if (!photos) return null;
+  const photo = photos.find((p) => p.id === photoId);
+  if (!photo) return <BackLink onClick={onBack} label="Postępy" />;
+  return <PhotoEditor photo={photo} onBack={onBack} />;
+}
 
-  if (view.kind === 'photo') {
-    const p = photos.find((x) => x.id === view.id);
-    if (!p) return <BackLink onClick={() => setView({ kind: 'list' })} label="Zdjęcia" />;
-    return <PhotoEditor photo={p} onBack={() => setView({ kind: 'list' })} />;
-  }
+export function PhotoProgress({ onOpen }: { onOpen: (photoId: string) => void }) {
+  const photos = usePhotos();
+  if (!photos) return null;
 
   const byDate = new Map<string, Photo[]>();
   for (const p of [...photos].sort((a, b) => b.date.localeCompare(a.date))) {
@@ -68,7 +68,7 @@ export function PhotoProgress() {
   return (
     <>
       <AddPhoto />
-      {photos.length > 1 && <Compare photos={photos} onOpen={(id) => setView({ kind: 'photo', id })} />}
+      {photos.length > 1 && <Compare photos={photos} onOpen={onOpen} />}
       {photos.length === 0 ? (
         <p className="muted">Brak zdjęć. Zdjęcia zostają tylko w tym telefonie (nic nie jest wysyłane).</p>
       ) : (
@@ -85,7 +85,7 @@ export function PhotoProgress() {
                       key={p.id}
                       className="thumb"
                       aria-label={`Edytuj zdjęcie: ${poseLabel(p.pose)}, ${fmtKey(p.date)}`}
-                      onClick={() => setView({ kind: 'photo', id: p.id })}
+                      onClick={() => onOpen(p.id)}
                     >
                       <Img photo={p} size="thumb" alt="" />
                       <span className="small">
@@ -260,7 +260,7 @@ function PhotoEditor({ photo, onBack }: { photo: Photo; onBack: () => void }) {
 
   return (
     <>
-      <BackLink onClick={onBack} label="Zdjęcia" />
+      <BackLink onClick={onBack} label="Postępy" />
       <div className="card form">
         <h2>Edytuj zdjęcie</h2>
         <Img photo={photo} size="image" alt={`${poseLabel(photo.pose)}, ${fmtKey(photo.date)}`} className="full-photo" />

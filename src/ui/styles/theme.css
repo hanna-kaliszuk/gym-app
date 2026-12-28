@@ -1341,25 +1341,6 @@ h2 .muted {
   border-left: 4px solid var(--primary-bg);
 }
 
-/* Four sections (Postępy): slightly smaller labels so "Ćwiczenia" fits on a narrow phone. */
-.segmented.four {
-  /* Longer names get more room. */
-  grid-template-columns: repeat(4, auto);
-}
-
-.segmented.four button {
-  font-size: var(--text-label);
-  padding: 0 2px;
-}
-
-/* The narrowest phones (iPhone SE 1). */
-@media (max-width: 350px) {
-  .segmented.four button {
-    font-size: var(--text-sm);
-    letter-spacing: -0.02em;
-  }
-}
-
 /* Paused workout: the timer card looks "stopped" (label + muted digits), never color alone. */
 .timer.paused .timer-digits {
   opacity: 0.55;
@@ -1392,6 +1373,10 @@ h2 .muted {
 }
 
 /* --- Postępy: summary ------------------------------------------------------ */
+
+.progress .kinds {
+  margin: 8px 0 16px;
+}
 
 /* A row that opens something: the whole row is the button. */
 .list li.tap-row {

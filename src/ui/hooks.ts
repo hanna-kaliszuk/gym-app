@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * Current time, refreshed a few times per second and immediately when the app becomes visible.
@@ -72,4 +72,50 @@ export function useKeyboardHeight(): number {
     };
   }, []);
   return height;
+}
+
+/**
+ * Scrolling between the pages of one tab: a page opened for the first time starts at its top, one
+ * that was left (its name is the same again) shows the same place. Its data loads a moment later,
+ * so the place is looked for until the page is long enough, or until the screen is touched.
+ */
+export function useReturnScroll(page: string): void {
+  // The pages opened one from another, each with the place where it was left.
+  const trail = useRef<{ page: string; y: number }[]>([{ page, y: 0 }]);
+  const y = useRef(0);
+
+  useEffect(() => {
+    const remember = () => (y.current = window.scrollY);
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => window.removeEventListener('scroll', remember);
+  }, []);
+
+  useLayoutEffect(() => {
+    const list = trail.current;
+    if (list.at(-1)!.page === page) return;
+    const before = list.findIndex((p) => p.page === page);
+    if (before === -1) {
+      list.at(-1)!.y = y.current;
+      list.push({ page, y: 0 });
+      window.scrollTo(0, 0);
+      return;
+    }
+    list.length = before + 1;
+    const target = list[before]!.y;
+    const observer = new ResizeObserver(() => go());
+    const stop = () => {
+      observer.disconnect();
+      window.removeEventListener('pointerdown', stop);
+      window.clearTimeout(timer);
+    };
+    const go = () => {
+      window.scrollTo(0, target);
+      if (Math.abs(window.scrollY - target) <= 1) stop();
+    };
+    const timer = window.setTimeout(stop, 1500);
+    window.addEventListener('pointerdown', stop);
+    observer.observe(document.body);
+    go();
+    return stop;
+  }, [page]);
 }

@@ -47,7 +47,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await tab(page, 'Postępy');
   await expect(page.locator('.goal svg .bar')).toHaveCount(2); // two weeks with one workout each
   await expect(page.locator('.goal svg .goal-line')).toHaveCount(1);
-  await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8/ }).click();
+  await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8 \(było/ }).click();
 
   // Opens Postępy → Lat pulldown
   await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
@@ -83,7 +83,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await expect(history).toHaveCount(2);
 
   // Back to the list; the whole row opens the exercise
-  await page.getByRole('button', { name: /Ćwiczenia/ }).first().click();
+  await page.getByRole('button', { name: '‹ Postępy' }).click();
   await page.getByRole('button', { name: /Lat pulldown.*rekord 42,5 kg × 8/ }).click();
   await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
 
@@ -109,7 +109,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await expect(page.locator('.topbar h1')).toHaveText('Treningi');
   await expect(page.locator('.workouts li').first()).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.workouts li')).toHaveCount(1);
-  await page.getByRole('button', { name: '‹ Przegląd' }).click();
+  await page.getByRole('button', { name: '‹ Postępy' }).click();
   await page.getByRole('button', { name: 'Wcześniejszy okres' }).click();
   await expect(page.locator('.period-nav')).toContainText('4–10 sty 2027');
   await expect(cal.locator('.day.on')).toHaveText(['4']);
@@ -119,7 +119,7 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
   await page.getByRole('button', { name: '‹ Wróć' }).click();
   await expect(page.locator('.workouts li')).toHaveCount(1); // back on the list
-  await page.getByRole('button', { name: '‹ Przegląd' }).click();
+  await page.getByRole('button', { name: '‹ Postępy' }).click();
   await expect(cal.locator('.day.on')).toHaveText(['4']); // still the earlier week
   await page.getByRole('radio', { name: 'Rok' }).click();
   await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8 \(było 40 kg × 10\)/ }).click();
@@ -260,7 +260,7 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
   await page.clock.install({ time: new Date(2027, 4, 1, 9, 0, 0) }); // 1 May 2027
   await page.goto('/');
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Zdjęcia' }).click();
+  await page.getByRole('tab', { name: 'Ciało' }).click();
 
   const add = page.locator('.card', { hasText: 'Dodaj zdjęcie' });
   const file = add.locator('input[type=file]');
@@ -327,7 +327,7 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
   await page.locator('input[type=file]').setInputFiles({ name: 'new.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, 800, 600, '#3a3') });
   await expect(page.getByText('Zdjęcie zamienione.')).toBeVisible();
   await expect.poll(shown).toBe('800x600');
-  await page.getByRole('button', { name: /Zdjęcia/ }).click();
+  await page.getByRole('button', { name: '‹ Postępy' }).click();
   await expect(page.getByRole('button', { name: 'Edytuj zdjęcie: Tył, 20 stycznia 2027' })).toBeVisible();
 
   // Delete (asks first; "Anuluj" keeps it)

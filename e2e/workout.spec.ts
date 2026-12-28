@@ -519,13 +519,12 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await expect(page.locator('.start-card')).toHaveText('Trening zrobionyNastępny: Plan Dół, piątek');
 
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
-  await expect(page.getByRole('tab', { name: 'Przegląd' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Trening' })).toHaveAttribute('aria-selected', 'true');
   await page.locator('.count-row').click();
   const row = page.locator('.workouts li', { hasText: 'Góra' });
   await expect(row).toContainText('1 seria');
   // Also reachable from the exercise's history
-  await page.getByRole('button', { name: '‹ Przegląd' }).click();
-  await page.getByRole('tab', { name: 'Ćwiczenia' }).click();
+  await page.getByRole('button', { name: '‹ Postępy' }).click();
   await page.getByRole('button', { name: /Lat pulldown/ }).click();
   await page.locator('.history').getByRole('button', { name: /4 sty 2027/ }).click();
   await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();

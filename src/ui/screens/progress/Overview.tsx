@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { monthChoice, plural, usePeriodWorkouts, useTrainingHome, type PeriodChoice, type Session } from '../../../core';
 import { Calendar } from '../../charts/Calendar';
 import { WeekBars } from '../../charts/WeekBars';
@@ -221,27 +221,20 @@ function CountRow({ onClick, children }: { onClick?: () => void; children: React
 /** Workouts of the chosen period, newest first. */
 export function WorkoutList({
   choice,
-  scroll,
   onBack,
   onOpenSession,
 }: {
   choice: PeriodChoice;
-  /** Where the list was left, to return to the same place from a workout. */
-  scroll: number;
   onBack: () => void;
   onOpenSession: (sessionId: string) => void;
 }) {
   useTitle('Treningi');
   const data = usePeriodWorkouts(choice);
-  const ready = data !== undefined;
-  useLayoutEffect(() => {
-    if (ready) window.scrollTo(0, scroll);
-  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data) return null;
   const { period, listed } = data;
   return (
     <>
-      <BackLink onClick={onBack} label="Przegląd" />
+      <BackLink onClick={onBack} label="Postępy" />
       <h2 className="section-title">{periodLabel(choice.range, period)}</h2>
       {listed.length === 0 ? (
         <p className="muted">W tym okresie nie było treningów.</p>

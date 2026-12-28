@@ -14,23 +14,25 @@ const METRIC: Record<ChartMetric, { title: string; unit: string; note?: string }
 /** Exercises with history, most recently done first. */
 export function ExerciseProgressList({ onOpen }: { onOpen: (id: string) => void }) {
   const data = useExerciseList();
-  if (!data) return null;
-  if (data.length === 0) return <p className="muted">Po pierwszym treningu zobaczysz tu postępy każdego ćwiczenia.</p>;
+  if (!data?.length) return null; // before the first workout the page above says so already
   return (
-    <div className="card">
-      <ul className="list">
-        {data.map(({ exercise: ex, best, lastAt: last }) => (
-          <ListRow key={ex.id} onClick={() => onOpen(ex.id)}>
-            <strong>{ex.name}</strong>
-            {ex.archived ? <span className="muted small"> · archiwum</span> : null}
-            <br />
-            <span className="muted small">
-              rekord {formatResult(ex.type, best)} · ostatnio {SHORT_DATE.format(last)}
-            </span>
-          </ListRow>
-        ))}
-      </ul>
-    </div>
+    <section aria-label="Ćwiczenia">
+      <h2 className="section-title">Ćwiczenia</h2>
+      <div className="card">
+        <ul className="list">
+          {data.map(({ exercise: ex, best, lastAt: last }) => (
+            <ListRow key={ex.id} onClick={() => onOpen(ex.id)}>
+              <strong>{ex.name}</strong>
+              {ex.archived ? <span className="muted small"> · archiwum</span> : null}
+              <br />
+              <span className="muted small">
+                rekord {formatResult(ex.type, best)} · ostatnio {SHORT_DATE.format(last)}
+              </span>
+            </ListRow>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -59,7 +61,7 @@ export function ExerciseProgress({
 
   return (
     <>
-      <BackLink onClick={onBack} label="Ćwiczenia" />
+      <BackLink onClick={onBack} label="Postępy" />
 
       {best && (
         <div className="card stat">
