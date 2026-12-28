@@ -77,13 +77,13 @@ export interface PlanFile {
   preview: ImportPreview;
 }
 
-/** A plan is a few kilobytes of text; anything much bigger is not a plan. */
-const MAX_PLAN_BYTES = 1_048_576;
+/** A plan is a few kilobytes of text, but notes and pictures around it can take much more. */
+const MAX_PLAN_BYTES = 5 * 1_048_576;
 
 export async function readPlanFile(file: File): Promise<PlanFile> {
   const parsed =
     file.size > MAX_PLAN_BYTES
-      ? { ...parsePlanMarkdown(''), errors: [{ line: 1, message: 'Plik jest za duży. Plan może mieć najwyżej 1 MB.' }] }
+      ? { ...parsePlanMarkdown(''), errors: [{ line: 1, message: 'Plik jest za duży. Plan może mieć najwyżej 5 MB.' }] }
       : parsePlanMarkdown(await file.text());
   const preview = buildImportPreview(parsed, {
     exercises: await db.exercises.toArray(),

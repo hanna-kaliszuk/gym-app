@@ -139,3 +139,27 @@ describe.skipIf(!existsSync(local))('local moj-plan.md (not in git)', () => {
     expect(r.exercises.every((e) => !/jednostronne|start/i.test(e.name))).toBe(true);
   });
 });
+
+describe('big or odd files', () => {
+  const head = '| Plan | Ćwiczenie | Serie | Limit | Skok | Typ | Przerwa |\n|---|---|---|---|---|---|---|\n';
+  const row = (name: string, sets = '3') => `| Góra | ${name} | ${sets} | 8-12 | 2,5 kg | ciężar | 150 s |\n`;
+  const long = 1_000_000;
+
+  it('reads a plan next to a big picture', () => {
+    const r = parsePlanMarkdown(`${head}${row('Bench press')}\n[image1]: <data:image/png;base64,${'QUJD'.repeat(long)}>`);
+    expect(r.errors).toEqual([]);
+    expect(r.exercises.map((e) => e.name)).toEqual(['Bench press']);
+  });
+
+  // Patterns that go back over the same characters would need minutes here, not milliseconds.
+  it('is not slowed down by long runs of the same character', () => {
+    parsePlanMarkdown(`| a |\n|${' '.repeat(long)}x\n`);
+    parseExerciseName(`x (start${' '.repeat(long)}x`);
+    parseExerciseName(`${','.repeat(long)}x`);
+  }, 2000);
+
+  it('refuses what a backup could not bring back', () => {
+    const r = parsePlanMarkdown(head + row('x'.repeat(2001)) + row('Bench press', '1001'));
+    expect(r.errors.map((e) => e.message)).toEqual(['Za długa nazwa planu lub ćwiczenia', 'Bench press: zła liczba serii „1001”']);
+  });
+});

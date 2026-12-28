@@ -96,6 +96,13 @@ function splitRow(line: string): string[] {
   return s.split('|').map((c) => c.trim());
 }
 
+/** The line of dashes under the headers. Without spaces first: a long run of them would take the pattern very long. */
+const isSeparator = (line: string) => /^\|?:?-{2,}:?(\|:?-{2,}:?)*\|?$/.test(line.replace(/\s+/g, ''));
+
+/** As in backups (checkRows.ts): what is imported must also come back from a backup. */
+const MAX_NAME = 2000;
+const MAX_SETS = 1000;
+
 function readTables(text: string): Table[] {
   const lines = text.split(/\r?\n/);
   const tables: Table[] = [];
@@ -103,7 +110,7 @@ function readTables(text: string): Table[] {
   while (i < lines.length) {
     const header = lines[i]!;
     const sep = lines[i + 1];
-    if (header.trim().startsWith('|') && sep && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(sep)) {
+    if (header.trim().startsWith('|') && sep && isSeparator(sep)) {
       const table: Table = { headers: splitRow(header).map(normalize), rows: [] };
       i += 2;
       while (i < lines.length && lines[i]!.trim().startsWith('|')) {
@@ -123,7 +130,8 @@ const START_RE = /\(\s*start\s*(?:ok\.?|około)?\s*([\d.,]+)\s*kg\s*\)/i;
 
 /** Strips the `(jednostronne)` and `(start ok. N kg)` annotations from a name. */
 export function parseExerciseName(raw: string): { name: string; unilateral: boolean; startLoad?: number } {
-  let name = raw;
+  // Single spaces from the start: the patterns below would take very long on a long run of them.
+  let name = raw.replace(/\s+/g, ' ');
   const unilateral = UNILATERAL_RE.test(name);
   name = name.replace(UNILATERAL_RE, ' ');
   let startLoad: number | undefined;
@@ -132,7 +140,9 @@ export function parseExerciseName(raw: string): { name: string; unilateral: bool
     startLoad = parseNumber(m[1]!) ?? undefined;
     name = name.replace(START_RE, ' ');
   }
-  name = name.replace(/\s+/g, ' ').replace(/[\s,;]+$/, '').trim();
+  let end = name.length;
+  while (end > 0 && /[\s,;]/.test(name[end - 1]!)) end--;
+  name = name.slice(0, end).replace(/\s+/g, ' ').trim();
   return startLoad === undefined ? { name, unilateral } : { name, unilateral, startLoad };
 }
 
@@ -207,6 +217,10 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
           errors.push({ line, message: 'Brak nazwy planu lub ćwiczenia' });
           continue;
         }
+        if (planName.length > MAX_NAME || rawName.length > MAX_NAME) {
+          errors.push({ line, message: 'Za długa nazwa planu lub ćwiczenia' });
+          continue;
+        }
         const { name, unilateral, startLoad } = parseExerciseName(rawName);
         const type = TYPES[normalize(get(c.type))];
         const range = parseRange(get(c.limit));
@@ -219,7 +233,7 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
         if (!range) problems.push(`zły limit „${get(c.limit)}” (np. 8-12 albo 30-45 s)`);
         else if (range.lower > range.upper) problems.push('dolny limit większy od górnego');
         if (increment === null) problems.push(`zły skok „${get(c.inc)}” (np. 2,5 kg)`);
-        if (!Number.isInteger(sets) || sets < 1) problems.push(`zła liczba serii „${get(c.sets)}”`);
+        if (!Number.isInteger(sets) || sets < 1 || sets > MAX_SETS) problems.push(`zła liczba serii „${get(c.sets)}”`);
         if (restSec === null) problems.push(`zła przerwa „${get(c.rest)}” (np. 150 s)`);
         if (problems.length) {
           errors.push({ line, message: `${name}: ${problems.join('; ')}` });
@@ -279,6 +293,10 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
         const durationMin = ct >= 0 ? parseMinutes(cells[ct] ?? '') : undefined;
         if (!name) {
           errors.push({ line, message: 'Brak nazwy aktywności' });
+          continue;
+        }
+        if (name.length > MAX_NAME) {
+          errors.push({ line, message: 'Za długa nazwa aktywności' });
           continue;
         }
         if (weekday === null) {

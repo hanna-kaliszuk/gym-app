@@ -96,11 +96,12 @@ function Preview({ file, busy, onConfirm, onClose }: { file: PlanFile; busy: boo
           </span>
         </div>
       )}
-      {parsed.warnings.map((w, i) => (
+      {parsed.warnings.slice(0, MAX_SHOWN).map((w, i) => (
         <p key={i} className="small muted">
           Wiersz {w.line}: {w.message}
         </p>
       ))}
+      <More count={parsed.warnings.length} />
       {nothing ? (
         <button className="btn secondary only" onClick={onClose}>
           Zamknij
@@ -119,6 +120,13 @@ function Preview({ file, busy, onConfirm, onClose }: { file: PlanFile; busy: boo
   );
 }
 
+/** A file with thousands of bad rows would freeze the phone, and nobody reads more than the first ones. */
+const MAX_SHOWN = 50;
+
+function More({ count }: { count: number }) {
+  return count > MAX_SHOWN ? <p className="small muted">I jeszcze {count - MAX_SHOWN}.</p> : null;
+}
+
 function FileErrors({ errors, onClose }: { errors: PlanFile['parsed']['errors']; onClose: () => void }) {
   return (
     <Dialog label="Błędy w pliku" className="window" role="alertdialog" onClose={onClose}>
@@ -130,13 +138,14 @@ function FileErrors({ errors, onClose }: { errors: PlanFile['parsed']['errors'];
         <p>Popraw je i wybierz plik jeszcze raz.</p>
       </div>
       <ul className="problems">
-        {errors.map((e, i) => (
+        {errors.slice(0, MAX_SHOWN).map((e, i) => (
           <li key={i}>
             <span className="problem-line">Wiersz {e.line}</span>
             <span className="problem-text">{e.message}</span>
           </li>
         ))}
       </ul>
+      <More count={errors.length} />
       <button className="btn secondary only" onClick={onClose}>
         Zamknij
       </button>
