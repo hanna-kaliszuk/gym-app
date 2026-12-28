@@ -221,6 +221,15 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     expect(() => parse()).toThrow(/activities, wiersz 1, pole/);
   });
 
+  it('a workout written down afterwards is accepted, but its marks only as yes or no', () => {
+    const session = json.tables.sessions![0]!;
+    delete session.endedAt;
+    Object.assign(session, { addedLater: true, hourUnknown: true });
+    expect(parse().tables.sessions![0]).toMatchObject({ addedLater: true, hourUnknown: true });
+    session.hourUnknown = 1;
+    expect(() => parse()).toThrow(/sessions, wiersz 1, pole/);
+  });
+
   it('an archived plan is accepted, but only as yes or no', () => {
     json.tables.plans = [{ id: 'p', name: 'Góra', weekdays: [1], items: [], archived: true, archivedAt: 1000 }];
     expect(() => parse()).not.toThrow();

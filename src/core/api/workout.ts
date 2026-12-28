@@ -164,6 +164,8 @@ export function checkSetEntry(
 
 export interface WorkoutSummaryView {
   session: Session;
+  /** False for a workout written down afterwards: the times of its sets are not real. */
+  timesKnown: boolean;
   /** Durations in seconds, always without pauses; null if not recorded. */
   totalSec: number | null;
   warmupSec: number | null;
@@ -196,6 +198,7 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
   };
   return {
     session,
+    timesKnown: !session.addedLater,
     totalSec: secs(session.startedAt, session.endedAt),
     warmupSec: secs(session.warmupStartedAt, session.warmupEndedAt),
     pausedSec: session.endedAt !== undefined ? Math.round(pausedMs(session.pauses, session.startedAt, session.endedAt) / 1000) : 0,
@@ -209,7 +212,7 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
         {
           exercise,
           skipped: !!se.skipped,
-          durationSec: exerciseSec(se),
+          durationSec: session.addedLater ? null : exerciseSec(se),
           sets: own.map((set, i) => ({
             set,
             isRecord: records.has(set.id),

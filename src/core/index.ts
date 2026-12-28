@@ -78,6 +78,14 @@ export { calendarMonth, recentWeeks, type CalendarDay, type CalendarMonth, type 
 
 // The history of one day
 export { useDayHistory, addDoneActivity, removeDoneActivity } from './api/day';
+export {
+  usePastWorkoutDraft,
+  savePastWorkout,
+  type PastExercise,
+  type PastResult,
+  type PastWorkoutDraft,
+  type PastWorkoutInput,
+} from './api/pastWorkout';
 export type { DayActivity, DayHistory, DayWorkout } from './domain/dayHistory';
 
 // Postępy: the weekly goal and the streak

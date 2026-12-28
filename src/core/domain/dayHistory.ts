@@ -6,6 +6,8 @@ export interface DayWorkout {
   sessionId: string;
   planName: string;
   startedAt: number;
+  /** False: only the day of `startedAt` is known. */
+  hourKnown: boolean;
   /** Without pauses, to a full minute; null if not known. */
   minutes: number | null;
   setCount: number;
@@ -48,6 +50,7 @@ export function dayHistory(
         sessionId: s.id,
         planName: s.planName,
         startedAt: s.startedAt,
+        hourKnown: !s.hourUnknown,
         minutes: s.endedAt === undefined ? null : Math.round(activeMs(s.pauses, s.startedAt, s.endedAt) / 60_000),
         setCount: sets.filter((x) => x.sessionId === s.id).length,
       })),
