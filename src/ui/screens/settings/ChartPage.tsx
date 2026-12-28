@@ -1,0 +1,90 @@
+import { useState } from 'react';
+import { matchesSearch, saveChartChoice, useExerciseChart, useExerciseLibrary, type ChartMonths, type ExerciseType } from '../../../core';
+import { CheckIcon, SearchIcon, StatusCard } from '../../components';
+import { TYPE_LABEL } from '../exercises/ExerciseForm';
+import { TypeFilter } from '../exercises/TypeFilter';
+
+const MONTHS: ChartMonths[] = [3, 6, 12];
+
+export const chartMonthsLabel = (months: ChartMonths): string => (months === 12 ? 'Rok' : `${months} mies.`);
+
+/** What the chart in Postępy shows: its period and its exercise, which is always the first on the list. */
+export function ChartPage() {
+  const library = useExerciseLibrary();
+  const chart = useExerciseChart();
+  const [query, setQuery] = useState('');
+  const [type, setType] = useState<ExerciseType | ''>(''); // '' = all
+  const [failed, setFailed] = useState(false);
+  if (!library || !chart) return null;
+
+  const save = (change: Parameters<typeof saveChartChoice>[0]) =>
+    saveChartChoice(change).then(
+      () => setFailed(false),
+      () => setFailed(true),
+    );
+
+  function choose(exerciseId: string) {
+    void save({ exerciseId });
+    // It goes to the top of the list, so that is where to look.
+    window.scrollTo(0, 0);
+  }
+
+  const chosenId = chart.exercise?.id;
+  const all = library.exercises.filter((e) => !e.archived);
+  const shown = all
+    .filter((e) => (!type || e.type === type) && matchesSearch(e.name, query))
+    .sort((a, b) => Number(b.id === chosenId) - Number(a.id === chosenId));
+
+  return (
+    <div className="chart-page">
+      <h2>Okres</h2>
+      <div className="kinds" role="radiogroup" aria-label="Okres">
+        {MONTHS.map((months) => (
+          <button key={months} role="radio" aria-checked={chart.months === months} onClick={() => void save({ months })}>
+            {chartMonthsLabel(months)}
+          </button>
+        ))}
+      </div>
+      {failed && (
+        <p className="error" role="alert">
+          Nie udało się zapisać. Spróbuj jeszcze raz.
+        </p>
+      )}
+      <h2>Ćwiczenie</h2>
+      {all.length === 0 ? (
+        <StatusCard title="Brak ćwiczeń">Dodaj je w „Ustawienia” › „Ćwiczenia”.</StatusCard>
+      ) : (
+        <>
+          <div className="find-row">
+            <label className="search-field">
+              <SearchIcon />
+              <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </label>
+            <TypeFilter value={type} onChange={setType} />
+          </div>
+          {shown.length === 0 ? (
+            <p className="muted page-note">Nie ma takich ćwiczeń.</p>
+          ) : (
+            <ul className="list surface-list link-list" role="radiogroup" aria-label="Ćwiczenie">
+              {shown.map((e) => (
+                <li key={e.id} className="tap-row" role="none">
+                  <button role="radio" aria-checked={e.id === chosenId} onClick={() => choose(e.id)}>
+                    <span className="activity-name">
+                      {e.name}
+                      <span className="muted small">{TYPE_LABEL[e.type]}</span>
+                    </span>
+                    {e.id === chosenId && (
+                      <span className="chosen-mark" aria-hidden="true">
+                        <CheckIcon />
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

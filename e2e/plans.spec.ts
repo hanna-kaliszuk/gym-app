@@ -213,7 +213,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await expect(items(page)).toHaveCount(2);
   await expect(page.getByRole('tab')).toHaveCount(0);
   await tab(page, 'Ustawienia').click();
-  await page.getByRole('button', { name: 'Ćwiczenia' }).click();
+  await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
   await page.getByRole('button', { name: /^Cable fly/ }).click();
   await expect(page.locator('.surface-card')).toHaveText('Push');
   await page.getByRole('button', { name: 'Archiwizuj ćwiczenie' }).click();

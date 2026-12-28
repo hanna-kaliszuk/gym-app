@@ -4417,6 +4417,46 @@ button.progress-card {
   fill: var(--chart);
 }
 
+/* Ustawienia › „Wykres ćwiczenia”. */
+.chart-page h2 {
+  margin: 20px 0 8px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 15px;
+  text-transform: uppercase;
+}
+
+.chart-page > h2:first-child {
+  margin-top: 6px;
+}
+
+.chart-page .kinds {
+  grid-template-columns: 1fr 1fr 1fr;
+  margin: 0;
+}
+
+.chart-page .find-row {
+  margin: 0 0 12px;
+}
+
+.chosen-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--done);
+  color: var(--on-positive);
+}
+
+.chosen-mark svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* The month. Its top edge stays where it is, so that the arrows do not move under the finger
    when a month has one week more. */
 .window.calendar {
