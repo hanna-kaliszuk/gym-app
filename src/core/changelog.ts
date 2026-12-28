@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.8',
+    date: '2026-12-28',
+    changes: [
+      'A file with a plan can now have up to 5 MB, and a file with many mistakes no longer slows the app down.',
+      'Buttons and texts that delete are in neutral colours in the whole app.',
+    ],
+  },
+  {
     version: '2026-12-28.7',
     date: '2026-12-28',
     changes: [
