@@ -401,7 +401,7 @@ test('the page of a plan: an exercise taken off, the plan archived, restored and
 
   // Deleted from its page: gone for good, its exercises stay
   await button('Usuń plan').click();
-  await expect(question).toContainText('Tego nie da się cofnąć.');
+  await expect(question).toContainText('Spowoduje to jego usunięcie na zawsze. Ćwiczenia i historia treningów nie zmienią się.Tej operacji nie da się cofnąć!');
   await question.getByRole('button', { name: 'Usuń' }).click();
   await expect(title(page)).toHaveText('Plany');
   await expect(inAll).toHaveCount(0);

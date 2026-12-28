@@ -165,8 +165,9 @@ export function RemoveItem({ plan, item, onRemove, onClose }: { plan: Plan; item
 export function DeletePlan({ plan, onDelete, onClose }: { plan: Plan; onDelete: () => void; onClose: () => void }) {
   return (
     <DeleteQuestion title={`Usunąć ${thePlan(plan)}?`} onDelete={onDelete} onClose={onClose}>
-      Zniknie na zawsze{plan.archived ? '' : ', ze wszystkich dni i\u00a0z\u00a0listy planów'}. Ćwiczenia i{NB}historia treningów zostają.{' '}
-      <strong>Tego nie da się cofnąć.</strong>
+      Spowoduje to jego usunięcie na zawsze. Ćwiczenia i{NB}historia treningów nie zmienią{NB}się.
+      <br />
+      <strong>Tej operacji nie da się cofnąć!</strong>
     </DeleteQuestion>
   );
 }
