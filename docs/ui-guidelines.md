@@ -25,8 +25,8 @@ data yet, and several items at once.
 | Main action not possible yet | Dimmed until what is required is filled in | agreed for "Nowy plan" |
 | Hint for one state | Shown only in that state, but its place is always kept, so that the window does not jump; in line with the left edge of the headings | agreed |
 | Nothing chosen for the user | A day is selected at the start only if the window was opened from that day | agreed |
-| "Anuluj" | A full button, raised like the cards, still calmer than the main action. 48 px high on its own; next to another button as high as that one. A flat, quiet fill was tried and dropped: it looked as if it could not be tapped | agreed, to do |
-| — values | Class `cancel`, `--surface` with `--shadow-low`. The sheets from the bottom (choosing a workout, saving a set) keep their own | agreed, to do |
+| "Anuluj" | A full button, raised like the cards, still calmer than the main action. 48 px high on its own; next to another button as high as that one. A flat, quiet fill was tried and dropped: it looked as if it could not be tapped | agreed |
+| — values | Class `cancel`, `--surface` with `--shadow-low`. The sheets from the bottom (choosing a workout, saving a set) keep their own | agreed |
 | Days to choose | Two chosen days next to each other never touch: a circle of at most 38 px (narrower on small screens) with at least 4 px between them, while the whole cell stays tappable. In every window with days | agreed, to do |
 
 ## Lists and cards

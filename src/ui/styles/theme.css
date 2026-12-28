@@ -3062,10 +3062,10 @@ section + section > .list-title {
   font-weight: 600;
 }
 
-/* "Anuluj": a button like the others, but the quietest one in the window. */
+/* "Anuluj": raised like the cards, still calmer than the main action. */
 .window .btn.cancel {
-  background: var(--surface-well);
-  box-shadow: none;
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
 }
 
 .window .btn.cancel.only {
@@ -3098,8 +3098,7 @@ section + section > .list-title {
   transform: scale(0.95);
 }
 
-.window .btn.quiet:active:not(:disabled),
-.window .btn.cancel:active:not(:disabled) {
+.window .btn.quiet:active:not(:disabled) {
   box-shadow: none;
 }
 
