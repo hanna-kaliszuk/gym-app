@@ -4460,7 +4460,10 @@ button.progress-card {
 /* The month. Its top edge stays where it is, so that the arrows do not move under the finger
    when a month has one week more. */
 .window.calendar {
-  margin-top: max(16px, calc(50dvh - 200px));
+  --top: max(16px, calc(50dvh - 200px));
+
+  max-height: calc(100dvh - var(--top) - 16px - env(safe-area-inset-top));
+  margin-top: var(--top);
 }
 
 .window.calendar .dialog-body {
@@ -4549,8 +4552,12 @@ button.progress-card {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
+  padding: 0;
+  border: 0;
   border-radius: 12px;
+  background: none;
   color: var(--muted);
+  font: inherit;
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
@@ -4582,6 +4589,143 @@ button.progress-card {
   background: var(--cal-both);
 }
 
+button.month-day {
+  cursor: pointer;
+  transition: transform var(--press);
+}
+
+button.month-day:active {
+  transform: scale(0.92);
+}
+
+/* One day, in the place of the month. */
+.calendar-head .to-month {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--tap-min);
+  margin: 0 auto 0 -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.to-month svg {
+  width: 18px;
+  height: 18px;
+}
+
+.day-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 4px;
+}
+
+.day-history h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 28px;
+}
+
+.day-history h3 {
+  margin: 12px 0 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+.day-history section + section h3 {
+  margin-top: 18px;
+}
+
+.day-rows {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  list-style: none;
+}
+
+.day-rows li + li {
+  border-top: 1px solid var(--surface-line);
+}
+
+.day-rows li > button:only-child,
+.day-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+}
+
+.day-rows li > button:only-child {
+  min-height: 64px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--press);
+}
+
+.day-rows li > button:only-child:active {
+  transform: scale(0.97);
+}
+
+.day-rows svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: -5px;
+  color: var(--muted);
+}
+
+.day-rows .what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.day-rows b {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.day-rows .what > span,
+.day-rows .minutes {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 19px;
+}
+
+.day-rows .minutes {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.month-day,
+  .day-rows li > button:only-child {
+    transition: none;
+  }
+}
+
 .window .legend {
   gap: 24px;
   margin: 14px 0 0;
@@ -4598,11 +4742,16 @@ button.progress-card {
 
 @media (max-width: 350px) {
   .window.calendar {
-    margin-top: max(16px, calc(50dvh - 180px));
+    --top: max(16px, calc(50dvh - 180px));
   }
 
   .calendar-head h2 {
     font-size: 1.0625rem;
+  }
+
+  .day-history h2 {
+    font-size: 1.1875rem;
+    line-height: 24px;
   }
 
   .month-day {

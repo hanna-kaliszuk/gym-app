@@ -3,6 +3,7 @@ import type { PeriodChoice } from '../../core';
 import { useReturnScroll } from '../hooks';
 import { BodyProgress } from './progress/BodyProgress';
 import { CalendarCard } from './progress/CalendarCard';
+import type { CalendarView } from './progress/CalendarWindow';
 import { ExerciseChartCard } from './progress/ExerciseChartCard';
 import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgress';
 import { GoalTiles } from './progress/GoalTiles';
@@ -31,6 +32,7 @@ export function ProgressScreen({
 }) {
   const [section, setSection] = useState<Section>('training');
   // Kept here so that coming back from a workout shows the same view.
+  const [calendar, setCalendar] = useState<CalendarView | null>(null);
   const [choice, setChoice] = useState<PeriodChoice>({ range: 'month', back: 0 });
   const [exerciseChoice, setExerciseChoice] = useState<PeriodChoice>({ range: 'quarter', back: 0 });
   const [listOpen, setListOpen] = useState(false);
@@ -75,7 +77,7 @@ export function ProgressScreen({
       </div>
       {section === 'training' ? (
         <>
-          <CalendarCard />
+          <CalendarCard view={calendar} onView={setCalendar} onOpenWorkout={setSessionId} />
           <GoalTiles />
           <ExerciseChartCard onOpen={onExerciseChange} />
           <Overview

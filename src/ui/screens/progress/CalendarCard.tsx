@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { recentWeeks, useDaysDone, type CalendarDay } from '../../../core';
 import { ChevronIcon } from '../../components';
-import { CalendarWindow } from './CalendarWindow';
+import { CalendarWindow, type CalendarView } from './CalendarWindow';
 
 const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
 
@@ -12,13 +11,21 @@ const LEGEND = [
 ] as const;
 
 /** „Treningi”: the last weeks at a glance, a small square for each day. A tap opens the month. */
-export function CalendarCard() {
+export function CalendarCard({
+  view,
+  onView,
+  onOpenWorkout,
+}: {
+  /** The open window; null = closed. Kept by the screen, to be the same after coming back from a workout. */
+  view: CalendarView | null;
+  onView: (view: CalendarView | null) => void;
+  onOpenWorkout: (sessionId: string) => void;
+}) {
   const days = useDaysDone();
-  const [open, setOpen] = useState(false);
   if (!days) return null;
   return (
     <>
-      <button className="progress-card" aria-label="Treningi: otwórz kalendarz" onClick={() => setOpen(true)}>
+      <button className="progress-card" aria-label="Treningi: otwórz kalendarz" onClick={() => onView({ back: 0, day: null })}>
         <div className="head">
           <h2>Treningi</h2>
           <ChevronIcon />
@@ -34,7 +41,7 @@ export function CalendarCard() {
         </div>
         {days.size === 0 && <p className="hint">Tu zobaczysz dni z treningiem.</p>}
       </button>
-      {open && <CalendarWindow days={days} onClose={() => setOpen(false)} />}
+      {view && <CalendarWindow days={days} view={view} onView={onView} onOpenWorkout={onOpenWorkout} onClose={() => onView(null)} />}
     </>
   );
 }

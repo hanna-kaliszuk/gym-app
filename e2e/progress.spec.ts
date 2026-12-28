@@ -172,8 +172,18 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   await expect(month.locator('.legend')).toHaveText('0 treningów0 aktywności');
   await month.getByRole('button', { name: 'Późniejszy miesiąc' }).click();
   await expect(month.getByRole('heading')).toHaveText('Styczeń 2027');
+  // A day opens in the same window, its workout on a page; coming back shows the day again
+  await month.getByRole('button', { name: 'poniedziałek, 4 stycznia, trening' }).click();
+  const day = page.getByRole('dialog', { name: 'Poniedziałek, 4 stycznia' });
+  await expect(day.getByRole('heading', { level: 3 })).toHaveText(['Trening']);
+  await expect(day.locator('.day-rows')).toContainText('Góra10:00 · 1 min · 1 seria');
+  await day.getByRole('button', { name: /Góra/ }).click();
+  await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
+  await page.getByRole('button', { name: '‹ Wróć' }).click();
+  await day.getByRole('button', { name: 'Styczeń' }).click();
+  await expect(month.getByRole('button', { name: 'wtorek, 12 stycznia' })).toHaveCount(0); // still to come
   await month.getByRole('button', { name: 'Zamknij' }).click();
-  await expect(month).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const single = page.getByRole('button', { name: /Trening: .*4 stycznia 2027/ });
   const double = page.getByRole('button', { name: /Trening: .*11 stycznia 2027/ });

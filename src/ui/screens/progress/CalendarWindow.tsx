@@ -1,40 +1,98 @@
-import { useState } from 'react';
 import { calendarMonth, plural, type CalendarDay, type CalendarMonth, type DaysDone } from '../../../core';
 import { ChevronIcon, CrossIcon, Dialog, WEEKDAY_SHORT } from '../../components';
 import { capital } from '../../format';
+import { DayHistory, dayName } from '../DayHistory';
 
 const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' });
+const MONTH_NAME = new Intl.DateTimeFormat('pl-PL', { month: 'long' });
 const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
 
 const KIND = { activity: 'aktywność', workout: 'trening', both: 'trening i aktywność' } as const;
 
-/** A month laid out by weekday, over the page; the arrows go to the other months. */
-export function CalendarWindow({ days, onClose }: { days: DaysDone; onClose: () => void }) {
-  // How many months before the present one.
-  const [back, setBack] = useState(0);
+/** What the window shows. */
+export interface CalendarView {
+  /** How many months before the present one. */
+  back: number;
+  /** An open day of that month, 'YYYY-MM-DD'; null = the whole month. */
+  day: string | null;
+}
+
+/** A month, or one of its days in the same window. */
+export function CalendarWindow({
+  days,
+  view: { back, day },
+  onView,
+  onOpenWorkout,
+  onClose,
+}: {
+  days: DaysDone;
+  view: CalendarView;
+  onView: (view: CalendarView) => void;
+  onOpenWorkout: (sessionId: string) => void;
+  onClose: () => void;
+}) {
   const month = calendarMonth(days, back, new Date());
   return (
-    <Dialog label="Kalendarz" className="window calendar" onClose={onClose}>
+    <Dialog label={day ? dayName(day) : 'Kalendarz'} className="window calendar" onClose={onClose}>
+      {day ? (
+        <>
+          <div className="calendar-head">
+            <button className="to-month" onClick={() => onView({ back, day: null })}>
+              <ChevronIcon back />
+              {capital(MONTH_NAME.format(month.start))}
+            </button>
+            <CloseButton onClose={onClose} />
+          </div>
+          <DayHistory key={day} date={day} onOpenWorkout={onOpenWorkout} />
+        </>
+      ) : (
+        <MonthView month={month} back={back} onView={onView} onClose={onClose} />
+      )}
+    </Dialog>
+  );
+}
+
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button className="icon-btn cross" aria-label="Zamknij" onClick={onClose}>
+      <span>
+        <CrossIcon />
+      </span>
+    </button>
+  );
+}
+
+/** Laid out by weekday; the arrows go to the other months. */
+function MonthView({
+  month,
+  back,
+  onView,
+  onClose,
+}: {
+  month: CalendarMonth;
+  back: number;
+  onView: (view: CalendarView) => void;
+  onClose: () => void;
+}) {
+  const goTo = (months: number) => onView({ back: months, day: null });
+  return (
+    <>
       <div className="calendar-head">
-        <button className="icon-btn" aria-label="Wcześniejszy miesiąc" onClick={() => setBack(back + 1)}>
+        <button className="icon-btn" aria-label="Wcześniejszy miesiąc" onClick={() => goTo(back + 1)}>
           <ChevronIcon back />
         </button>
         <h2 aria-live="polite">{capital(MONTH.format(month.start))}</h2>
         {/* Nothing after the present month; the place stays, so that the name does not jump. */}
         {back > 0 ? (
-          <button className="icon-btn" aria-label="Późniejszy miesiąc" onClick={() => setBack(back - 1)}>
+          <button className="icon-btn" aria-label="Późniejszy miesiąc" onClick={() => goTo(back - 1)}>
             <ChevronIcon />
           </button>
         ) : (
           <span className="icon-btn" />
         )}
-        <button className="icon-btn cross" aria-label="Zamknij" onClick={onClose}>
-          <span>
-            <CrossIcon />
-          </span>
-        </button>
+        <CloseButton onClose={onClose} />
       </div>
-      <Month month={month} />
+      <Days month={month} onOpen={(day) => onView({ back, day })} />
       <p className="legend">
         <span>
           <b>{month.workouts}</b> {plural(month.workouts, 'trening', 'treningi', 'treningów')}
@@ -43,11 +101,11 @@ export function CalendarWindow({ days, onClose }: { days: DaysDone; onClose: () 
           <b>{month.activities}</b> {plural(month.activities, 'aktywność', 'aktywności', 'aktywności')}
         </span>
       </p>
-    </Dialog>
+    </>
   );
 }
 
-function Month({ month }: { month: CalendarMonth }) {
+function Days({ month, onOpen }: { month: CalendarMonth; onOpen: (day: string) => void }) {
   return (
     <div className="month-days">
       {WEEKDAY_SHORT.map((name) => (
@@ -55,16 +113,24 @@ function Month({ month }: { month: CalendarMonth }) {
           {name}
         </span>
       ))}
-      {month.weeks.flat().map((day, i) => (day ? <Day key={day.key} day={day} /> : <span key={i} />))}
+      {month.weeks.flat().map((day, i) => (day ? <Day key={day.key} day={day} onOpen={onOpen} /> : <span key={i} />))}
     </div>
   );
 }
 
-function Day({ day }: { day: CalendarDay }) {
+/** A day still to come is not a button. */
+function Day({ day, onOpen }: { day: CalendarDay; onOpen: (day: string) => void }) {
   const look = `month-day ${day.kind ? `cal-${day.kind}` : ''} ${day.today ? 'today' : ''} ${day.ahead ? 'ahead' : ''}`;
+  const name = `${DAY.format(day.date)}${day.kind ? `, ${KIND[day.kind]}` : ''}`;
+  if (day.ahead)
+    return (
+      <span className={look} role="img" aria-label={name}>
+        {day.date.getDate()}
+      </span>
+    );
   return (
-    <span className={look} role="img" aria-label={`${DAY.format(day.date)}${day.kind ? `, ${KIND[day.kind]}` : ''}`}>
+    <button className={look} aria-label={name} onClick={() => onOpen(day.key)}>
       {day.date.getDate()}
-    </span>
+    </button>
   );
 }
