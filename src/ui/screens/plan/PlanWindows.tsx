@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { createPlan, setPlanWeekdays, WEEKDAY_NAMES, type Plan, type Weekday } from '../../../core';
-import { CrossIcon, Dialog, FileIcon, PencilIcon, PlusIcon, WeekdayChips } from '../../components';
+import { CrossIcon, Dialog, FileIcon, PencilIcon, PlusIcon, WeekdayChips, TextField } from '../../components';
 import { formatWeekdays } from '../../format';
 
 /** "w środę": when a plan is to be done. The two words stay in one line. */
@@ -147,15 +147,13 @@ export function NewPlan({ day, onCreated, onClose }: { day?: Weekday; onCreated:
     // A tap outside does not close it: nothing typed is lost.
     <Dialog label="Nowy plan" className="window" tapOutside={false} onClose={onClose}>
       <h2>Nowy plan</h2>
-      <label className="well-field">
-        <span>Nazwa</span>
-        <input
-          placeholder="np. Góra"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && void save()}
-        />
-      </label>
+      <TextField
+        label="Nazwa"
+        placeholder="np. Góra"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && void save()}
+      />
       <h3>Dni</h3>
       <WeekdayChips value={weekdays} onChange={setWeekdays} />
       {/* Its place is kept, so that the window does not jump. */}

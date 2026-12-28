@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addOneOffActivity, archiveActivity, deleteActivity, saveActivity, type Activity, type ActivityInput, type Weekday } from '../../core';
-import { BoxIcon, Dialog, TrashIcon, WeekdayChips } from '../components';
+import { BoxIcon, Dialog, TextField, TrashIcon, WeekdayChips } from '../components';
 import { useLeavingRow } from '../SwipeRow';
 import { FROM_DAY, RemoveActivity } from './RemoveFromDay';
 
@@ -124,23 +124,8 @@ export function ActivityForm({
     // A tap outside does not close it: nothing typed is lost.
     <Dialog label={title} className="window" tapOutside={false} onClose={onClose}>
       <h2>{title}</h2>
-      <div className="surface-fields">
-        <label>
-          <span>Nazwa</span>
-          <input placeholder="np. Tenis" value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label>
-          <span>Czas</span>
-          <input
-            aria-label="Czas (min)"
-            inputMode="numeric"
-            placeholder="opcjonalnie"
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-          />
-          <span className="unit">min</span>
-        </label>
-      </div>
+      <TextField label="Nazwa" placeholder="np. Tenis" value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField label="Czas" unit="min" inputMode="numeric" placeholder="opcjonalnie" value={duration} onChange={(e) => setDuration(e.target.value)} />
       {/* Opened from one day, it could look as if the changes were only for that day. */}
       {activity && day !== undefined && activity.weekdays.length > 1 && (
         <p className="muted small">Nazwa i{'\u00a0'}czas są wspólne dla wszystkich dni.</p>

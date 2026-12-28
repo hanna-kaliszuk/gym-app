@@ -50,12 +50,10 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
       ) : (
         <>
           <div className="find-row">
-            <div className="surface-fields">
-              <label>
-                <SearchIcon />
-                <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => setQuery(e.target.value)} />
-              </label>
-            </div>
+            <label className="search-field">
+              <SearchIcon />
+              <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </label>
             {/* The phone's own list opens over the icon; with a type chosen the circle is orange. */}
             <span className={`round-add type-filter ${type ? 'on' : ''}`}>
               <FilterIcon />

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addExerciseToPlan, matchesSearch, useExerciseLibrary, type Exercise } from '../../../core';
-import { BackLink } from '../../components';
+import { BackLink, SearchIcon } from '../../components';
 import { TYPE_LABEL } from '../exercises/ExerciseForm';
 
 /**
@@ -30,13 +30,10 @@ export function ExercisePicker({ planId, onNew, onBack }: { planId: string; onNe
     <>
       <BackLink onClick={onBack} label={data.plan ? `Plan ${data.plan.name}` : 'Wróć'} />
       <h2 className="section-title">Dodaj ćwiczenie do planu {data.plan?.name}</h2>
-      <input
-        className="input search"
-        type="search"
-        placeholder="Szukaj ćwiczenia"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <label className="search-field">
+        <SearchIcon />
+        <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </label>
       <button className="btn" onClick={onNew}>
         + Nowe ćwiczenie
       </button>

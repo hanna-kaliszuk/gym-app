@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   archiveExercise,
   deleteExercise,
@@ -10,7 +10,7 @@ import {
   type ExerciseInput,
   type ExerciseType,
 } from '../../../core';
-import { BackLink, CheckIcon } from '../../components';
+import { BackLink, CheckIcon, TextField } from '../../components';
 import { useTitle } from '../../title';
 import { ArchiveExercise, DeleteExercise } from './ExerciseWindows';
 
@@ -104,8 +104,8 @@ export function ExerciseForm({
     }
   }
 
-  const field = (f: Field, label: string, value: string, onChange: (v: string) => void, more: Omit<FieldRowProps, 'label' | 'value' | 'onChange'> = {}) => (
-    <FieldRow label={label} value={value} onChange={onChange} invalid={!!errors[f]} {...more} />
+  const field = (f: Field, label: string, value: string, onChange: (v: string) => void, more: Partial<ComponentProps<typeof TextField>> = {}) => (
+    <TextField label={label} value={value} onChange={(e) => onChange(e.target.value)} invalid={!!errors[f]} {...more} />
   );
   const errorsOf = (...fields: Field[]) =>
     fields.map(
@@ -120,7 +120,7 @@ export function ExerciseForm({
   return (
     <div className="exercise-form">
       <BackLink onClick={onCancel} label={backLabel} />
-      <div className="surface-fields">{field('name', 'Nazwa', name, setName, { placeholder: 'po angielsku', autoCapitalize: 'sentences' })}</div>
+      {field('name', 'Nazwa', name, setName, { placeholder: 'po angielsku', autoCapitalize: 'sentences' })}
       {errorsOf('name')}
 
       <h2 className="list-title">Typ</h2>
@@ -145,9 +145,11 @@ export function ExerciseForm({
       {unilateral && <p className="muted form-note">Każda seria to jedna strona.</p>}
 
       <h2 className="list-title">Cele</h2>
-      <div className="surface-fields">
+      <div className="two">
         {field('lower', 'Dolny limit', lower, setLower, { unit, inputMode: 'numeric' })}
         {field('upper', 'Górny limit', upper, setUpper, { unit, inputMode: 'numeric' })}
+      </div>
+      <div className="two">
         {field('increment', 'Skok', increment, setIncrement, { unit: 'kg', inputMode: 'decimal' })}
         {field('startLoad', type === 'assisted' ? 'Na start' : 'Ciężar startowy', startLoad, setStartLoad, {
           unit: 'kg',
@@ -226,34 +228,6 @@ export function ExerciseForm({
         />
       )}
     </div>
-  );
-}
-
-interface FieldRowProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  unit?: string;
-  placeholder?: string;
-  inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
-  autoCapitalize?: string;
-  invalid?: boolean;
-}
-
-/** One row of a card of fields: name, what is typed, unit. */
-function FieldRow({ label, value, onChange, unit, invalid, ...input }: FieldRowProps) {
-  return (
-    <label>
-      <span>{label}</span>
-      <input
-        {...input}
-        aria-label={unit ? `${label} (${unit})` : label}
-        aria-invalid={invalid || undefined}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      {unit && <span className="unit">{unit}</span>}
-    </label>
   );
 }
 

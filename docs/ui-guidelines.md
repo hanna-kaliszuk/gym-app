@@ -22,7 +22,11 @@ data yet, and several items at once.
 | Main action | One orange button; "Anuluj" next to it or under it | agreed |
 | Choosing from a list | No "Anuluj": a small round cross at the title closes the window ("Plany": "Jaki plan w środę?") | agreed |
 | Only information | A green tick in a circle, one sentence in the middle, and the round cross in the top right corner; no other button ("Dane zostały usunięte pomyślnie") | agreed |
-| Text field | Always sunken and a little darker than what is around it (`.well-field`: `--field`, `--shadow-well`), never raised like a button; its name above it, like other small headings. While typing: a thin 2 px ring. **In the whole app, on pages as well as in windows.** Done in "Nowy plan" and "Wyzeruj dane"; **! to do: all the other fields, which still have the old look** | agreed |
+| Text field | Always sunken and a little darker than what is around it (`.well-field`: `--field`, `--shadow-well`), never raised like a button; its name above it, like other small headings. While typing: a thin 2 px ring. **In the whole app, on pages as well as in windows.** In the code: `TextField`, or the classes next to `.well-field` in `theme.css`. The number picked in a row of results in a workout is a choice, not a field, and stays orange | agreed |
+| Unit of a field | Inside it, on the right, in small muted capitals ("KG", "MIN") | proposed |
+| Short fields with numbers | Two next to each other (the limits of an exercise, body measurements); a name always alone | proposed |
+| Search | The same sunken field with a magnifier instead of a name above it | proposed |
+| List to choose from in a form | Looks like the text fields next to it, with an arrow (unit of a new measurement) | proposed |
 | Main action not possible yet | Dimmed until what is required is filled in | agreed for "Nowy plan" |
 | Hint for one state | Shown only in that state, but its place is always kept, so that the window does not jump; in line with the left edge of the headings | agreed |
 | Nothing chosen for the user | A day is selected at the start only if the window was opened from that day | agreed |

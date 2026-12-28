@@ -11,7 +11,7 @@ import {
   type Metric,
 } from '../../../core';
 import { LineChart } from '../../charts/LineChart';
-import { ConfirmButton } from '../../components';
+import { ConfirmButton, TextField } from '../../components';
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 const fromKey = (k: string) => {
@@ -140,17 +140,14 @@ function MeasurementForm({ metrics }: { metrics: Metric[] }) {
       </label>
       <div className="two">
         {metrics.map((m) => (
-          <label className="field" key={m.id}>
-            <span>
-              {m.name} ({m.unit})
-            </span>
-            <input
-              className="input"
-              inputMode="decimal"
-              value={values[m.id] ?? ''}
-              onChange={(e) => setValues({ ...values, [m.id]: e.target.value })}
-            />
-          </label>
+          <TextField
+            key={m.id}
+            label={m.name}
+            unit={m.unit}
+            inputMode="decimal"
+            value={values[m.id] ?? ''}
+            onChange={(e) => setValues({ ...values, [m.id]: e.target.value })}
+          />
         ))}
       </div>
       <p className="muted small">Puste pola są pomijane. Ponowny wpis z tą samą datą zastępuje poprzedni.</p>

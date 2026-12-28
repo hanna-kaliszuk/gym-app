@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type InputHTMLAttributes } from 'react';
 import { WEEKDAY_NAMES, type Weekday } from '../core';
 import { useKeyboardHeight } from './hooks';
 import { periodLabel, periodOf, RANGES, type PeriodChoice } from './periods';
@@ -315,6 +315,17 @@ export function TrashIcon() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5" />
     </svg>
+  );
+}
+
+/** A text field with its name above it and, if it has one, its unit inside on the right. */
+export function TextField({ label, unit, invalid, ...input }: { label: string; unit?: string; invalid?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="well-field">
+      <span>{label}</span>
+      <input {...input} aria-label={unit ? `${label} (${unit})` : undefined} aria-invalid={invalid || undefined} />
+      {unit && <span className="unit">{unit}</span>}
+    </label>
   );
 }
 
