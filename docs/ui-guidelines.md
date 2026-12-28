@@ -11,6 +11,12 @@ Status: **agreed** = in the app or decided; **proposed** = shown in a mockup, wa
 Is it useful? Does it look good? Is it easy to read? Check 390 and 320 px, both themes, long names, no
 data yet, and several items at once.
 
+## Alignment
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Left and right edges | To the pixel, in the whole app. A heading, a label or a note next to a card starts exactly at the edge of the card, never a few pixels inside or outside it. Texts in all cards of a screen start at one line (16 px from the edge of the card). Measure it, do not judge by eye | agreed |
+
 ## Windows (dialogs)
 
 | What | Rule | Status |
@@ -60,6 +66,37 @@ data yet, and several items at once.
 | Sorting | A quiet grey icon without a circle, left of the plus, only with more than two plans; it opens the phone's own list. Never orange: nothing is hidden. A tap changes nothing in its look. The filter of the exercises only changes its colour, to orange, while a type is chosen; neither has a ring. The choice is remembered | agreed |
 | Sorted by time | The rows show the time in place of the days; a plan without a finished workout has "BRAK CZASU" and is last | agreed |
 
+## "Postępy": tab "Trening"
+
+The whole tab was accepted on mockups on 2026-12-28; not built yet. Mockups: the private canvas "Postępy: układ A i C", page "Postępy: Trening, finalne".
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Tabs | "Trening" and "Ciało" (the look of `.kinds`) | agreed |
+| Calendar, at first glance | A card "Treningi" with small squares only: one column per week, one row per day of the week, about 17 weeks. No numbers, no frames, no count of workouts per week. The whole card opens the month | agreed |
+| — colours | Three shades of green, for an activity, a workout and both. Light: `#6d9f4b`, `#307209`, `#163f03`, darker with more done. Dark: `#608748`, `#76c246`, `#9bf961`, each one brighter **and** more vivid: a pale green for "both" looked washed out, not like the most. In the month all numbers on filled days have one colour: white in the light theme, `#0a1004` in the dark one. No colours from outside the palette (violet and brown were dropped) | agreed |
+| — under the squares | Only the legend of the colours, in small muted capitals like "SERIA" in a workout: "AKTYWNOŚĆ", "TRENING", "OBA" | agreed |
+| — the month | A window with the days laid out by weekday. Only days with something are filled, the rest are plain numbers; a ring on today. Under it only the counts, in the same small capitals: "13 TRENINGÓW", "4 AKTYWNOŚCI". They start exactly at the left edge of the card with the days. A day with both counts in both | agreed |
+| — a tap on a day in the month | Opens the history of that day: its workouts and activities. The same view as after a tap on a past day in the week strip on "Dziś"; neither is built yet | agreed |
+| — days ahead | Cannot be tapped: dimmed, and not buttons at all, also for a screen reader; no arrow to a later month than the present one | agreed |
+| — changing a past day | A pencil on the right of the date turns on editing: a plus at "Trening" and "Aktywności", a bin at each row, "Gotowe" in the place of the pencil. Deleting a workout asks first (its sets are lost); an activity goes at once, only from that day. Any past day, without a limit. An empty day has no pencil: it shows the flat rows "Dodaj trening" and "Dodaj aktywność" at once | agreed |
+| — adding a past workout | Choose a plan, then a page with the hour and a list of its exercises, each row with its results in short ("55 kg × 9, 9, 8"), filled in from the time before that day. A tap on an exercise opens a window with its sets (load and result of each, a cross that removes a set, "+ Seria", "Anuluj" and "Zapisz", under them "Pomiń ćwiczenie"). All sets on one page were dropped: too long and hard to read. The hour is optional ("nie pamiętam"); no times of sets or rests. It counts for the calendar, the goal, the streak, the chart and the records, and moves the queue only if it was that plan's turn | agreed |
+| — how it opens | In the same window, in the place of the month: "‹ Grudzień" goes back to it, the cross closes the window. The date as the title, then "TRENING" (plan, hour, time, number of sets; a tap opens the summary) and "AKTYWNOŚCI" (name and minutes, only to look at). A part with nothing is left out. Past days and today can be tapped, also empty ones (something can be added there) | agreed |
+| — nothing yet | Empty squares, the legend and "Tu zobaczysz dni z treningiem." | agreed |
+| Weekly goal and streak | Two tiles under the calendar (about 125 px high; 106 px was too tight), 2:1 wide, together as wide as the calendar. The numbers in both have the same size (26 px), and the number with its bar is centred on the height of the ring | agreed |
+| — "Cel tygodniowy" | "1 z 3" and a bar cut into one piece per planned workout: a smooth bar would pretend to be more exact than it is | agreed |
+| — "Streak" | The number of weeks in a row with the goal met, "TYG." under it, inside a ring with one mark for each week of the year. A mark is orange when that week's goal was met. The streak goes on over New Year, the marks start again. The number is in the text colour. Tried and dropped: a thick ring, a plain thin one, a filled circle, arcs only for the weeks of the streak, burgundy and green | agreed |
+| — no planned days | Both tiles are hidden | agreed |
+| Chart of one exercise | One card of full width under the tiles, the last thing on the tab, with no heading above it: the name, the load of the last workout and a line. No estimated max, no change in kg, no dots except the last one, a pale fill under the line. A tap opens the exercise. Dropped: goals of exercises, "Co poszło w górę", two charts | agreed |
+| — growth | In percent, from the first workout in the chosen period to the last one, under the name: "+15% od października" in green, "bez zmian od października" in the neutral colour, "−9% od października" in the colour of deleting (`--danger`) | agreed |
+| — little or no data | With one workout, "Wykres pojawi się po dwóch treningach." in place of the chart. Where the exercise was not done for more than 3 weeks, the line is densely dashed (3 px on, 2.5 px off), with no fill under it | agreed |
+| — what the line shows | The heaviest load of each workout; repetitions, seconds or the load of assistance for the other types of exercises | agreed |
+| — no list "Ćwiczenia" | The list of all exercises is gone from this tab | agreed |
+| — history of the other exercises | From "Ustawienia" › "Ćwiczenia" › the exercise, a row "Historia i rekordy" opens the page with its chart, record and history | later, not part of "Postępy"; the row is proposed |
+| — every chart, also a small one | Has a scale of values with thin lines, and dates under it. The scale fits the results and does not start at zero | agreed |
+| — which exercise and period | Both chosen in "Ustawienia", not on the tab | agreed |
+| — the setting | "Ustawienia" › "Trening" › "Wykres ćwiczenia": "Okres" (3 months, 6 months, a year) and one exercise from the list, with the same search and filter of types as in "Ćwiczenia", without sorting. The chosen exercise is always the first on the list. Until something is chosen: 3 months and the exercise done most often | agreed |
+
 ## Buttons
 
 | What | Rule | Status |
@@ -70,7 +107,7 @@ data yet, and several items at once.
 | Archiving | Can be undone, so its question has the orange main action, not the colour of deleting, and says that the thing comes back from "Archiwum". Only at a plan the other way round, as before deleting: "Anuluj" is orange, "Archiwizuj" neutral | agreed |
 | Deleting an exercise | Always possible, also with history: the question then says that all its data goes too (sets, history, records) and that it cannot be undone. Past workouts stay and still count, without this exercise. Not during a workout with it | agreed; the last two are proposed |
 | Deleting from one day | The button and the question name the day ("Usuń z czwartku"), and the question says that it goes only from that day, and what stays | agreed |
-| Orange | Only the main action, the chosen item, an active filter | agreed |
+| Orange | Only the main action, the chosen item, an active filter. One exception: the marks of the ring "Streak" | agreed |
 | What deletes, before the question | Text and buttons in the normal text colour ("Usuń ćwiczenie", "Usuń na zawsze", "Odrzuć trening"), not burgundy | agreed |
 | Deleting, when the app asks first | In the whole app, also in a workout ("Odrzuć trening"), "Postępy" and before a backup replaces the data: "Anuluj" ("Wróć") comes first and stands out, as the orange main action; "Usuń" next to it is neutral, raised like the cards (class `neutral`). Burgundy was dropped here | agreed; the orange is proposed |
 | "Wyzeruj dane" in "Ustawienia" | The last row of "Aplikacja", like "Kopia zapasowa" and "Aktualizacje", in neutral colours: a button of its own, also only outlined, drew too much attention. It opens a page like the other rows, not a window: a card with the title "TEGO NIE DA SIĘ COFNĄĆ" in capitals, on a pale tint of the colour of deleting (`--danger-surface`, title `--on-danger-surface`; the full colour was dropped: it drew too much attention, and the green one was lost on it), what will be deleted, the phrase to type, and a raised neutral button. All text there is in the normal text colour, not muted; the card says when the last backup was made; a phrase of full length with a mistake gets "Tekst się nie zgadza." in a place always kept for it; with the keyboard open the button stands on it; afterwards "Dziś" opens with a window "Dane zostały usunięte pomyślnie". Until the phrase is typed the button is pale and flat, without a shadow, so that it looks neither ready nor like the field. Only the exact phrase counts. A raised green button in the card (`update-btn`, 52 px) leads to "Kopia zapasowa": a flat row did not look like a button | agreed |
