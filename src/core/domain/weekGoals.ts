@@ -21,7 +21,8 @@ export function goalOfWeek(changes: GoalChange[], monday: Date, present: number)
 
 /** The changes with the goal of the present week set to `goal`; the same array if it is that already. */
 export function withGoal(changes: GoalChange[], goal: number, now: Date): GoalChange[] {
-  if (changes.length === 0) return [{ from: null, goal }];
+  // Before the first training day there is no goal to save yet, so that it does not count as an earlier one.
+  if (changes.length === 0) return goal > 0 ? [{ from: null, goal }] : changes;
   const monday = startOfWeek(now);
   if (goalOfWeek(changes, monday, goal) === goal) return changes;
   const key = dateKey(monday);
