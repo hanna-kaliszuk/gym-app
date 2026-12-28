@@ -32,8 +32,9 @@ export {
   setEntryRules,
   checkSetEntry,
   useWorkoutSummary,
-  useWorkoutHistory,
+  usePeriodWorkouts,
   type WorkoutHistoryItem,
+  type PeriodWorkouts,
   type SetResult,
   type SetEntryRules,
   type WorkoutScreen,
@@ -75,6 +76,7 @@ export {
 export {
   useExerciseList,
   useExerciseProgress,
+  useExercisePeriod,
   useBody,
   saveMeasurements,
   deleteMeasurement,
@@ -88,6 +90,7 @@ export {
   nearestPhoto,
   nowVsThreeMonths,
   type ExerciseProgressData,
+  type ExercisePeriodData,
   type BodyData,
 } from './api/progress';
 
@@ -127,6 +130,7 @@ export {
 // Helpers for showing values (numbers in Polish format, dates, plurals)
 export { parseNumber, formatNumber, roundLoad, formatDuration, plural } from './domain/numbers';
 export { dateKey, WEEKDAY_NAMES } from './domain/dates';
+export { lastDayOf, monthChoice, periodOf, weeksOf, type Period, type PeriodChoice, type Range } from './domain/periods';
 export { isPaused } from './domain/pauses';
 
 // Data types

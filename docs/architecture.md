@@ -9,7 +9,7 @@ src/
     index.ts        ← the door: everything the UI may use
     api/            what screens need: live data (use… hooks) and actions, per feature
     db/             storage (IndexedDB via Dexie), changes to data
-    domain/         rules: progression, queue, records, week summary, pauses, numbers, dates
+    domain/         rules: progression, queue, records, week summary, periods, pauses, numbers, dates
     backup/  import/  photos/  pwa/   backups, .md plan import, photo processing, offline + updates
     changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
   ui/               LOOK — everything you see and tap
@@ -21,7 +21,7 @@ src/
     SwipeRow.tsx    a row of a list; a swipe to the left opens it, with buttons to delete or archive it
     charts/         line chart, weekly bars, calendar, week strip
     format.ts       how results are written ("40 kg × 10")
-    periods.ts      week / month / 3 months / year, for Postępy
+    periods.ts      names of the periods in Postępy ("22–28 mar 2027")
     valueChoices.ts numbers offered for the result of a set
     hooks.ts        ticking clock, keep-screen-on
     title.ts        title of a page opened inside a tab
@@ -42,7 +42,7 @@ run and in CI, so a slip cannot go unnoticed.
 What the UI gets from the core:
 
 - **Live data**: `useTrainingHome()`, `useWorkoutScreen(session, now)`, `useWorkoutSummary(id)`,
-  `useWeekPlans(date)`, `usePlanEditor(id)`, `useExerciseProgress(id)`, `useBody()`, `usePhotos()`…
+  `useWeekPlans(date)`, `usePlanEditor(id)`, `usePeriodWorkouts(choice)`, `useExercisePeriod(id, choice)`, `useBody()`, `usePhotos()`…
   Each returns plain data ready to show and updates by itself when the data changes
   (`undefined` while loading; `null` when the thing does not exist).
 - **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,

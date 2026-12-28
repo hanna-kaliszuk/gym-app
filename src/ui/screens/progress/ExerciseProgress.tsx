@@ -1,8 +1,7 @@
-import { useExerciseList, useExerciseProgress, type ChartMetric } from '../../../core';
+import { useExerciseList, useExercisePeriod, type ChartMetric, type PeriodChoice } from '../../../core';
 import { LineChart, type LinePoint } from '../../charts/LineChart';
 import { formatResult, SHORT_DATE } from '../../format';
 import { BackLink, ListRow, PeriodPicker } from '../../components';
-import { inPeriod, periodOf, type PeriodChoice } from '../../periods';
 import { useTitle } from '../../title';
 
 const METRIC: Record<ChartMetric, { title: string; unit: string; note?: string }> = {
@@ -49,16 +48,14 @@ export function ExerciseProgress({
   onBack: () => void;
   onOpenSession: (sessionId: string) => void;
 }) {
-  const data = useExerciseProgress(exerciseId);
+  const data = useExercisePeriod(exerciseId, choice);
   useTitle(data?.exercise.name ?? null);
 
   if (data === undefined) return null;
   if (data === null) return <BackLink onClick={onBack} />;
-  const { exercise: ex, history, best, metric, points } = data;
+  const { exercise: ex, history, best, metric, shown } = data;
   const m = METRIC[metric];
-  const period = periodOf(choice, new Date());
-  const listed = history.filter((h) => inPeriod(period, h.date));
-  const linePoints: LinePoint[] = points.filter((p) => inPeriod(period, p.date)).map((p) => ({ id: p.sessionId, x: p.date, y: p.value, record: p.record }));
+  const linePoints: LinePoint[] = shown.points.map((p) => ({ id: p.sessionId, x: p.date, y: p.value, record: p.record }));
 
   return (
     <>
@@ -93,11 +90,11 @@ export function ExerciseProgress({
             )}
           </div>
 
-          {listed.length > 0 && (
+          {shown.history.length > 0 && (
             <div className="card">
               <h2>Historia</h2>
               <ul className="list history">
-                {listed.map((h) => (
+                {shown.history.map((h) => (
                   <ListRow key={h.sessionId} onClick={() => onOpenSession(h.sessionId)}>
                     <strong>{SHORT_DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
                     <br />

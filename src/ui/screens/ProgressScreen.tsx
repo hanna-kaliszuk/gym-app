@@ -4,7 +4,7 @@ import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgr
 import { Overview, WorkoutList } from './progress/Overview';
 import { PhotoProgress } from './progress/PhotoProgress';
 import { WorkoutSummary } from './workout/WorkoutSummary';
-import type { PeriodChoice } from '../periods';
+import type { PeriodChoice } from '../../core';
 
 type Section = 'overview' | 'exercises' | 'body' | 'photos';
 
