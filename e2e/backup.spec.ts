@@ -151,6 +151,11 @@ test('all data can be deleted, only after typing the phrase', async ({ page }) =
   await expect(confirm).toBeDisabled();
   await field.fill('ChceWyzerowacWszystkieDane');
   await expect(confirm).toBeDisabled();
+  const hint = page.getByText('Tekst się nie zgadza.');
+  await expect(hint).toBeVisible();
+  await field.fill('chcewyzerowac');
+  await expect(hint).toHaveCount(0); // not finished yet is not a mistake
+  await expect(page.locator('.reset-card')).toContainText('Nie masz jeszcze kopii.');
   for (const other of ['chce wyzerowac wszystkie dane', 'chcewyzerowacwszystkiedane ']) {
     await field.fill(other);
     await expect(confirm).toBeDisabled();
@@ -158,6 +163,26 @@ test('all data can be deleted, only after typing the phrase', async ({ page }) =
   await field.fill('');
   const pasteAllowed = await field.evaluate((e) => e.dispatchEvent(new Event('paste', { bubbles: true, cancelable: true })));
   expect(pasteAllowed).toBe(false);
+
+  // With the keyboard open, the field and the button are above it, one over the other
+  const keyboardTop = 330;
+  await field.focus();
+  await page.evaluate((top) => {
+    Object.defineProperty(visualViewport!, 'height', { get: () => top, configurable: true });
+    visualViewport!.dispatchEvent(new Event('resize'));
+  }, keyboardTop);
+  await expect(page.locator('.tabbar')).toBeHidden();
+  await expect
+    .poll(async () => {
+      const [f, h, b] = [await field.boundingBox(), await page.locator('.reset-hint').boundingBox(), await confirm.boundingBox()];
+      return f!.y >= 0 && h!.y + h!.height <= b!.y && b!.y + b!.height <= keyboardTop;
+    })
+    .toBe(true);
+  await page.evaluate(() => {
+    delete (visualViewport as { height?: number }).height;
+    visualViewport!.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('.tabbar')).toBeVisible();
 
   // The advice to make a backup leads there
   await page.locator('.reset-card').getByRole('button', { name: 'Kopia zapasowa' }).click();
@@ -177,10 +202,12 @@ test('all data can be deleted, only after typing the phrase', async ({ page }) =
   // Confirmed: the app is as on the first launch, also after opening it again
   await field.pressSequentially('chcewyzerowacwszystkiedane');
   await confirm.click();
+  await expect(page.getByText('Dane zostały usunięte.')).toBeVisible();
   await expect(page.getByText('Zacznij od planu')).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.getByText('Zacznij od planu')).toBeVisible();
+  await expect(page.getByText('Dane zostały usunięte.')).toHaveCount(0);
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Brak ćwiczeń' })).toBeVisible();

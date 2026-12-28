@@ -1,6 +1,9 @@
 import { formatNumber, plural, type Exercise, type Plan, type Target, type Weekday } from '../core';
 import { WEEKDAY_SHORT } from './components';
 
+/** "28 grudnia 2026" */
+export const LONG_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+
 /** "40 kg × 10", "wsp. 25 kg × 6", "35 s", "5 kg × 40 s", "? kg × 8" (first time). */
 export function formatResult(type: Exercise['type'], t: Target): string {
   const value = type === 'time' ? `${t.value} s` : `${t.value}`;

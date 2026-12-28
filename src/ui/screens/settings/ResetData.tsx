@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { resetAllData } from '../../../core';
+import { useEffect, useRef, useState } from 'react';
+import { resetAllData, useLastExport } from '../../../core';
+import { LONG_DATE } from '../../format';
+import { useKeyboardHeight } from '../../hooks';
 import { applyTheme } from '../../theme';
 import { forgetHints } from '../progress/Overview';
 
@@ -12,6 +14,15 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const allowed = typed === PHRASE;
+  const mistyped = !allowed && typed.length >= PHRASE.length;
+  const lastExport = useLastExport();
+
+  // The button stands on the keyboard (theme.css), and the field stays above the button.
+  const keyboard = useKeyboardHeight();
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (keyboard > 0) input.current?.scrollIntoView({ block: 'nearest' });
+  }, [keyboard]);
 
   async function reset() {
     if (!allowed || busy) return;
@@ -29,7 +40,7 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
   }
 
   return (
-    <>
+    <div style={keyboard > 0 ? { paddingBottom: keyboard + 88 } : undefined}>
       <div className="surface-card reset-card">
         <h2>Tego nie da się cofnąć</h2>
         <p>
@@ -37,6 +48,13 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
           wyzerowana.
         </p>
         <p>Jeśli chcesz coś zachować, najpierw zrób kopię zapasową.</p>
+        <p>
+          {lastExport === undefined
+            ? '\u00a0'
+            : lastExport === null
+              ? 'Nie masz jeszcze kopii.'
+              : `Ostatnia kopia: ${LONG_DATE.format(lastExport)}.`}
+        </p>
         <button className="btn action update-btn" onClick={onBackup}>
           Kopia zapasowa
         </button>
@@ -46,8 +64,11 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
       </p>
       <label className="well-field reset-field">
         <input
+          ref={input}
+          style={keyboard > 0 ? { scrollMarginBottom: keyboard + 124 } : undefined}
           aria-label="Potwierdzenie"
-          aria-describedby="reset-phrase"
+          aria-describedby="reset-phrase reset-hint"
+          aria-invalid={mistyped || undefined}
           autoCapitalize="none"
           autoComplete="off"
           autoCorrect="off"
@@ -59,14 +80,18 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
           onDrop={(e) => e.preventDefault()}
         />
       </label>
-      {failed && (
-        <p className="page-message error" role="alert">
-          Nie udało się wyzerować. Dane nie zostały zmienione.
-        </p>
-      )}
-      <button className="btn action danger-btn page-btn" disabled={!allowed || busy} onClick={() => void reset()}>
+      {/* Its place is always kept, so that the button does not jump. */}
+      <p className="reset-hint error" id="reset-hint" role="status">
+        {failed ? 'Nie udało się wyzerować. Dane nie zostały zmienione.' : mistyped && 'Tekst się nie zgadza.'}
+      </p>
+      <button
+        className="btn action danger-btn reset-btn"
+        style={keyboard > 0 ? { bottom: keyboard + 12 } : undefined}
+        disabled={!allowed || busy}
+        onClick={() => void reset()}
+      >
         {busy ? 'Zeruję…' : 'Wyzeruj dane'}
       </button>
-    </>
+    </div>
   );
 }

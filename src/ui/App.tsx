@@ -23,6 +23,8 @@ export function App() {
   const [summaryId, setSummaryId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [settings, setSettings] = useState<SettingsPage>('list');
+  // Just after „Wyzeruj dane”: „Dziś” says that it is done, until something else is opened.
+  const [wiped, setWiped] = useState(false);
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
   // Name of a page opened inside a tab (see useTitle).
   const [pageTitle, setPageTitle] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export function App() {
     setPlace(next);
     setSummaryId(null);
     setStarting(false);
+    setWiped(false);
     setSettings('list');
     if (next === 'progress') {
       setProgressExercise(null);
@@ -94,15 +97,29 @@ export function App() {
         ) : inWorkout && active ? (
           <ActiveWorkout session={active} onFinished={setSummaryId} />
         ) : tab === 'settings' ? (
-          <SettingsScreen page={settings} onPage={setSettings} onReset={() => open('today')} />
-        ) : tab === 'today' ? (
-          <TrainingScreen
-            onOpenBackup={() => {
-              open('settings');
-              setSettings('backup');
+          <SettingsScreen
+            page={settings}
+            onPage={setSettings}
+            onReset={() => {
+              open('today');
+              setWiped(true);
             }}
-            onOpenWorkout={() => open('workout')}
           />
+        ) : tab === 'today' ? (
+          <>
+            {wiped && (
+              <p className="wiped-note" role="status">
+                Dane zostały usunięte.
+              </p>
+            )}
+            <TrainingScreen
+              onOpenBackup={() => {
+                open('settings');
+                setSettings('backup');
+              }}
+              onOpenWorkout={() => open('workout')}
+            />
+          </>
         ) : tab === 'plans' ? (
           <PlanTab />
         ) : (

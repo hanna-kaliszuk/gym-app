@@ -5,6 +5,7 @@ import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { ArchivePage } from './settings/ArchivePage';
 import { BackupCard } from './settings/BackupCard';
 import { ExercisesPage } from './settings/ExercisesPage';
+import { LONG_DATE } from '../format';
 import { ResetData } from './settings/ResetData';
 import { UpdatesCard } from './settings/UpdatesCard';
 
@@ -47,8 +48,6 @@ export function SettingsScreen({
   );
 }
 
-const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
-
 function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
   const lastExport = useLastExport();
   const home = useTrainingHome();
@@ -64,7 +63,7 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
       </Group>
       <Group title="Aplikacja">
         <Row title="Kopia zapasowa" onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : undefined}>
-          {lastExport === null ? 'nie masz jeszcze kopii' : `ostatnia: ${DATE.format(lastExport)}`}
+          {lastExport === null ? 'nie masz jeszcze kopii' : `ostatnia: ${LONG_DATE.format(lastExport)}`}
         </Row>
         <Row title="Aktualizacje" onClick={() => onPage('updates')} mark={updateReady ? 'update' : undefined}>
           {updateReady ? 'dostępna nowa wersja' : `wersja ${APP_VERSION.version}`}

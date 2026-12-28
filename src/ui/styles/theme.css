@@ -2759,7 +2759,7 @@ section + section > .list-title {
 .reset-card h2 {
   margin: 0;
   color: var(--on-danger-surface);
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
   text-transform: uppercase;
 }
 
@@ -2780,6 +2780,28 @@ section + section > .list-title {
 
 .reset-field {
   margin-top: 16px;
+}
+
+.reset-hint {
+  min-height: 1.5em;
+  margin: 8px 4px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* Typing: the button stands on the keyboard, as in a workout. */
+:root[data-keyboard] .reset-btn {
+  position: fixed;
+  z-index: 2;
+  right: 16px;
+  left: 16px;
+  width: auto;
+}
+
+/* On „Dziś”, right after deleting. */
+.wiped-note {
+  margin: 0 4px 16px;
+  font-weight: 600;
 }
 
 /* Before the phrase is typed: a pale fill, unlike a field; the name stays easy to read. */
