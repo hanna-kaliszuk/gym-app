@@ -144,16 +144,16 @@ export function SwipeRow({
     >
       {shown && (
         <div className={`swipe-under ${open ? 'ready' : ''}`}>
+          <button className="swipe-act" onClick={onDelete}>
+            <TrashIcon />
+            Usuń
+          </button>
           {onArchive && (
-            <button className="swipe-act" onClick={onArchive}>
+            <button className="swipe-act archive" onClick={onArchive}>
               <BoxIcon />
               Archiwizuj
             </button>
           )}
-          <button className="swipe-act delete" onClick={onDelete}>
-            <TrashIcon />
-            Usuń
-          </button>
         </div>
       )}
       <div

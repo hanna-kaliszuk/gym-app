@@ -53,10 +53,10 @@ export function DeleteExercise({ exercise, onDelete, onClose }: { exercise: Exer
         <strong>Tego nie da się cofnąć.</strong>
       </p>
       <div className="row even">
-        <button className="btn secondary cancel" onClick={onClose}>
+        <button className="btn" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn danger-btn" onClick={onDelete}>
+        <button className="btn secondary neutral" onClick={onDelete}>
           Usuń
         </button>
       </div>

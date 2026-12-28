@@ -22,10 +22,10 @@ export function DeleteActivity({ activity, onDelete, onClose }: { activity: Acti
         {activity.onceOn ? 'zniknie z dzisiejszej listy.' : 'zniknie ze wszystkich dni i\u00a0nie da się jej przywrócić. To, co już odhaczone, zostanie w\u00a0historii.'}
       </p>
       <div className="row even">
-        <button className="btn secondary cancel" onClick={onClose}>
+        <button className="btn" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn danger-btn" onClick={onDelete}>
+        <button className="btn secondary neutral" onClick={onDelete}>
           Usuń
         </button>
       </div>

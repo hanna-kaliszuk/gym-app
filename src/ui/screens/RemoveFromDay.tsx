@@ -30,10 +30,10 @@ export function RemoveFromDay({ title, onRemove, onClose, children }: { title: s
       <h2>{title}</h2>
       <p className="muted">{children}</p>
       <div className="row even">
-        <button className="btn secondary cancel" onClick={onClose}>
+        <button className="btn" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn danger-btn" onClick={onRemove}>
+        <button className="btn secondary neutral" onClick={onRemove}>
           Usuń
         </button>
       </div>

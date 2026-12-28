@@ -2654,7 +2654,8 @@ section + section > .list-title,
     opacity 0.2s;
 }
 
-.list li.swipe-row .swipe-under .swipe-act.delete {
+/* „Archiwizuj” */
+.list li.swipe-row .swipe-under .swipe-act.archive {
   background: var(--danger-action);
   color: var(--on-danger);
 }
@@ -3209,8 +3210,8 @@ section + section > .list-title,
   color: var(--on-positive);
 }
 
-/* "Anuluj": raised like the cards, still calmer than the main action. */
-.window .btn.cancel {
+/* "Anuluj": raised like the cards, still calmer than the main action. The same for "Usuń" in a question, where "Anuluj" is the main one. */
+.window .btn:is(.cancel, .neutral) {
   background: var(--surface);
   box-shadow: var(--shadow-low);
 }
