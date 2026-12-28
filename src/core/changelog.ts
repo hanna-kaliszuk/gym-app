@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.2',
+    date: '2026-12-28',
+    changes: [
+      '„Plany”: under the week there is now a list of all your plans, also the ones without a day.',
+      'With three or more plans, sort them by days, time or name; the app remembers your choice.',
+      'A dot marks today in the week: orange, and green after a workout.',
+      'The plus that adds a plan is now next to „Wszystkie plany”.',
+    ],
+  },
+  {
     version: '2026-12-28.1',
     date: '2026-12-28',
     changes: [
