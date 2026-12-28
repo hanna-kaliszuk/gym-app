@@ -48,7 +48,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await page.getByLabel('Nazwa planu').fill('Push day');
   await page.getByLabel('Nazwa planu').press('Enter');
   await page.getByRole('button', { name: '‹ Plany' }).click();
-  await expect(page.getByRole('button', { name: /Push day/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Push day/ })).toHaveCount(2);
   await openPlan(page, 'Push day');
   await page.getByLabel('Nazwa planu').fill('Push');
   await page.getByLabel('Nazwa planu').press('Enter');
@@ -109,7 +109,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   // The week shows the plan at its day; back goes through the page of the day
   await page.getByRole('button', { name: '‹ Poniedziałek' }).click();
   await page.getByRole('button', { name: '‹ Tydzień' }).click();
-  await expect(page.getByRole('button', { name: 'Poniedziałek: Push', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Poniedziałek, dziś: Push', exact: true })).toBeVisible();
 
   // Workout follows the new order; the plan can't be reordered meanwhile
   // (a workout has no way to the plans, so they are open in another tab of the browser)
@@ -161,6 +161,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
 
 test('the week in Plany: a new plan, a plan on another day, two plans on one day', async ({ page }) => {
   const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) }); // Monday
   await page.goto('/');
   await tab(page, 'Plany').click();
   const dialog = page.getByRole('dialog');
@@ -175,9 +176,11 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   // Nothing yet: seven quiet days
   await expect(page.locator('.plan-week li')).toHaveCount(7);
   await expect(page.locator('.plan-week .free')).toHaveCount(7);
-  await expect(page.getByRole('heading', { name: 'Dodatkowe plany' })).toHaveCount(0);
+  await expect(day('Poniedziałek, dziś: bez planu')).toBeVisible();
+  await expect(page.locator('.add-flat')).toHaveText('Dodaj plan');
+  await expect(page.locator('.all-head button')).toHaveCount(0);
 
-  // From the plus at the title: no day is chosen, and nothing can be created without a name
+  // From the row under the heading: no day is chosen, and nothing can be created without a name
   await plus.click();
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
   await expect(dialog).toHaveCount(0);
@@ -193,7 +196,8 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   await expect(page.getByLabel('Nazwa planu')).toHaveValue('Extra');
   await expect(plus).toHaveCount(0); // only at the week
   await back.click();
-  await expect(page.getByRole('heading', { name: 'Dodatkowe plany' })).toBeVisible();
+  await expect(page.locator('.all-plans li')).toHaveText([/^Extrabez\sdnia/]);
+  await expect(page.locator('.add-flat')).toHaveCount(0); // now a plus at the heading
 
   // From a day: that day is chosen; the window does not change its height with the hint
   await day('Wtorek: bez planu').click();
@@ -252,8 +256,88 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   expect(errors).toEqual([]);
 });
 
+test('all plans: the order, kept after closing the app; today has a dot', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) }); // Monday
+  await page.goto('/');
+  await tab(page, 'Plany').click();
+  const names = page.locator('.all-plans .activity-name');
+  const notes = page.locator('.all-plans .activity-time');
+  const sort = page.getByLabel('Kolejność planów');
+  const add = async (name: string, days: string[]) => {
+    await page.getByRole('button', { name: 'Dodaj plan', exact: true }).click();
+    await page.getByRole('button', { name: 'Nowy plan' }).click();
+    await page.getByLabel('Nazwa').fill(name);
+    for (const d of days) await page.getByRole('dialog').getByRole('button', { name: d }).click();
+    await page.getByRole('button', { name: 'Utwórz' }).click();
+    await expect(page.getByLabel('Nazwa planu')).toHaveValue(name);
+  };
+  const back = page.getByRole('button', { name: '‹ Plany' });
+
+  // Two plans: nothing to sort yet
+  await add('Góra', ['poniedziałek', 'piątek']);
+  await back.click();
+  await add('Dół', ['czwartek']);
+  await back.click();
+  await expect(names).toHaveText(['Góra', 'Dół']);
+  await expect(sort).toHaveCount(0);
+  await add('Extra', []);
+  await page.getByRole('button', { name: '+ Dodaj ćwiczenie' }).click();
+  await newExercise(page, { name: 'Plank', type: 'Czas', lower: '30', upper: '45' });
+  await back.click();
+  await expect(names).toHaveText(['Góra', 'Dół', 'Extra']);
+  await expect(notes).toHaveText(['Pn, Pt', 'Cz', /^bez\sdnia$/]);
+
+  await sort.selectOption({ label: 'Nazwa: od Z do A' });
+  await expect(names).toHaveText(['Góra', 'Extra', 'Dół']);
+  await page.reload();
+  await tab(page, 'Plany').click();
+  await expect(names).toHaveText(['Góra', 'Extra', 'Dół']);
+  await expect(sort).toHaveValue('name-desc');
+  await sort.selectOption({ label: 'Czas: od najkrótszego' });
+  await expect(notes).toHaveText([/^brak\sczasu$/, /^brak\sczasu$/, /^brak\sczasu$/]);
+
+  // A row opens the plan
+  await names.filter({ hasText: 'Dół' }).click();
+  await expect(page.getByLabel('Nazwa planu')).toHaveValue('Dół');
+  await back.click();
+
+  // Today: a dot, orange until there is a workout; at midnight it goes to the next day
+  const today = page.locator('.plan-week .now');
+  const dot = () => today.evaluate((el) => getComputedStyle(el.querySelector('button')!, '::before').backgroundColor);
+  await expect(today).toHaveText(/^Poniedziałek/);
+  const orange = await dot();
+  await page.evaluate(async () => {
+    const open = indexedDB.open('gym-app');
+    const db: IDBDatabase = await new Promise((r) => (open.onsuccess = () => r(open.result)));
+    const tx = db.transaction(['plans', 'sessions'], 'readwrite');
+    const plans: { id: string; name: string }[] = await new Promise((r) => {
+      const req = tx.objectStore('plans').getAll();
+      req.onsuccess = () => r(req.result);
+    });
+    const plan = plans.find((p) => p.name === 'Extra')!;
+    tx.objectStore('sessions').add({
+      id: 's1', planId: plan.id, planName: plan.name, inQueue: false, queueWeekday: null, status: 'done', endedEarly: false,
+      startedAt: Date.now() - 40 * 60_000, endedAt: Date.now(), exercises: [],
+    });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  });
+  await page.reload();
+  await tab(page, 'Plany').click();
+  await expect(page.getByRole('button', { name: 'Poniedziałek, dziś, trening zrobiony: Góra', exact: true })).toBeVisible();
+  expect(await dot()).not.toBe(orange);
+  await expect(names.first()).toHaveText('Extra');
+  await expect(notes.first()).toHaveText(/^ok\.\s40\smin$/);
+  await page.clock.runFor(6 * 60 * 60_000 + 60_000);
+  await expect(today).toHaveText(/^Wtorek/);
+  expect(await dot()).toBe(orange);
+  expect(errors).toEqual([]);
+});
+
 test('the page of a day: add and delete, only on this day', async ({ page }) => {
   const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) }); // Monday
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles(fixture); // Yoga: Tuesday, Saturday
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
@@ -358,7 +442,7 @@ test('the page of a day: add and delete, only on this day', async ({ page }) => 
   await question.getByRole('button', { name: 'Usuń' }).click();
   await expect(plans).toHaveCount(0);
   await back.click();
-  await expect(page.locator('.plan-week.extra')).toContainText('Brzuch');
+  await expect(page.locator('.all-plans li', { hasText: 'Brzuch' })).toContainText(/bez\sdnia/);
 
   // Yoga is still on its other day
   await tab(page, 'Ustawienia').click();

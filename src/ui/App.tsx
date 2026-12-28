@@ -10,7 +10,6 @@ import { WorkoutSummary } from './screens/workout/WorkoutSummary';
 import { useTrainingHome, useUpdateReady } from '../core';
 import { applyTheme, useTheme } from './theme';
 import { TitleContext } from './title';
-import { TopActionContext } from './TopAction';
 import { UpdateWindow } from './UpdateWindow';
 
 type Tab = 'today' | 'plans' | 'progress' | 'settings';
@@ -27,8 +26,6 @@ export function App() {
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
   // Name of a page opened inside a tab (see useTitle).
   const [pageTitle, setPageTitle] = useState<string | null>(null);
-  // Where a page puts its own button (see TopAction).
-  const [topAction, setTopAction] = useState<HTMLElement | null>(null);
   const theme = useTheme();
   const updateReady = useUpdateReady();
   const home = useTrainingHome();
@@ -83,7 +80,6 @@ export function App() {
         <header className="topbar">
           <h1>{inWorkout ? 'Trening' : (pageTitle ?? (tab === 'settings' ? settingsTitle(settings) : TITLES[tab]))}</h1>
           <div className="top-actions">
-            <span ref={setTopAction} />
             <button
               className="icon-btn"
               aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
@@ -108,9 +104,7 @@ export function App() {
             onOpenWorkout={() => open('workout')}
           />
         ) : tab === 'plans' ? (
-          <TopActionContext value={topAction}>
-            <PlanTab />
-          </TopActionContext>
+          <PlanTab />
         ) : (
           <ProgressScreen
             key={progressKey}

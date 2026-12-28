@@ -93,22 +93,6 @@ select {
   gap: 4px;
 }
 
-.top-actions > span {
-  display: contents;
-}
-
-/* The page's own plus, beside the theme icon: the circle is the one of .today-head. */
-.topbar .icon-btn.add {
-  margin-right: 0;
-  color: var(--text);
-}
-
-.topbar .icon-btn.add svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2.5;
-}
-
 .icon-btn {
   width: 48px;
   height: 48px;
@@ -2421,8 +2405,7 @@ section + section > .list-title {
   margin-right: -7px;
 }
 
-.today-head .icon-btn span,
-.icon-btn.add span {
+.today-head .icon-btn span {
   display: grid;
   place-items: center;
   width: 34px;
@@ -2433,13 +2416,11 @@ section + section > .list-title {
   transition: transform var(--press);
 }
 
-.today-head .icon-btn:active,
-.icon-btn.add:active {
+.today-head .icon-btn:active {
   transform: none; /* the circle in it shrinks */
 }
 
-.today-head .icon-btn:active span,
-.icon-btn.add:active span {
+.today-head .icon-btn:active span {
   transform: scale(0.92);
 }
 
@@ -2553,7 +2534,6 @@ section + section > .list-title {
 @media (prefers-reduced-motion: reduce) {
   .start-btn,
   .today-head .icon-btn span,
-  .icon-btn.add span,
   .activity-name,
   .activity-mark span,
   .activity-mark path {
@@ -3280,8 +3260,40 @@ section + section > .list-title {
   letter-spacing: -0.01em;
 }
 
-.plans .plan-week + .list-title {
-  margin-top: 24px;
+/* Every plan: names in line with the days above. */
+.plans .all-head {
+  margin: 18px 0 4px;
+}
+
+.all-head h2 {
+  flex: 1;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+/* Quieter than the plus: an icon without a circle. */
+.all-head .sort {
+  margin-right: 0;
+  color: var(--muted);
+}
+
+.all-head .sort svg {
+  width: 21px;
+  height: 21px;
+}
+
+.plans .all-plans {
+  box-shadow: var(--shadow-low);
+}
+
+.all-plans .tap-row button {
+  min-height: 52px;
+  padding: 8px 16px 8px 24px;
+  font-size: 1rem;
+}
+
+.plans > .add-flat {
+  padding-inline: 24px 16px;
 }
 
 /* The week: a quiet panel, in which only the days with a plan are raised. */
@@ -3294,12 +3306,13 @@ section + section > .list-title {
 }
 
 .plan-week button {
+  position: relative;
   display: flex;
   width: 100%;
   min-height: var(--tap-min);
   align-items: center;
   gap: 10px;
-  padding: 6px 10px 6px 14px;
+  padding: 6px 10px 6px 18px;
   border: 0;
   border-radius: 16px;
   background: none;
@@ -3321,28 +3334,24 @@ section + section > .list-title {
   margin-top: 6px;
 }
 
-/* Plans without a day: the same tiles, without the panel. */
-.plan-week.extra {
-  padding: 0;
-  background: none;
+/* Today: orange, and green after a workout. The dot is beside the name, which stays in line. */
+.plan-week .now button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateY(-50%);
 }
 
-.plan-week.extra button {
-  min-height: 52px;
-  padding-inline: 20px 16px;
+.plan-week .now.done button::before {
+  background: var(--positive);
 }
 
-.plan-week.extra .has + .has {
-  margin-top: 8px;
-}
-
-.extra-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.plan-week .chevron {
+:is(.plan-week, .all-plans) .chevron {
   flex: none;
   width: 16px;
   color: var(--muted);

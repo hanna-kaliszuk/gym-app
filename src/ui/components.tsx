@@ -292,6 +292,15 @@ export function FilterIcon() {
   );
 }
 
+/** Arrows up and down: the order of a list. */
+export function SortIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" />
+    </svg>
+  );
+}
+
 /** The archive. */
 export function BoxIcon() {
   return (

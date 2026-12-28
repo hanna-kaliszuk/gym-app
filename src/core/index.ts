@@ -43,7 +43,7 @@ export {
 // Plan: plans and the exercise library
 export {
   usePlans,
-  usePlanList,
+  useWeekPlans,
   usePlanEditor,
   createPlan,
   renamePlan,
@@ -66,7 +66,7 @@ export {
   DEFAULT_SETS,
   DEFAULT_REST_SEC,
   type ExerciseInput,
-  type PlanList,
+  type WeekPlans,
   type PlanEditorData,
 } from './api/plans';
 
@@ -141,6 +141,7 @@ export type {
 } from './db/types';
 export { sideOfSet, type WorkoutView } from './domain/workoutView';
 export type { PlanTime } from './domain/planTime';
+export { PLAN_ORDERS, sortPlans, type PlanOrder } from './domain/planOrder';
 export type { ChartMetric } from './domain/records';
 export type { MetricSummary, RecordEvent } from './domain/progress';
 export type { WeekDay, WeekSummary } from './domain/weekSummary';

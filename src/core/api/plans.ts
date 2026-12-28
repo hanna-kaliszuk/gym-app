@@ -5,8 +5,9 @@ import { proposeTarget } from '../db/repo';
 import type { ProposedTarget } from '../domain/progression';
 import type { Exercise, Plan, PlanItem, Weekday } from '../db/types';
 import { normalize } from '../import/planMarkdown';
+import { weekdayOf } from '../domain/dates';
 import { planTime, type PlanTime } from '../domain/planTime';
-import { nextQueuedPlan, plansByDay } from '../domain/queue';
+import { plansByDay, trainedOn } from '../domain/queue';
 
 // --- Plans -------------------------------------------------------------------------------------
 
@@ -15,26 +16,22 @@ export function usePlans(): Plan[] | undefined {
   return useLiveQuery(() => db.plans.toArray());
 }
 
-export interface PlanList {
-  plans: Plan[];
-  /** Queue order (by weekday), then plans without a day. */
-  ordered: Plan[];
-  /** The plan that is next in the queue. */
-  nextPlanId: string | null;
-  /** Weekdays used by more than one plan. */
-  clashDays: Set<Weekday>;
+export interface WeekPlans {
+  plans: { plan: Plan; time: PlanTime }[];
+  /** `done` = there was a workout today. */
+  today: { weekday: Weekday; done: boolean };
 }
 
-export function usePlanList(): PlanList | undefined {
-  const data = useLiveQuery(async () => ({ plans: await db.plans.toArray(), sessions: await db.sessions.toArray() }));
-  if (!data) return undefined;
-  const days = data.plans.flatMap((x) => x.weekdays);
-  return {
-    plans: data.plans,
-    ordered: plansByDay(data.plans),
-    nextPlanId: nextQueuedPlan(data.plans, data.sessions)?.id ?? null,
-    clashDays: new Set(days.filter((d, i) => days.indexOf(d) !== i)),
-  };
+/** The main screen of Plany. `date` = today ('YYYY-MM-DD'): with a new day the data is read again. */
+export function useWeekPlans(date: string): WeekPlans | undefined {
+  return useLiveQuery(async () => {
+    const [plans, sessions] = [await db.plans.toArray(), await db.sessions.toArray()];
+    const now = new Date();
+    return {
+      plans: plans.map((plan) => ({ plan, time: planTime(plan.id, sessions) })),
+      today: { weekday: weekdayOf(now), done: trainedOn(sessions, now) },
+    };
+  }, [date]);
 }
 
 /** All plans in the order of their days, each with the time it usually takes. */

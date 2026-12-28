@@ -45,10 +45,13 @@ data yet, and several items at once.
 | Rows that open something | A small muted arrow on the right, on every day of the week, also one without a plan | agreed |
 | Rows that add something | A small muted plus in the place of the arrow ("Dodaj plan" on the page of a day, a plan in "Jaki plan w środę?") | agreed |
 | Nothing to show in a row | Leave it blank, no "BRAK PLANU": the quiet row says it. Screen readers still get a full label | agreed |
-| Plus that adds to the whole screen | In the title row, left of the theme icon, not at the heading of one section ("Plany") | agreed |
-| Empty section of a page | No "Brak…": one flat row over the full width (`--surface-well`) that adds the first thing, with a plus on the right ("Dodaj plan"). The round plus at the heading appears only when the section has something in it. "Dziś" stays as it is for now | agreed for the page of a day |
+| Plus that adds | A small round plus at the heading of the list it adds to, on the right edge ("Dziś", "Plany", the page of a day). In "Plany" it was in the title row before | agreed |
+| Empty section of a page | No "Brak…": one flat row over the full width (`--surface-well`) that adds the first thing, with a plus on the right ("Dodaj plan"). The round plus at the heading appears only when the section has something in it. "Dziś" stays as it is for now | agreed for the page of a day and "Plany" |
 | Short labels on the right | Muted small capitals, as "SERIA" in the workout timer | agreed |
-| Adding | A small round plus next to the heading of the list | agreed on "Dziś"; in "Plany" it is in the title row |
+| All plans ("Plany") | One raised card of rows under the week: name on the left, days on the right ("PN, PT"), "BEZ DNIA" without one. Names start on the same line as the names of the days, 24 px from the edge of the card | agreed |
+| Today in the week | Only a 7 px dot left of the name: orange, green after a workout. The label "DZIŚ", a bold name and an all-orange tile were tried and dropped | agreed |
+| Sorting | A quiet grey icon without a circle, left of the plus, only with more than two plans; it opens the phone's own list. Never orange: nothing is hidden. The choice is remembered | agreed |
+| Sorted by time | The rows show the time in place of the days; a plan without a finished workout has "BRAK CZASU" and is last | agreed |
 
 ## Buttons
 

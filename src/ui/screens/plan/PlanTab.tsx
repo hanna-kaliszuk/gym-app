@@ -1,8 +1,19 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useExercise, usePlanList, type Plan, type Weekday } from '../../../core';
-import { PlusIcon } from '../../components';
-import { TopAction } from '../../TopAction';
+import {
+  dateKey,
+  sortPlans,
+  useExercise,
+  useWeekPlans,
+  type Plan,
+  type PlanOrder,
+  type PlanTime,
+  type Weekday,
+} from '../../../core';
+import { PlusIcon, SortIcon } from '../../components';
+import { formatWeekdays } from '../../format';
+import { useNow } from '../../hooks';
+import { savePlanOrder, storedPlanOrder } from '../../planOrder';
 import { ExerciseForm } from '../exercises/ExerciseForm';
 import { usePlanImport } from '../ImportPlan';
 import { DayPage, plansOn } from './DayPage';
@@ -72,14 +83,23 @@ function ExerciseView({ view, setView }: { view: Extract<View, { kind: 'exercise
   );
 }
 
-/** The week, Monday to Sunday, with the plan of each day; under it the plans without a day. */
+/** The week, Monday to Sunday, with the plan of each day; under it every plan there is. */
 function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenDay: (day: Weekday) => void }) {
   const [open, setOpen] = useState<'add' | 'new' | null>(null);
   const file = usePlanImport();
-  const data = usePlanList();
+  const [chosen, setChosen] = useState(storedPlanOrder);
+  const data = useWeekPlans(dateKey(new Date(useNow(30_000))));
   if (!data) return null;
-  const extra = data.plans.filter((p) => p.weekdays.length === 0).sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }));
+  const plans = data.plans.map((x) => x.plan);
+  // One or two plans need no order of their own.
+  const canSort = plans.length > 2;
+  const order = canSort ? chosen : 'days';
   const close = () => setOpen(null);
+
+  function choose(next: PlanOrder) {
+    setChosen(next);
+    savePlanOrder(next);
+  }
 
   function fromFile() {
     // The window goes first: under an open one the file input is inactive.
@@ -89,13 +109,6 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
 
   return (
     <div className="plans">
-      <TopAction>
-        <button className="icon-btn add" aria-label="Dodaj plan" onClick={() => setOpen('add')}>
-          <span>
-            <PlusIcon />
-          </span>
-        </button>
-      </TopAction>
       <div role="status">
         {file.done && <p className="muted page-message">Zaimportowano.</p>}
         {file.error && <p className="page-message error">{file.error}</p>}
@@ -104,24 +117,55 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
       <h2 className="list-title">Twój tydzień</h2>
       <ul className="plan-week">
         {WEEK.map((day) => (
-          <DayRow key={day} day={day} plans={plansOn(data.plans, day)} onClick={() => onOpenDay(day)} />
+          <DayRow key={day} day={day} plans={plansOn(plans, day)} today={day === data.today.weekday ? data.today : null} onClick={() => onOpenDay(day)} />
         ))}
       </ul>
 
-      {extra.length > 0 && (
-        <>
-          <h2 className="list-title">Dodatkowe plany</h2>
-          <ul className="plan-week extra">
-            {extra.map((p) => (
-              <li key={p.id} className="has">
-                <button onClick={() => onOpen(p.id)}>
-                  <span className="extra-name">{p.name}</span>
-                  <Arrow />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
+      <div className="today-head all-head">
+        <h2>Wszystkie plany</h2>
+        {canSort && (
+          // The phone's own list opens over the icon.
+          <span className="icon-btn sort type-filter">
+            <SortIcon />
+            <select aria-label="Kolejność planów" value={order} onChange={(e) => choose(e.target.value as PlanOrder)}>
+              <option value="days">Dni: od poniedziałku</option>
+              <option value="days-desc">Dni: od niedzieli</option>
+              <hr />
+              <option value="time">Czas: od najkrótszego</option>
+              <option value="time-desc">Czas: od najdłuższego</option>
+              <hr />
+              <option value="name">Nazwa: od A do Z</option>
+              <option value="name-desc">Nazwa: od Z do A</option>
+            </select>
+          </span>
+        )}
+        {plans.length > 0 && (
+          <button className="icon-btn" aria-label="Dodaj plan" onClick={() => setOpen('add')}>
+            <span>
+              <PlusIcon />
+            </span>
+          </button>
+        )}
+      </div>
+      {plans.length === 0 ? (
+        <button className="add-flat" onClick={() => setOpen('add')}>
+          Dodaj plan
+          <span className="row-plus">
+            <PlusIcon />
+          </span>
+        </button>
+      ) : (
+        <ul className="list surface-list all-plans">
+          {sortPlans(data.plans, order).map(({ plan, time }) => (
+            <li key={plan.id} className="tap-row">
+              <button onClick={() => onOpen(plan.id)}>
+                <span className="activity-name">{plan.name}</span>
+                <span className="activity-time">{order.startsWith('time') ? timeNote(time) : daysNote(plan)}</span>
+                <Arrow />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
       {open === 'add' && <AddPlan onNew={() => setOpen('new')} onFile={fromFile} onClose={close} />}
@@ -131,15 +175,23 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
   );
 }
 
+const daysNote = (plan: Plan) => (plan.weekdays.length > 0 ? formatWeekdays(plan.weekdays) : 'bez\u00a0dnia');
+/** Without a finished workout there is no real time, only the default hour. */
+const timeNote = (time: PlanTime) => (time.workouts > 0 ? `ok.\u00a0${time.minutes}\u00a0min` : 'brak\u00a0czasu');
+
 const WEEK: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
-/** With a plan a raised tile, without one a quiet row; both open the page of the day. */
-function DayRow({ day, plans, onClick }: { day: Weekday; plans: Plan[]; onClick: () => void }) {
+/**
+ * With a plan a raised tile, without one a quiet row; both open the page of the day.
+ * Today has a dot: orange, and green after a workout.
+ */
+function DayRow({ day, plans, today, onClick }: { day: Weekday; plans: Plan[]; today: { done: boolean } | null; onClick: () => void }) {
   const free = plans.length === 0;
   const name = dayTitle(day);
+  const label = `${name}${today ? ', dziś' : ''}${today?.done ? ', trening zrobiony' : ''}`;
   return (
-    <li className={free ? 'free' : 'has'}>
-      <button aria-label={`${name}: ${free ? 'bez planu' : plans.map((p) => p.name).join(', ')}`} onClick={onClick}>
+    <li className={`${free ? 'free' : 'has'} ${today ? 'now' : ''} ${today?.done ? 'done' : ''}`}>
+      <button aria-label={`${label}: ${free ? 'bez planu' : plans.map((p) => p.name).join(', ')}`} onClick={onClick}>
         <span>{name}</span>
         <span className="day-plan">
           {plans.map((p, i) => (

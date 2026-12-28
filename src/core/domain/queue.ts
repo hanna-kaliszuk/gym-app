@@ -56,6 +56,11 @@ export function trainingWeekdays(plans: QueuePlan[]): Set<Weekday> {
   return new Set(plans.flatMap((p) => p.weekdays));
 }
 
+/** Any finished workout counts, also one out of the queue. */
+export function trainedOn(sessions: Pick<Session, 'status' | 'startedAt'>[], day: Date): boolean {
+  return sessions.some((s) => s.status === 'done' && sameDay(new Date(s.startedAt), day));
+}
+
 /**
  * The nearest training day from today on (spec §8: the countdown goes to the nearest
  * training day). Today is skipped if a workout was already finished today.
@@ -63,9 +68,8 @@ export function trainingWeekdays(plans: QueuePlan[]): Set<Weekday> {
 export function nextTrainingDate(plans: QueuePlan[], sessions: QueueSession[], now: Date): Date | null {
   const days = trainingWeekdays(plans);
   if (days.size === 0) return null;
-  const doneToday = sessions.some((s) => s.status === 'done' && sameDay(new Date(s.startedAt), now));
   const today = startOfDay(now);
-  for (let d = doneToday ? 1 : 0; d <= 7; d++) {
+  for (let d = trainedOn(sessions, now) ? 1 : 0; d <= 7; d++) {
     const date = addDays(today, d);
     if (days.has(weekdayOf(date))) return date;
   }

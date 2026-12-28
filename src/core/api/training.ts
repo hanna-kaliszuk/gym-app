@@ -5,7 +5,7 @@ import { startSession } from '../db/repo';
 import type { Activity, ActivityCheck, Exercise, Plan, Session, SetLog, Weekday } from '../db/types';
 import { dateKey, startOfDay, weekdayOf } from '../domain/dates';
 import { latestPerExercise, recentRecords, type RecordEvent } from '../domain/progress';
-import { nextTrainingDate, plansByDay } from '../domain/queue';
+import { nextTrainingDate, plansByDay, trainedOn } from '../domain/queue';
 import { weekSummary, workoutsPerWeek, type WeekSummary } from '../domain/weekSummary';
 
 /** Everything the "Trening" start screen shows. */
@@ -52,7 +52,7 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
   const week = weekSummary(d.plans, d.sessions, d.sets, d.activities, d.checks, now);
   const next = nextTrainingDate(d.plans, d.sessions, now);
   const today = weekdayOf(now);
-  const doneToday = d.sessions.some((s) => s.status === 'done' && dateKey(new Date(s.startedAt)) === dateKey(now));
+  const doneToday = trainedOn(d.sessions, now);
   const checked = new Set(d.checks.filter((c) => c.date === dateKey(now)).map((c) => c.activityId));
   const activities = d.activities.filter((a) => !a.archived || a.onceOn === dateKey(now));
   const scheduled = activities.filter((a) => a.weekdays.includes(today));
