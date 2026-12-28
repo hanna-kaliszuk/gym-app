@@ -8,7 +8,7 @@ import { usePlanImport } from '../ImportPlan';
 import { DayPage, plansOn } from './DayPage';
 import { ExercisePicker } from './ExercisePicker';
 import { PlanEditor } from './PlanEditor';
-import { AddPlan, dayTitle, NewPlan, PickPlan } from './PlanWindows';
+import { AddPlan, dayTitle, NewPlan } from './PlanWindows';
 
 type View =
   | { kind: 'plans' }
@@ -74,12 +74,11 @@ function ExerciseView({ view, setView }: { view: Extract<View, { kind: 'exercise
 
 /** The week, Monday to Sunday, with the plan of each day; under it the plans without a day. */
 function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenDay: (day: Weekday) => void }) {
-  const [open, setOpen] = useState<OpenWindow | null>(null);
+  const [open, setOpen] = useState<'add' | 'new' | null>(null);
   const file = usePlanImport();
   const data = usePlanList();
   if (!data) return null;
   const extra = data.plans.filter((p) => p.weekdays.length === 0).sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }));
-  const ordered = [...data.ordered.filter((p) => p.weekdays.length > 0), ...extra];
   const close = () => setOpen(null);
 
   function fromFile() {
@@ -91,7 +90,7 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
   return (
     <div className="plans">
       <TopAction>
-        <button className="icon-btn add" aria-label="Dodaj plan" onClick={() => setOpen({ kind: 'add' })}>
+        <button className="icon-btn add" aria-label="Dodaj plan" onClick={() => setOpen('add')}>
           <span>
             <PlusIcon />
           </span>
@@ -104,10 +103,9 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
 
       <h2 className="list-title">Twój tydzień</h2>
       <ul className="plan-week">
-        {WEEK.map((day) => {
-          const plans = plansOn(ordered, day);
-          return <DayRow key={day} day={day} plans={plans} onClick={() => (plans.length > 0 ? onOpenDay(day) : setOpen({ kind: 'day', day }))} />;
-        })}
+        {WEEK.map((day) => (
+          <DayRow key={day} day={day} plans={plansOn(data.plans, day)} onClick={() => onOpenDay(day)} />
+        ))}
       </ul>
 
       {extra.length > 0 && (
@@ -126,27 +124,22 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
         </>
       )}
 
-      {open?.kind === 'add' && <AddPlan onNew={() => setOpen({ kind: 'new' })} onFile={fromFile} onClose={close} />}
-      {open?.kind === 'new' && <NewPlan {...(open.day === undefined ? {} : { day: open.day })} onCreated={onOpen} onClose={close} />}
-      {open?.kind === 'day' && (
-        <PickPlan day={open.day} plans={ordered} onNew={() => setOpen({ kind: 'new', day: open.day })} onFile={fromFile} onClose={close} />
-      )}
+      {open === 'add' && <AddPlan onNew={() => setOpen('new')} onFile={fromFile} onClose={close} />}
+      {open === 'new' && <NewPlan onCreated={onOpen} onClose={close} />}
       {file.ui}
     </div>
   );
 }
 
-type OpenWindow = { kind: 'add' } | { kind: 'new'; day?: Weekday } | { kind: 'day'; day: Weekday };
-
 const WEEK: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
-/** With a plan a raised tile that opens the day; without one a quiet row with a plus. */
+/** With a plan a raised tile, without one a quiet row; both open the page of the day. */
 function DayRow({ day, plans, onClick }: { day: Weekday; plans: Plan[]; onClick: () => void }) {
   const free = plans.length === 0;
   const name = dayTitle(day);
   return (
     <li className={free ? 'free' : 'has'}>
-      <button aria-label={`${name}: ${free ? 'dodaj plan' : plans.map((p) => p.name).join(', ')}`} onClick={onClick}>
+      <button aria-label={`${name}: ${free ? 'bez planu' : plans.map((p) => p.name).join(', ')}`} onClick={onClick}>
         <span>{name}</span>
         <span className="day-plan">
           {plans.map((p, i) => (
@@ -156,13 +149,7 @@ function DayRow({ day, plans, onClick }: { day: Weekday; plans: Plan[]; onClick:
             </span>
           ))}
         </span>
-        {free ? (
-          <span className="row-plus">
-            <PlusIcon />
-          </span>
-        ) : (
-          <Arrow />
-        )}
+        <Arrow />
       </button>
     </li>
   );

@@ -42,9 +42,9 @@ data yet, and several items at once.
 | Name of the plan in a row | Capitals, in a colour close to the name of the day, clearly stronger than free days | agreed |
 | — values | `--on-tile` | agreed |
 | Two plans on one day | Under each other with a "+" after the first name; one arrow, which opens the page of the day | agreed |
-| Rows that open something | A small muted arrow on the right | agreed |
-| Rows that add something | A small muted plus in the place of the arrow (a day without a plan) | agreed |
-| Nothing to show in a row | Leave it blank, no "BRAK PLANU": the quiet row and the plus say it. Screen readers still get a full label | agreed |
+| Rows that open something | A small muted arrow on the right, on every day of the week, also one without a plan | agreed |
+| Rows that add something | A small muted plus in the place of the arrow ("Dodaj plan" on the page of a day, a plan in "Jaki plan w środę?") | agreed |
+| Nothing to show in a row | Leave it blank, no "BRAK PLANU": the quiet row says it. Screen readers still get a full label | agreed |
 | Plus that adds to the whole screen | In the title row, left of the theme icon, not at the heading of one section ("Plany") | agreed |
 | Empty section of a page | No "Brak…": one flat row over the full width (`--surface-well`) that adds the first thing, with a plus on the right ("Dodaj plan"). The round plus at the heading appears only when the section has something in it. "Dziś" stays as it is for now | agreed for the page of a day |
 | Short labels on the right | Muted small capitals, as "SERIA" in the workout timer | agreed |

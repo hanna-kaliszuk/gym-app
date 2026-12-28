@@ -167,11 +167,12 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   const day = (name: string) => page.getByRole('button', { name, exact: true });
   const plus = page.getByRole('button', { name: 'Dodaj plan', exact: true });
   const back = page.getByRole('button', { name: '‹ Plany' });
+  const week = page.getByRole('button', { name: '‹ Tydzień' });
   const create = dialog.getByRole('button', { name: 'Utwórz' });
   const chosen = dialog.locator('.chip[aria-pressed="true"]');
   const hint = dialog.getByText('Bez dnia trafi do dodatkowych planów.');
 
-  // Nothing yet: seven days, each with a plus
+  // Nothing yet: seven quiet days
   await expect(page.locator('.plan-week li')).toHaveCount(7);
   await expect(page.locator('.plan-week .free')).toHaveCount(7);
   await expect(page.getByRole('heading', { name: 'Dodatkowe plany' })).toHaveCount(0);
@@ -195,7 +196,8 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   await expect(page.getByRole('heading', { name: 'Dodatkowe plany' })).toBeVisible();
 
   // From a day: that day is chosen; the window does not change its height with the hint
-  await day('Wtorek: dodaj plan').click();
+  await day('Wtorek: bez planu').click();
+  await plus.click(); // on the page of the day
   await expect(dialog.getByRole('heading', { name: 'Jaki plan we wtorek?' })).toBeVisible();
   await expect(dialog.locator('.tap-row')).toHaveText(['Extradodatkowy']);
   await dialog.getByRole('button', { name: 'Nowy plan' }).click();
@@ -215,16 +217,19 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   await dialog.getByLabel('Nazwa').fill('Góra');
   await dialog.getByLabel('Nazwa').press('Enter');
   await expect(page.getByRole('button', { name: /^Dni treningowe/ })).toContainText('Wt');
-  await back.click();
+  await page.getByRole('button', { name: '‹ Wtorek' }).click();
+  await week.click();
 
   // The same plan also on Friday: it keeps Tuesday
-  await day('Piątek: dodaj plan').click();
+  await day('Piątek: bez planu').click();
+  await plus.click();
   await dialog.getByRole('button', { name: 'Zamknij' }).click();
   await expect(dialog).toHaveCount(0);
-  await day('Piątek: dodaj plan').click();
+  await plus.click();
   await expect(dialog.locator('.tap-row').first()).toHaveText('GóraWt');
   await dialog.getByRole('button', { name: /^Góra/ }).click();
   await expect(dialog).toHaveCount(0);
+  await week.click();
   await expect(day('Piątek: Góra')).toBeVisible();
   await expect(day('Wtorek: Góra')).toBeVisible();
 
@@ -242,7 +247,7 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   await page.getByRole('button', { name: /^Plan Brzuch/ }).click();
   await expect(page.getByLabel('Nazwa planu')).toHaveValue('Brzuch');
   await page.getByRole('button', { name: '‹ Piątek' }).click();
-  await page.getByRole('button', { name: '‹ Tydzień' }).click();
+  await week.click();
   await expect(page.locator('.topbar h1')).toHaveText('Plany');
   expect(errors).toEqual([]);
 });

@@ -3362,7 +3362,7 @@ section + section > .list-title {
   padding-block: 4px;
 }
 
-/* In the place of the arrow: a tap adds something here. */
+/* In the place of an arrow: a tap adds something. */
 .row-plus {
   display: grid;
   flex: none;
