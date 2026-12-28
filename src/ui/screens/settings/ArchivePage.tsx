@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { matchesSearch, searchMatch, useArchive, type Archive, type ExerciseType } from '../../../core';
-import { BackLink, CrossIcon, ListRow, SearchIcon } from '../../components';
+import { BackLink, CrossIcon, SearchIcon } from '../../components';
 import { formatWeekdays } from '../../format';
+import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { TYPE_LABEL } from '../exercises/ExerciseForm';
 import { TypeFilter } from '../exercises/TypeFilter';
 import { ArchivedActivity, ArchivedExercise, ArchivedPlan } from './ArchivedPages';
+import { RestoreQuestion, restoringActivity, restoringExercise, restoringPlan, type Restoring } from './restoring';
 
 type Tab = keyof Archive;
 const TABS: { id: Tab; name: string; none: string }[] = [
@@ -13,13 +15,15 @@ const TABS: { id: Tab; name: string; none: string }[] = [
   { id: 'activities', name: 'Aktywności', none: 'Brak aktywności w archiwum.' },
 ];
 
-/** Archived plans, exercises and activities. A row opens a page of that thing, where it can be restored or deleted. */
+/** Archived plans, exercises and activities. A row opens a page of that thing, where it can be restored or deleted; a swipe to the left restores it too. */
 export function ArchivePage({ onBack }: { onBack: () => void }) {
   const data = useArchive();
   const [chosen, setChosen] = useState<{ tab: Tab; empty: boolean } | null>(null);
   const [query, setQuery] = useState('');
   const [chosenType, setChosenType] = useState<ExerciseType | ''>('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Restoring | null>(null);
+  const { leaving, leave, error } = useLeavingRow();
   const field = useRef<HTMLInputElement>(null);
   // Back from one of them, the list is where it was.
   const scroll = useRef(0);
@@ -48,25 +52,29 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
   const type = tab === 'exercises' ? chosenType : '';
   const { name, none } = TABS.find((t) => t.id === tab)!;
 
-  const row = (id: string, title: string, note: ReactNode) => (
-    <ListRow key={id} onClick={() => open(id)}>
-      <span className="activity-name">
-        <Marked text={title} query={query} />
-        <span className="muted small">{note}</span>
-      </span>
-    </ListRow>
+  const row = (what: Restoring, note: ReactNode) => (
+    <SwipeRow key={what.id} leaving={what.id === leaving} onRestore={() => setAsking(what)}>
+      <button onClick={() => open(what.id)}>
+        <span className="activity-name">
+          <Marked text={what.name} query={query} />
+          <span className="muted small">{note}</span>
+        </span>
+        <span className="chevron" aria-hidden="true">
+          ›
+        </span>
+      </button>
+    </SwipeRow>
   );
   const rows = {
     plans: () =>
       data.plans.flatMap(({ plan: p, exercises }) => {
-        if (matchesSearch(p.name, query)) return [row(p.id, p.name, formatWeekdays(p.weekdays))];
+        if (matchesSearch(p.name, query)) return [row(restoringPlan(p), formatWeekdays(p.weekdays))];
         // Found by what is in it: say which exercises.
         const found = exercises.filter((e) => matchesSearch(e, query));
         if (found.length === 0) return [];
         return [
           row(
-            p.id,
-            p.name,
+            restoringPlan(p),
             <>
               ma:{' '}
               {found.map((e, i) => (
@@ -80,8 +88,8 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
         ];
       }),
     exercises: () =>
-      data.exercises.filter((e) => (!type || e.type === type) && matchesSearch(e.name, query)).map((e) => row(e.id, e.name, TYPE_LABEL[e.type])),
-    activities: () => data.activities.filter((a) => matchesSearch(a.name, query)).map((a) => row(a.id, a.name, formatWeekdays(a.weekdays))),
+      data.exercises.filter((e) => (!type || e.type === type) && matchesSearch(e.name, query)).map((e) => row(restoringExercise(e), TYPE_LABEL[e.type])),
+    activities: () => data.activities.filter((a) => matchesSearch(a.name, query)).map((a) => row(restoringActivity(a), formatWeekdays(a.weekdays))),
   }[tab]();
 
   return (
@@ -125,6 +133,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
             {tab === 'exercises' && <TypeFilter value={type} onChange={setChosenType} />}
           </div>
         )}
+        {error}
         <div role="tabpanel" aria-label={name}>
           {empty ? (
             <div className="none">
@@ -149,6 +158,17 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
           )}
         </div>
       </div>
+      {asking && (
+        <RestoreQuestion
+          what={asking}
+          onRestore={() => {
+            setAsking(null);
+            choose(tab);
+            leave(asking.id, asking.run);
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
     </>
   );
 }

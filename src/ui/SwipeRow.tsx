@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { BoxIcon, TrashIcon, useDialogOpen } from './components';
+import { BoxIcon, RestoreIcon, TrashIcon, useDialogOpen } from './components';
 
 /**
  * In px. A finger has to go START to the left, clearly more sideways than up or down, before the
@@ -20,18 +20,18 @@ const SPACE = 6;
 const SLIDE_MS = 280; // as long as .swipe-content in theme.css
 const FOLD_MS = 220; // as long as .swipe-row.leaving in theme.css
 
-/** A row that goes away: it folds up (`leaving` = its id), then `action` runs. Ask first. */
+/** A row that goes away: it folds up (`leaving` = its id), then `action` runs. Ask first. Without `failure` the error says itself why. */
 export function useLeavingRow() {
   const [leaving, setLeaving] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
-  function leave(id: string, action: () => Promise<void>, failure: string) {
+  function leave(id: string, action: () => Promise<void>, failure?: string) {
     setFailed(null);
     setLeaving(id);
     // Not cancelled when the screen changes: it was confirmed.
     window.setTimeout(() => {
       action()
-        .catch(() => setFailed(failure))
+        .catch((e: unknown) => setFailed(failure ?? (e instanceof Error ? e.message : 'Nie udało się. Spróbuj jeszcze raz.')))
         .finally(() => setLeaving(null));
     }, FOLD_MS);
   }
@@ -45,22 +45,25 @@ export function useLeavingRow() {
 }
 
 /**
- * A row of a list. Swiped to the left it stays open, with „Usuń” (and „Archiwizuj”) under it; only a
- * tap on one of them does something, and that is to ask first. A tap anywhere else, a swipe back or
+ * A row of a list. Swiped to the left it stays open, with „Usuń” (and „Archiwizuj”), or „Przywróć”,
+ * under it; only a tap on one of them does something, and that is to ask first. A tap anywhere else, a swipe back or
  * the end of the question closes it, so at most one is open. `leaving`: gone from the list, folds up.
  */
 export function SwipeRow({
   onDelete,
   onArchive,
+  onRestore,
   leaving = false,
   children,
 }: {
-  onDelete: () => void;
+  onDelete?: () => void;
   onArchive?: () => void;
+  onRestore?: () => void;
   leaving?: boolean;
   children: ReactNode;
 }) {
-  const width = onArchive ? 2 * BUTTON + 3 * SPACE : BUTTON + 2 * SPACE;
+  const buttons = [onDelete, onArchive, onRestore].filter(Boolean).length;
+  const width = buttons * BUTTON + (buttons + 1) * SPACE;
   const [x, setX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [open, setOpen] = useState(false);
@@ -144,14 +147,22 @@ export function SwipeRow({
     >
       {shown && (
         <div className={`swipe-under ${open ? 'ready' : ''}`}>
-          <button className="swipe-act" onClick={onDelete}>
-            <TrashIcon />
-            Usuń
-          </button>
+          {onDelete && (
+            <button className="swipe-act" onClick={onDelete}>
+              <TrashIcon />
+              Usuń
+            </button>
+          )}
           {onArchive && (
             <button className="swipe-act archive" onClick={onArchive}>
               <BoxIcon />
               Archiwizuj
+            </button>
+          )}
+          {onRestore && (
+            <button className="swipe-act restore" onClick={onRestore}>
+              <RestoreIcon />
+              Przywróć
             </button>
           )}
         </div>

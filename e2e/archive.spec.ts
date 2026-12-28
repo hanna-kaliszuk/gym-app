@@ -117,6 +117,42 @@ test('an archived exercise shows its record and last sets, and comes back only t
   await expect(rows(page)).toHaveText([/^Plank/]);
 });
 
+test('a row swiped to the left can be restored, after the same question', async ({ page }) => {
+  await openArchive(page, { plans: ['Góra'], exercises: ['Lat pulldown', 'Plank'], activities: ['Yoga'] });
+  const question = page.getByRole('alertdialog');
+  const swipe = async (name: string) => {
+    const box = (await rows(page).filter({ hasText: name }).boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 250, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 100, y, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.locator('.swipe-under.ready')).toHaveText('Przywróć'); // the only button
+    await expect(question).toHaveCount(0);
+    await page.locator('.swipe-act').click();
+  };
+
+  await tab(page, 'Ćwiczenia').click();
+  await swipe('Lat pulldown');
+  await expect(question).toContainText('Lat pulldown wróci jedynie do listy ćwiczeń.');
+  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(page.locator('.swipe-under')).toHaveCount(0);
+  await swipe('Lat pulldown');
+  await question.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(rows(page)).toHaveText([/^Plank/]);
+
+  await tab(page, 'Plany').click();
+  await swipe('Góra');
+  await expect(question).toContainText('Góra wróci na listę planów i na swoje dni: Pn.');
+  await question.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(page.getByRole('tabpanel')).toHaveText('Brak planów w archiwum.');
+  await tab(page, 'Aktywności').click();
+  await swipe('Yoga');
+  await expect(question).toContainText('Yoga wróci na swoje dni: Wt, So.');
+  await question.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(page.getByRole('tabpanel')).toHaveText('Brak aktywności w archiwum.');
+});
+
 test('archived plans and activities have their pages too; the empty archive is on the middle tab', async ({ page }) => {
   await openArchive(page, { plans: ['Góra'], activities: ['Yoga'] });
   const question = page.getByRole('alertdialog');

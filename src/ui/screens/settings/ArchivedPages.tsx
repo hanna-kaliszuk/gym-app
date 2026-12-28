@@ -4,9 +4,6 @@ import {
   deleteExercise,
   deletePlan,
   plural,
-  restoreActivity,
-  restoreExercise,
-  restorePlan,
   useActivityDone,
   useExerciseProgress,
   usePlanEditor,
@@ -15,13 +12,14 @@ import {
   type Exercise,
   type Plan,
 } from '../../../core';
-import { BackLink, Dialog, formatRest, TrashIcon } from '../../components';
+import { BackLink, formatRest, TrashIcon } from '../../components';
 import { formatResult, formatSets, formatWeekdays, planTitle, SHORT_DATE } from '../../format';
 import { useTitle } from '../../title';
 import { DeleteActivity } from '../ActivityWindows';
 import { TYPE_LABEL } from '../exercises/ExerciseForm';
 import { DeleteExercise } from '../exercises/ExerciseWindows';
 import { DeletePlan, limits, limitsAndStep } from '../plan/PlanEditWindows';
+import { RestoreQuestion, restoringActivity, restoringExercise, restoringPlan, type Restoring } from './restoring';
 
 type PageProps = { onBack: () => void };
 
@@ -30,13 +28,8 @@ export function ArchivedExercise({ exercise, onBack }: { exercise: Exercise } & 
   const last = data?.history[0];
   return (
     <ArchivedPage
-      name={exercise.name}
       loaded={!!data}
-      restore={{
-        title: 'Przywrócić ćwiczenie?',
-        text: 'wróci jedynie do listy ćwiczeń. Jeżeli chcesz dodać je do jakiegoś planu, musisz zrobić to ręcznie.',
-        run: () => restoreExercise(exercise.id),
-      }}
+      restore={restoringExercise(exercise)}
       remove={() => deleteExercise(exercise.id)}
       question={(window) => <DeleteExercise exercise={exercise} {...window} />}
       onBack={onBack}
@@ -67,14 +60,9 @@ export function ArchivedPlan({ plan, onBack }: { plan: Plan } & PageProps) {
   const days = formatWeekdays(plan.weekdays);
   return (
     <ArchivedPage
-      name={plan.name}
       title={planTitle(plan.name)}
       loaded={!!data && !!workouts}
-      restore={{
-        title: 'Przywrócić plan?',
-        text: plan.weekdays.length > 0 ? `wróci na listę planów i\u00a0na swoje dni: ${days}.` : 'wróci na listę planów, bez dnia.',
-        run: () => restorePlan(plan.id),
-      }}
+      restore={restoringPlan(plan)}
       remove={() => deletePlan(plan.id)}
       question={(window) => <DeletePlan plan={plan} {...window} />}
       onBack={onBack}
@@ -112,9 +100,8 @@ export function ArchivedActivity({ activity, onBack }: { activity: Activity } & 
   const days = formatWeekdays(activity.weekdays);
   return (
     <ArchivedPage
-      name={activity.name}
       loaded={!!done}
-      restore={{ title: 'Przywrócić aktywność?', text: `wróci na swoje dni: ${days}.`, run: () => restoreActivity(activity.id) }}
+      restore={restoringActivity(activity)}
       remove={() => deleteActivity(activity.id)}
       question={(window) => <DeleteActivity activity={activity} {...window} />}
       onBack={onBack}
@@ -156,8 +143,7 @@ function Facts({ rows }: { rows: (Fact | false | undefined)[] }) {
 
 /** The page of one archived thing. Both buttons at its end ask first. */
 function ArchivedPage({
-  name,
-  title = name,
+  title,
   loaded,
   restore,
   remove,
@@ -165,11 +151,11 @@ function ArchivedPage({
   onBack,
   children,
 }: {
-  name: string;
+  /** If not just the name. */
   title?: string;
   /** Nothing is shown before that, so the page does not jump. */
   loaded: boolean;
-  restore: { title: string; text: string; run: () => Promise<void> };
+  restore: Restoring;
   remove: () => Promise<void>;
   /** The window that asks before deleting. */
   question: (window: { onDelete: () => void; onClose: () => void }) => ReactNode;
@@ -178,7 +164,7 @@ function ArchivedPage({
 }) {
   const [asking, setAsking] = useState<'restore' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useTitle(title);
+  useTitle(title ?? restore.name);
   const close = () => setAsking(null);
 
   async function run(action: () => Promise<void>) {
@@ -215,22 +201,7 @@ function ArchivedPage({
         </div>
       )}
       {asking === 'delete' && question({ onDelete: () => void run(remove), onClose: close })}
-      {asking === 'restore' && (
-        <Dialog label={restore.title} className="window" role="alertdialog" onClose={close}>
-          <h2>{restore.title}</h2>
-          <p className="muted">
-            <strong>{name}</strong> {restore.text}
-          </p>
-          <div className="row even">
-            <button className="btn secondary cancel" onClick={close}>
-              Anuluj
-            </button>
-            <button className="btn" onClick={() => void run(restore.run)}>
-              Przywróć
-            </button>
-          </div>
-        </Dialog>
-      )}
+      {asking === 'restore' && <RestoreQuestion what={restore} onRestore={() => void run(restore.run)} onClose={close} />}
     </>
   );
 }
