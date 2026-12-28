@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.1',
+    date: '2026-12-28',
+    changes: [
+      '„Plany”: tap a day to see its plans and activities, add to it, or swipe to the left to take something off only that day.',
+      'An activity opened from a day can also be deleted from that day with a button in its window.',
+      'In windows, „Anuluj” is raised, and chosen days no longer touch each other.',
+    ],
+  },
+  {
     version: '2026-12-27.13',
     date: '2026-12-27',
     changes: [
