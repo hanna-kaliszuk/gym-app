@@ -42,7 +42,7 @@ export function AddRow({ name, note, onClick }: { name: string; note: string; on
       <button onClick={onClick}>
         <span className="activity-name">
           {name}
-          <span className="muted small">{note}</span>
+          {note && <span className="muted small">{note}</span>}
         </span>
         <span className="row-plus">
           <PlusIcon />

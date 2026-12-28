@@ -58,13 +58,15 @@ export function ArchiveActivity({ activity, onArchive, onClose }: { activity: Ac
 /**
  * A new activity or an existing one. `today`: opened from „Dziś”, where a new one can also be only
  * for today (ticked off at once). `day`: opened from the page of this
- * day: a new one has it chosen, an existing one is deleted only from it. `onDelete`, `onArchive`:
+ * day: a new one has it chosen, an existing one is deleted only from it. `onlyOn`: a new one, done
+ * only on this past day. `onDelete`, `onArchive`:
  * called after the question.
  */
 export function ActivityForm({
   activity,
   today = false,
   day,
+  onlyOn,
   onDelete,
   onArchive,
   onClose,
@@ -72,6 +74,8 @@ export function ActivityForm({
   activity?: Activity;
   today?: boolean;
   day?: Weekday;
+  /** 'YYYY-MM-DD', and how to write it: "25 grudnia". */
+  onlyOn?: { date: string; name: string };
   onDelete?: () => void;
   onArchive?: () => void;
   onClose: () => void;
@@ -79,7 +83,7 @@ export function ActivityForm({
   const [name, setName] = useState(activity?.name ?? '');
   const [duration, setDuration] = useState(activity?.durationMin ? String(activity.durationMin) : '');
   const [weekdays, setWeekdays] = useState<Weekday[]>(activity?.weekdays ?? (day === undefined ? [] : [day]));
-  const [once, setOnce] = useState(today);
+  const [once, setOnce] = useState(today || !!onlyOn);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -90,7 +94,7 @@ export function ActivityForm({
     setSaving(true); // a double tap must not add it twice
     const input: Omit<ActivityInput, 'weekdays'> = { name, ...(duration.trim() === '' ? {} : { durationMin: Number(duration) }) };
     try {
-      const err = await (once ? addOneOffActivity(input) : saveActivity({ ...input, weekdays }, activity?.id));
+      const err = await (once ? addOneOffActivity(input, onlyOn?.date) : saveActivity({ ...input, weekdays }, activity?.id));
       if (!err) return onClose();
       setError(err);
     } catch (e) {
@@ -138,9 +142,10 @@ export function ActivityForm({
           {kind(false, 'W wybrane dni')}
         </div>
       ) : (
-        <h3>Dni</h3>
+        !onlyOn && <h3>Dni</h3>
       )}
       {!once && <WeekdayChips value={weekdays} onChange={setWeekdays} />}
+      {onlyOn && <p className="muted small hint">Tylko {onlyOn.name}, bez stałych dni.</p>}
       {today && <p className="muted small">{once ? 'Od razu odhaczona, bez stałych dni.' : 'Co tydzień w te dni.'}</p>}
       {error && (
         <p className="error small" role="alert">

@@ -182,6 +182,42 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   await page.getByRole('button', { name: '‹ Wróć' }).click();
   await day.getByRole('button', { name: 'Styczeń' }).click();
   await expect(month.getByRole('button', { name: 'wtorek, 12 stycznia' })).toHaveCount(0); // still to come
+
+  // An empty day: only adding. A new activity is just for that day and shows in the month
+  await month.getByRole('button', { name: 'wtorek, 5 stycznia' }).click();
+  const tuesday = page.getByRole('dialog', { name: 'Wtorek, 5 stycznia' });
+  await expect(tuesday.getByRole('button', { name: 'Edytuj dzień' })).toHaveCount(0);
+  await tuesday.getByRole('button', { name: 'Dodaj aktywność' }).click();
+  const add = page.getByRole('dialog', { name: 'Dodaj aktywność' });
+  await add.getByRole('button', { name: /Nowa aktywność/ }).click();
+  await page.getByRole('textbox', { name: 'Nazwa' }).fill('Kajaki');
+  await page.getByRole('textbox', { name: 'Czas' }).fill('90');
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(tuesday.locator('.day-rows li')).toHaveText(['Kajaki90 min']);
+  // The pencil: one in use is added too, then both are taken off, only from this day
+  await tuesday.getByRole('button', { name: 'Edytuj dzień' }).click();
+  await tuesday.getByRole('button', { name: 'Dodaj aktywność' }).click();
+  const inUse = add.locator('li').first();
+  const name = await inUse.locator('.activity-name').evaluate((e) => e.firstChild!.textContent!);
+  await inUse.getByRole('button').click();
+  await expect(tuesday.locator('.day-rows li')).toHaveCount(2);
+  await tuesday.getByRole('button', { name: 'Styczeń' }).click();
+  await expect(month.locator('.month-day.cal-activity')).toHaveText(['5']);
+  await month.getByRole('button', { name: 'wtorek, 5 stycznia, aktywność' }).click();
+  await tuesday.getByRole('button', { name: 'Edytuj dzień' }).click();
+  await tuesday.getByRole('button', { name: `Usuń: ${name}` }).click();
+  await tuesday.getByRole('button', { name: 'Usuń: Kajaki' }).click();
+  await expect(tuesday.locator('.day-rows')).toHaveCount(0);
+  await tuesday.getByRole('button', { name: 'Styczeń' }).click();
+  // Deleting a workout asks first
+  await month.getByRole('button', { name: 'poniedziałek, 4 stycznia, trening' }).click();
+  await day.getByRole('button', { name: 'Edytuj dzień' }).click();
+  await day.getByRole('button', { name: 'Usuń: Góra' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('(1 seria)');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Anuluj' }).click();
+  await expect(day.locator('.day-rows li')).toHaveCount(1);
+  await day.getByRole('button', { name: 'Gotowe' }).click();
+  await day.getByRole('button', { name: 'Styczeń' }).click();
   await month.getByRole('button', { name: 'Zamknij' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

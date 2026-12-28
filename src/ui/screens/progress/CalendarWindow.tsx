@@ -1,7 +1,7 @@
 import { calendarMonth, plural, type CalendarDay, type CalendarMonth, type DaysDone } from '../../../core';
 import { ChevronIcon, CrossIcon, Dialog, WEEKDAY_SHORT } from '../../components';
 import { capital } from '../../format';
-import { DayHistory, dayName } from '../DayHistory';
+import { DayHistory, dayName, RoundButton } from '../DayHistory';
 
 const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' });
 const MONTH_NAME = new Intl.DateTimeFormat('pl-PL', { month: 'long' });
@@ -41,7 +41,9 @@ export function CalendarWindow({
               <ChevronIcon back />
               {capital(MONTH_NAME.format(month.start))}
             </button>
-            <CloseButton onClose={onClose} />
+            <RoundButton label="Zamknij" onClick={onClose}>
+              <CrossIcon />
+            </RoundButton>
           </div>
           <DayHistory key={day} date={day} onOpenWorkout={onOpenWorkout} />
         </>
@@ -49,16 +51,6 @@ export function CalendarWindow({
         <MonthView month={month} back={back} onView={onView} onClose={onClose} />
       )}
     </Dialog>
-  );
-}
-
-function CloseButton({ onClose }: { onClose: () => void }) {
-  return (
-    <button className="icon-btn cross" aria-label="Zamknij" onClick={onClose}>
-      <span>
-        <CrossIcon />
-      </span>
-    </button>
   );
 }
 
@@ -90,7 +82,9 @@ function MonthView({
         ) : (
           <span className="icon-btn" />
         )}
-        <CloseButton onClose={onClose} />
+        <RoundButton label="Zamknij" onClick={onClose}>
+          <CrossIcon />
+        </RoundButton>
       </div>
       <Days month={month} onOpen={(day) => onView({ back, day })} />
       <p className="legend">

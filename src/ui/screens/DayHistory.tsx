@@ -1,8 +1,11 @@
-import { plural, useDayHistory, type DayActivity, type DayHistory as DayHistoryData, type DayWorkout } from '../../core';
-import { ChevronIcon } from '../components';
+import { useState, type ReactNode } from 'react';
+import { deleteWorkout, plural, removeDoneActivity, useDayHistory, type DayActivity, type DayWorkout } from '../../core';
+import { ChevronIcon, PencilIcon, PlusIcon, TrashIcon } from '../components';
 import { capital } from '../format';
+import { AddDoneActivity, DeleteWorkout } from './DayEditWindows';
 
 const HOUR = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const SHORT_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
 const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
 const DAY_AND_YEAR = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -15,57 +18,140 @@ const dayOf = (key: string): Date => {
 /** "Piątek, 25 grudnia"; with the year if it is not this one. */
 export function dayName(key: string): string {
   const day = dayOf(key);
-  return capital((day.getFullYear() === new Date().getFullYear() ? DAY : DAY_AND_YEAR).format(day));
+  const name = (day.getFullYear() === new Date().getFullYear() ? DAY : DAY_AND_YEAR).format(day);
+  return capital(name.replace(/(\d+) /, '$1\u00a0')); // "25 grudnia" stays in one line
 }
 
+/** "25 grudnia" */
+export const dayAndMonth = (key: string): string => SHORT_DAY.format(dayOf(key));
+
 /**
- * What was done on one day ('YYYY-MM-DD'): its workouts, each opens its summary, and its activities.
+ * What was done on one day ('YYYY-MM-DD'), today or earlier: its workouts, each opens its summary,
+ * and its activities. The pencil turns on adding and deleting; on an empty day there is only adding.
  * The same wherever a day is opened; the window or page around it has the way back.
  */
 export function DayHistory({ date, onOpenWorkout }: { date: string; onOpenWorkout: (sessionId: string) => void }) {
   const data = useDayHistory(date);
-  return (
-    <div className="day-history">
-      <div className="day-title">
-        <h2>{dayName(date)}</h2>
-      </div>
-      {data && <Done data={data} onOpenWorkout={onOpenWorkout} />}
-    </div>
-  );
-}
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [asking, setAsking] = useState<DayWorkout | null>(null);
+  const [failed, setFailed] = useState(false);
+  if (!data) return null;
+  const { workouts, activities, otherActivities } = data;
+  const empty = workouts.length + activities.length === 0;
 
-function Done({ data: { workouts, activities }, onOpenWorkout }: { data: DayHistoryData; onOpenWorkout: (sessionId: string) => void }) {
-  if (workouts.length + activities.length === 0) return <p className="muted">Nic nie zapisano tego dnia.</p>;
+  function remove(action: Promise<void>) {
+    setAsking(null);
+    action.then(
+      () => setFailed(false),
+      () => setFailed(true),
+    );
+  }
+
   return (
     <>
-      {workouts.length > 0 && (
-        <section>
-          <h3>{workouts.length === 1 ? 'Trening' : 'Treningi'}</h3>
-          <ul className="day-rows">
-            {workouts.map((w) => (
-              <li key={w.sessionId}>
-                <button onClick={() => onOpenWorkout(w.sessionId)}>
-                  <WorkoutText workout={w} />
-                  <ChevronIcon />
-                </button>
-              </li>
+      <div className="day-history">
+        <div className="day-title">
+          <h2>{dayName(date)}</h2>
+          {!empty &&
+            (editing ? (
+              <button className="done-btn" onClick={() => setEditing(false)}>
+                <span>Gotowe</span>
+              </button>
+            ) : (
+              <RoundButton label="Edytuj dzień" onClick={() => setEditing(true)}>
+                <PencilIcon />
+              </RoundButton>
             ))}
-          </ul>
-        </section>
-      )}
-      {activities.length > 0 && (
-        <section>
-          <h3>{activities.length === 1 ? 'Aktywność' : 'Aktywności'}</h3>
-          <ul className="day-rows">
+        </div>
+        {workouts.length > 0 && (
+          <Section title={workouts.length === 1 ? 'Trening' : 'Treningi'}>
+            {workouts.map((w) =>
+              editing ? (
+                <li key={w.sessionId} className="day-row">
+                  <WorkoutText workout={w} />
+                  <Delete name={w.planName} onClick={() => setAsking(w)} />
+                </li>
+              ) : (
+                <li key={w.sessionId}>
+                  <button className="day-row" onClick={() => onOpenWorkout(w.sessionId)}>
+                    <WorkoutText workout={w} />
+                    <ChevronIcon />
+                  </button>
+                </li>
+              ),
+            )}
+          </Section>
+        )}
+        {(activities.length > 0 || editing || empty) && (
+          <Section
+            title={activities.length === 1 && !editing ? 'Aktywność' : 'Aktywności'}
+            add={editing || empty ? { label: 'Dodaj aktywność', onClick: () => setAdding(true) } : undefined}
+          >
             {activities.map((a) => (
               <li key={a.id} className="day-row">
                 <ActivityText activity={a} />
+                {editing && <Delete name={a.name} onClick={() => remove(removeDoneActivity(a.id, date))} />}
               </li>
             ))}
-          </ul>
-        </section>
+          </Section>
+        )}
+        {failed && (
+          <p className="error small" role="alert">
+            Nie udało się usunąć. Spróbuj jeszcze raz.
+          </p>
+        )}
+      </div>
+      {adding && <AddDoneActivity date={date} others={otherActivities} onClose={() => setAdding(false)} />}
+      {asking && (
+        <DeleteWorkout workout={asking} date={date} onDelete={() => remove(deleteWorkout(asking.sessionId))} onClose={() => setAsking(null)} />
       )}
     </>
+  );
+}
+
+/** A heading with its rows. With `add`: a round plus at the heading, or a flat row when there is nothing yet. */
+function Section({ title, add, children }: { title: string; add?: { label: string; onClick: () => void }; children: ReactNode[] }) {
+  return (
+    <section>
+      <div className="day-section">
+        <h3>{title}</h3>
+        {add && children.length > 0 && (
+          <RoundButton label={add.label} onClick={add.onClick}>
+            <PlusIcon />
+          </RoundButton>
+        )}
+      </div>
+      {children.length > 0 ? (
+        <ul className="day-rows">{children}</ul>
+      ) : (
+        add && (
+          <button className="add-flat" onClick={add.onClick}>
+            {add.label}
+            <span className="row-plus">
+              <PlusIcon />
+            </span>
+          </button>
+        )
+      )}
+    </section>
+  );
+}
+
+/** A small circle in line with the right edge, with a full-size area to tap. */
+export function RoundButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button className="icon-btn small-round" aria-label={label} onClick={onClick}>
+      <span>{children}</span>
+    </button>
+  );
+}
+
+function Delete({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button className="day-delete" aria-label={`Usuń: ${name}`} onClick={onClick}>
+      <TrashIcon />
+    </button>
   );
 }
 
