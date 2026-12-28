@@ -1,0 +1,139 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+/* „Archiwum” in Ustawienia: tabs, search, and the pages of archived things. */
+
+const fixture = fileURLToPath(new URL('../tests/fixtures/example-plan.md', import.meta.url));
+
+/** Imports the example plan, then archives what is named and adds two workouts and a ticked activity. */
+async function openArchive(page: Page, archived: { plans?: string[]; exercises?: string[]; activities?: string[] }) {
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Zacznij trening' })).toBeVisible(); // saved
+  await page.evaluate(async (names) => {
+    type Row = { id: string; name: string; items: { exerciseId: string }[] };
+    const wait = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => ((r.onsuccess = () => ok(r.result)), (r.onerror = () => no(r.error))));
+    const db = await wait(indexedDB.open('gym-app'));
+    const tx = db.transaction(['plans', 'exercises', 'activities', 'sessions', 'sets', 'activityChecks'], 'readwrite');
+    const all = (store: string): Promise<Row[]> => wait(tx.objectStore(store).getAll());
+    const [plans, exercises, activities] = [await all('plans'), await all('exercises'), await all('activities')];
+    for (const p of plans) if (names.plans?.includes(p.name)) tx.objectStore('plans').put({ ...p, archived: true });
+    for (const e of exercises) if (names.exercises?.includes(e.name)) tx.objectStore('exercises').put({ ...e, archived: true });
+    for (const a of activities) if (names.activities?.includes(a.name)) tx.objectStore('activities').put({ ...a, archived: true, inArchive: true });
+
+    const lat = exercises.find((e) => e.name === 'Lat pulldown')!.id;
+    const gora = plans.find((p) => p.name === 'Góra')!.id;
+    const workout = (id: string, day: number, loads: [number, number][]) => {
+      const startedAt = new Date(2026, 10, day, 18).getTime();
+      const own = { planId: gora, planName: 'Góra', inQueue: false, queueWeekday: null, status: 'done', exercises: [] };
+      tx.objectStore('sessions').put({ id, ...own, startedAt, endedAt: startedAt + 3_600_000 });
+      loads.forEach(([load, value], idx) =>
+        tx.objectStore('sets').put({ id: `${id}-${idx}`, sessionId: id, exerciseId: lat, idx, startedAt, endedAt: startedAt + idx * 1000, load, value, restBeforeSec: null }),
+      );
+    };
+    workout('w1', 3, [[45, 8]]);
+    workout('w2', 10, [[40, 11], [40, 10], [42.5, 8]]); // prettier-ignore
+    tx.objectStore('activityChecks').put({ activityId: activities.find((a) => a.name === 'Yoga')!.id, date: '2026-11-07', checkedAt: 0 });
+    await new Promise((ok, no) => ((tx.oncomplete = ok), (tx.onerror = no)));
+    db.close();
+  }, archived);
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: 'Archiwum', exact: true }).click();
+}
+
+const chosen = (page: Page) => page.getByRole('tab', { selected: true });
+const tab = (page: Page, name: string) => page.getByRole('tab', { name });
+const rows = (page: Page) => page.getByRole('tabpanel').getByRole('listitem');
+const facts = (page: Page) => page.locator('.facts li');
+
+test('the archive opens on the first tab with something; search and filter work in the open tab', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openArchive(page, { plans: ['Góra', 'Extra'], exercises: ['Lat pulldown', 'Plank', 'Push-up'], activities: ['Yoga'] });
+  await expect(chosen(page)).toHaveText('Plany');
+  await expect(rows(page)).toHaveText([/^Extra/, /^Góra/]);
+
+  // A plan is found by its exercises, and says which; the text stays when the tab changes
+  const search = page.getByRole('searchbox');
+  await search.fill('LAT');
+  await expect(rows(page)).toHaveText([/^Góra.*ma: Lat pulldown/]);
+  await expect(rows(page).locator('b')).toHaveText('Lat');
+  await tab(page, 'Ćwiczenia').click();
+  await expect(search).toHaveValue('LAT');
+  await expect(rows(page)).toHaveText([/^Lat pulldown/]);
+  const filter = page.getByLabel('Typ ćwiczeń');
+  await filter.selectOption('Czas');
+  await expect(page.getByRole('tabpanel')).toHaveText('Nic nie pasuje do „LAT” w typie „Czas”.Spróbuj zmienić filtry.');
+  await page.getByRole('button', { name: 'Wyczyść' }).click();
+  await expect(search).toBeFocused();
+  await expect(rows(page)).toHaveText([/^Plank/]);
+  await filter.selectOption('Wspomaganie i powtórzenia');
+  await expect(page.getByRole('tabpanel')).toHaveText('Nie ma ćwiczeń w typie „Wspomaganie i powtórzenia”.Spróbuj zmienić filtry.');
+
+  // The type is only for exercises
+  await tab(page, 'Aktywności').click();
+  await expect(filter).toHaveCount(0);
+  await expect(rows(page)).toHaveText([/^Yoga/]);
+  await search.fill('zzz');
+  await expect(page.getByRole('tabpanel')).toHaveText('Nic nie pasuje do „zzz”.');
+  expect(errors).toEqual([]);
+});
+
+test('an archived exercise shows its record and last sets, and comes back only to the list', async ({ page }) => {
+  await openArchive(page, { exercises: ['Lat pulldown', 'Plank'] });
+  await expect(chosen(page)).toHaveText('Ćwiczenia');
+  await expect(page.getByRole('searchbox')).toHaveCount(0); // two things need no search
+  await tab(page, 'Plany').click();
+  await expect(page.getByRole('tabpanel')).toHaveText('Brak planów w archiwum.');
+  await tab(page, 'Ćwiczenia').click();
+
+  await rows(page).filter({ hasText: 'Plank' }).getByRole('button').click();
+  await expect(facts(page)).toHaveText(['Liczba treningów 0', 'Typ Czas', 'Limity 40–60 s · skok 2,5 kg']);
+  await page.getByRole('button', { name: '‹ Archiwum' }).click();
+
+  await rows(page).filter({ hasText: 'Lat pulldown' }).getByRole('button').click();
+  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
+  await expect(page.locator('.record-card')).toHaveText('Rekord45 kg × 83 lis 2026');
+  await expect(facts(page)).toHaveText([
+    'Ostatni trening 10 lis 2026',
+    'Ostatnie serie 40 kg × 11, 10 · 42,5 kg × 8',
+    'Liczba treningów 2',
+    'Typ Ciężar i powtórzenia',
+    'Limity 8–12 powt. · skok 2,5 kg',
+  ]);
+
+  const question = page.getByRole('alertdialog');
+  await page.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(question).toContainText('Lat pulldown wróci jedynie do listy ćwiczeń. Jeżeli chcesz dodać je do jakiegoś planu, musisz zrobić to ręcznie.');
+  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(facts(page)).toHaveCount(5);
+  await page.getByRole('button', { name: 'Przywróć' }).click();
+  await question.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(chosen(page)).toHaveText('Ćwiczenia');
+  await expect(rows(page)).toHaveText([/^Plank/]);
+});
+
+test('archived plans and activities have their pages too; the empty archive is on the middle tab', async ({ page }) => {
+  await openArchive(page, { plans: ['Góra'], activities: ['Yoga'] });
+  const question = page.getByRole('alertdialog');
+  await rows(page).getByRole('button').click();
+  await expect(page.locator('.topbar h1')).toHaveText('Plan Góra');
+  await expect(facts(page)).toHaveText(['Dni Pn', 'Ostatni trening 10 lis 2026', 'Liczba treningów 2']);
+  await expect(page.locator('.still li')).toHaveText([/^Lat pulldown3 × 8–12 · przerwa 1:30/, /^Assisted dip/, /^Push-up/]);
+  await page.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(question).toContainText('Góra wróci na listę planów i na swoje dni: Pn.');
+  await question.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(chosen(page)).toHaveText('Plany');
+  await expect(page.getByRole('tabpanel')).toHaveText('Brak planów w archiwum.');
+
+  await tab(page, 'Aktywności').click();
+  await rows(page).getByRole('button').click();
+  await expect(facts(page)).toHaveText(['Dni Wt, So', 'Czas 30 min', 'Ostatnio zrobiona 7 lis 2026', 'Zrobiona 1 raz']);
+  await page.getByRole('button', { name: 'Usuń' }).click();
+  await expect(question).toContainText('Yoga zniknie na zawsze');
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(page.getByRole('heading', { name: 'Archiwum jest puste' })).toBeVisible();
+  await expect(chosen(page)).toHaveText('Ćwiczenia');
+});

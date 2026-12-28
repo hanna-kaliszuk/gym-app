@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { Activity, Exercise, Plan, Session, SetLog } from '../src/core';
 import { buildTrainingHome } from '../src/core/api/training';
 import { buildWorkoutSummary, checkSetEntry, setEntryRules } from '../src/core/api/workout';
+import { searchMatch } from '../src/core/api/archive';
 import { matchesSearch } from '../src/core/api/plans';
+import { formatSets, formatSetTargets } from '../src/ui/format';
 
 /* The core API the screens use (src/core/index.ts): view data and input rules. */
 
@@ -194,5 +196,37 @@ describe('search', () => {
     expect(matchesSearch('Wiosłowanie', 'wioslo')).toBe(true);
     expect(matchesSearch('Squat', 'press')).toBe(false);
     expect(matchesSearch('Squat', '  ')).toBe(true);
+  });
+
+  it('says which part of the name matched', () => {
+    const part = (name: string, query: string) => {
+      const at = searchMatch(name, query);
+      return at && name.slice(...at);
+    };
+    expect(part('Lat pulldown', ' PULL ')).toBe('pull');
+    expect(part('Wiosłowanie', 'slo')).toBe('sło');
+    expect(part('Lat  pulldown', 't p')).toBe('t  p');
+    expect(part('Z\u0301abka', 'zab')).toBe('Z\u0301ab'); // a letter and its accent as two characters
+    expect(part('Squat', 'press')).toBe(null);
+    expect(part('Squat', ' ')).toBe(null);
+  });
+});
+
+describe('sets in one line', () => {
+  it('sets of one workout: the load is repeated only when it changes', () => {
+    const sets = (...x: [number | null, number][]) => x.map(([load, value]) => ({ load, value }));
+    expect(formatSets('weight', sets([40, 11], [40, 10], [42.5, 8]))).toBe('40 kg × 11, 10 · 42,5 kg × 8');
+    expect(formatSets('weight', sets([40, 10], [40, 10]))).toBe('40 kg × 10, 10');
+    expect(formatSets('assisted', sets([25, 6], [25, 5]))).toBe('wsp. 25 kg × 6, 5');
+    expect(formatSets('time', sets([0, 40], [0, 35]))).toBe('40, 35 s');
+    expect(formatSets('bodyweight', sets([0, 20], [0, 18]))).toBe('20, 18 powt.');
+    expect(formatSets('weight', [{ load: 20, value: 11, side: 'L' }, { load: 20, value: 10, side: 'P' }])).toBe('20 kg × L 11, P 10'); // prettier-ignore
+  });
+
+  it('targets', () => {
+    expect(formatSetTargets('weight', 40, [11, 10])).toBe('40 kg × 11, 10');
+    expect(formatSetTargets('time', 0, [35, 30])).toBe('35, 30 s');
+    expect(formatSetTargets('bodyweight', 0, [12, 11])).toBe('12, 11 powt.');
+    expect(formatSetTargets('weight', 40, [10, 10])).toBe('40 kg × 10');
   });
 });

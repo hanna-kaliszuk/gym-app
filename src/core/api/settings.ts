@@ -48,10 +48,6 @@ export const deleteActivity = (id: string) => p.deleteActivity(db, id);
 export const archiveActivity = (id: string) => p.archiveActivity(db, id);
 /** Throws with a Polish message if its name is taken by now. */
 export const restoreActivity = (id: string) => p.restoreActivity(db, id);
-/** Archived activities, by name. */
-export function useArchivedActivities(): Activity[] | undefined {
-  return useLiveQuery(async () => (await db.activities.toArray()).filter((a) => a.inArchive).sort((a, b) => a.name.localeCompare(b.name, 'pl')));
-}
 
 /** One day more for a regular activity. */
 export const addActivityToDay = (id: string, day: Weekday) => p.addActivityToDay(db, id, day);

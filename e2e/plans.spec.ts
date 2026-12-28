@@ -391,8 +391,9 @@ test('the page of a plan: an exercise taken off, the plan archived, restored and
     await page.getByRole('button', { name: /^Góra/ }).click();
   };
   await archive();
-  await expect(page.getByRole('dialog')).toContainText('Góra wróci na swoje dni:');
   await button('Przywróć').click();
+  await expect(question).toContainText('Góra wróci na listę planów i\u00a0na swoje dni:');
+  await question.getByRole('button', { name: 'Przywróć' }).click();
   await expect(page.getByRole('heading', { name: 'Archiwum jest puste' })).toBeVisible();
   await tab(page, 'Plany').click();
   await inAll.click();
@@ -874,9 +875,10 @@ test('exercises in settings: find, add, edit, archive with a swipe, restore, del
   await openPage('Archiwum');
   await page.getByRole('button', { name: /^Lat pulldown/ }).click();
   await page.getByRole('button', { name: 'Przywróć' }).click();
+  await question.getByRole('button', { name: 'Przywróć' }).click();
   await expect(row('Lat pulldown')).toHaveCount(0);
   await page.getByRole('button', { name: /^Hollow hold/ }).click();
-  await page.getByRole('button', { name: 'Usuń na zawsze' }).click();
+  await page.getByRole('button', { name: 'Usuń' }).click();
   await question.getByRole('button', { name: 'Usuń' }).click();
   await expect(page.getByRole('heading', { name: 'Archiwum jest puste' })).toBeVisible();
   await openPage('Ćwiczenia');
@@ -971,8 +973,9 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await expect(yogaRow).toHaveCount(0);
   await page.getByRole('button', { name: '‹ Ustawienia' }).click();
   await page.getByRole('button', { name: 'Archiwum', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ćwiczenia' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Aktywności'); // nothing else is there
   await yogaRow.getByRole('button').click();
+  await page.getByRole('button', { name: 'Przywróć' }).click();
   await expect(dialog).toContainText('Yoga wróci na swoje dni: Wt, So.');
   await dialog.getByRole('button', { name: 'Przywróć' }).click();
   await expect(page.getByRole('heading', { name: 'Archiwum jest puste' })).toBeVisible();

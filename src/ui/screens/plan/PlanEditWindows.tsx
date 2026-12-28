@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { formatNumber, renamePlan, updatePlanItem, type Plan, type PlanEditorData } from '../../../core';
+import { formatNumber, renamePlan, updatePlanItem, type Exercise, type Plan, type PlanEditorData } from '../../../core';
 import { Dialog, formatRest, MiniStepper, TextField, TrashIcon } from '../../components';
 import { formatSetTargets, formatTarget, planTitle } from '../../format';
 
@@ -8,7 +8,11 @@ export type EditorItem = PlanEditorData['items'][number];
 const NB = '\u00a0';
 
 /** "8–12", "30–45 s" */
-export const limits = ({ exercise: e }: EditorItem): string => `${e.lower}–${e.upper}${e.type === 'time' ? `${NB}s` : ''}`;
+export const limits = ({ exercise: e }: Pick<EditorItem, 'exercise'>): string => `${e.lower}–${e.upper}${e.type === 'time' ? `${NB}s` : ''}`;
+
+/** "8–12 powt. · skok 2,5 kg"; a line never breaks inside a part. */
+export const limitsAndStep = (e: Exercise): string =>
+  `${limits({ exercise: e })}${e.type === 'time' ? '' : `${NB}powt.`} · skok${NB}${formatNumber(e.increment)}${NB}kg`;
 
 /** "plan Góra", in the middle of a sentence. */
 const thePlan = (plan: Plan): string => planTitle(plan.name).replace(/^plan/i, 'plan');
@@ -103,12 +107,7 @@ export function PlanItemWindow({
         <button onClick={() => void saveThen(onOpenExercise)}>
           <span className="activity-name">
             Limity
-            <span className="muted small">
-              {limits(item)}
-              {exercise.type === 'time' ? '' : `${NB}powt.`} · skok{NB}
-              {formatNumber(exercise.increment)}
-              {NB}kg
-            </span>
+            <span className="muted small">{limitsAndStep(exercise)}</span>
           </span>
           <span className="chevron" aria-hidden="true">
             ›

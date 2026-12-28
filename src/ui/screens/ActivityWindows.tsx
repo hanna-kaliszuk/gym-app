@@ -19,7 +19,9 @@ export function DeleteActivity({ activity, onDelete, onClose }: { activity: Acti
       <h2>Usunąć aktywność?</h2>
       <p className="muted">
         <strong>{activity.name}</strong>{' '}
-        {activity.onceOn ? 'zniknie z dzisiejszej listy.' : 'zniknie ze wszystkich dni i\u00a0nie da się jej przywrócić. To, co już odhaczone, zostanie w\u00a0historii.'}
+        {activity.onceOn
+          ? 'zniknie z dzisiejszej listy.'
+          : `${activity.inArchive ? 'zniknie na zawsze' : 'zniknie ze wszystkich dni'} i\u00a0nie da się jej przywrócić. To, co już odhaczone, zostanie w\u00a0historii.`}
       </p>
       <div className="row even">
         <button className="btn" onClick={onClose}>

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { archiveExercise, deleteExercise, matchesSearch, useExerciseLibrary, type Exercise, type ExerciseType } from '../../../core';
-import { BackLink, FilterIcon, PlusIcon, SearchIcon, StatusCard } from '../../components';
+import { BackLink, PlusIcon, SearchIcon, StatusCard } from '../../components';
 import { SwipeRow, useLeavingRow } from '../../SwipeRow';
-import { ExerciseForm, TYPE_LABEL, TYPES } from '../exercises/ExerciseForm';
+import { ExerciseForm, TYPE_LABEL } from '../exercises/ExerciseForm';
 import { ArchiveExercise, DeleteExercise } from '../exercises/ExerciseWindows';
+import { TypeFilter } from '../exercises/TypeFilter';
 
 /** The exercise library (spec §4): a row opens the exercise, a swipe to the left archives or deletes it. */
 export function ExercisesPage({ onBack }: { onBack: () => void }) {
@@ -54,18 +55,7 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
               <SearchIcon />
               <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            {/* The phone's own list opens over the icon; with a type chosen the circle is orange. */}
-            <span className={`round-add type-filter ${type ? 'on' : ''}`}>
-              <FilterIcon />
-              <select aria-label="Typ ćwiczeń" value={type} onChange={(e) => setType(e.target.value as ExerciseType | '')}>
-                <option value="">Wszystkie typy</option>
-                {TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {TYPE_LABEL[t]}
-                  </option>
-                ))}
-              </select>
-            </span>
+            <TypeFilter value={type} onChange={setType} />
             <button className="round-add" aria-label="Nowe ćwiczenie" onClick={() => show('new')}>
               <PlusIcon />
             </button>

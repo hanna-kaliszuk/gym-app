@@ -1,11 +1,9 @@
 import { useExerciseList, useExerciseProgress, type ChartMetric } from '../../../core';
 import { LineChart, type LinePoint } from '../../charts/LineChart';
-import { formatResult } from '../../format';
+import { formatResult, SHORT_DATE } from '../../format';
 import { BackLink, ListRow, PeriodPicker } from '../../components';
 import { inPeriod, periodOf, type PeriodChoice } from '../../periods';
 import { useTitle } from '../../title';
-
-const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const METRIC: Record<ChartMetric, { title: string; unit: string; note?: string }> = {
   load: { title: 'Ciężar roboczy', unit: 'kg' },
@@ -28,7 +26,7 @@ export function ExerciseProgressList({ onOpen }: { onOpen: (id: string) => void 
             {ex.archived ? <span className="muted small"> · archiwum</span> : null}
             <br />
             <span className="muted small">
-              rekord {formatResult(ex.type, best)} · ostatnio {DATE.format(last)}
+              rekord {formatResult(ex.type, best)} · ostatnio {SHORT_DATE.format(last)}
             </span>
           </ListRow>
         ))}
@@ -70,7 +68,7 @@ export function ExerciseProgress({
         <div className="card stat">
           <span className="muted small">Rekord</span>
           <span className="stat-value">{formatResult(ex.type, best)}</span>
-          <span className="muted small">{DATE.format(best.endedAt)}</span>
+          <span className="muted small">{SHORT_DATE.format(best.endedAt)}</span>
         </div>
       )}
 
@@ -101,7 +99,7 @@ export function ExerciseProgress({
               <ul className="list history">
                 {listed.map((h) => (
                   <ListRow key={h.sessionId} onClick={() => onOpenSession(h.sessionId)}>
-                    <strong>{DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
+                    <strong>{SHORT_DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
                     <br />
                     {h.sets.map(({ set: s, isRecord }, i) => (
                       <span key={s.id} className="set-chip">

@@ -42,7 +42,6 @@ export {
 
 // Plan: plans and the exercise library
 export {
-  useArchivedPlans,
   useWeekPlans,
   usePlanEditor,
   createPlan,
@@ -92,10 +91,12 @@ export {
   type BodyData,
 } from './api/progress';
 
+// Archiwum: archived plans, exercises and activities
+export { useArchive, usePlanWorkouts, useActivityDone, searchMatch, type Archive } from './api/archive';
+
 // Ustawienia: activities, theme, plan import, backup, updates
 export {
   useActivities,
-  useArchivedActivities,
   saveActivity,
   addOneOffActivity,
   deleteActivity,

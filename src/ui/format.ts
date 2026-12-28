@@ -1,16 +1,34 @@
-import { formatNumber, plural, type Exercise, type Plan, type Target, type Weekday } from '../core';
+import { formatNumber, plural, type Exercise, type Plan, type SetLog, type Target, type Weekday } from '../core';
 import { WEEKDAY_SHORT } from './components';
 
 /** "28 grudnia 2026" */
 export const LONG_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
+/** "28 gru 2026" */
+export const SHORT_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+
 /** "40 kg × 10", "wsp. 25 kg × 6", "35 s", "5 kg × 40 s", "? kg × 8" (first time). */
-export function formatResult(type: Exercise['type'], t: Target): string {
-  const value = type === 'time' ? `${t.value} s` : `${t.value}`;
-  if (t.load === null) return `? kg × ${value}`;
-  if ((type === 'bodyweight' || type === 'time') && t.load === 0) return type === 'time' ? value : `${value} powt.`;
+export const formatResult = (type: Exercise['type'], t: Target): string => withLoad(type, t.load, `${t.value}`);
+
+/** `values` = one value or a list of them; the unit once, at the end: "35, 30 s". */
+function withLoad(type: Exercise['type'], load: number | null, values: string): string {
+  const value = type === 'time' ? `${values} s` : values;
+  if (load === null) return `? kg × ${value}`;
+  if ((type === 'bodyweight' || type === 'time') && load === 0) return type === 'time' ? value : `${value} powt.`;
   const prefix = type === 'assisted' ? 'wsp. ' : '';
-  return `${prefix}${formatNumber(t.load)} kg × ${value}`;
+  return `${prefix}${formatNumber(load)} kg × ${value}`;
+}
+
+/** All sets of one workout: "40 kg × 11, 10 · 42,5 kg × 8"; of a one-sided exercise "20 kg × L 11, P 10". */
+export function formatSets(type: Exercise['type'], sets: Pick<SetLog, 'load' | 'value' | 'side'>[]): string {
+  const groups: { load: number | null; values: string[] }[] = [];
+  for (const { load, value, side } of sets) {
+    const text = side ? `${side} ${value}` : `${value}`;
+    const last = groups.at(-1);
+    if (last && last.load === load) last.values.push(text);
+    else groups.push({ load, values: [text] });
+  }
+  return groups.map((g) => withLoad(type, g.load, g.values.join(', '))).join(' · ');
 }
 
 /** A target. On a first time there is no load to show yet: "8 powt. · wybierz ciężar". */
@@ -24,9 +42,7 @@ export function formatTarget(type: Exercise['type'], t: Target): string {
 export function formatSetTargets(type: Exercise['type'], load: number | null, values: number[]): string {
   const [first = 0, ...others] = values;
   if (others.every((v) => v === first)) return formatResult(type, { load, value: first });
-  const list = values.join(', ');
-  // The unit once, at the end: "35, 30 s", "12, 11 powt."
-  return formatResult(type, { load, value: first }).replace(new RegExp(`${first}(?= s$| powt\\.$|$)`), list);
+  return withLoad(type, load, values.join(', '));
 }
 
 /** Days of a plan or activity: "Cz, Nd" or "bez dnia". */

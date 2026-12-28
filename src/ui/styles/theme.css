@@ -3911,3 +3911,186 @@ section + section > .list-title,
   width: 20px;
   height: 20px;
 }
+
+/* --- Archiwum: tabs, search, and the page of one thing ----------------------- */
+
+.archive .kinds {
+  grid-template-columns: 1fr 1fr 1fr;
+  margin: 8px 0 20px;
+}
+
+.kinds [aria-selected='true'] {
+  background: var(--day);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+}
+
+.archive .find-row {
+  margin-top: 0;
+}
+
+/* It has its own cross, which can be tapped with a finger. */
+.archive .search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-field .clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.search-field .clear span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface-button);
+}
+
+.search-field .clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.archive .surface-list,
+.archived .surface-list {
+  margin: 0;
+  padding: 0;
+  box-shadow: var(--shadow-low);
+}
+
+.archive b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.none {
+  margin: 32px 16px 0;
+  color: var(--muted);
+  font-size: 1rem;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.none h2 {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: var(--text-lg);
+}
+
+/* The two buttons stand at the bottom of the screen, also under a short page. */
+.app:has(> .settings > .archived),
+.settings:has(> .archived),
+.archived {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings:has(> .archived),
+.archived {
+  flex: 1;
+}
+
+.settings:has(> .archived) > .link.back {
+  align-self: flex-start;
+}
+
+.archived .list-title {
+  margin: 20px 0 10px;
+}
+
+.record-card {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+
+.record-card strong {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.record-card > :is(h2, span),
+.facts li > span {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.facts li,
+.still li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 20px;
+  border-color: var(--surface-line);
+  font-size: 1rem;
+}
+
+.facts li {
+  min-height: 52px;
+}
+
+.settings .facts strong {
+  flex: none;
+  font-weight: 700;
+}
+
+.facts li > span {
+  text-align: right;
+}
+
+.still li {
+  min-height: 64px;
+}
+
+.still .activity-name .small {
+  margin-top: 3px;
+  font-size: var(--text-sm);
+}
+
+.archived .plan-end .btn.action {
+  min-height: 52px;
+  margin: 0;
+  border-radius: 26px;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 350px) {
+  .archive .kinds {
+    margin: 0 0 12px;
+  }
+
+  .archive .find-row {
+    margin-bottom: 12px;
+  }
+
+  .facts li {
+    gap: 12px;
+    padding-inline: 16px;
+  }
+
+  .facts li > span {
+    letter-spacing: 0.03em;
+  }
+}

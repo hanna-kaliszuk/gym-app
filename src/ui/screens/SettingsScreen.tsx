@@ -18,14 +18,16 @@ export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 
 type Go = { back: () => void; backup: () => void; afterReset: () => void };
 
 const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (go: Go) => ReactNode }> = {
-  /** With its own way back: an exercise opens inside it. */
   exercises: { title: 'Ćwiczenia', content: ({ back }) => <ExercisesPage onBack={back} /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
-  archive: { title: 'Archiwum', content: () => <ArchivePage /> },
+  archive: { title: 'Archiwum', content: ({ back }) => <ArchivePage onBack={back} /> },
   backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
   updates: { title: 'Aktualizacje', content: () => <UpdatesCard /> },
   reset: { title: 'Wyzeruj dane', content: ({ backup, afterReset }) => <ResetData onDone={afterReset} onBackup={backup} /> },
 };
+
+/** With their own way back: one thing from the list opens inside them. */
+const OWN_WAY_BACK = new Set<SettingsPage>(['exercises', 'archive']);
 
 /** A short list; each row opens its own page. The backup and the version also say how they are now. */
 export function SettingsScreen({
@@ -42,7 +44,7 @@ export function SettingsScreen({
   if (page === 'list') return <SettingsList onPage={onPage} />;
   return (
     <div className="settings">
-      {page !== 'exercises' && <BackLink onClick={() => onPage('list')} label="Ustawienia" />}
+      {!OWN_WAY_BACK.has(page) && <BackLink onClick={() => onPage('list')} label="Ustawienia" />}
       {PAGES[page].content({ back: () => onPage('list'), backup: () => onPage('backup'), afterReset: onReset })}
     </div>
   );

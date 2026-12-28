@@ -11,13 +11,6 @@ import { plansByDay, trainedOn } from '../domain/queue';
 
 // --- Plans -------------------------------------------------------------------------------------
 
-/** Plans in the archive, by name. `undefined` while loading. */
-export function useArchivedPlans(): Plan[] | undefined {
-  return useLiveQuery(async () =>
-    (await db.plans.toArray()).filter((x) => x.archived).sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true })),
-  );
-}
-
 export interface WeekPlans {
   plans: { plan: Plan; time: PlanTime }[];
   /** `done` = there was a workout today. */
