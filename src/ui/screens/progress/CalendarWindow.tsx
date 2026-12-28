@@ -23,12 +23,14 @@ export function CalendarWindow({
   view: { back, day },
   onView,
   onOpenWorkout,
+  onAddWorkout,
   onClose,
 }: {
   days: DaysDone;
   view: CalendarView;
   onView: (view: CalendarView) => void;
   onOpenWorkout: (sessionId: string) => void;
+  onAddWorkout: (planId: string, date: string) => void;
   onClose: () => void;
 }) {
   const month = calendarMonth(days, back, new Date());
@@ -45,7 +47,7 @@ export function CalendarWindow({
               <CrossIcon />
             </RoundButton>
           </div>
-          <DayHistory key={day} date={day} onOpenWorkout={onOpenWorkout} />
+          <DayHistory key={day} date={day} onOpenWorkout={onOpenWorkout} onAddWorkout={(planId) => onAddWorkout(planId, day)} />
         </>
       ) : (
         <MonthView month={month} back={back} onView={onView} onClose={onClose} />

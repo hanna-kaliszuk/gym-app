@@ -62,7 +62,7 @@ function WorkoutRow({
 }) {
   return (
     <ListRow onClick={() => onOpen(s.id)}>
-      <strong>{s.planName}</strong> <span className="muted small">{when.format(s.startedAt)}</span>
+      <strong>{s.planName}</strong> {!(when === TIME && s.hourUnknown) && <span className="muted small">{when.format(s.startedAt)}</span>}
       <br />
       <span className="muted small">
         {setCount} {plural(setCount, 'seria', 'serie', 'serii')}

@@ -35,7 +35,7 @@ export function WorkoutSummary({
       </>
     );
   // All durations are without pauses.
-  const { session, totalSec: total, warmupSec: warmup, pausedSec: paused, setCount, newRecordCount: newRecords } = data;
+  const { session, timesKnown, totalSec: total, warmupSec: warmup, pausedSec: paused, setCount, newRecordCount: newRecords } = data;
 
   const sets = data.exercises.map(({ exercise: ex, skipped, durationSec: dur, sets: own }) => {
     return (
@@ -67,12 +67,18 @@ export function WorkoutSummary({
                   <span>
                     {i + 1}. {s.side ? `${s.side} · ` : ''}{formatResult(ex.type, s)}
                     {isRecord ? <span className="record" title="Rekord">rekord</span> : null}
-                    <br />
-                    <span className="muted small">
-                      seria {formatDuration(durationSec)}
-                      {s.restBeforeSec !== null ? ` · przerwa przed ${formatDuration(s.restBeforeSec)}` : ''}
-                      {extra ? ' · dodatkowa' : ''}
-                    </span>
+                    {timesKnown ? (
+                      <>
+                        <br />
+                        <span className="muted small">
+                          seria {formatDuration(durationSec)}
+                          {s.restBeforeSec !== null ? ` · przerwa przed ${formatDuration(s.restBeforeSec)}` : ''}
+                          {extra ? ' · dodatkowa' : ''}
+                        </span>
+                      </>
+                    ) : (
+                      extra && <span className="muted small"> · dodatkowa</span>
+                    )}
                   </span>
                   <button className="link" onClick={() => setEditing(s.id)}>Popraw</button>
                 </li>
@@ -119,12 +125,13 @@ export function WorkoutSummary({
         {fromHistory && <h2>{DATE.format(session.startedAt)}</h2>}
         <ul className="list">
           <li><span>Plan</span><strong>{session.planName}</strong></li>
-          <li><span>Czas treningu</span><strong>{total !== null ? formatDuration(total) : '—'}</strong></li>
-          <li><span>Rozgrzewka</span><strong>{warmup !== null ? formatDuration(warmup) : '—'}</strong></li>
+          {timesKnown && <li><span>Czas treningu</span><strong>{total !== null ? formatDuration(total) : '—'}</strong></li>}
+          {timesKnown && <li><span>Rozgrzewka</span><strong>{warmup !== null ? formatDuration(warmup) : '—'}</strong></li>}
           {paused > 0 && <li><span>Pauzy (poza czasem treningu)</span><strong>{formatDuration(paused)}</strong></li>}
           <li><span>Serie</span><strong>{setCount}</strong></li>
           {newRecords > 0 && <li><span>Nowe rekordy</span><strong>{newRecords}</strong></li>}
         </ul>
+        {!timesKnown && <p className="muted small">Dodany później, więc bez czasów.</p>}
         {session.endedEarly && <p className="muted small">Zakończony wcześniej — nie wszystkie serie z planu zostały wykonane.</p>}
       </div>
 

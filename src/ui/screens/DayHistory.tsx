@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { deleteWorkout, plural, removeDoneActivity, useDayHistory, type DayActivity, type DayWorkout } from '../../core';
 import { ChevronIcon, PencilIcon, PlusIcon, TrashIcon } from '../components';
 import { capital } from '../format';
-import { AddDoneActivity, DeleteWorkout } from './DayEditWindows';
+import { AddDoneActivity, DeleteWorkout, PickPastPlan } from './DayEditWindows';
 
 const HOUR = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
 const SHORT_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
@@ -30,10 +30,19 @@ export const dayAndMonth = (key: string): string => SHORT_DAY.format(dayOf(key))
  * and its activities. The pencil turns on adding and deleting; on an empty day there is only adding.
  * The same wherever a day is opened; the window or page around it has the way back.
  */
-export function DayHistory({ date, onOpenWorkout }: { date: string; onOpenWorkout: (sessionId: string) => void }) {
+export function DayHistory({
+  date,
+  onOpenWorkout,
+  onAddWorkout,
+}: {
+  date: string;
+  onOpenWorkout: (sessionId: string) => void;
+  /** A plan was chosen for a workout done on this day: opens its page (PastWorkout). */
+  onAddWorkout: (planId: string) => void;
+}) {
   const data = useDayHistory(date);
   const [editing, setEditing] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<'workout' | 'activity' | null>(null);
   const [asking, setAsking] = useState<DayWorkout | null>(null);
   const [failed, setFailed] = useState(false);
   if (!data) return null;
@@ -64,8 +73,11 @@ export function DayHistory({ date, onOpenWorkout }: { date: string; onOpenWorkou
               </RoundButton>
             ))}
         </div>
-        {workouts.length > 0 && (
-          <Section title={workouts.length === 1 ? 'Trening' : 'Treningi'}>
+        {(workouts.length > 0 || editing || empty) && (
+          <Section
+            title={workouts.length > 1 ? 'Treningi' : 'Trening'}
+            add={editing || empty ? { label: 'Dodaj trening', onClick: () => setAdding('workout') } : undefined}
+          >
             {workouts.map((w) =>
               editing ? (
                 <li key={w.sessionId} className="day-row">
@@ -86,7 +98,7 @@ export function DayHistory({ date, onOpenWorkout }: { date: string; onOpenWorkou
         {(activities.length > 0 || editing || empty) && (
           <Section
             title={activities.length === 1 && !editing ? 'Aktywność' : 'Aktywności'}
-            add={editing || empty ? { label: 'Dodaj aktywność', onClick: () => setAdding(true) } : undefined}
+            add={editing || empty ? { label: 'Dodaj aktywność', onClick: () => setAdding('activity') } : undefined}
           >
             {activities.map((a) => (
               <li key={a.id} className="day-row">
@@ -102,7 +114,8 @@ export function DayHistory({ date, onOpenWorkout }: { date: string; onOpenWorkou
           </p>
         )}
       </div>
-      {adding && <AddDoneActivity date={date} others={otherActivities} onClose={() => setAdding(false)} />}
+      {adding === 'workout' && <PickPastPlan onPick={onAddWorkout} onClose={() => setAdding(null)} />}
+      {adding === 'activity' && <AddDoneActivity date={date} others={otherActivities} onClose={() => setAdding(null)} />}
       {asking && (
         <DeleteWorkout workout={asking} date={date} onDelete={() => remove(deleteWorkout(asking.sessionId))} onClose={() => setAsking(null)} />
       )}
@@ -155,9 +168,9 @@ function Delete({ name, onClick }: { name: string; onClick: () => void }) {
   );
 }
 
-function WorkoutText({ workout: { planName, startedAt, minutes, setCount } }: { workout: DayWorkout }) {
+function WorkoutText({ workout: { planName, startedAt, hourKnown, minutes, setCount } }: { workout: DayWorkout }) {
   const facts = [
-    HOUR.format(startedAt),
+    ...(hourKnown ? [HOUR.format(startedAt)] : []),
     ...(minutes === null ? [] : [`${minutes}\u00a0min`]),
     `${setCount}\u00a0${plural(setCount, 'seria', 'serie', 'serii')}`,
   ];

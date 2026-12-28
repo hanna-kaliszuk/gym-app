@@ -8,6 +8,7 @@ import { ExerciseChartCard } from './progress/ExerciseChartCard';
 import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgress';
 import { GoalTiles } from './progress/GoalTiles';
 import { Overview, WorkoutList } from './progress/Overview';
+import { PastWorkout } from './progress/PastWorkout';
 import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
 import { WorkoutSummary } from './workout/WorkoutSummary';
 
@@ -32,6 +33,8 @@ export function ProgressScreen({
 }) {
   const [section, setSection] = useState<Section>('training');
   // Kept here so that coming back from a workout shows the same view.
+  // A workout of a past day being written down; afterwards that day is shown again.
+  const [past, setPast] = useState<{ planId: string; date: string } | null>(null);
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
   const [choice, setChoice] = useState<PeriodChoice>({ range: 'month', back: 0 });
   const [exerciseChoice, setExerciseChoice] = useState<PeriodChoice>({ range: 'quarter', back: 0 });
@@ -43,16 +46,19 @@ export function ProgressScreen({
   // A page opened from further down starts at its top; coming back shows the same place again.
   const page = sessionId
     ? `workout ${sessionId}`
-    : exerciseId
-      ? `exercise ${exerciseId}`
-      : photoId
-        ? `photo ${photoId}`
-        : listOpen
-          ? 'workouts'
-          : 'start';
+    : past
+      ? `past ${past.planId}`
+      : exerciseId
+        ? `exercise ${exerciseId}`
+        : photoId
+          ? `photo ${photoId}`
+          : listOpen
+            ? 'workouts'
+            : 'start';
   useReturnScroll(page);
 
   if (sessionId) return <WorkoutSummary sessionId={sessionId} fromHistory onClose={() => setSessionId(null)} />;
+  if (past) return <PastWorkout planId={past.planId} date={past.date} onDone={() => setPast(null)} />;
   if (exerciseId)
     return (
       <ExerciseProgress
@@ -77,7 +83,7 @@ export function ProgressScreen({
       </div>
       {section === 'training' ? (
         <>
-          <CalendarCard view={calendar} onView={setCalendar} onOpenWorkout={setSessionId} />
+          <CalendarCard view={calendar} onView={setCalendar} onOpenWorkout={setSessionId} onAddWorkout={(planId, date) => setPast({ planId, date })} />
           <GoalTiles />
           <ExerciseChartCard onOpen={onExerciseChange} />
           <Overview

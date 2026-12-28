@@ -15,11 +15,13 @@ export function CalendarCard({
   view,
   onView,
   onOpenWorkout,
+  onAddWorkout,
 }: {
   /** The open window; null = closed. Kept by the screen, to be the same after coming back from a workout. */
   view: CalendarView | null;
   onView: (view: CalendarView | null) => void;
   onOpenWorkout: (sessionId: string) => void;
+  onAddWorkout: (planId: string, date: string) => void;
 }) {
   const days = useDaysDone();
   if (!days) return null;
@@ -41,7 +43,16 @@ export function CalendarCard({
         </div>
         {days.size === 0 && <p className="hint">Tu zobaczysz dni z treningiem.</p>}
       </button>
-      {view && <CalendarWindow days={days} view={view} onView={onView} onOpenWorkout={onOpenWorkout} onClose={() => onView(null)} />}
+      {view && (
+        <CalendarWindow
+          days={days}
+          view={view}
+          onView={onView}
+          onOpenWorkout={onOpenWorkout}
+          onAddWorkout={onAddWorkout}
+          onClose={() => onView(null)}
+        />
+      )}
     </>
   );
 }

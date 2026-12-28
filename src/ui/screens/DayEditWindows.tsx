@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { addDoneActivity, plural, type DayActivity, type DayWorkout } from '../../core';
+import { addDoneActivity, plural, useTrainingHome, type DayActivity, type DayWorkout } from '../../core';
 import { Dialog } from '../components';
+import { planFacts } from '../format';
 import { ActivityForm } from './ActivityWindows';
 import { dayAndMonth } from './DayHistory';
 import { AddRow, WindowHead } from './plan/PlanWindows';
@@ -58,5 +59,26 @@ export function DeleteWorkout({
     <RemoveFromDay title={`Usunąć trening „${planName}”?`} onRemove={onDelete} onClose={onClose}>
       {`Trening z\u00a0${dayAndMonth(date)} zniknie${results}. Kolejka planów, propozycje ciężaru i\u00a0rekordy wrócą do stanu sprzed niego. Tego nie da się cofnąć.`}
     </RemoveFromDay>
+  );
+}
+
+/** Which plan was done; its page is opened next, nothing is saved yet. */
+export function PickPastPlan({ onPick, onClose }: { onPick: (planId: string) => void; onClose: () => void }) {
+  const home = useTrainingHome();
+  const title = 'Dodaj trening';
+  if (!home) return null;
+  return (
+    <Dialog label={title} className="window" onClose={onClose}>
+      <WindowHead title={title} onClose={onClose} />
+      {home.otherPlans.length === 0 ? (
+        <p className="muted hint">Nie ma jeszcze planu z&nbsp;ćwiczeniami. Dodaj go w&nbsp;zakładce Plany.</p>
+      ) : (
+        <ul className="list surface-list link-list">
+          {home.otherPlans.map(({ plan }) => (
+            <AddRow key={plan.id} name={plan.name} note={planFacts(plan, undefined)} onClick={() => onPick(plan.id)} />
+          ))}
+        </ul>
+      )}
+    </Dialog>
   );
 }

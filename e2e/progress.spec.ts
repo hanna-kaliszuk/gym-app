@@ -272,6 +272,67 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   expect(errors).toEqual([]);
 });
 
+test('a workout of a past day is written down: results from the time before, one changed, no times', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 10, 0, 0) }); // Monday
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await quickWorkout(page, '40', 10);
+  await page.clock.fastForward(4 * 24 * 3600 * 1000);
+  await page.reload();
+  await tab(page, 'Postępy');
+  await page.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
+  await page.getByRole('button', { name: 'środa, 6 stycznia' }).click();
+  const day = page.getByRole('dialog', { name: 'Środa, 6 stycznia' });
+  const openForm = async () => {
+    await day.getByRole('button', { name: 'Dodaj trening' }).click();
+    await page.getByRole('dialog', { name: 'Dodaj trening' }).getByRole('button', { name: /Góra/ }).click();
+  };
+  await openForm();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Góra');
+  const row = page.locator('.past-page .day-row', { hasText: 'Lat pulldown' });
+  await expect(row).toContainText('40 kg × 10');
+
+  // One set corrected, one added (a copy of the last); a wrong value is not taken
+  await row.click();
+  const sets = page.getByRole('dialog', { name: 'Lat pulldown' });
+  await sets.getByRole('button', { name: '+ Seria' }).click();
+  const second = sets.getByRole('group', { name: 'Seria 2' });
+  await expect(second.getByLabel('Ciężar (kg)')).toHaveValue('40');
+  await second.getByLabel('Powtórzenia').fill('');
+  await sets.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(sets.getByRole('alert')).toContainText('Seria 2: Wpisz powtórzenia');
+  await second.getByLabel('Powtórzenia').fill('8');
+  await sets.getByRole('button', { name: '+ Seria' }).click();
+  await sets.getByRole('button', { name: 'Usuń serię 3' }).click();
+  await sets.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(row).toContainText('40 kg × 10, 8');
+
+  // Going back asks first, for something was typed
+  await page.getByRole('button', { name: '‹ 6 stycznia' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Zostań' }).click();
+  await expect(row).toContainText('40 kg × 10, 8');
+
+  // Without the hour: neither it nor any duration is made up
+  await page.getByRole('button', { name: 'Zapisz trening' }).click();
+  await expect(day.locator('.day-rows li')).toHaveText(['Góra2 serie']);
+  await day.getByRole('button', { name: /Góra/ }).click();
+  await expect(page.getByText('Dodany później, więc bez czasów.')).toBeVisible();
+  await expect(page.getByText('Czas treningu')).toHaveCount(0);
+  await expect(page.getByText(/^seria \d/)).toHaveCount(0);
+  await page.getByRole('button', { name: '‹ Wróć' }).click();
+
+  // A second one, from the pencil, with its hour
+  await day.getByRole('button', { name: 'Edytuj dzień' }).click();
+  await openForm();
+  await page.getByLabel('Godzina').fill('17:30');
+  await page.getByRole('button', { name: 'Zapisz trening' }).click();
+  await expect(day.locator('.day-rows li')).toHaveCount(2);
+  await expect(day.locator('.day-rows')).toContainText('17:30 · 1 seria');
+  expect(errors).toEqual([]);
+});
+
 test('body measurements: add, replace on same day, chart, custom metric', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 0, 4, 9, 0, 0) });

@@ -4457,6 +4457,149 @@ button.progress-card {
   height: 16px;
 }
 
+/* A workout of a past day, written down afterwards. */
+.past-page .intro {
+  margin: 4px 0 0;
+  font-size: var(--text-label);
+  line-height: 21px;
+}
+
+.past-page .hour {
+  width: 154px;
+  margin-top: 16px;
+}
+
+.past-page .hour > span:first-child,
+.past-page > h2 {
+  margin: 0 0 8px;
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.past-page > h2 {
+  margin-top: 22px;
+}
+
+.past-page .hour input {
+  height: 48px;
+  border-radius: 14px;
+  appearance: none;
+  text-align: left;
+}
+
+.hour input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* The phone shows an empty field, or dashes, in place of an hour. */
+.hour .unknown {
+  display: none;
+}
+
+.hour.empty input:not(:focus) {
+  color: transparent;
+}
+
+.hour.empty input:not(:focus) + .unknown {
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  display: block;
+  color: var(--muted);
+  line-height: 48px;
+  pointer-events: none;
+}
+
+.past-page button.day-row {
+  min-height: 60px;
+}
+
+.past-page .btn.action {
+  min-height: 56px;
+  margin-top: 20px;
+  border-radius: 28px;
+}
+
+/* One set in a line: its number, load, result, and a cross that removes it. */
+.past-set {
+  display: grid;
+  grid-template-columns: 14px 1fr 1fr 24px;
+  gap: 10px;
+  align-items: center;
+}
+
+.past-sets.sides .past-set {
+  grid-template-columns: 26px 1fr 1fr 24px;
+}
+
+.past-set + .past-set {
+  margin-top: 10px;
+}
+
+.past-set .no {
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.past-set .well-field {
+  min-width: 0;
+  margin: 0;
+}
+
+.past-set .well-field input {
+  height: 48px;
+  border-radius: 14px;
+}
+
+.past-set .unit {
+  font-size: 0.6875rem;
+  line-height: 48px;
+}
+
+/* Easy to tap, though it looks small. */
+.remove-set {
+  display: grid;
+  place-items: center end;
+  width: 44px;
+  height: 44px;
+  margin-left: -16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.remove-set svg {
+  width: 16px;
+  height: 16px;
+}
+
+.add-set {
+  display: block;
+  width: 100%;
+  height: var(--tap-min);
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.window .add-set ~ .row {
+  margin-top: 14px;
+}
+
+.window .add-set ~ .btn.quiet {
+  color: var(--muted);
+}
+
 /* The month. Its top edge stays where it is, so that the arrows do not move under the finger
    when a month has one week more. */
 .window.calendar {
@@ -4798,6 +4941,28 @@ button.day-row:active {
 @media (max-width: 350px) {
   .window.calendar {
     --top: max(16px, calc(50dvh - 180px));
+  }
+
+  .past-set .well-field input {
+    padding-left: 10px;
+  }
+
+  .past-set .well-field input:has(+ .unit) {
+    padding-right: 44px;
+  }
+
+  .past-set .unit {
+    right: 8px;
+  }
+
+  /* The side takes room, so the load gets more of what is left. */
+  .past-sets.sides .past-set {
+    grid-template-columns: 24px 1.15fr 1fr 24px;
+    gap: 6px;
+  }
+
+  .past-sets.sides .well-field input:has(+ .unit) {
+    padding-right: 30px;
   }
 
   .calendar-head h2 {
