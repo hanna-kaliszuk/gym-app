@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.9',
+    date: '2026-12-28',
+    changes: [
+      'A new page of a plan: change its name with the pencil, tap an exercise to set its sets and rest, drag exercises to change their order.',
+      'Plans can be archived, and restored from „Archiwum” with their days.',
+      '„Archiwum” has tabs for plans, exercises and activities, a search field, and a page with the details of each.',
+    ],
+  },
+  {
     version: '2026-12-28.8',
     date: '2026-12-28',
     changes: [
