@@ -31,7 +31,9 @@
   /* Deleting and errors: text, or a fill with --on-danger. */
   --danger: #7a2e3a;
   --on-danger: #fff6ee;
-  --danger-pale: #e8cfc9; /* the same button before it can be used, with --text */
+  --danger-surface: linear-gradient(#f6dcd8, #efcfca); /* a card that warns, with --text */
+  --on-danger-surface: #7a2e3a; /* its title */
+  --danger-pale: #e8cfc9; /* a button that deletes, before it can be used, with --text */
   --danger-action: linear-gradient(#9a4453, #702733); /* a raised button that deletes */
 
   /* Start screen, raised cards: the usual one, a finished workout (--on-positive), a day off (--primary-text). */
@@ -131,6 +133,8 @@
 
   --danger: #e0929f;
   --on-danger: #2a1216;
+  --danger-surface: linear-gradient(#643b41, #522f35);
+  --on-danger-surface: #f3b9c2;
   --danger-pale: #452e2e;
   --danger-action: linear-gradient(#f0b0bb, #d47f8e);
 
