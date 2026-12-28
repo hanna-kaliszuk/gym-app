@@ -151,6 +151,15 @@ export function findWrongField(table: TableName, row: Record<string, unknown>): 
   return null;
 }
 
+/** Settings that go into a backup, by key. Others (e.g. the time of the last export) are left out. */
+const SETTINGS: Record<string, Check> = {
+  theme: oneOf('light', 'dark'),
+  weekGoals: (v) => list(object({ from: nullable(day), goal: whole(0, 7) }))(v) && (v as unknown[]).length <= 5000,
+};
+
+export const isKnownSetting = (row: Record<string, unknown>): boolean =>
+  typeof row.key === 'string' && Object.hasOwn(SETTINGS, row.key) && SETTINGS[row.key]!(row.value);
+
 export const isTime = time;
 
 /** JPEG files start with these bytes. */
