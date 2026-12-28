@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.6',
+    date: '2026-12-28',
+    changes: ['„Dziś” without a plan: a simpler card, without the label „Polecane”.'],
+  },
+  {
     version: '2026-12-28.5',
     date: '2026-12-28',
     changes: [
