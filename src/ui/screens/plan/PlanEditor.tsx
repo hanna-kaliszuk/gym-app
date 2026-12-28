@@ -124,7 +124,7 @@ export function PlanEditor({
                       onChange={(n) => run(() => updatePlanItem(plan.id, i, { restSec: n }))}
                     />
                   </label>
-                  <button className="link danger" onClick={() => run(() => removePlanItem(plan.id, i))}>
+                  <button className="link" onClick={() => run(() => removePlanItem(plan.id, i))}>
                     Usuń
                   </button>
                 </div>

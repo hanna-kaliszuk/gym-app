@@ -33,8 +33,7 @@
   --on-danger: #fff6ee;
   --danger-surface: linear-gradient(#f6dcd8, #efcfca); /* a card that warns, with --text */
   --on-danger-surface: #7a2e3a; /* its title */
-  --danger-pale: #e8cfc9; /* a button that deletes, before it can be used, with --text */
-  --danger-action: linear-gradient(#9a4453, #702733); /* a raised button that deletes */
+  --danger-action: linear-gradient(#9a4453, #702733); /* „Archiwizuj” under a swiped row */
 
   /* Start screen, raised cards: the usual one, a finished workout (--on-positive), a day off (--primary-text). */
   --surface: linear-gradient(#fffcf7, #fbf6ee);
@@ -99,8 +98,6 @@
   /* The start button; pressed, it sinks. */
   --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(150, 58, 12, 0.28);
   --shadow-action-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(150, 58, 12, 0.28);
-  --shadow-danger: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 0 rgba(0, 0, 0, 0.14), 0 8px 18px rgba(88, 24, 36, 0.32),
-    0 2px 4px rgba(88, 24, 36, 0.2);
   /* A pressed button: how fast it shrinks and comes back. */
   --press: 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
   color-scheme: light;
@@ -136,7 +133,6 @@
   --on-danger: #2a1216;
   --danger-surface: linear-gradient(#643b41, #522f35);
   --on-danger-surface: #f3b9c2;
-  --danger-pale: #452e2e;
   --danger-action: linear-gradient(#f0b0bb, #d47f8e);
 
   --shadow-drop: 0 14px 30px rgba(0, 0, 0, 0.38), 0 2px 5px rgba(0, 0, 0, 0.3);
@@ -146,7 +142,5 @@
   --shadow-edge: 6px 0 12px -4px rgba(0, 0, 0, 0.6);
   --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.38);
   --shadow-action-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(0, 0, 0, 0.38);
-  --shadow-danger: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(90, 20, 36, 0.22), 0 8px 18px rgba(0, 0, 0, 0.45),
-    0 2px 4px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }

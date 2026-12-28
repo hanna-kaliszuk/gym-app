@@ -429,7 +429,7 @@ function MoreSheet({
             {onCorrectLast && <button className="btn secondary" onClick={pick(onCorrectLast)}>Popraw ostatnią serię</button>}
             {onSkip && <button className="btn secondary" onClick={pick(onSkip)}>Pomiń ćwiczenie</button>}
             <button className="btn secondary" onClick={() => setConfirm('finish')}>Zakończ trening</button>
-            <button className="btn secondary danger-text" onClick={() => setConfirm('discard')}>Odrzuć trening</button>
+            <button className="btn secondary" onClick={() => setConfirm('discard')}>Odrzuć trening</button>
             <button className="btn quiet" onClick={onClose}>Zamknij</button>
           </>
         ) : confirm === 'exercises' ? (

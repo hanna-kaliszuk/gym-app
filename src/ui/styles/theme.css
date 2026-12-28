@@ -696,17 +696,9 @@ h2 .muted {
   margin: 0 0 16px;
 }
 
-.btn.danger-text {
-  color: var(--danger);
-}
-
 .btn.quiet {
   background: transparent;
   color: var(--text);
-}
-
-.btn.quiet.danger-text {
-  color: var(--danger);
 }
 
 .timer {
@@ -786,10 +778,6 @@ h2 .muted {
   min-height: var(--tap);
   padding: 0 8px;
   cursor: pointer;
-}
-
-.link.danger {
-  color: var(--danger);
 }
 
 .record {
@@ -2923,11 +2911,11 @@ section + section > .list-title,
   text-wrap: balance;
 }
 
-/* Before the phrase is typed: a pale fill, unlike a field; the name stays easy to read. */
-.btn.action.danger-btn:disabled {
-  background: var(--danger-pale);
+/* Before the phrase is typed: pale and flat, so that it looks neither ready nor like the field. */
+.btn.reset-btn:disabled {
+  background: color-mix(in srgb, var(--surface-button) 45%, transparent);
   box-shadow: none;
-  color: var(--text);
+  color: var(--muted);
   opacity: 1;
 }
 
@@ -3120,13 +3108,6 @@ section + section > .list-title,
 
 .surface-list + .btn.raised {
   margin-top: 24px;
-}
-
-.btn.action.danger-btn {
-  background: var(--danger-action);
-  box-shadow: var(--shadow-danger);
-  color: var(--on-danger);
-  font-weight: 700;
 }
 
 .window .btn.quiet {

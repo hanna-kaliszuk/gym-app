@@ -153,7 +153,7 @@ function Restore({
           Przywróć
         </button>
       </div>
-      <button className="btn quiet danger-text" onClick={onDelete}>
+      <button className="btn quiet" onClick={onDelete}>
         Usuń na zawsze
       </button>
     </Dialog>

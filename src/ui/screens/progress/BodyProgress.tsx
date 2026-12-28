@@ -68,7 +68,7 @@ export function BodyProgress() {
                     <span>
                       {DATE.format(fromKey(v.date))}: <strong>{formatNumber(v.value)} {m.unit}</strong>
                     </span>
-                    <button className="link danger" onClick={() => deleteMeasurement(v.id)}>
+                    <button className="link" onClick={() => deleteMeasurement(v.id)}>
                       Usuń
                     </button>
                   </li>

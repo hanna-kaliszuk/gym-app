@@ -166,7 +166,7 @@ export function ConfirmButton({
   const [asking, setAsking] = useState(false);
   if (!asking)
     return (
-      <button className="link danger" onClick={() => setAsking(true)}>
+      <button className="link" onClick={() => setAsking(true)}>
         {label}
       </button>
     );

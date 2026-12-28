@@ -208,7 +208,7 @@ export function ExerciseForm({
           <button className="btn quiet" onClick={() => setAsking('archive')}>
             Archiwizuj ćwiczenie
           </button>
-          <button className="btn quiet danger-text" onClick={() => setAsking('delete')}>
+          <button className="btn quiet" onClick={() => setAsking('delete')}>
             Usuń ćwiczenie
           </button>
         </>

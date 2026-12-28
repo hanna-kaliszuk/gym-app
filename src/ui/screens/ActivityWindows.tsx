@@ -160,7 +160,7 @@ export function ActivityForm({
         </button>
       )}
       {onDelete && (
-        <button className="btn quiet danger-text with-icon" onClick={() => setDeleting(true)}>
+        <button className="btn quiet with-icon" onClick={() => setDeleting(true)}>
           <TrashIcon />
           {day === undefined ? 'Usuń aktywność' : `Usuń ${FROM_DAY[day]}`}
         </button>

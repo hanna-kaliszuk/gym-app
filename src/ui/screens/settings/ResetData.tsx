@@ -85,7 +85,7 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
         {failed ? 'Nie udało się wyzerować. Dane nie zostały zmienione.' : mistyped && 'Tekst się nie zgadza.'}
       </p>
       <button
-        className="btn action danger-btn reset-btn"
+        className="btn raised reset-btn"
         style={keyboard > 0 ? { bottom: keyboard + 12 } : undefined}
         disabled={!allowed || busy}
         onClick={() => void reset()}
