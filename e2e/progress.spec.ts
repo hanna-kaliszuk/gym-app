@@ -146,6 +146,12 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   await expect(page.locator('.goal-tick')).toBeVisible();
   await tab(page, 'Postępy');
 
+  // This week 2 of 2, the week before 1 of 2: one week in a row
+  await expect(page.locator('.goal-now')).toHaveText('2 z 2');
+  await expect(page.locator('.goal-parts .full')).toHaveCount(2);
+  await expect(page.getByRole('img', { name: 'Cel osiągnięty 1 tydzień z rzędu, w tym roku w 1 tygodniu' })).toBeVisible();
+  await expect(page.locator('.streak-ring .met')).toHaveCount(1);
+
   // The card opens the month: only days with something are filled, no arrow beyond this month
   await page.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
   const month = page.getByRole('dialog', { name: 'Kalendarz' });

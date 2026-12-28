@@ -4,6 +4,7 @@ import { useReturnScroll } from '../hooks';
 import { BodyProgress } from './progress/BodyProgress';
 import { CalendarCard } from './progress/CalendarCard';
 import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgress';
+import { GoalTiles } from './progress/GoalTiles';
 import { Overview, WorkoutList } from './progress/Overview';
 import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
 import { WorkoutSummary } from './workout/WorkoutSummary';
@@ -74,6 +75,7 @@ export function ProgressScreen({
       {section === 'training' ? (
         <>
           <CalendarCard />
+          <GoalTiles />
           <Overview
             choice={choice}
             onChoice={setChoice}

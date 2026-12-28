@@ -4221,6 +4221,110 @@ button.progress-card {
   line-height: 20px;
 }
 
+/* The weekly goal and the streak: together as wide as the calendar. */
+.goal-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+
+.goal-tiles .progress-card {
+  margin: 0;
+  padding: 12px 16px 13px;
+}
+
+.goal-tiles h2 {
+  font-size: var(--text-body);
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+/* As high as the ring, so that the number and the bar are in the middle of it. */
+.goal-now {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+  height: 74px;
+  margin-top: 5px;
+}
+
+.goal-now p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.goal-now b,
+.streak-ring b {
+  color: var(--text);
+  font-size: 1.625rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 26px;
+}
+
+.goal-parts {
+  display: flex;
+  gap: 5px;
+}
+
+.goal-parts i {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-well);
+}
+
+.goal-parts .full {
+  background: var(--positive);
+}
+
+.goal-tiles .streak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 8px;
+}
+
+.streak-ring {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 74px;
+  margin-top: 5px;
+}
+
+.streak-ring svg {
+  position: absolute;
+  inset: 0;
+}
+
+.streak-ring path {
+  stroke: var(--surface-well);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.streak-ring .met {
+  stroke: var(--streak);
+}
+
+.streak-ring span {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: var(--text-tab);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 12px;
+}
+
 /* The month. Its top edge stays where it is, so that the arrows do not move under the finger
    when a month has one week more. */
 .window.calendar {

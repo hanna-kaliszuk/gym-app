@@ -32,6 +32,8 @@
   --cal-workout: #307209;
   --cal-both: #163f03;
   --on-cal: #ffffff;
+  /* A week with its goal met, in the ring of the streak. */
+  --streak: #db5e1c;
 
   /* Deleting and errors: text, or a fill with --on-danger. */
   --danger: #7a2e3a;
@@ -124,6 +126,7 @@
   --cal-workout: #76c246;
   --cal-both: #9bf961;
   --on-cal: #0a1004;
+  --streak: #e87233;
 
   --surface: linear-gradient(#46372b, #3c2f25);
   --surface-line: #56463a;
