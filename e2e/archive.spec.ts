@@ -84,9 +84,11 @@ test('the archive opens on the first tab with something; search and filter work 
 test('an archived exercise shows its record and last sets, and comes back only to the list', async ({ page }) => {
   await openArchive(page, { exercises: ['Lat pulldown', 'Plank'] });
   await expect(chosen(page)).toHaveText('Ćwiczenia');
-  await expect(page.getByRole('searchbox')).toHaveCount(0); // two things need no search
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await expect(page.getByLabel('Typ ćwiczeń')).toHaveCount(1);
   await tab(page, 'Plany').click();
   await expect(page.getByRole('tabpanel')).toHaveText('Brak planów w archiwum.');
+  await expect(page.getByRole('searchbox')).toHaveCount(0); // nothing to search
   await tab(page, 'Ćwiczenia').click();
 
   await rows(page).filter({ hasText: 'Plank' }).getByRole('button').click();

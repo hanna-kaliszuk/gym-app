@@ -12,14 +12,12 @@ const TABS: { id: Tab; name: string; none: string }[] = [
   { id: 'exercises', name: 'Ćwiczenia', none: 'Brak ćwiczeń w archiwum.' },
   { id: 'activities', name: 'Aktywności', none: 'Brak aktywności w archiwum.' },
 ];
-/** With more than this many things in any tab there is a search field; the same for exercises and their types. */
-const FEW = 2;
 
 /** Archived plans, exercises and activities. A row opens a page of that thing, where it can be restored or deleted. */
 export function ArchivePage({ onBack }: { onBack: () => void }) {
   const data = useArchive();
   const [chosen, setChosen] = useState<{ tab: Tab; empty: boolean } | null>(null);
-  const [typed, setTyped] = useState('');
+  const [query, setQuery] = useState('');
   const [chosenType, setChosenType] = useState<ExerciseType | ''>('');
   const [openId, setOpenId] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -47,11 +45,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
   const activity = tab === 'activities' && data.activities.find((a) => a.id === openId);
   if (activity) return <ArchivedActivity activity={activity} {...page} />;
 
-  // What is hidden does not work in secret.
-  const canSearch = TABS.some((t) => data[t.id].length > FEW);
-  const query = canSearch ? typed : '';
-  const canFilter = tab === 'exercises' && data.exercises.length > FEW;
-  const type = canFilter ? chosenType : '';
+  const type = tab === 'exercises' ? chosenType : '';
   const { name, none } = TABS.find((t) => t.id === tab)!;
 
   const row = (id: string, title: string, note: ReactNode) => (
@@ -101,7 +95,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
             </button>
           ))}
         </div>
-        {canSearch && data[tab].length > 0 && (
+        {data[tab].length > 0 && (
           <div className="find-row">
             <label className="search-field">
               <SearchIcon />
@@ -110,15 +104,15 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
                 type="search"
                 aria-label={`Szukaj w zakładce ${name}`}
                 placeholder="Szukaj"
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
               />
-              {typed && (
+              {query && (
                 <button
                   className="clear"
                   aria-label="Wyczyść"
                   onClick={() => {
-                    setTyped('');
+                    setQuery('');
                     field.current?.focus();
                   }}
                 >
@@ -128,7 +122,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
                 </button>
               )}
             </label>
-            {canFilter && <TypeFilter value={type} onChange={setChosenType} />}
+            {tab === 'exercises' && <TypeFilter value={type} onChange={setChosenType} />}
           </div>
         )}
         <div role="tabpanel" aria-label={name}>
