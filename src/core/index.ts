@@ -76,6 +76,10 @@ export {
 export { useDaysDone } from './api/calendar';
 export { calendarMonth, recentWeeks, type CalendarDay, type CalendarMonth, type DayKind, type DaysDone } from './domain/calendar';
 
+// Postępy: the weekly goal and the streak
+export { useGoalProgress } from './api/goals';
+export type { GoalProgress, WeekOfYear } from './domain/weekGoals';
+
 // Postępy: exercises, body, photos
 export {
   useExerciseList,

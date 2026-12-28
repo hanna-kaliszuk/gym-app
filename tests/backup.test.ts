@@ -257,6 +257,19 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     expect(parse().tables.settings).toEqual([{ key: 'theme', value: 'dark' }]);
   });
 
+  it('the goals of the weeks are restored, but only with proper values', () => {
+    const goals = [{ from: null, goal: 3 }, { from: '2027-01-04', goal: 4 }];
+    const restored = (value: unknown) => {
+      json.tables.settings = [{ key: 'weekGoals', value }];
+      return parse().tables.settings;
+    };
+    expect(restored(goals)).toEqual([{ key: 'weekGoals', value: goals }]);
+    for (const bad of [null, 'x', [{ from: null, goal: 8 }], [{ from: 'today', goal: 1 }], [{ goal: 1 }], Array(5001).fill(goals[0])])
+      expect(restored(bad)).toEqual([]);
+    json.tables.settings = [{ key: 'constructor', value: 1 }];
+    expect(parse().tables.settings).toEqual([]);
+  });
+
   it('text that looks like code stays plain text', () => {
     json.tables.plans![0]!.name = '<img src=x onerror=alert(1)>';
     expect(parse().tables.plans![0]!.name).toBe('<img src=x onerror=alert(1)>');

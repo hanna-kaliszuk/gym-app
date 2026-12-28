@@ -2,7 +2,7 @@ import { strFromU8, strToU8, zipSync, type Zippable } from 'fflate';
 import type { GymDB } from '../db/db';
 import { planToV2 } from '../db/migrations';
 import type { Photo } from '../db/types';
-import { findWrongField, isJpeg, isTime, type TableName } from './checkRows';
+import { findWrongField, isJpeg, isKnownSetting, isTime, type TableName } from './checkRows';
 import { openZip, ZipTooBig } from './readZip';
 
 /*
@@ -150,8 +150,8 @@ export function parseBackup(bytes: Uint8Array, appSchemaVersion: number): Parsed
     });
   }
 
-  // Only settings the app knows.
-  json.tables.settings = json.tables.settings.filter((s) => s.key === 'theme' && (s.value === 'light' || s.value === 'dark'));
+  // Only settings the app knows, with a proper value; a backup without some of them is fine.
+  json.tables.settings = json.tables.settings.filter(isKnownSetting);
 
   const photoBytes = new Map<string, { image: ArrayBuffer; thumb: ArrayBuffer }>();
   for (const p of json.tables.photos as unknown as PhotoMeta[]) {

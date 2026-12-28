@@ -8,11 +8,13 @@ import { resetAll } from '../db/reset';
 import type { Activity, Weekday } from '../db/types';
 import { applyImport, buildImportPreview, type ImportPreview } from '../import/applyImport';
 import { parsePlanMarkdown, type ParsedPlanFile } from '../import/planMarkdown';
+import { watchWeekGoal } from './goals';
 import { checkForUpdate, registerServiceWorker } from '../pwa/serviceWorker';
 
-/** Call once when the app starts: asks to keep the data; offline copy in the built app only. */
+/** Call once when the app starts: asks to keep the data; saves the weekly goal; offline copy in the built app only. */
 export function startCore(): void {
   void requestPersistentStorage();
+  watchWeekGoal();
   // In development an offline copy would serve stale code.
   if (import.meta.env.PROD) registerServiceWorker();
 }
