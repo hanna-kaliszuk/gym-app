@@ -270,6 +270,17 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     expect(parse().tables.settings).toEqual([]);
   });
 
+  it('what is on the chart is restored, but only with proper values', () => {
+    const restored = (value: unknown) => {
+      json.tables.settings = [{ key: 'exerciseChart', value }];
+      return parse().tables.settings;
+    };
+    for (const good of [{ months: 6, exerciseId: null }, { months: 12, exerciseId: 'e1' }])
+      expect(restored(good)).toEqual([{ key: 'exerciseChart', value: good }]);
+    for (const bad of [null, 3, [], {}, { months: 5, exerciseId: null }, { months: 3 }, { months: 3, exerciseId: '' }, { months: 3, exerciseId: { a: 1 } }])
+      expect(restored(bad)).toEqual([]);
+  });
+
   it('text that looks like code stays plain text', () => {
     json.tables.plans![0]!.name = '<img src=x onerror=alert(1)>';
     expect(parse().tables.plans![0]!.name).toBe('<img src=x onerror=alert(1)>');
