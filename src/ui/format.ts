@@ -67,3 +67,6 @@ export function planFactParts(plan: Plan, minutes: number | undefined): string[]
 
 /** "5 ćwiczeń · ok. 60 min" */
 export const planFacts = (plan: Plan, minutes: number | undefined): string => planFactParts(plan, minutes).join(' · ');
+
+/** „grudzień 2026” → „Grudzień 2026”, for a title. */
+export const capital = (text: string): string => text.replace(/^./, (c) => c.toUpperCase());

@@ -275,6 +275,15 @@ export function CrossIcon() {
   );
 }
 
+/** The arrow of what opens something, or (`back`) goes to the one before. */
+export function ChevronIcon({ back = false }: { back?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={back ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </svg>
+  );
+}
+
 export function SearchIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -378,8 +387,8 @@ export function Dialog({
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś” ("update": a new version, see UpdateWindow). */
-  className: 'sheet' | 'sheet solo' | 'popup' | 'window' | 'window update' | 'window update leaving';
+  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "update": a new version, see UpdateWindow). */
+  className: 'sheet' | 'sheet solo' | 'popup' | 'window' | 'window calendar' | 'window update' | 'window update leaving';
   role?: 'alertdialog';
   tapOutside?: boolean;
   onClose: () => void;

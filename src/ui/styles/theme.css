@@ -3091,6 +3091,7 @@ section + section > .list-title,
 .btn.raised,
 .window .chip,
 .kinds button,
+.progress-card,
 .add-row {
   transition:
     transform var(--press),
@@ -3115,6 +3116,7 @@ section + section > .list-title,
 }
 
 .kinds button:active,
+button.progress-card:active,
 .surface-list .add-row:active {
   transform: scale(0.97);
 }
@@ -3129,6 +3131,7 @@ section + section > .list-title,
   .btn.raised,
   .window .chip,
   .kinds button,
+  .progress-card,
   .add-row {
     transition: none;
   }
@@ -4120,6 +4123,18 @@ section + section > .list-title,
   height: 36px;
 }
 
+button.progress-card {
+  cursor: pointer;
+}
+
+.progress-card .head svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px; /* the arrow itself ends at the edge of the squares */
+  color: var(--muted);
+}
+
 .progress-card h2 {
   margin: 0;
   font-size: 1.25rem;
@@ -4206,7 +4221,162 @@ section + section > .list-title,
   line-height: 20px;
 }
 
+/* The month. Its top edge stays where it is, so that the arrows do not move under the finger
+   when a month has one week more. */
+.window.calendar {
+  margin-top: max(16px, calc(50dvh - 200px));
+}
+
+.window.calendar .dialog-body {
+  padding: 22px 18px 18px;
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  height: var(--tap-min);
+}
+
+.calendar-head .icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+}
+
+.calendar-head .icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.calendar-head .icon-btn:first-child {
+  margin-left: -12px;
+}
+
+.calendar-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 25px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* A small circle in line with the edge of the card, with a full-size area to tap. */
+.calendar-head .cross {
+  margin-right: -5px;
+  color: var(--text);
+}
+
+.calendar-head .cross span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-button);
+  box-shadow: var(--shadow-raised);
+}
+
+.calendar-head .cross svg {
+  width: 18px;
+  height: 18px;
+}
+
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 12px;
+  padding: 14px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+
+.weekday {
+  padding-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 15px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.month-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-day.today {
+  box-shadow: inset 0 0 0 2px var(--text);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.month-day.ahead {
+  opacity: 0.55;
+}
+
+.month-day:is(.cal-activity, .cal-workout, .cal-both) {
+  color: var(--on-cal);
+  font-weight: 700;
+}
+
+.month-day.cal-activity {
+  background: var(--cal-activity);
+}
+
+.month-day.cal-workout {
+  background: var(--cal-workout);
+}
+
+.month-day.cal-both {
+  background: var(--cal-both);
+}
+
+.window .legend {
+  gap: 24px;
+  margin: 14px 0 0;
+}
+
+.window .legend span {
+  gap: 0.6em;
+}
+
+.legend b {
+  color: var(--text);
+  font-weight: 700;
+}
+
 @media (max-width: 350px) {
+  .window.calendar {
+    margin-top: max(16px, calc(50dvh - 180px));
+  }
+
+  .calendar-head h2 {
+    font-size: 1.0625rem;
+  }
+
+  .month-day {
+    font-size: var(--text-label);
+  }
+
+  .window .legend {
+    gap: 16px;
+  }
+
   .heat {
     gap: 3px;
   }

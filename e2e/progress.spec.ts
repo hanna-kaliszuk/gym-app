@@ -146,6 +146,22 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   await expect(page.locator('.goal-tick')).toBeVisible();
   await tab(page, 'Postępy');
 
+  // The card opens the month: only days with something are filled, no arrow beyond this month
+  await page.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
+  const month = page.getByRole('dialog', { name: 'Kalendarz' });
+  await expect(month.getByRole('heading')).toHaveText('Styczeń 2027');
+  await expect(month.locator('.month-day')).toHaveCount(31);
+  await expect(month.locator('.month-day.cal-workout')).toHaveText(['4', '11']);
+  await expect(month.locator('.legend')).toHaveText('3 treningi0 aktywności');
+  await expect(month.getByRole('button', { name: 'Późniejszy miesiąc' })).toHaveCount(0);
+  await month.getByRole('button', { name: 'Wcześniejszy miesiąc' }).click();
+  await expect(month.getByRole('heading')).toHaveText('Grudzień 2026');
+  await expect(month.locator('.legend')).toHaveText('0 treningów0 aktywności');
+  await month.getByRole('button', { name: 'Późniejszy miesiąc' }).click();
+  await expect(month.getByRole('heading')).toHaveText('Styczeń 2027');
+  await month.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(month).toHaveCount(0);
+
   const single = page.getByRole('button', { name: /Trening: .*4 stycznia 2027/ });
   const double = page.getByRole('button', { name: /Trening: .*11 stycznia 2027/ });
   const sheet = page.getByRole('dialog');
