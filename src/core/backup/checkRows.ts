@@ -65,6 +65,7 @@ const FIELDS = {
     weekdays: list(weekday),
     items: list(object({ exerciseId: id, sets: setCount, restSec: num })),
     createdAt: optional(time),
+    archived: optional(bool),
   },
   sessions: {
     id,

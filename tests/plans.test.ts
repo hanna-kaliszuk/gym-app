@@ -7,6 +7,9 @@ import {
   deleteActivity,
   archiveActivity,
   archiveExercise,
+  archivePlan,
+  activePlans,
+  restorePlan,
   restoreActivity,
   createActivity,
   createOneOffActivity,
@@ -243,6 +246,27 @@ describe('plans', () => {
     expect(await db.plans.count()).toBe(0);
     expect((await db.sessions.get(s.id))!.planName).toBe('P');
     expect(await db.sets.count()).toBe(1);
+  });
+
+  it('an archived plan is out of the queue, keeps its days, exercises and name, and comes back', async () => {
+    const a = await createPlan(db, 'A', [0]);
+    const b = await createPlan(db, 'B', [2]);
+    const e = await createExercise(db, input(), [{ planId: a.id }]);
+    const s = await startSession(db, (await db.plans.get(a.id))!, 0);
+    await expect(archivePlan(db, a.id)).rejects.toThrow(/w trakcie treningu/);
+    await finishWorkout(db, s.id, 100);
+
+    await archivePlan(db, a.id);
+    expect((await activePlans(db)).map((p) => p.id)).toEqual([b.id]);
+    // B is the only one left, so its workout is the queued one.
+    const next = await startSession(db, b, 200);
+    expect(next.inQueue).toBe(true);
+    await expect(createPlan(db, 'a')).rejects.toThrow(/w Archiwum/);
+    await expect(renamePlan(db, b.id, 'A')).rejects.toThrow(/w Archiwum/);
+
+    await restorePlan(db, a.id);
+    expect(await db.plans.get(a.id)).toMatchObject({ weekdays: [0], items: [{ exerciseId: e.id }] });
+    expect((await activePlans(db)).length).toBe(2);
   });
 });
 

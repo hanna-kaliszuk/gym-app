@@ -1,3 +1,4 @@
+import { activePlans } from './plans';
 import type { GymDB } from './db';
 import { activeMs, type Pause } from '../domain/pauses';
 import { newId } from './db';
@@ -41,7 +42,7 @@ export async function getActiveSession(db: GymDB): Promise<Session | undefined> 
 export async function startSession(db: GymDB, plan: Plan, now = Date.now()): Promise<Session> {
   return db.transaction('rw', [db.sessions, db.sets, db.plans, db.exercises], async () => {
     if (await getActiveSession(db)) throw new Error('Trening jest już w toku');
-    const [plans, sessions] = await Promise.all([db.plans.toArray(), db.sessions.toArray()]);
+    const [plans, sessions] = await Promise.all([activePlans(db), db.sessions.toArray()]);
     const next = nextInQueue(plans, sessions);
     const inQueue = next?.plan.id === plan.id;
 

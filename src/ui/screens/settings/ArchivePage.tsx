@@ -2,29 +2,35 @@ import { useState, type ReactNode } from 'react';
 import {
   deleteActivity,
   deleteExercise,
+  deletePlan,
   restoreActivity,
   restoreExercise,
+  restorePlan,
   useArchivedActivities,
+  useArchivedPlans,
   useExerciseLibrary,
   type Activity,
   type Exercise,
+  type Plan,
 } from '../../../core';
 import { Dialog, ListRow, StatusCard } from '../../components';
 import { formatWeekdays } from '../../format';
 import { DeleteActivity } from '../ActivityWindows';
 import { TYPE_LABEL } from '../exercises/ExerciseForm';
 import { DeleteExercise } from '../exercises/ExerciseWindows';
+import { DeletePlan } from '../plan/PlanEditWindows';
 
-type Picked = { exercise: Exercise; activity?: undefined } | { activity: Activity; exercise?: undefined };
+type Picked = { plan?: Plan; exercise?: Exercise; activity?: Activity };
 
-/** Archived exercises and activities: they can come back, or be deleted for good. */
+/** Archived plans, exercises and activities: they can come back, or be deleted for good. */
 export function ArchivePage() {
   const data = useExerciseLibrary();
+  const plans = useArchivedPlans();
   const activities = useArchivedActivities();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!data || !activities) return null;
+  if (!data || !plans || !activities) return null;
   const exercises = data.exercises.filter((e) => e.archived);
 
   function pick(what: Picked | null) {
@@ -44,9 +50,14 @@ export function ArchivePage() {
 
   return (
     <>
-      {exercises.length + activities.length === 0 && (
-        <StatusCard title="Archiwum jest puste">Tu trafiają zarchiwizowane ćwiczenia i&nbsp;aktywności.</StatusCard>
+      {plans.length + exercises.length + activities.length === 0 && (
+        <StatusCard title="Archiwum jest puste">Tu trafiają zarchiwizowane plany, ćwiczenia i&nbsp;aktywności.</StatusCard>
       )}
+      <Section title="Plany">
+        {plans.map((p) => (
+          <Row key={p.id} name={p.name} note={formatWeekdays(p.weekdays)} onClick={() => pick({ plan: p })} />
+        ))}
+      </Section>
       <Section title="Ćwiczenia">
         {exercises.map((e) => (
           <Row key={e.id} name={e.name} note={TYPE_LABEL[e.type]} onClick={() => pick({ exercise: e })} />
@@ -62,18 +73,32 @@ export function ArchivePage() {
           {error}
         </p>
       )}
+      {picked?.plan &&
+        (deleting ? (
+          <DeletePlan plan={picked.plan} onDelete={() => void run(deletePlan(picked.plan!.id))} onClose={() => setDeleting(false)} />
+        ) : (
+          <Restore
+            title="Przywrócić plan?"
+            name={picked.plan.name}
+            onRestore={() => void run(restorePlan(picked.plan!.id))}
+            onDelete={() => setDeleting(true)}
+            onClose={() => pick(null)}
+          >
+            {picked.plan.weekdays.length > 0 ? `wróci na swoje dni: ${formatWeekdays(picked.plan.weekdays)}.` : 'wróci na listę planów.'}
+          </Restore>
+        ))}
       {picked?.exercise &&
         (deleting ? (
           <DeleteExercise
             exercise={picked.exercise}
-            onDelete={() => void run(deleteExercise(picked.exercise.id))}
+            onDelete={() => void run(deleteExercise(picked.exercise!.id))}
             onClose={() => setDeleting(false)}
           />
         ) : (
           <Restore
             title="Przywrócić ćwiczenie?"
             name={picked.exercise.name}
-            onRestore={() => void run(restoreExercise(picked.exercise.id))}
+            onRestore={() => void run(restoreExercise(picked.exercise!.id))}
             onDelete={() => setDeleting(true)}
             onClose={() => pick(null)}
           >
@@ -84,14 +109,14 @@ export function ArchivePage() {
         (deleting ? (
           <DeleteActivity
             activity={picked.activity}
-            onDelete={() => void run(deleteActivity(picked.activity.id))}
+            onDelete={() => void run(deleteActivity(picked.activity!.id))}
             onClose={() => setDeleting(false)}
           />
         ) : (
           <Restore
             title="Przywrócić aktywność?"
             name={picked.activity.name}
-            onRestore={() => void run(restoreActivity(picked.activity.id))}
+            onRestore={() => void run(restoreActivity(picked.activity!.id))}
             onDelete={() => setDeleting(true)}
             onClose={() => pick(null)}
           >

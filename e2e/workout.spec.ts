@@ -259,7 +259,9 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   await page.getByRole('button', { name: 'Plany', exact: true }).click();
   await page.locator('.plan-week').getByRole('button', { name: /Góra/ }).first().click();
   await page.getByRole('button', { name: /^Plan Góra/ }).click();
-  await expect(page.getByText('następny cel 40 kg × 11, 10, 9')).toBeVisible();
+  await page.locator('.plan-page li:has(.item-no)').getByRole('button').first().click();
+  await expect(page.getByRole('dialog')).toContainText(/Następny cel: 40\skg\s×\s11,\s10,\s9\./);
+  await page.getByRole('dialog').getByRole('button', { name: 'Anuluj' }).click();
   await page.getByRole('button', { name: 'Dziś', exact: true }).click();
 
   await page.clock.setSystemTime(new Date(2027, 0, 11, 18, 0, 0));

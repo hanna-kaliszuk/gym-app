@@ -221,6 +221,13 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     expect(() => parse()).toThrow(/activities, wiersz 1, pole/);
   });
 
+  it('an archived plan is accepted, but only as yes or no', () => {
+    json.tables.plans = [{ id: 'p', name: 'Góra', weekdays: [1], items: [], archived: true }];
+    expect(() => parse()).not.toThrow();
+    json.tables.plans![0]!.archived = 'yes';
+    expect(() => parse()).toThrow(/plans, wiersz 1, pole/);
+  });
+
   it('sets from before sides were recorded are still accepted', () => {
     delete json.tables.sets![0]!.side;
     expect(parse().counts.sets).toBe(1);

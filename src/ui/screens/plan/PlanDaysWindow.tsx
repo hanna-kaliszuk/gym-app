@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { plural, setPlanWeekdays, type Plan, type PlanTime, type Weekday } from '../../../core';
 import { Dialog, WeekdayChips } from '../../components';
-import { planTitle } from '../../format';
 
 /** Days of one plan (several or none) and how long it takes, which is worked out by the app. */
 export function PlanDaysWindow({ plan, time, onClose }: { plan: Plan; time: PlanTime; onClose: () => void }) {
@@ -18,8 +17,8 @@ export function PlanDaysWindow({ plan, time, onClose }: { plan: Plan; time: Plan
   }
 
   return (
-    <Dialog label={`Dni planu ${plan.name}`} className="window" onClose={onClose}>
-      <h2>{planTitle(plan.name)}</h2>
+    <Dialog label="Dni treningowe" className="window" onClose={onClose}>
+      <h2>Dni treningowe</h2>
       <WeekdayChips value={weekdays} onChange={setWeekdays} />
       <p className="muted">
         Trwa ok. {time.minutes} min.{' '}

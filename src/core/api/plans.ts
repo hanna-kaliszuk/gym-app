@@ -11,9 +11,11 @@ import { plansByDay, trainedOn } from '../domain/queue';
 
 // --- Plans -------------------------------------------------------------------------------------
 
-/** All plans (unsorted). `undefined` while loading. */
-export function usePlans(): Plan[] | undefined {
-  return useLiveQuery(() => db.plans.toArray());
+/** Plans in the archive, by name. `undefined` while loading. */
+export function useArchivedPlans(): Plan[] | undefined {
+  return useLiveQuery(async () =>
+    (await db.plans.toArray()).filter((x) => x.archived).sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true })),
+  );
 }
 
 export interface WeekPlans {
@@ -25,7 +27,7 @@ export interface WeekPlans {
 /** The main screen of Plany. `date` = today ('YYYY-MM-DD'): with a new day the data is read again. */
 export function useWeekPlans(date: string): WeekPlans | undefined {
   return useLiveQuery(async () => {
-    const [plans, sessions] = [await db.plans.toArray(), await db.sessions.toArray()];
+    const [plans, sessions] = [await p.activePlans(db), await db.sessions.toArray()];
     const now = new Date();
     return {
       plans: plans.map((plan) => ({ plan, time: planTime(plan.id, sessions) })),
@@ -37,7 +39,7 @@ export function useWeekPlans(date: string): WeekPlans | undefined {
 /** All plans in the order of their days, each with the time it usually takes. */
 export function usePlanTimes(): { plan: Plan; time: PlanTime }[] | undefined {
   return useLiveQuery(async () => {
-    const [plans, sessions] = [await db.plans.toArray(), await db.sessions.toArray()];
+    const [plans, sessions] = [await p.activePlans(db), await db.sessions.toArray()];
     return plansByDay(plans).map((plan) => ({ plan, time: planTime(plan.id, sessions) }));
   });
 }
@@ -72,6 +74,9 @@ export const createPlan = (name: string) => p.createPlan(db, name);
 export const renamePlan = (planId: string, name: string) => p.renamePlan(db, planId, name);
 /** The workouts and exercises stay. */
 export const deletePlan = (planId: string) => p.deletePlan(db, planId);
+/** Off every list until it is restored; its workouts stay. Throws while its workout is in progress. */
+export const archivePlan = (planId: string) => p.archivePlan(db, planId);
+export const restorePlan = (planId: string) => p.restorePlan(db, planId);
 /** Any number of days; none = outside the queue. */
 export const setPlanWeekdays = (planId: string, weekdays: Weekday[]) => p.setPlanWeekdays(db, planId, weekdays);
 /** Its other days stay; without any it is one of the extra plans. */
@@ -114,7 +119,7 @@ export function matchesSearch(name: string, query: string): boolean {
 export function useExerciseUsage(exerciseId: string | undefined) {
   return useLiveQuery(
     async () => ({
-      plans: await db.plans.toArray(),
+      plans: await p.activePlans(db),
       usedIn: exerciseId ? (await p.plansUsing(db, exerciseId)).map((x) => x.name) : [],
       hasHistory: exerciseId ? await p.hasHistory(db, exerciseId) : false,
       inActiveWorkout: exerciseId ? await p.inActiveWorkout(db, exerciseId) : false,

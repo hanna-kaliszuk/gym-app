@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, PlayIcon } from './components';
+import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, PencilIcon, PlayIcon } from './components';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -9,7 +9,7 @@ import { ActiveWorkout } from './screens/workout/ActiveWorkout';
 import { WorkoutSummary } from './screens/workout/WorkoutSummary';
 import { useTrainingHome, useUpdateReady } from '../core';
 import { applyTheme, useTheme } from './theme';
-import { TitleContext } from './title';
+import { TitleContext, type PageTitle } from './title';
 import { UpdateWindow } from './UpdateWindow';
 
 type Tab = 'today' | 'plans' | 'progress' | 'settings';
@@ -29,7 +29,7 @@ export function App() {
   const [wiped, setWiped] = useState(false);
   const [progressExercise, setProgressExercise] = useState<string | null>(null);
   // Name of a page opened inside a tab (see useTitle).
-  const [pageTitle, setPageTitle] = useState<string | null>(null);
+  const [pageTitle, setPageTitle] = useState<PageTitle | null>(null);
   const theme = useTheme();
   const updateReady = useUpdateReady();
   const home = useTrainingHome();
@@ -84,7 +84,14 @@ export function App() {
     <TitleContext value={setPageTitle}>
       <main className="app">
         <header className="topbar">
-          <h1>{inWorkout ? 'Trening' : (pageTitle ?? (tab === 'settings' ? settingsTitle(settings) : TITLES[tab]))}</h1>
+          <div className="title-line">
+            <h1>{inWorkout ? 'Trening' : (pageTitle?.title ?? (tab === 'settings' ? settingsTitle(settings) : TITLES[tab]))}</h1>
+            {!inWorkout && pageTitle?.onRename && (
+              <button className="icon-btn" aria-label="Zmień nazwę" onClick={pageTitle.onRename}>
+                <PencilIcon />
+              </button>
+            )}
+          </div>
           <div className="top-actions">
             <button
               className="icon-btn"

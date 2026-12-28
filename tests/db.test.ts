@@ -68,6 +68,14 @@ describe('database', () => {
     expect(target).toEqual({ load: 40, value: 10 });
   });
 
+  it('importing a plan that is in the archive brings it back', async () => {
+    await applyImport(db, parsePlanMarkdown(fixture));
+    const plan = (await db.plans.toArray())[0]!;
+    await db.plans.update(plan.id, { archived: true });
+    await applyImport(db, parsePlanMarkdown(fixture));
+    expect((await db.plans.get(plan.id))!.archived).toBeUndefined();
+  });
+
   it('the active workout does not count as history; only one can be active', async () => {
     await applyImport(db, parsePlanMarkdown(fixture));
     const pulldown = await byName('Lat pulldown');

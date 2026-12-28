@@ -42,6 +42,7 @@ data yet, and several items at once.
 | Proportions | A row must not outweigh the heading above it: the heading is clearly larger than the text in the rows | agreed |
 | — "Plany" | Heading 20 px, rows 16 px; a day with a plan 52 px high, a free day 44 px, corners 16 px | agreed |
 | The week in "Plany" | One rounded panel in a quiet colour (`--surface-well`); days with a plan are raised tiles in it, free days flat rows | agreed |
+| Edge of a window | In the dark theme a thin light line around it (`--window-edge`): a dark window on a darkened page had no visible edge. None in the light one | agreed |
 | Shadows of tiles | Medium: clearly raised, but not sticking out of the page. Both extremes were tried and rejected: `--shadow-surface` is too strong here, a 3 px hairline shadow too flat | agreed |
 | — values | `--shadow-low`; also for the cards in every window | agreed |
 | Name of the plan in a row | Capitals, in a colour close to the name of the day, clearly stronger than free days | agreed |
@@ -81,5 +82,9 @@ data yet, and several items at once.
 | --- | --- | --- |
 | One word, one meaning | The same word is not used for a tab, a section and a link back on one screen | agreed |
 | Page of a day ("Plany") | Title: the day. Back: "‹ Tydzień". Sections: "Trening" ("Treningi" with two or more plans) and "Aktywności" | agreed |
-| Page of a plan | Title: the plan's name, not "Plany", with a pencil next to it that opens a window to change the name; no field with the name on the page. Back: the page it was opened from, e.g. "‹ Poniedziałek" | agreed, to do |
-| Deleting on the page of a plan | At the bottom, under the exercises: "Usuń z poniedziałku" as a raised button; lower, behind a line, "Usuń cały plan" as quiet text with a note that it goes from every day | agreed: at the bottom and apart; the look is proposed |
+| Page of a plan | Title: the plan's name, not "Plany", with a pencil next to it that opens a window to change the name; no field with the name on the page. Back: the page it was opened from, e.g. "‹ Poniedziałek" | agreed |
+| — days | The first row, "Dni treningowe" (days on the right in small capitals), opens a window with that title. There is no "Usuń z poniedziałku": unticking the day does it | agreed |
+| — exercises | Rows of 64 px: number, name, "3 × 8–12 · przerwa 2:00", an arrow. A tap opens a window with sets, rest and a row "Limity" that leads to the exercise (what was set is saved on the way); under "Anuluj" and "Zapisz" a flat "Usuń z planu" | agreed |
+| — their order | An icon left of the plus, its own one, not the one for sorting. Then every row has a grip to drag (or arrow keys on it) and only a small raised "Gotowe" is left at the heading. Not during a workout with this plan | agreed |
+| — without exercises | The orange "Dodaj ćwiczenie" instead of a flat row: it is the one thing to do there | agreed |
+| Deleting and archiving a plan | "Usuń plan" and "Archiwizuj" side by side at the bottom of the screen, flat and neutral (`--surface-well`, no shadow, 52 px, class `flat`). What they do is said in their questions, not on the page. An archived plan leaves the days, the lists and "Dziś", and comes back from "Archiwum" with its days | agreed |

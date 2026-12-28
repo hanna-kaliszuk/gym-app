@@ -143,10 +143,16 @@ export async function deleteExercise(db: GymDB, id: string): Promise<void> {
 
 // --- Plans --------------------------------------------------------------------------------
 
-export function validatePlanName(name: string, plans: Pick<Plan, 'id' | 'name'>[], selfId?: string): string | null {
+/** The plans in use: without the archived ones. */
+export async function activePlans(db: GymDB): Promise<Plan[]> {
+  return (await db.plans.toArray()).filter((p) => !p.archived);
+}
+
+export function validatePlanName(name: string, plans: Pick<Plan, 'id' | 'name' | 'archived'>[], selfId?: string): string | null {
   const n = name.trim();
   if (!n) return 'Podaj nazwę planu';
-  if (plans.some((p) => p.id !== selfId && nameKey(p.name) === nameKey(n))) return 'Plan o tej nazwie już istnieje';
+  const same = plans.find((p) => p.id !== selfId && nameKey(p.name) === nameKey(n));
+  if (same) return same.archived ? 'Plan o tej nazwie jest w Archiwum' : 'Plan o tej nazwie już istnieje';
   return null;
 }
 
@@ -192,6 +198,20 @@ export async function deletePlan(db: GymDB, id: string): Promise<void> {
     if (active?.planId === id) throw new Error('Ten plan jest w trakcie treningu');
     await db.plans.delete(id);
   });
+}
+
+/** Off every list and out of the queue, with its days and exercises kept. Refused while its workout is in progress. */
+export async function archivePlan(db: GymDB, id: string): Promise<void> {
+  await db.transaction('rw', [db.plans, db.sessions], async () => {
+    const active = await db.sessions.where('status').equals('active').first();
+    if (active?.planId === id) throw new Error('Ten plan jest w trakcie treningu');
+    await db.plans.update(id, { archived: true });
+  });
+}
+
+/** Back on its days. Its name is still its own: no other plan could take it. */
+export async function restorePlan(db: GymDB, id: string): Promise<void> {
+  await db.plans.update(id, { archived: undefined });
 }
 
 async function mutateItems(db: GymDB, planId: string, fn: (items: PlanItem[]) => PlanItem[]): Promise<void> {

@@ -42,12 +42,14 @@ export {
 
 // Plan: plans and the exercise library
 export {
-  usePlans,
+  useArchivedPlans,
   useWeekPlans,
   usePlanEditor,
   createPlan,
   renamePlan,
   deletePlan,
+  archivePlan,
+  restorePlan,
   setPlanWeekdays,
   removePlanFromDay,
   usePlanTimes,

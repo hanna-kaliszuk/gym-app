@@ -1035,64 +1035,8 @@ h2 .muted {
   box-shadow: var(--shadow-raised);
 }
 
-.plan-items {
-  list-style: none;
-  margin: 0 0 12px;
-  padding: 0;
-}
-
-.plan-items > li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.plan-items p {
-  margin: 2px 0 8px;
-}
-
-.item-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.link.item-name {
-  padding-left: 0;
-  text-align: left;
-  text-decoration: none;
-  font-size: var(--text-body);
-}
-
-.order {
-  display: flex;
-  gap: 8px;
-}
-
-.icon-btn.small {
-  width: var(--tap);
-  height: var(--tap);
-  border-radius: 10px;
-  background: var(--bg);
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
-
 .icon-btn:disabled {
   opacity: 0.3;
-}
-
-.item-controls {
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.item-controls label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .mini-stepper {
@@ -2931,6 +2875,7 @@ section + section > .list-title,
   border: 0;
   border-radius: 28px;
   background: var(--bg);
+  box-shadow: var(--window-edge);
   color: var(--text);
 }
 
@@ -3050,6 +2995,14 @@ section + section > .list-title,
   border-radius: 19px;
   background: var(--text);
   transform: translate(-50%, -50%);
+}
+
+/* Still a circle on the narrowest screens. */
+@media (max-width: 350px) {
+  .window .chip.on::before {
+    width: 30px;
+    height: 30px;
+  }
 }
 
 .window .row {
@@ -3679,6 +3632,247 @@ section + section > .list-title,
   margin-top: 4px;
   font-size: 1rem;
   font-weight: 400;
+}
+
+/* --- Plany: the page of a plan ---------------------------------------------- */
+
+/* The name with a pencil; the pencil stays next to the last line of a long one. */
+.title-line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.topbar .title-line .icon-btn {
+  flex: none;
+  margin: 0 0 0 2px;
+}
+
+.topbar .title-line .icon-btn svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* The two buttons at its end stand at the bottom of the screen, also under a short list. */
+.app:has(> .plan-page) {
+  display: flex;
+  flex-direction: column;
+}
+
+.app:has(> .plan-page) > .link.back {
+  align-self: flex-start;
+}
+
+.plan-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.plan-page .surface-list {
+  margin: 0;
+  box-shadow: var(--shadow-low);
+}
+
+.plan-page .tap-row button,
+.order-row {
+  min-height: 52px;
+  padding: 8px 16px 8px 20px;
+  font-size: 1rem;
+}
+
+.plan-page li.tap-row :is(button, .order-row):has(.item-no) {
+  min-height: 64px;
+}
+
+.plan-page .chevron,
+.set-rows .chevron {
+  flex: none;
+  width: 16px;
+  color: var(--muted);
+  font-size: var(--text-2xl-small);
+  text-align: center;
+}
+
+.plan-page .all-head {
+  margin: 20px 0 4px;
+}
+
+.plan-page .activity-name .small {
+  margin-top: 3px;
+  font-size: var(--text-sm);
+}
+
+.item-no {
+  flex: none;
+  width: 16px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "przerwa 2:00" goes to the next line as a whole. */
+.plan-page .activity-name .small > span {
+  white-space: nowrap;
+}
+
+.plan-page > .btn.action {
+  margin-top: 6px;
+}
+
+.plan-end {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: auto;
+  padding: 24px 0 18px;
+}
+
+/* Rare things: flat, so that they do not compete with what is raised. */
+.btn.flat,
+.window .btn.flat {
+  min-height: 52px;
+  margin: 0;
+  padding-inline: 8px;
+  border-radius: 26px;
+  background: var(--surface-well);
+  box-shadow: none;
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.window .btn.flat {
+  min-height: var(--tap);
+  margin-top: 20px;
+  font-size: 1rem;
+}
+
+.btn.flat:active:not(:disabled),
+.window .btn.flat:active:not(:disabled) {
+  box-shadow: none;
+}
+
+@media (max-width: 350px) {
+  .plan-end .btn.flat {
+    gap: 6px;
+    font-size: 1rem;
+  }
+}
+
+/* Changing the order: ends with a small raised button in the place of the icons. */
+.done-btn {
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.done-btn span {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--surface-button);
+  box-shadow: var(--shadow-raised);
+  font-size: 0.9375rem;
+}
+
+.order-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 0;
+  padding-right: 0;
+}
+
+/* Only the grip drags, so the page still scrolls under a finger anywhere else. */
+.grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 56px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.grip svg {
+  width: 22px;
+  height: 22px;
+}
+
+.plan-page .ordering {
+  overflow: visible;
+}
+
+.ordering.moving > li {
+  position: relative;
+  transition: transform 0.18s ease-out;
+}
+
+.ordering.moving > li.held {
+  z-index: 2;
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--surface-button);
+  box-shadow: var(--shadow-float);
+  transition: none;
+}
+
+.ordering .held .grip {
+  color: var(--text);
+}
+
+/* The window of an exercise in a plan. */
+.set-rows {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+
+.set-rows > * {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px 6px 18px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.set-rows > * + * {
+  border-top: 1px solid var(--surface-line);
+}
+
+.set-rows > button {
+  width: 100%;
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.set-rows .mini-stepper {
+  background: var(--surface-well);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordering.moving > li {
+    transition: none;
+  }
 }
 
 /* Nothing here yet: a flat, quiet row that adds the first thing. */

@@ -1,3 +1,4 @@
+import { activePlans } from '../db/plans';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { backupReminderDue, LAST_EXPORT_KEY, oldestDataAt } from '../backup/backup';
 import { db } from '../db/db';
@@ -88,7 +89,7 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
 export function useTrainingHome(): TrainingHome | undefined {
   const data = useLiveQuery(
     async (): Promise<TrainingData> => ({
-      plans: await db.plans.toArray(),
+      plans: await activePlans(db),
       sessions: await db.sessions.toArray(),
       activities: await db.activities.toArray(),
       checks: await db.activityChecks.toArray(),

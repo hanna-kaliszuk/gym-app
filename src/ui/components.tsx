@@ -301,6 +301,15 @@ export function SortIcon() {
   );
 }
 
+/** Changing the order by hand; SortIcon chooses one of ready orders. */
+export function OrderIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h10M4 12h10M4 17h10M18.5 5v14M16 7.5L18.5 5 21 7.5M16 16.5l2.5 2.5 2.5-2.5" />
+    </svg>
+  );
+}
+
 /** The archive. */
 export function BoxIcon() {
   return (

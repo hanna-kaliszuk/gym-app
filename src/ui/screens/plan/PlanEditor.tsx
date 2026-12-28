@@ -1,18 +1,16 @@
-import { useState } from 'react';
-import {
-  deletePlan,
-  formatNumber,
-  movePlanItem,
-  removePlanItem,
-  renamePlan,
-  updatePlanItem,
-  usePlanEditor,
-} from '../../../core';
-import { formatSetTargets, formatWeekdays } from '../../format';
-import { BackLink, ConfirmButton, formatRest, ListRow, MiniStepper } from '../../components';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { archivePlan, deletePlan, movePlanItem, removePlanItem, usePlanEditor } from '../../../core';
+import { BackLink, BoxIcon, formatRest, OrderIcon, PlusIcon, TrashIcon } from '../../components';
+import { formatWeekdays, planTitle } from '../../format';
+import { SwipeRow, useLeavingRow } from '../../SwipeRow';
+import { useTitle } from '../../title';
+import { OrderList } from './OrderList';
 import { PlanDaysWindow } from './PlanDaysWindow';
+import { ArchivePlan, DeletePlan, limits, PlanItemWindow, RemoveItem, RenamePlan, type EditorItem } from './PlanEditWindows';
 
-/** Edit one plan: name, day, exercises (order, sets, rest). Changes save immediately. */
+type OpenWindow = { kind: 'name' | 'days' | 'delete' | 'archive' } | { kind: 'item' | 'remove'; item: EditorItem };
+
+/** The page of one plan: its days and exercises. The name is the title of the screen. */
 export function PlanEditor({
   planId,
   backLabel,
@@ -28,158 +26,172 @@ export function PlanEditor({
   onOpenExercise: (id: string) => void;
 }) {
   const data = usePlanEditor(planId);
+  const [open, setOpen] = useState<OpenWindow | null>(null);
+  const [ordering, setOrdering] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [editingDays, setEditingDays] = useState(false);
+  const { leaving, leave, error: notRemoved } = useLeavingRow();
+  useTitle(
+    data ? planTitle(data.plan.name) : null,
+    useCallback(() => setOpen({ kind: 'name' }), []),
+  );
+  useLayoutEffect(() => window.scrollTo(0, 0), []);
+  const items = data?.items;
+  const rows = useMemo(() => items?.map((item) => ({ key: item.exercise.id, name: item.exercise.name, item })) ?? [], [items]);
 
   if (data === undefined) return null;
-  if (data === null) return <BackLink onClick={onBack} label={backLabel} />;
-  const { plan, items, locked } = data;
+  if (data === null || !items) return <BackLink onClick={onBack} label={backLabel} />;
+  const { plan, locked } = data;
+  const canOrder = ordering && !locked;
+  const close = () => setOpen(null);
 
-  const run = async (fn: () => Promise<void>) => {
+  /** Says if it worked; if not, why. */
+  async function run(action: Promise<void>): Promise<boolean> {
     setError(null);
     try {
-      await fn();
+      await action;
+      return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się');
+      setError(e instanceof Error ? e.message : 'Nie udało się. Spróbuj jeszcze raz.');
+      return false;
     }
-  };
+  }
+
+  async function leavePage(action: Promise<void>) {
+    close();
+    if (await run(action)) onBack();
+  }
 
   return (
     <>
       <BackLink onClick={onBack} label={backLabel} />
-      <div className="card form">
-        <PlanNameField key={plan.id} planId={plan.id} initial={plan.name} />
-        <ul className="list">
-          <ListRow onClick={() => setEditingDays(true)}>
-            <strong>Dni treningowe</strong>
-            <br />
-            <span className="muted small">{formatWeekdays(plan.weekdays)}</span>
-          </ListRow>
+      <div className="plan-page">
+        <ul className="list surface-list">
+          <li className="tap-row">
+            <button onClick={() => setOpen({ kind: 'days' })}>
+              <span className="activity-name">Dni treningowe</span>
+              <span className="activity-time">{formatWeekdays(plan.weekdays)}</span>
+              <Arrow />
+            </button>
+          </li>
         </ul>
-        {editingDays && <PlanDaysWindow plan={plan} time={data.time} onClose={() => setEditingDays(false)} />}
-      </div>
 
-      {locked && (
-        <p className="notice">Ten plan jest w trakcie treningu — kolejności nie można teraz zmieniać.</p>
-      )}
-      {error && <p className="error">{error}</p>}
-
-      <div className="card">
-        <h2>Ćwiczenia</h2>
-        {plan.items.length === 0 && <p className="muted">Plan jest pusty.</p>}
-        <ol className="plan-items">
-          {items.map(({ item: it, index: i, exercise: ex, target: t }) => {
-            return (
-              <li key={it.exerciseId}>
-                <div className="item-head">
-                  <button className="link item-name" onClick={() => onOpenExercise(ex.id)}>
-                    {i + 1}. {ex.name}
+        <div className="today-head all-head">
+          <h2>Ćwiczenia</h2>
+          {canOrder ? (
+            <button className="done-btn" onClick={() => setOrdering(false)}>
+              <span>Gotowe</span>
+            </button>
+          ) : (
+            items.length > 0 && (
+              <>
+                {items.length > 1 && (
+                  <button className="icon-btn sort" aria-label="Zmień kolejność" disabled={locked} onClick={() => setOrdering(true)}>
+                    <OrderIcon />
                   </button>
-                  <div className="order">
-                    <button
-                      className="icon-btn small"
-                      aria-label={`${ex.name}: w górę`}
-                      disabled={locked || i === 0}
-                      onClick={() => run(() => movePlanItem(plan.id, i, i - 1))}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      className="icon-btn small"
-                      aria-label={`${ex.name}: w dół`}
-                      disabled={locked || i === plan.items.length - 1}
-                      onClick={() => run(() => movePlanItem(plan.id, i, i + 1))}
-                    >
-                      ↓
-                    </button>
-                  </div>
-                </div>
-                <p className="muted small">
-                  {ex.lower}–{ex.upper}
-                  {ex.type === 'time' ? ' s' : ' powt.'} · skok {formatNumber(ex.increment)} kg
-                  {/* The target stays in one line. */}
-                  {` · następny cel ${formatSetTargets(ex.type, t.load, t.setValues).replaceAll(' ', '\u00a0')}`}
-                </p>
-                <div className="item-controls">
-                  <label>
-                    <span className="small">Serie</span>
-                    <MiniStepper
-                      label={`${ex.name}: serie`}
-                      value={it.sets}
-                      step={1}
-                      min={1}
-                      max={20}
-                      onChange={(n) => run(() => updatePlanItem(plan.id, i, { sets: n }))}
-                    />
-                  </label>
-                  <label>
-                    <span className="small">Przerwa</span>
-                    <MiniStepper
-                      label={`${ex.name}: przerwa`}
-                      value={it.restSec}
-                      step={15}
-                      min={0}
-                      max={900}
-                      format={formatRest}
-                      onChange={(n) => run(() => updatePlanItem(plan.id, i, { restSec: n }))}
-                    />
-                  </label>
-                  <button className="link" onClick={() => run(() => removePlanItem(plan.id, i))}>
-                    Usuń
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <button className="btn" onClick={onAddExercise}>
-          + Dodaj ćwiczenie
-        </button>
-      </div>
-
-      {!locked && (
-        <div className="card">
-          <ConfirmButton
-            label="Usuń plan"
-            confirmLabel="Usuń plan"
-            question={<>Usunąć plan {plan.name}? Ćwiczenia i historia treningów zostaną.</>}
-            onConfirm={async () => {
-              await deletePlan(plan.id);
-              onBack();
-            }}
-          />
+                )}
+                <button className="icon-btn" aria-label="Dodaj ćwiczenie" onClick={onAddExercise}>
+                  <span>
+                    <PlusIcon />
+                  </span>
+                </button>
+              </>
+            )
+          )}
         </div>
+        {items.length === 0 ? (
+          // The one thing to do on the page of a new plan.
+          <button className="btn action with-icon" onClick={onAddExercise}>
+            <PlusIcon />
+            Dodaj ćwiczenie
+          </button>
+        ) : canOrder ? (
+          <OrderList rows={rows} onMove={(from, to) => run(movePlanItem(plan.id, from, to))}>
+            {({ item }, position) => <ItemName item={item} position={position} />}
+          </OrderList>
+        ) : (
+          <ul className="list surface-list">
+            {items.map((item, i) => (
+              <SwipeRow key={item.exercise.id} leaving={item.exercise.id === leaving} onDelete={() => setOpen({ kind: 'remove', item })}>
+                <button onClick={() => setOpen({ kind: 'item', item })}>
+                  <ItemName item={item} position={i} />
+                  <Arrow />
+                </button>
+              </SwipeRow>
+            ))}
+          </ul>
+        )}
+        {locked && <p className="muted page-note">Ten plan jest w trakcie treningu. Kolejność zmienisz po jego zakończeniu.</p>}
+        {error && (
+          <p className="error small page-message" role="alert">
+            {error}
+          </p>
+        )}
+        {notRemoved}
+
+        {!locked && !canOrder && (
+          <div className="plan-end">
+            <button className="btn flat with-icon" onClick={() => setOpen({ kind: 'delete' })}>
+              <TrashIcon />
+              Usuń plan
+            </button>
+            <button className="btn flat with-icon" onClick={() => setOpen({ kind: 'archive' })}>
+              <BoxIcon />
+              Archiwizuj
+            </button>
+          </div>
+        )}
+      </div>
+
+      {open?.kind === 'name' && <RenamePlan plan={plan} onClose={close} />}
+      {open?.kind === 'days' && <PlanDaysWindow plan={plan} time={data.time} onClose={close} />}
+      {open?.kind === 'item' && (
+        <PlanItemWindow
+          plan={plan}
+          item={open.item}
+          onOpenExercise={() => onOpenExercise(open.item.exercise.id)}
+          onRemove={() => setOpen({ kind: 'remove', item: open.item })}
+          onClose={close}
+        />
       )}
+      {open?.kind === 'remove' && (
+        <RemoveItem
+          plan={plan}
+          item={open.item}
+          onRemove={() => {
+            close();
+            leave(open.item.exercise.id, () => removePlanItem(plan.id, open.item.index), 'Nie udało się usunąć. Spróbuj jeszcze raz.');
+          }}
+          onClose={close}
+        />
+      )}
+      {open?.kind === 'delete' && <DeletePlan plan={plan} onDelete={() => void leavePage(deletePlan(plan.id))} onClose={close} />}
+      {open?.kind === 'archive' && <ArchivePlan plan={plan} onArchive={() => void leavePage(archivePlan(plan.id))} onClose={close} />}
     </>
   );
 }
 
-/** Plan name, saved when the field loses focus (or on Enter). Starts with the stored name. */
-function PlanNameField({ planId, initial }: { planId: string; initial: string }) {
-  const [name, setName] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
-
-  async function save() {
-    if (name.trim() === initial) return;
-    try {
-      await renamePlan(planId, name);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Błąd');
-    }
-  }
-
+/** Number, name and what is planned: "3 × 8–12 · przerwa 2:00". */
+function ItemName({ item, position }: { item: EditorItem; position: number }) {
   return (
-    <label className="field">
-      <span>Nazwa planu</span>
-      <input
-        className="input"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={save}
-        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-      />
-      {error && <span className="error small">{error}</span>}
-    </label>
+    <>
+      <span className="item-no">{position + 1}</span>
+      <span className="activity-name">
+        {item.exercise.name}
+        <span className="muted small">
+          <span>
+            {item.item.sets} × {limits(item)}
+          </span>{' '}
+          · <span>przerwa {formatRest(item.item.restSec)}</span>
+        </span>
+      </span>
+    </>
+  );
+}
+
+function Arrow() {
+  return (
+    <span className="chevron" aria-hidden="true">
+      ›
+    </span>
   );
 }

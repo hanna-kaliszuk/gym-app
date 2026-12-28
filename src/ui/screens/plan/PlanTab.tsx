@@ -47,6 +47,7 @@ export function PlanTab({ openPlan }: { /** Starts on the page of this plan. */ 
     case 'plan':
       return (
         <PlanEditor
+          key={view.id}
           planId={view.id}
           backLabel={view.day === undefined ? 'Plany' : dayTitle(view.day)}
           onBack={() => setView(view.day === undefined ? { kind: 'plans' } : { kind: 'day', day: view.day })}

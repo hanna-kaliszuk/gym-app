@@ -41,6 +41,8 @@ export interface Plan {
   /** Ordered list — array order is exercise order. */
   items: PlanItem[];
   createdAt: number;
+  /** In „Archiwum”: on no other list and outside the queue; its days and exercises wait. Missing = no. */
+  archived?: boolean;
 }
 
 /** Load (kg) + value (reps, or seconds for `time`). */

@@ -89,7 +89,7 @@ export function buildImportPreview(parsed: ParsedPlanFile, existing: Existing): 
   return preview;
 }
 
-/** Applies a parsed plan file in one transaction. History is never touched. */
+/** Applies a parsed plan file in one transaction. History is never touched. What is in the archive comes back. */
 export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.now()): Promise<void> {
   if (parsed.errors.length) throw new Error('Plik zawiera błędy — popraw je przed importem');
 
@@ -129,7 +129,7 @@ export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.
       }));
       const e = planByKey.get(nameKey(p.name));
       if (e) {
-        await db.plans.update(e.id, { items, ...(p.weekdays ? { weekdays: p.weekdays } : {}) });
+        await db.plans.update(e.id, { items, archived: undefined, ...(p.weekdays ? { weekdays: p.weekdays } : {}) });
       } else {
         await db.plans.add({ id: newId(), name: p.name, weekdays: p.weekdays ?? [], items, createdAt: now });
       }
