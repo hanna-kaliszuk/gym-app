@@ -448,16 +448,17 @@ function MoreSheet({
                   {unsaved ? <span className="muted"> Bieżąca, niezapisana seria nie zostanie zapisana.</span> : null}
                 </p>
                 <button className="btn" onClick={pick(onFinish)}>Tak, zakończ</button>
+                <button className="btn secondary" onClick={() => setConfirm(null)}>Wróć</button>
               </>
             ) : (
               <>
                 <p>
                   <strong>Odrzucić cały trening?</strong> <span className="muted">Zapisane serie zostaną usunięte.</span>
                 </p>
-                <button className="btn danger-btn" onClick={pick(onDiscard)}>Tak, odrzuć</button>
+                <button className="btn" onClick={() => setConfirm(null)}>Wróć</button>
+                <button className="btn secondary" onClick={pick(onDiscard)}>Tak, odrzuć</button>
               </>
             )}
-            <button className="btn secondary" onClick={() => setConfirm(null)}>Wróć</button>
           </>
         )}
     </Dialog>

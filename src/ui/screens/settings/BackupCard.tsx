@@ -126,10 +126,10 @@ export function BackupCard() {
             masz tu coś nowszego, najpierw wyeksportuj kopię.
           </p>
           <div className="row stack">
-            <button className="btn secondary cancel" disabled={busy !== null} onClick={() => setPending(null)}>
+            <button className="btn" disabled={busy !== null} onClick={() => setPending(null)}>
               Anuluj
             </button>
-            <button className="btn danger-btn" disabled={busy !== null} onClick={restore}>
+            <button className="btn secondary neutral" disabled={busy !== null} onClick={restore}>
               {busy === 'restore' ? 'Przywracanie…' : 'Zastąp moje dane'}
             </button>
           </div>

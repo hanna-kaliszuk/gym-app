@@ -792,11 +792,6 @@ h2 .muted {
   color: var(--danger);
 }
 
-.btn.danger-btn {
-  background: var(--danger);
-  color: var(--on-danger);
-}
-
 .record {
   margin-left: 8px;
   padding: 1px 7px;
@@ -3084,14 +3079,10 @@ section + section > .list-title,
   margin-top: 4px;
 }
 
-/* A long main button: on the narrowest screens above the other one. */
+/* A long button: on the narrowest screens under the other one. */
 @media (max-width: 350px) {
   .window .row.stack {
     grid-template-columns: 1fr;
-  }
-
-  .window .row.stack .btn:first-child {
-    order: 2;
   }
 }
 
@@ -3131,7 +3122,6 @@ section + section > .list-title,
   margin-top: 24px;
 }
 
-.window .btn.danger-btn,
 .btn.action.danger-btn {
   background: var(--danger-action);
   box-shadow: var(--shadow-danger);

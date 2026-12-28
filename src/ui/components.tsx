@@ -174,11 +174,11 @@ export function ConfirmButton({
     <div className="confirm">
       <p>{question}</p>
       <div className="row">
-        <button className="btn danger-btn" onClick={() => void onConfirm()}>
-          {confirmLabel}
-        </button>
-        <button className="btn secondary" onClick={() => setAsking(false)}>
+        <button className="btn" onClick={() => setAsking(false)}>
           Anuluj
+        </button>
+        <button className="btn secondary" onClick={() => void onConfirm()}>
+          {confirmLabel}
         </button>
       </div>
     </div>

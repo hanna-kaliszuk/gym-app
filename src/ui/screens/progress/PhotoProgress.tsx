@@ -305,7 +305,7 @@ function PhotoEditor({ photo, onBack }: { photo: Photo; onBack: () => void }) {
         )}
 
         {!confirmDelete ? (
-          <button className="btn danger-btn" disabled={busy} onClick={() => setConfirmDelete(true)}>
+          <button className="btn secondary" disabled={busy} onClick={() => setConfirmDelete(true)}>
             Usuń zdjęcie
           </button>
         ) : (
@@ -313,17 +313,17 @@ function PhotoEditor({ photo, onBack }: { photo: Photo; onBack: () => void }) {
             <p>
               <strong>Usunąć to zdjęcie z telefonu?</strong> Tego nie da się cofnąć (chyba że masz kopię zapasową).
             </p>
+            <button className="btn" onClick={() => setConfirmDelete(false)}>
+              Anuluj
+            </button>
             <button
-              className="btn danger-btn"
+              className="btn secondary"
               onClick={async () => {
                 await deletePhoto(photo.id);
                 onBack();
               }}
             >
               Tak, usuń zdjęcie
-            </button>
-            <button className="btn secondary" onClick={() => setConfirmDelete(false)}>
-              Anuluj
             </button>
           </div>
         )}
