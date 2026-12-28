@@ -117,6 +117,32 @@ test('an archived exercise shows its record and last sets, and comes back only t
   await expect(rows(page)).toHaveText([/^Plank/]);
 });
 
+test('every tab has its own order, kept after closing the app', async ({ page }) => {
+  await openArchive(page, { plans: ['Góra', 'Dół', 'Extra'], exercises: ['Lat pulldown', 'Plank'], activities: ['Yoga', 'Bieganie'] });
+  const sort = page.getByLabel(/^Kolejność w zakładce/);
+  await expect(rows(page)).toHaveText([/^Dół/, /^Extra/, /^Góra/]);
+  await sort.selectOption({ label: 'Dni: od poniedziałku' });
+  await expect(rows(page)).toHaveText([/^GóraPn/, /^DółPt/, /^Extrabez\sdnia/]);
+  await sort.selectOption({ label: 'Czas: od najdłuższego' });
+  await expect(rows(page)).toHaveText([/^Góraok\.\s60\smin/, /^Dółbrak\sczasu/, /^Extrabrak\sczasu/]);
+
+  await tab(page, 'Ćwiczenia').click();
+  await expect(sort.locator('option')).toHaveText(['Nazwa: od A do Z', 'Nazwa: od Z do A']); // no days, no time
+  await sort.selectOption({ label: 'Nazwa: od Z do A' });
+  await expect(rows(page)).toHaveText([/^Plank/, /^Lat pulldown/]);
+  await tab(page, 'Aktywności').click();
+  await expect(rows(page)).toHaveText([/^Bieganie/, /^Yoga/]);
+  await sort.selectOption({ label: 'Czas: od najkrótszego' });
+  await expect(rows(page)).toHaveText([/^Yoga30\smin/, /^Bieganiebrak\sczasu/]);
+
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: 'Archiwum', exact: true }).click();
+  await expect(rows(page)).toHaveText([/^Góra/, /^Dół/, /^Extra/]);
+  await tab(page, 'Ćwiczenia').click();
+  await expect(rows(page)).toHaveText([/^Plank/, /^Lat pulldown/]);
+});
+
 test('a row swiped to the left can be restored, after the same question', async ({ page }) => {
   await openArchive(page, { plans: ['Góra'], exercises: ['Lat pulldown', 'Plank'], activities: ['Yoga'] });
   const question = page.getByRole('alertdialog');

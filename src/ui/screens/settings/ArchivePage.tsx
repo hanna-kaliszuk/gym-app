@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { matchesSearch, searchMatch, useArchive, type Archive, type ExerciseType } from '../../../core';
+import { matchesSearch, searchMatch, sortActivities, sortPlans, useArchive, type Archive, type ExerciseType, type PlanOrder } from '../../../core';
 import { BackLink, CrossIcon, SearchIcon } from '../../components';
-import { formatWeekdays } from '../../format';
+import { daysNote, timeNote } from '../../format';
+import { saveOrder, storedOrder } from '../../planOrder';
 import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { TYPE_LABEL } from '../exercises/ExerciseForm';
 import { TypeFilter } from '../exercises/TypeFilter';
+import { PlanSort } from '../plan/PlanSort';
 import { ArchivedActivity, ArchivedExercise, ArchivedPlan } from './ArchivedPages';
 import { RestoreQuestion, restoringActivity, restoringExercise, restoringPlan, type Restoring } from './restoring';
 
@@ -15,12 +17,21 @@ const TABS: { id: Tab; name: string; none: string }[] = [
   { id: 'activities', name: 'Aktywności', none: 'Brak aktywności w archiwum.' },
 ];
 
+/** Each tab has its own order. Exercises have neither days nor a time. */
+const ORDERS: Partial<Record<Tab, PlanOrder[]>> = { exercises: ['name', 'name-desc'] };
+const storedOrders = (): Record<Tab, PlanOrder> => ({
+  plans: storedOrder('archive-order-plans', 'name'),
+  exercises: storedOrder('archive-order-exercises', 'name'),
+  activities: storedOrder('archive-order-activities', 'name'),
+});
+
 /** Archived plans, exercises and activities. A row opens a page of that thing, where it can be restored or deleted; a swipe to the left restores it too. */
 export function ArchivePage({ onBack }: { onBack: () => void }) {
   const data = useArchive();
   const [chosen, setChosen] = useState<{ tab: Tab; empty: boolean } | null>(null);
   const [query, setQuery] = useState('');
   const [chosenType, setChosenType] = useState<ExerciseType | ''>('');
+  const [orders, setOrders] = useState(storedOrders);
   const [openId, setOpenId] = useState<string | null>(null);
   const [asking, setAsking] = useState<Restoring | null>(null);
   const { leaving, leave, error } = useLeavingRow();
@@ -50,6 +61,12 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
   if (activity) return <ArchivedActivity activity={activity} {...page} />;
 
   const type = tab === 'exercises' ? chosenType : '';
+  const order = orders[tab];
+  const byTime = order === 'time' || order === 'time-desc';
+  function sort(next: PlanOrder) {
+    setOrders({ ...orders, [tab]: next });
+    saveOrder(`archive-order-${tab}`, next);
+  }
   const { name, none } = TABS.find((t) => t.id === tab)!;
 
   const row = (what: Restoring, note: ReactNode) => (
@@ -67,8 +84,8 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
   );
   const rows = {
     plans: () =>
-      data.plans.flatMap(({ plan: p, exercises }) => {
-        if (matchesSearch(p.name, query)) return [row(restoringPlan(p), formatWeekdays(p.weekdays))];
+      sortPlans(data.plans, order).flatMap(({ plan: p, time, exercises }) => {
+        if (matchesSearch(p.name, query)) return [row(restoringPlan(p), byTime ? timeNote(time) : daysNote(p.weekdays))];
         // Found by what is in it: say which exercises.
         const found = exercises.filter((e) => matchesSearch(e, query));
         if (found.length === 0) return [];
@@ -88,8 +105,13 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
         ];
       }),
     exercises: () =>
-      data.exercises.filter((e) => (!type || e.type === type) && matchesSearch(e.name, query)).map((e) => row(restoringExercise(e), TYPE_LABEL[e.type])),
-    activities: () => data.activities.filter((a) => matchesSearch(a.name, query)).map((a) => row(restoringActivity(a), formatWeekdays(a.weekdays))),
+      (order === 'name-desc' ? [...data.exercises].reverse() : data.exercises)
+        .filter((e) => (!type || e.type === type) && matchesSearch(e.name, query))
+        .map((e) => row(restoringExercise(e), TYPE_LABEL[e.type])),
+    activities: () =>
+      sortActivities(data.activities, order)
+        .filter((a) => matchesSearch(a.name, query))
+        .map((a) => row(restoringActivity(a), byTime ? minutes(a.durationMin) : daysNote(a.weekdays))),
   }[tab]();
 
   return (
@@ -130,6 +152,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
                 </button>
               )}
             </label>
+            <PlanSort label={`Kolejność w zakładce ${name}`} value={order} onChange={sort} {...(ORDERS[tab] && { orders: ORDERS[tab] })} />
             {tab === 'exercises' && <TypeFilter value={type} onChange={setChosenType} />}
           </div>
         )}
@@ -172,6 +195,8 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
     </>
   );
 }
+
+const minutes = (min: number | undefined): string => (min === undefined ? 'brak\u00a0czasu' : `${min}\u00a0min`);
 
 /** The part that was searched for is bold. */
 function Marked({ text, query }: { text: string; query: string }) {

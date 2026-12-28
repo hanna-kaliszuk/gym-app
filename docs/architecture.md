@@ -25,7 +25,7 @@ src/
     valueChoices.ts numbers offered for the result of a set
     hooks.ts        ticking clock, keep-screen-on
     title.ts        title of a page opened inside a tab
-    planOrder.ts    the chosen order of the list of plans, remembered on the phone
+    planOrder.ts    the chosen order of the lists (all plans, tabs of „Archiwum”), remembered on the phone
     theme.ts        light/dark switch
     styles/
       tokens.css    colors, fonts, sizes, shadows — light and dark

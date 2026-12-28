@@ -7,18 +7,18 @@ import {
   useWeekPlans,
   type Plan,
   type PlanOrder,
-  type PlanTime,
   type Weekday,
 } from '../../../core';
-import { PlusIcon, SortIcon } from '../../components';
-import { formatWeekdays } from '../../format';
+import { PlusIcon } from '../../components';
+import { daysNote, timeNote } from '../../format';
 import { useNow } from '../../hooks';
-import { savePlanOrder, storedPlanOrder } from '../../planOrder';
+import { saveOrder, storedOrder } from '../../planOrder';
 import { ExerciseForm } from '../exercises/ExerciseForm';
 import { usePlanImport } from '../ImportPlan';
 import { DayPage, plansOn } from './DayPage';
 import { ExercisePicker } from './ExercisePicker';
 import { PlanEditor } from './PlanEditor';
+import { PlanSort } from './PlanSort';
 import { AddPlan, dayTitle, NewPlan } from './PlanWindows';
 
 type View =
@@ -88,7 +88,7 @@ function ExerciseView({ view, setView }: { view: Extract<View, { kind: 'exercise
 function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenDay: (day: Weekday) => void }) {
   const [open, setOpen] = useState<'add' | 'new' | null>(null);
   const file = usePlanImport();
-  const [chosen, setChosen] = useState(storedPlanOrder);
+  const [chosen, setChosen] = useState(() => storedOrder('plan-order', 'days'));
   const data = useWeekPlans(dateKey(new Date(useNow(30_000))));
   if (!data) return null;
   const plans = data.plans.map((x) => x.plan);
@@ -99,7 +99,7 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
 
   function choose(next: PlanOrder) {
     setChosen(next);
-    savePlanOrder(next);
+    saveOrder('plan-order', next);
   }
 
   function fromFile() {
@@ -124,22 +124,7 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
 
       <div className="today-head all-head">
         <h2>Wszystkie plany</h2>
-        {canSort && (
-          // The phone's own list opens over the icon.
-          <span className="icon-btn sort type-filter">
-            <SortIcon />
-            <select aria-label="Kolejność planów" value={order} onChange={(e) => choose(e.target.value as PlanOrder)}>
-              <option value="days">Dni: od poniedziałku</option>
-              <option value="days-desc">Dni: od niedzieli</option>
-              <hr />
-              <option value="time">Czas: od najkrótszego</option>
-              <option value="time-desc">Czas: od najdłuższego</option>
-              <hr />
-              <option value="name">Nazwa: od A do Z</option>
-              <option value="name-desc">Nazwa: od Z do A</option>
-            </select>
-          </span>
-        )}
+        {canSort && <PlanSort label="Kolejność planów" value={order} onChange={choose} />}
         {plans.length > 0 && (
           <button className="icon-btn" aria-label="Dodaj plan" onClick={() => setOpen('add')}>
             <span>
@@ -161,7 +146,7 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
             <li key={plan.id} className="tap-row">
               <button onClick={() => onOpen(plan.id)}>
                 <span className="activity-name">{plan.name}</span>
-                <span className="activity-time">{order.startsWith('time') ? timeNote(time) : daysNote(plan)}</span>
+                <span className="activity-time">{order.startsWith('time') ? timeNote(time) : daysNote(plan.weekdays)}</span>
                 <Arrow />
               </button>
             </li>
@@ -175,10 +160,6 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
     </div>
   );
 }
-
-const daysNote = (plan: Plan) => (plan.weekdays.length > 0 ? formatWeekdays(plan.weekdays) : 'bez\u00a0dnia');
-/** Without a finished workout there is no real time, only the default hour. */
-const timeNote = (time: PlanTime) => (time.workouts > 0 ? `ok.\u00a0${time.minutes}\u00a0min` : 'brak\u00a0czasu');
 
 const WEEK: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 

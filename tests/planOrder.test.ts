@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Weekday } from '../src/core/db/types';
-import { sortPlans, type PlanOrder } from '../src/core/domain/planOrder';
+import { sortActivities, sortPlans, type PlanOrder } from '../src/core/domain/planOrder';
 
 let created = 0;
 /** minutes: null = no finished workout yet, so the time is only the default hour. */
@@ -38,4 +38,21 @@ it('does not change the list it gets', () => {
   const before = [...rows];
   order('time');
   expect(rows).toEqual(before);
+});
+
+it('activities in the same way; without a duration always last by time', () => {
+  const activity = (name: string, weekdays: Weekday[], durationMin?: number) => ({
+    id: name,
+    name,
+    weekdays,
+    archived: true,
+    ...(durationMin === undefined ? {} : { durationMin }),
+  });
+  const all = [activity('Basen', [2], 60), activity('Bieganie', [0, 6]), activity('Yoga', [1], 30)];
+  const names = (o: PlanOrder) => sortActivities(all, o).map((a) => a.name);
+  expect(names('days')).toEqual(['Bieganie', 'Yoga', 'Basen']);
+  expect(names('days-desc')).toEqual(['Bieganie', 'Basen', 'Yoga']);
+  expect(names('time')).toEqual(['Yoga', 'Basen', 'Bieganie']);
+  expect(names('time-desc')).toEqual(['Basen', 'Yoga', 'Bieganie']);
+  expect(names('name-desc')).toEqual(['Yoga', 'Bieganie', 'Basen']);
 });

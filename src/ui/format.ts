@@ -1,4 +1,4 @@
-import { formatNumber, plural, type Exercise, type Plan, type SetLog, type Target, type Weekday } from '../core';
+import { formatNumber, plural, type Exercise, type Plan, type PlanTime, type SetLog, type Target, type Weekday } from '../core';
 import { WEEKDAY_SHORT } from './components';
 
 /** "28 grudnia 2026" */
@@ -49,6 +49,11 @@ export function formatSetTargets(type: Exercise['type'], load: number | null, va
 export function formatWeekdays(days: Weekday[]): string {
   return days.length === 0 ? 'bez dnia' : days.map((d) => WEEKDAY_SHORT[d]).join(', ');
 }
+
+export const daysNote = (days: Weekday[]): string => formatWeekdays(days).replace('bez dnia', 'bez\u00a0dnia');
+
+/** Without a finished workout there is no real time, only the default hour. */
+export const timeNote = (time: PlanTime): string => (time.workouts > 0 ? `ok.\u00a0${time.minutes}\u00a0min` : 'brak\u00a0czasu');
 
 /** "Plan A" for "A"; a name that already says it stays. */
 export const planTitle = (name: string): string => (/^plan\b/i.test(name) ? name : `Plan ${name}`);

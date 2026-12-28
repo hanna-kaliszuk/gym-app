@@ -1,20 +1,21 @@
 import { PLAN_ORDERS, type PlanOrder } from '../core';
 
-/** The order of the list of plans, kept on this phone; it is about the look, so not in backups. */
-const KEY = 'plan-order';
+/** Lists with an order of their own: „Wszystkie plany”, and the tabs of „Archiwum”. */
+export type OrderedList = 'plan-order' | 'archive-order-plans' | 'archive-order-exercises' | 'archive-order-activities';
 
-export function storedPlanOrder(): PlanOrder {
+/** The chosen order of a list, kept on this phone; it is about the look, so not in backups. */
+export function storedOrder(list: OrderedList, fallback: PlanOrder): PlanOrder {
   try {
-    const saved = localStorage.getItem(KEY);
-    return PLAN_ORDERS.find((o) => o === saved) ?? 'days';
+    const saved = localStorage.getItem(list);
+    return PLAN_ORDERS.find((o) => o === saved) ?? fallback;
   } catch {
-    return 'days'; // private mode
+    return fallback; // private mode
   }
 }
 
-export function savePlanOrder(order: PlanOrder) {
+export function saveOrder(list: OrderedList, order: PlanOrder) {
   try {
-    localStorage.setItem(KEY, order);
+    localStorage.setItem(list, order);
   } catch {
     /* private mode */
   }

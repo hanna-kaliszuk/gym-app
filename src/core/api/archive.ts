@@ -2,13 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import type { Activity, Exercise, Plan } from '../db/types';
 import { normalize } from '../import/planMarkdown';
+import { planTime, type PlanTime } from '../domain/planTime';
 import { countedWorkouts } from '../domain/weekSummary';
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'pl', { numeric: true });
 
 export interface Archive {
   /** Each with the names of the exercises that are in it now. */
-  plans: { plan: Plan; exercises: string[] }[];
+  plans: { plan: Plan; time: PlanTime; exercises: string[] }[];
   exercises: Exercise[];
   activities: Activity[];
 }
@@ -16,13 +17,18 @@ export interface Archive {
 /** All that is in „Archiwum”, by name. `undefined` while loading. */
 export function useArchive(): Archive | undefined {
   return useLiveQuery(async () => {
-    const [plans, exercises, activities] = await Promise.all([db.plans.toArray(), db.exercises.toArray(), db.activities.toArray()]);
+    const [plans, exercises, activities, sessions] = await Promise.all([
+      db.plans.toArray(),
+      db.exercises.toArray(),
+      db.activities.toArray(),
+      db.sessions.toArray(),
+    ]);
     const names = new Map(exercises.map((e) => [e.id, e.name]));
     return {
       plans: plans
         .filter((p) => p.archived)
         .sort(byName)
-        .map((plan) => ({ plan, exercises: plan.items.flatMap((i) => names.get(i.exerciseId) ?? []) })),
+        .map((plan) => ({ plan, time: planTime(plan.id, sessions), exercises: plan.items.flatMap((i) => names.get(i.exerciseId) ?? []) })),
       exercises: exercises.filter((e) => e.archived).sort(byName),
       activities: activities.filter((a) => a.inArchive).sort(byName),
     };

@@ -1,4 +1,4 @@
-import type { Plan } from '../db/types';
+import type { Activity, Plan } from '../db/types';
 import type { PlanTime } from './planTime';
 import { plansByDay } from './queue';
 
@@ -32,4 +32,14 @@ export function sortPlans<R extends Row>(rows: R[], order: PlanOrder): R[] {
     if (order === 'days-desc') sorted.sort((a, b) => Math.max(...b.plan.weekdays) - Math.max(...a.plan.weekdays));
   }
   return [...sorted, ...rest];
+}
+
+/** The same for activities; one without a duration has no time. */
+export function sortActivities(activities: Activity[], order: PlanOrder): Activity[] {
+  const rows = activities.map((activity) => ({
+    activity,
+    plan: { ...activity, createdAt: 0 },
+    time: { minutes: activity.durationMin ?? 0, workouts: activity.durationMin === undefined ? 0 : 1 },
+  }));
+  return sortPlans(rows, order).map((r) => r.activity);
 }
