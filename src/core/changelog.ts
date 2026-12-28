@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.3',
+    date: '2026-12-28',
+    changes: [
+      'The button that updates the app is green.',
+      'No ring around the filter and sort icons after a tap.',
+    ],
+  },
+  {
     version: '2026-12-28.2',
     date: '2026-12-28',
     changes: [
