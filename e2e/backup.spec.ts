@@ -324,11 +324,12 @@ test('works offline after the first visit (airplane mode)', async ({ page, conte
   });
   await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
-  await expect(page.locator('.start-card')).toBeVisible(); // import saved
+  // Import saved. The card without any plan is a .start-card too: waiting for that one is not enough.
+  await expect(page.getByRole('button', { name: 'Zacznij trening' })).toBeVisible();
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('.start-card')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zacznij trening' })).toBeVisible();
   await page.getByRole('button', { name: 'Wybierz trening' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Zacznij trening' }).click();
   await expect(page.locator('.ex-name')).toHaveText('Rozgrzewka');
