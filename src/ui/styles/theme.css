@@ -4096,3 +4096,128 @@ section + section > .list-title,
     letter-spacing: 0.03em;
   }
 }
+
+/* --- Postępy: „Trening” ------------------------------------------------------- */
+
+.progress-card {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--gap);
+  padding: 12px 16px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.progress-card .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+}
+
+.progress-card h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 25px;
+}
+
+/* One column per week, one row per day of the week, the names of the months above. */
+.heat {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: 14px repeat(7, auto);
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 8px 0 2px;
+}
+
+/* Longer than its narrow column. */
+.heat .month {
+  width: 0;
+  overflow: visible;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.heat .square {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--surface-well);
+}
+
+.heat .ahead {
+  visibility: hidden;
+}
+
+.heat .cal-activity,
+.legend .cal-activity {
+  background: var(--cal-activity);
+}
+
+.heat .cal-workout,
+.legend .cal-workout {
+  background: var(--cal-workout);
+}
+
+.heat .cal-both,
+.legend .cal-both {
+  background: var(--cal-both);
+}
+
+/* Small muted capitals, like „SERIA” in a workout. */
+.legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 18px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.progress-card .hint {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: 20px;
+}
+
+@media (max-width: 350px) {
+  .heat {
+    gap: 3px;
+  }
+
+  .legend {
+    gap: 12px;
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+  }
+
+  .legend span {
+    gap: 5px;
+  }
+}

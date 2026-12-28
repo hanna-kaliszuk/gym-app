@@ -45,6 +45,9 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
 
   await expect(page.locator('.strip-day.on')).toHaveText([/^Pn\d+$/]);
   await tab(page, 'Postępy');
+  // The calendar at first glance: a square for each day, two of them with a workout
+  await expect(page.locator('.heat .square:not(.ahead)')).toHaveCount(16 * 7 + 1); // Monday today
+  await expect(page.locator('.heat .cal-workout')).toHaveCount(2);
   await expect(page.locator('.goal svg .bar')).toHaveCount(2); // two weeks with one workout each
   await expect(page.locator('.goal svg .goal-line')).toHaveCount(1);
   await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8 \(było/ }).click();

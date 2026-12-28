@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { PeriodChoice } from '../../core';
 import { useReturnScroll } from '../hooks';
 import { BodyProgress } from './progress/BodyProgress';
+import { CalendarCard } from './progress/CalendarCard';
 import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgress';
 import { Overview, WorkoutList } from './progress/Overview';
 import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
@@ -72,6 +73,7 @@ export function ProgressScreen({
       </div>
       {section === 'training' ? (
         <>
+          <CalendarCard />
           <Overview
             choice={choice}
             onChoice={setChoice}

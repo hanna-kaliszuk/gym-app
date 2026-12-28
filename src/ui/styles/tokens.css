@@ -27,6 +27,11 @@
   /* Records and other good news: small text on cards, or a fill with --on-positive. */
   --positive: #377f0e;
   --on-positive: #ffffff;
+  /* Days of the calendar in Postępy: an activity, a workout, both; the number on any of them. */
+  --cal-activity: #6d9f4b;
+  --cal-workout: #307209;
+  --cal-both: #163f03;
+  --on-cal: #ffffff;
 
   /* Deleting and errors: text, or a fill with --on-danger. */
   --danger: #7a2e3a;
@@ -115,6 +120,10 @@
   --chart: #77d043;
   --positive: #77d043;
   --on-positive: #16210b;
+  --cal-activity: #608748;
+  --cal-workout: #76c246;
+  --cal-both: #9bf961;
+  --on-cal: #0a1004;
 
   --surface: linear-gradient(#46372b, #3c2f25);
   --surface-line: #56463a;
