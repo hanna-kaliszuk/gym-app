@@ -27,3 +27,28 @@ export function nearestIndex(xs: number[], x: number): number {
   for (let i = 1; i < xs.length; i++) if (Math.abs(xs[i]! - x) < Math.abs(xs[best]! - x)) best = i;
   return best;
 }
+
+const BIG_STEPS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000];
+const LOAD_STEPS = [0.25, 0.5, 1, 2.5, 5, ...BIG_STEPS]; // as plates go
+const WHOLE_STEPS = [1, 2, 5, ...BIG_STEPS];
+
+/**
+ * Ticks for the small chart: at most four, with some room under the lowest value and above the
+ * highest one. `whole` = only whole numbers (repetitions, seconds).
+ */
+export function roomyTicks(min: number, max: number, whole: boolean): number[] {
+  // Values all the same: a tick about 10% up and down, not a scale that makes nothing look like much.
+  const least = min === max ? Math.abs(min) * 0.1 : 0;
+  const steps = whole ? WHOLE_STEPS : LOAD_STEPS;
+  let ticks: number[] = [];
+  for (const [i, step] of steps.entries()) {
+    if ((steps[i + 1] ?? Infinity) <= least) continue;
+    let from = Math.floor(min / step + 1e-9);
+    let to = Math.ceil(max / step - 1e-9);
+    if (from > 0 && Math.abs(from * step - min) < 1e-9) from--;
+    if (Math.abs(to * step - max) < 1e-9) to++;
+    ticks = Array.from({ length: Math.min(to - from + 1, 5) }, (_, k) => Math.round((from + k) * step * 1e6) / 1e6);
+    if (ticks.length <= 4) break;
+  }
+  return ticks;
+}

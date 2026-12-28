@@ -112,7 +112,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await p2.locator('.count-row').click();
   await expect(p2.locator('.workouts li', { hasText: 'Góra' })).toContainText('1 seria'); // workout history
   await p2.getByRole('button', { name: '‹ Postępy' }).click();
-  await expect(p2.getByText('Lat pulldown')).toBeVisible();
+  await expect(p2.getByRole('button', { name: 'Lat pulldown: ostatnio 40 kg' })).toBeVisible();
   await p2.getByRole('tab', { name: 'Ciało' }).click();
   await expect(p2.locator('.metric-value').first()).toHaveText('62,4 kg');
   const thumb = p2.locator('.thumb img');

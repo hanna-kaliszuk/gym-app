@@ -50,6 +50,13 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await expect(page.locator('.heat .cal-workout')).toHaveCount(2);
   await expect(page.locator('.goal svg .bar')).toHaveCount(2); // two weeks with one workout each
   await expect(page.locator('.goal svg .goal-line')).toHaveCount(1);
+  // The chart of the exercise done most often opens that exercise
+  const chart = page.getByRole('button', { name: 'Lat pulldown: ostatnio 42,5 kg, +6% od stycznia' });
+  await expect(chart.locator('.line')).toHaveCount(1);
+  await expect(chart.locator('.break')).toHaveCount(0);
+  await chart.click();
+  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
+  await page.getByRole('button', { name: '‹ Postępy' }).click();
   await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8 \(było/ }).click();
 
   // Opens Postępy → Lat pulldown

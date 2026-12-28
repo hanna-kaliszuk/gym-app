@@ -525,7 +525,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await expect(row).toContainText('1 seria');
   // Also reachable from the exercise's history
   await page.getByRole('button', { name: '‹ Postępy' }).click();
-  await page.getByRole('button', { name: /Lat pulldown/ }).click();
+  await page.getByRole('button', { name: /Lat pulldown rekord/ }).click();
   await page.locator('.history').getByRole('button', { name: /4 sty 2027/ }).click();
   await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();
   await page.getByRole('button', { name: 'Usuń trening' }).click();

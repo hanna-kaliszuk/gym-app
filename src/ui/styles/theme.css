@@ -4325,6 +4325,98 @@ button.progress-card {
   line-height: 12px;
 }
 
+/* The chart of one exercise. */
+.ex-chart {
+  padding: 16px 16px 12px;
+}
+
+.ex-chart .head {
+  gap: 8px;
+  height: auto;
+}
+
+.ex-chart h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-body);
+  line-height: 22px;
+}
+
+.ex-chart .head b {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.ex-chart small {
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.ex-chart p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 19px;
+}
+
+.ex-chart .better {
+  color: var(--positive);
+}
+
+.ex-chart .worse {
+  color: var(--danger);
+}
+
+.ex-chart .too-little {
+  margin: 12px 0 4px;
+  font-size: var(--text-label);
+  line-height: 21px;
+}
+
+.small-chart {
+  height: 122px;
+  margin-top: 14px;
+}
+
+.small-chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.small-chart .grid {
+  stroke: var(--surface-line);
+}
+
+.small-chart text {
+  fill: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.small-chart .line,
+.small-chart .break {
+  fill: none;
+  stroke: var(--chart);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.small-chart .line {
+  stroke-linecap: round;
+}
+
+.small-chart .break {
+  stroke-dasharray: 3 2.5;
+}
+
+.small-chart .now {
+  fill: var(--chart);
+}
+
 /* The month. Its top edge stays where it is, so that the arrows do not move under the finger
    when a month has one week more. */
 .window.calendar {

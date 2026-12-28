@@ -3,6 +3,7 @@ import type { PeriodChoice } from '../../core';
 import { useReturnScroll } from '../hooks';
 import { BodyProgress } from './progress/BodyProgress';
 import { CalendarCard } from './progress/CalendarCard';
+import { ExerciseChartCard } from './progress/ExerciseChartCard';
 import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgress';
 import { GoalTiles } from './progress/GoalTiles';
 import { Overview, WorkoutList } from './progress/Overview';
@@ -76,6 +77,7 @@ export function ProgressScreen({
         <>
           <CalendarCard />
           <GoalTiles />
+          <ExerciseChartCard onOpen={onExerciseChange} />
           <Overview
             choice={choice}
             onChoice={setChoice}
