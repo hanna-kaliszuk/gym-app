@@ -96,7 +96,7 @@ export async function plansUsing(db: GymDB, exerciseId: string): Promise<Plan[]>
 /** Archives an exercise: hidden from the library and removed from plans; its history stays. */
 export async function archiveExercise(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', [db.exercises, db.plans], async () => {
-    await db.exercises.update(id, { archived: true });
+    await db.exercises.update(id, { archived: true, archivedAt: Date.now() });
     for (const p of await plansUsing(db, id)) {
       await db.plans.update(p.id, { items: p.items.filter((i) => i.exerciseId !== id) });
     }
@@ -104,7 +104,7 @@ export async function archiveExercise(db: GymDB, id: string): Promise<void> {
 }
 
 export async function restoreExercise(db: GymDB, id: string): Promise<void> {
-  await db.exercises.update(id, { archived: false });
+  await db.exercises.update(id, { archived: false, archivedAt: undefined });
 }
 
 export async function hasHistory(db: GymDB, exerciseId: string): Promise<boolean> {
@@ -205,13 +205,13 @@ export async function archivePlan(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', [db.plans, db.sessions], async () => {
     const active = await db.sessions.where('status').equals('active').first();
     if (active?.planId === id) throw new Error('Ten plan jest w trakcie treningu');
-    await db.plans.update(id, { archived: true });
+    await db.plans.update(id, { archived: true, archivedAt: Date.now() });
   });
 }
 
 /** Back on its days. Its name is still its own: no other plan could take it. */
 export async function restorePlan(db: GymDB, id: string): Promise<void> {
-  await db.plans.update(id, { archived: undefined });
+  await db.plans.update(id, { archived: undefined, archivedAt: undefined });
 }
 
 async function mutateItems(db: GymDB, planId: string, fn: (items: PlanItem[]) => PlanItem[]): Promise<void> {
@@ -372,7 +372,7 @@ export async function deleteActivity(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', [db.activities, db.activityChecks], async () => {
     const activity = await db.activities.get(id);
     if (!activity?.onceOn) {
-      await db.activities.update(id, { archived: true, inArchive: undefined });
+      await db.activities.update(id, { archived: true, inArchive: undefined, archivedAt: undefined });
       return;
     }
     await db.activityChecks.delete([id, activity.onceOn]);
@@ -382,7 +382,7 @@ export async function deleteActivity(db: GymDB, id: string): Promise<void> {
 
 /** Archives a regular activity: on no day until it is restored. Its days and check-offs are kept. */
 export async function archiveActivity(db: GymDB, id: string): Promise<void> {
-  await db.activities.update(id, { archived: true, inArchive: true });
+  await db.activities.update(id, { archived: true, inArchive: true, archivedAt: Date.now() });
 }
 
 /** Back from the archive on its days, unless there is another one with this name by now. */
@@ -392,6 +392,6 @@ export async function restoreActivity(db: GymDB, id: string): Promise<void> {
     if (!activity?.inArchive) throw new Error('Nie ma takiej aktywności');
     const err = validateActivity(activity, await db.activities.toArray(), id);
     if (err) throw new Error(err);
-    await db.activities.update(id, { archived: false, inArchive: undefined });
+    await db.activities.update(id, { archived: false, inArchive: undefined, archivedAt: undefined });
   });
 }

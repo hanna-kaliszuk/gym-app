@@ -110,6 +110,7 @@ export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.
           increment: p.increment,
           ...(p.startLoad !== undefined ? { startLoad: p.startLoad } : {}),
           archived: false,
+          archivedAt: undefined,
         });
         idByKey.set(key, e.id);
       } else {
@@ -129,7 +130,7 @@ export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.
       }));
       const e = planByKey.get(nameKey(p.name));
       if (e) {
-        await db.plans.update(e.id, { items, archived: undefined, ...(p.weekdays ? { weekdays: p.weekdays } : {}) });
+        await db.plans.update(e.id, { items, archived: undefined, archivedAt: undefined, ...(p.weekdays ? { weekdays: p.weekdays } : {}) });
       } else {
         await db.plans.add({ id: newId(), name: p.name, weekdays: p.weekdays ?? [], items, createdAt: now });
       }
@@ -148,7 +149,7 @@ export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.
     for (const [key, a] of merged) {
       const weekdays = [...a.weekdays].sort((x, y) => x - y) as Activity['weekdays'];
       const e = actByKey.get(key);
-      if (e) await db.activities.update(e.id, { weekdays, durationMin: a.durationMin, archived: false, inArchive: undefined });
+      if (e) await db.activities.update(e.id, { weekdays, durationMin: a.durationMin, archived: false, inArchive: undefined, archivedAt: undefined });
       else
         await db.activities.add({
           id: newId(),

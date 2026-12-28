@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { matchesSearch, searchMatch, sortActivities, sortPlans, useArchive, type Archive, type ExerciseType, type PlanOrder } from '../../../core';
+import { matchesSearch, searchMatch, ARCHIVE_ORDERS, sortArchived, useArchive, type Archive, type Archived, type ArchiveOrder, type ExerciseType } from '../../../core';
 import { BackLink, CrossIcon, SearchIcon } from '../../components';
-import { daysNote, timeNote } from '../../format';
+import { daysNote, SHORT_DATE } from '../../format';
 import { saveOrder, storedOrder } from '../../planOrder';
 import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { TYPE_LABEL } from '../exercises/ExerciseForm';
@@ -18,8 +18,12 @@ const TABS: { id: Tab; name: string; none: string }[] = [
 ];
 
 /** Each tab has its own order. Exercises have neither days nor a time. */
-const ORDERS: Partial<Record<Tab, PlanOrder[]>> = { exercises: ['name', 'name-desc'] };
-const storedOrders = (): Record<Tab, PlanOrder> => ({
+const ORDERS: Record<Tab, readonly ArchiveOrder[]> = {
+  plans: ARCHIVE_ORDERS,
+  exercises: ['name', 'name-desc', 'done', 'archived'],
+  activities: ARCHIVE_ORDERS,
+};
+const storedOrders = (): Record<Tab, ArchiveOrder> => ({
   plans: storedOrder('archive-order-plans', 'name'),
   exercises: storedOrder('archive-order-exercises', 'name'),
   activities: storedOrder('archive-order-activities', 'name'),
@@ -53,17 +57,16 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
     setOpenId(id);
   }
   const page = { onBack: () => setOpenId(null) };
-  const plan = tab === 'plans' && data.plans.find((p) => p.plan.id === openId)?.plan;
+  const plan = tab === 'plans' && data.plans.find((p) => p.thing.id === openId)?.thing;
   if (plan) return <ArchivedPlan plan={plan} {...page} />;
-  const exercise = tab === 'exercises' && data.exercises.find((e) => e.id === openId);
+  const exercise = tab === 'exercises' && data.exercises.find((e) => e.thing.id === openId)?.thing;
   if (exercise) return <ArchivedExercise exercise={exercise} {...page} />;
-  const activity = tab === 'activities' && data.activities.find((a) => a.id === openId);
+  const activity = tab === 'activities' && data.activities.find((a) => a.thing.id === openId)?.thing;
   if (activity) return <ArchivedActivity activity={activity} {...page} />;
 
   const type = tab === 'exercises' ? chosenType : '';
   const order = orders[tab];
-  const byTime = order === 'time' || order === 'time-desc';
-  function sort(next: PlanOrder) {
+  function sort(next: ArchiveOrder) {
     setOrders({ ...orders, [tab]: next });
     saveOrder(`archive-order-${tab}`, next);
   }
@@ -84,8 +87,9 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
   );
   const rows = {
     plans: () =>
-      sortPlans(data.plans, order).flatMap(({ plan: p, time, exercises }) => {
-        if (matchesSearch(p.name, query)) return [row(restoringPlan(p), byTime ? timeNote(time) : daysNote(p.weekdays))];
+      sortArchived(data.plans, order).flatMap((item) => {
+        const { thing: p, exercises } = item;
+        if (matchesSearch(p.name, query)) return [row(restoringPlan(p), note(item, order, daysNote(p.weekdays), 'ok.\u00a0'))];
         // Found by what is in it: say which exercises.
         const found = exercises.filter((e) => matchesSearch(e, query));
         if (found.length === 0) return [];
@@ -105,13 +109,13 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
         ];
       }),
     exercises: () =>
-      (order === 'name-desc' ? [...data.exercises].reverse() : data.exercises)
-        .filter((e) => (!type || e.type === type) && matchesSearch(e.name, query))
-        .map((e) => row(restoringExercise(e), TYPE_LABEL[e.type])),
+      sortArchived(data.exercises, order)
+        .filter(({ thing: e }) => (!type || e.type === type) && matchesSearch(e.name, query))
+        .map((item) => row(restoringExercise(item.thing), note(item, order, TYPE_LABEL[item.thing.type]))),
     activities: () =>
-      sortActivities(data.activities, order)
-        .filter((a) => matchesSearch(a.name, query))
-        .map((a) => row(restoringActivity(a), byTime ? minutes(a.durationMin) : daysNote(a.weekdays))),
+      sortArchived(data.activities, order)
+        .filter(({ thing: a }) => matchesSearch(a.name, query))
+        .map((item) => row(restoringActivity(item.thing), note(item, order, daysNote(item.thing.weekdays)))),
   }[tab]();
 
   return (
@@ -152,7 +156,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
                 </button>
               )}
             </label>
-            <PlanSort label={`Kolejność w zakładce ${name}`} value={order} onChange={sort} {...(ORDERS[tab] && { orders: ORDERS[tab] })} />
+            <PlanSort label={`Kolejność w zakładce ${name}`} value={order} onChange={sort} orders={ORDERS[tab]} />
             {tab === 'exercises' && <TypeFilter value={type} onChange={setChosenType} />}
           </div>
         )}
@@ -196,7 +200,13 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
   );
 }
 
-const minutes = (min: number | undefined): string => (min === undefined ? 'brak\u00a0czasu' : `${min}\u00a0min`);
+/** Under the name: what the list is sorted by, or the `usual` note. */
+function note({ thing, minutes, lastAt }: Archived<{ archivedAt?: number }>, order: ArchiveOrder, usual: string, about = ''): string {
+  if (order === 'time' || order === 'time-desc') return minutes === null ? 'brak\u00a0czasu' : `${about}${minutes}\u00a0min`;
+  if (order === 'done') return lastAt === null ? 'jeszcze ani razu' : `ostatnio ${SHORT_DATE.format(lastAt)}`;
+  if (order === 'archived') return thing.archivedAt === undefined ? 'brak daty' : `w archiwum od ${SHORT_DATE.format(thing.archivedAt)}`;
+  return usual;
+}
 
 /** The part that was searched for is bold. */
 function Marked({ text, query }: { text: string; query: string }) {

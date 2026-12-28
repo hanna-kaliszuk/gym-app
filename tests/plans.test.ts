@@ -294,7 +294,7 @@ describe('activities', () => {
   it('an archived activity comes back on its days; not when its name is taken; deleted from there for good', async () => {
     const a = await createActivity(db, { name: 'Yoga', weekdays: [1, 5], durationMin: 30 });
     await archiveActivity(db, a.id);
-    expect(await db.activities.get(a.id)).toEqual({ ...a, archived: true, inArchive: true });
+    expect(await db.activities.get(a.id)).toEqual({ ...a, archived: true, inArchive: true, archivedAt: expect.any(Number) });
     await expect(addActivityToDay(db, a.id, 2)).rejects.toThrow(/aktywności/);
     await restoreActivity(db, a.id);
     expect(await db.activities.get(a.id)).toEqual(a);
@@ -343,4 +343,19 @@ describe('activities', () => {
     expect(await createOneOffActivity(db, { name: 'Kayak' }, now + 86_400_000)).toBeNull();
     await createActivity(db, { name: 'Kayak', weekdays: [1] });
   });
+});
+
+it('the date of archiving is saved, and gone after restoring', async () => {
+  const plan = await createPlan(db, 'Góra');
+  const planId = typeof plan === 'string' ? plan : plan.id;
+  const ex = await createExercise(db, { name: 'Plank', type: 'time', unilateral: false, lower: 30, upper: 60, increment: 2.5 }, []);
+  const exId = typeof ex === 'string' ? ex : ex.id;
+  await archivePlan(db, planId);
+  await archiveExercise(db, exId);
+  expect((await db.plans.get(planId))!.archivedAt).toBeCloseTo(Date.now(), -4);
+  expect((await db.exercises.get(exId))!.archivedAt).toBeCloseTo(Date.now(), -4);
+  await restorePlan(db, planId);
+  await restoreExercise(db, exId);
+  expect((await db.plans.get(planId))!.archivedAt).toBeUndefined();
+  expect((await db.exercises.get(exId))!.archivedAt).toBeUndefined();
 });

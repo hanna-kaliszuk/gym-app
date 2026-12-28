@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   dateKey,
+  PLAN_ORDERS,
   sortPlans,
   useExercise,
   useWeekPlans,
@@ -124,7 +125,7 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
 
       <div className="today-head all-head">
         <h2>Wszystkie plany</h2>
-        {canSort && <PlanSort label="Kolejność planów" value={order} onChange={choose} />}
+        {canSort && <PlanSort label="Kolejność planów" value={order} onChange={choose} orders={PLAN_ORDERS} />}
         {plans.length > 0 && (
           <button className="icon-btn" aria-label="Dodaj plan" onClick={() => setOpen('add')}>
             <span>

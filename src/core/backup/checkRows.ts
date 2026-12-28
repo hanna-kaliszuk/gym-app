@@ -57,6 +57,7 @@ const FIELDS = {
     increment: num,
     startLoad: optional(num),
     archived: bool,
+    archivedAt: optional(time),
     createdAt: optional(time),
   },
   plans: {
@@ -66,6 +67,7 @@ const FIELDS = {
     items: list(object({ exerciseId: id, sets: setCount, restSec: num })),
     createdAt: optional(time),
     archived: optional(bool),
+    archivedAt: optional(time),
   },
   sessions: {
     id,
@@ -118,7 +120,7 @@ const FIELDS = {
     side: optional(oneOf('L', 'P')),
     restBeforeSec: optional(nullable(num)),
   },
-  activities: { id, name: text, weekdays: list(weekday), durationMin: optional(num), onceOn: optional(day), archived: bool, inArchive: optional(bool) },
+  activities: { id, name: text, weekdays: list(weekday), durationMin: optional(num), onceOn: optional(day), archived: bool, inArchive: optional(bool), archivedAt: optional(time) },
   activityChecks: { activityId: id, date: day, checkedAt: optional(time) },
   metrics: { id, name: text, unit: oneOf('kg', 'cm'), builtin: optional(bool), archived: optional(bool), order: num },
   measurements: { id, metricId: id, date: day, value: num },

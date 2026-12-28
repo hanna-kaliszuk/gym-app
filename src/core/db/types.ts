@@ -24,6 +24,8 @@ export interface Exercise {
   /** Optional load pre-filled on the very first workout. */
   startLoad?: number;
   archived: boolean;
+  /** When it was put in „Archiwum”; missing if before this was saved. */
+  archivedAt?: number;
   createdAt: number;
 }
 
@@ -43,6 +45,8 @@ export interface Plan {
   createdAt: number;
   /** In „Archiwum”: on no other list and outside the queue; its days and exercises wait. Missing = no. */
   archived?: boolean;
+  /** When it was put in „Archiwum”; missing if before this was saved. */
+  archivedAt?: number;
 }
 
 /** Load (kg) + value (reps, or seconds for `time`). */
@@ -149,6 +153,8 @@ export interface Activity {
   archived: boolean;
   /** Archived by the user, so it is in „Archiwum” and can come back. Missing: deleted, or a one-off. */
   inArchive?: boolean;
+  /** When it was put in „Archiwum”; missing if before this was saved. */
+  archivedAt?: number;
 }
 
 export interface ActivityCheck {

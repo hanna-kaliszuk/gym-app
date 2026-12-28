@@ -19,7 +19,7 @@ async function openArchive(page: Page, archived: { plans?: string[]; exercises?:
     const all = (store: string): Promise<Row[]> => wait(tx.objectStore(store).getAll());
     const [plans, exercises, activities] = [await all('plans'), await all('exercises'), await all('activities')];
     for (const p of plans) if (names.plans?.includes(p.name)) tx.objectStore('plans').put({ ...p, archived: true });
-    for (const e of exercises) if (names.exercises?.includes(e.name)) tx.objectStore('exercises').put({ ...e, archived: true });
+    for (const e of exercises) if (names.exercises?.includes(e.name)) tx.objectStore('exercises').put({ ...e, archived: true, ...(e.name === 'Plank' && { archivedAt: new Date(2026, 10, 20).getTime() }) });
     for (const a of activities) if (names.activities?.includes(a.name)) tx.objectStore('activities').put({ ...a, archived: true, inArchive: true });
 
     const lat = exercises.find((e) => e.name === 'Lat pulldown')!.id;
@@ -127,11 +127,17 @@ test('every tab has its own order, kept after closing the app', async ({ page })
   await expect(rows(page)).toHaveText([/^Góraok\.\s60\smin/, /^Dółbrak\sczasu/, /^Extrabrak\sczasu/]);
 
   await tab(page, 'Ćwiczenia').click();
-  await expect(sort.locator('option')).toHaveText(['Nazwa: od A do Z', 'Nazwa: od Z do A']); // no days, no time
+  await expect(sort.locator('option')).toHaveText(['Nazwa: od A do Z', 'Nazwa: od Z do A', 'Ostatnio robione', 'Ostatnio zarchiwizowane']); // no days, no time
+  await sort.selectOption({ label: 'Ostatnio robione' });
+  await expect(rows(page)).toHaveText([/^Lat pulldownostatnio 10 lis 2026/, /^Plankjeszcze ani razu/]);
+  await sort.selectOption({ label: 'Ostatnio zarchiwizowane' });
+  await expect(rows(page)).toHaveText([/^Plankw archiwum od 20 lis 2026/, /^Lat pulldownbrak daty/]);
   await sort.selectOption({ label: 'Nazwa: od Z do A' });
   await expect(rows(page)).toHaveText([/^Plank/, /^Lat pulldown/]);
   await tab(page, 'Aktywności').click();
   await expect(rows(page)).toHaveText([/^Bieganie/, /^Yoga/]);
+  await sort.selectOption({ label: 'Ostatnio robione' });
+  await expect(rows(page)).toHaveText([/^Yogaostatnio 7 lis 2026/, /^Bieganiejeszcze ani razu/]);
   await sort.selectOption({ label: 'Czas: od najkrótszego' });
   await expect(rows(page)).toHaveText([/^Yoga30\smin/, /^Bieganiebrak\sczasu/]);
 

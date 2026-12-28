@@ -1,19 +1,25 @@
-import { PLAN_ORDERS, type PlanOrder } from '../core';
+import { ARCHIVE_ORDERS, PLAN_ORDERS, type ArchiveOrder, type PlanOrder } from '../core';
 
 /** Lists with an order of their own: „Wszystkie plany”, and the tabs of „Archiwum”. */
-export type OrderedList = 'plan-order' | 'archive-order-plans' | 'archive-order-exercises' | 'archive-order-activities';
+interface Orders {
+  'plan-order': PlanOrder;
+  'archive-order-plans': ArchiveOrder;
+  'archive-order-exercises': ArchiveOrder;
+  'archive-order-activities': ArchiveOrder;
+}
 
 /** The chosen order of a list, kept on this phone; it is about the look, so not in backups. */
-export function storedOrder(list: OrderedList, fallback: PlanOrder): PlanOrder {
+export function storedOrder<L extends keyof Orders>(list: L, fallback: Orders[L]): Orders[L] {
+  const known: readonly string[] = list === 'plan-order' ? PLAN_ORDERS : ARCHIVE_ORDERS;
   try {
     const saved = localStorage.getItem(list);
-    return PLAN_ORDERS.find((o) => o === saved) ?? fallback;
+    return saved !== null && known.includes(saved) ? (saved as Orders[L]) : fallback;
   } catch {
     return fallback; // private mode
   }
 }
 
-export function saveOrder(list: OrderedList, order: PlanOrder) {
+export function saveOrder<L extends keyof Orders>(list: L, order: Orders[L]) {
   try {
     localStorage.setItem(list, order);
   } catch {

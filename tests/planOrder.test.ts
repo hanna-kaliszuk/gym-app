@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Weekday } from '../src/core/db/types';
-import { sortActivities, sortPlans, type PlanOrder } from '../src/core/domain/planOrder';
+import { sortArchived, sortPlans, type ArchiveOrder, type PlanOrder } from '../src/core/domain/planOrder';
 
 let created = 0;
 /** minutes: null = no finished workout yet, so the time is only the default hour. */
@@ -40,19 +40,18 @@ it('does not change the list it gets', () => {
   expect(rows).toEqual(before);
 });
 
-it('activities in the same way; without a duration always last by time', () => {
-  const activity = (name: string, weekdays: Weekday[], durationMin?: number) => ({
-    id: name,
-    name,
-    weekdays,
-    archived: true,
-    ...(durationMin === undefined ? {} : { durationMin }),
+it('the archive: also what was done or archived most recently; never, or not known, is last', () => {
+  const item = (name: string, weekdays: Weekday[], minutes: number | null, lastAt: number | null, archivedAt?: number) => ({
+    thing: { id: name, name, weekdays, ...(archivedAt === undefined ? {} : { archivedAt }) },
+    minutes,
+    lastAt,
   });
-  const all = [activity('Basen', [2], 60), activity('Bieganie', [0, 6]), activity('Yoga', [1], 30)];
-  const names = (o: PlanOrder) => sortActivities(all, o).map((a) => a.name);
-  expect(names('days')).toEqual(['Bieganie', 'Yoga', 'Basen']);
-  expect(names('days-desc')).toEqual(['Bieganie', 'Basen', 'Yoga']);
-  expect(names('time')).toEqual(['Yoga', 'Basen', 'Bieganie']);
-  expect(names('time-desc')).toEqual(['Basen', 'Yoga', 'Bieganie']);
-  expect(names('name-desc')).toEqual(['Yoga', 'Bieganie', 'Basen']);
+  const all = [item('Yoga', [1], 30, 5, 100), item('Bieganie', [0, 6], null, null), item('Basen', [2], 60, 9), item('Tenis', [3], 90, null, 200)];
+  const names = (o: ArchiveOrder) => sortArchived(all, o).map((a) => a.thing.name);
+  expect(names('days')).toEqual(['Bieganie', 'Yoga', 'Basen', 'Tenis']);
+  expect(names('time')).toEqual(['Yoga', 'Basen', 'Tenis', 'Bieganie']);
+  expect(names('time-desc')).toEqual(['Tenis', 'Basen', 'Yoga', 'Bieganie']);
+  expect(names('name-desc')).toEqual(['Yoga', 'Tenis', 'Bieganie', 'Basen']);
+  expect(names('done')).toEqual(['Basen', 'Yoga', 'Bieganie', 'Tenis']);
+  expect(names('archived')).toEqual(['Tenis', 'Yoga', 'Basen', 'Bieganie']);
 });

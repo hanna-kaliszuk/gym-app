@@ -147,7 +147,7 @@ export type {
 } from './db/types';
 export { sideOfSet, type WorkoutView } from './domain/workoutView';
 export type { PlanTime } from './domain/planTime';
-export { PLAN_ORDERS, sortActivities, sortPlans, type PlanOrder } from './domain/planOrder';
+export { ARCHIVE_ORDERS, PLAN_ORDERS, sortArchived, sortPlans, type Archived, type ArchiveOrder, type PlanOrder } from './domain/planOrder';
 export type { ChartMetric } from './domain/records';
 export type { MetricSummary, RecordEvent } from './domain/progress';
 export type { WeekDay, WeekSummary } from './domain/weekSummary';

@@ -1,4 +1,4 @@
-import type { Activity, Plan } from '../db/types';
+import type { Plan, Weekday } from '../db/types';
 import type { PlanTime } from './planTime';
 import { plansByDay } from './queue';
 
@@ -34,12 +34,30 @@ export function sortPlans<R extends Row>(rows: R[], order: PlanOrder): R[] {
   return [...sorted, ...rest];
 }
 
-/** The same for activities; one without a duration has no time. */
-export function sortActivities(activities: Activity[], order: PlanOrder): Activity[] {
-  const rows = activities.map((activity) => ({
-    activity,
-    plan: { ...activity, createdAt: 0 },
-    time: { minutes: activity.durationMin ?? 0, workouts: activity.durationMin === undefined ? 0 : 1 },
+/** The orders of „Archiwum”: also what was done, or archived, most recently first. */
+export const ARCHIVE_ORDERS = [...PLAN_ORDERS, 'done', 'archived'] as const;
+export type ArchiveOrder = (typeof ARCHIVE_ORDERS)[number];
+
+/** A plan, an exercise or an activity, with what it can be sorted by. */
+export interface Archived<T> {
+  thing: T;
+  /** How long it takes; null = not known, or it has no time. */
+  minutes: number | null;
+  /** When it was last done; null = never. */
+  lastAt: number | null;
+}
+type Thing = { id: string; name: string; weekdays?: Weekday[]; archivedAt?: number };
+
+/** As sortPlans: what an order says nothing about is always last, by name. */
+export function sortArchived<T extends Thing, R extends Archived<T>>(rows: (R & Archived<T>)[], order: ArchiveOrder): R[] {
+  const wrapped = rows.map((row) => ({
+    row,
+    plan: { id: row.thing.id, name: row.thing.name, weekdays: row.thing.weekdays ?? [], createdAt: 0 },
+    time: { minutes: row.minutes ?? 0, workouts: row.minutes === null ? 0 : 1 },
   }));
-  return sortPlans(rows, order).map((r) => r.activity);
+  if (order !== 'done' && order !== 'archived') return sortPlans(wrapped, order).map((w) => w.row);
+  const at = (r: R) => (order === 'done' ? r.lastAt : r.thing.archivedAt) ?? -Infinity;
+  return sortPlans(wrapped, 'name')
+    .map((w) => w.row)
+    .sort((a, b) => (at(a) === at(b) ? 0 : at(b) - at(a)));
 }

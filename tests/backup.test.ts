@@ -222,7 +222,7 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
   });
 
   it('an archived plan is accepted, but only as yes or no', () => {
-    json.tables.plans = [{ id: 'p', name: 'Góra', weekdays: [1], items: [], archived: true }];
+    json.tables.plans = [{ id: 'p', name: 'Góra', weekdays: [1], items: [], archived: true, archivedAt: 1000 }];
     expect(() => parse()).not.toThrow();
     json.tables.plans![0]!.archived = 'yes';
     expect(() => parse()).toThrow(/plans, wiersz 1, pole/);
