@@ -106,6 +106,8 @@ const FIELDS = {
       }),
     ),
     setsDeleted: optional(bool),
+    addedLater: optional(bool),
+    hourUnknown: optional(bool),
     pauses: optional(list(object({ from: time, to: optional(time) }))),
   },
   sets: {

@@ -27,16 +27,16 @@ describe('history of one day', () => {
     const sessions = [
       session('late', at(25, 23, 59)),
       session('early', at(25, 0, 0), { pauses: [{ from: at(25, 0, 10), to: at(25, 0, 18) }] }),
-      session('unknown', at(25, 12), { endedAt: undefined }),
+      session('unknown', at(25, 12), { endedAt: undefined, addedLater: true, hourUnknown: true }),
       session('before', at(24, 23, 59)),
       session('after', at(26, 0, 0)),
       session('active', at(25, 10), { status: 'active' }),
     ];
     const sets = ['early', 'early', 'late', 'after'].map((sessionId) => ({ sessionId }));
     expect(dayHistory('2026-12-25', sessions, sets, [], []).workouts).toEqual([
-      { sessionId: 'early', planName: 'early', startedAt: at(25, 0, 0), minutes: 50, setCount: 2 },
-      { sessionId: 'unknown', planName: 'unknown', startedAt: at(25, 12), minutes: null, setCount: 0 },
-      { sessionId: 'late', planName: 'late', startedAt: at(25, 23, 59), minutes: 58, setCount: 1 },
+      { sessionId: 'early', planName: 'early', startedAt: at(25, 0, 0), hourKnown: true, minutes: 50, setCount: 2 },
+      { sessionId: 'unknown', planName: 'unknown', startedAt: at(25, 12), hourKnown: false, minutes: null, setCount: 0 },
+      { sessionId: 'late', planName: 'late', startedAt: at(25, 23, 59), hourKnown: true, minutes: 58, setCount: 1 },
     ]);
   });
 
