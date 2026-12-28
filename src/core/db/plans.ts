@@ -319,11 +319,19 @@ export async function createActivity(db: GymDB, input: ActivityInput): Promise<A
   });
 }
 
-/** A one-off activity (see Activity.onceOn), ticked off at once. Returns a Polish error, or null. */
-export async function createOneOffActivity(db: GymDB, input: Omit<ActivityInput, 'weekdays'>, now: number): Promise<string | null> {
-  const date = dateKey(new Date(now));
+/**
+ * A one-off activity (see Activity.onceOn), ticked off at once: today, or on the past day `date`.
+ * Returns a Polish error, or null.
+ */
+export async function createOneOffActivity(
+  db: GymDB,
+  input: Omit<ActivityInput, 'weekdays'>,
+  now: number,
+  date = dateKey(new Date(now)),
+): Promise<string | null> {
+  checkPastDay(date, now);
   return db.transaction('rw', [db.activities, db.activityChecks], async () => {
-    // Its name must differ from everything that can be on today's list. It needs no days.
+    // Its name must differ from everything that can be on the list of that day. It needs no days.
     const existing = (await db.activities.toArray()).map((x) => (x.onceOn === date ? { ...x, archived: false } : x));
     const err = validateActivity({ ...input, weekdays: [0] }, existing);
     if (err) return err;
@@ -377,6 +385,33 @@ export async function deleteActivity(db: GymDB, id: string): Promise<void> {
     }
     await db.activityChecks.delete([id, activity.onceOn]);
     await db.activities.delete(id);
+  });
+}
+
+/** Only what already happened can be recorded: a day until today, written as in the database. */
+export function checkPastDay(date: string, now: number): void {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  if (dateKey(new Date(y, m - 1, d)) !== date) throw new Error('Nieprawidłowa data');
+  if (date > dateKey(new Date(now))) throw new Error('Ten dzień jeszcze nie nadszedł');
+}
+
+/** An activity in use was done on this day, whatever its weekdays; already ticked, it stays as it was. */
+export async function addDoneActivity(db: GymDB, id: string, date: string, now: number): Promise<void> {
+  checkPastDay(date, now);
+  await db.transaction('rw', [db.activities, db.activityChecks], async () => {
+    const activity = await db.activities.get(id);
+    if (!activity || activity.archived) throw new Error('Nie ma takiej aktywności');
+    if (await db.activityChecks.get([id, date])) return;
+    await db.activityChecks.add({ activityId: id, date, checkedAt: now });
+  });
+}
+
+/** It was not done on this day after all: other days and the plan of the week stay as they are. */
+export async function removeDoneActivity(db: GymDB, id: string, date: string): Promise<void> {
+  await db.transaction('rw', [db.activities, db.activityChecks], async () => {
+    await db.activityChecks.delete([id, date]);
+    // A one-off one is nowhere else than on the list of its day.
+    if ((await db.activities.get(id))?.onceOn === date) await db.activities.delete(id);
   });
 }
 

@@ -77,7 +77,7 @@ export { useDaysDone } from './api/calendar';
 export { calendarMonth, recentWeeks, type CalendarDay, type CalendarMonth, type DayKind, type DaysDone } from './domain/calendar';
 
 // The history of one day
-export { useDayHistory } from './api/day';
+export { useDayHistory, addDoneActivity, removeDoneActivity } from './api/day';
 export type { DayActivity, DayHistory, DayWorkout } from './domain/dayHistory';
 
 // Postępy: the weekly goal and the streak

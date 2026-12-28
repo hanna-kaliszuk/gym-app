@@ -41,8 +41,9 @@ export async function saveActivity(input: p.ActivityInput, id?: string): Promise
   return null;
 }
 
-/** A new one-off activity, ticked off today and on no other day. Returns a Polish error, or null. */
-export const addOneOffActivity = (input: Omit<p.ActivityInput, 'weekdays'>) => p.createOneOffActivity(db, input, Date.now());
+/** A new one-off activity, ticked off today (or on the past day `date`) and on no other day. Returns a Polish error, or null. */
+export const addOneOffActivity = (input: Omit<p.ActivityInput, 'weekdays'>, date?: string) =>
+  p.createOneOffActivity(db, input, Date.now(), date);
 
 /** Removes a regular activity from all days (ticked ones stay in history), or a one-off one from today. */
 export const deleteActivity = (id: string) => p.deleteActivity(db, id);

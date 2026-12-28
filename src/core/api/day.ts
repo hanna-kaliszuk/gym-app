@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
+import * as p from '../db/plans';
 import { dayHistory, type DayHistory } from '../domain/dayHistory';
 
 /** Workouts and activities of one day ('YYYY-MM-DD'). `undefined` while loading. */
@@ -16,3 +17,8 @@ export function useDayHistory(date: string): DayHistory | undefined {
     [date],
   );
 }
+
+/** An activity in use was done on `date`, today or earlier. Throws with a Polish message. */
+export const addDoneActivity = (id: string, date: string) => p.addDoneActivity(db, id, date, Date.now());
+/** Only from this day; the activity itself and its other days stay. */
+export const removeDoneActivity = (id: string, date: string) => p.removeDoneActivity(db, id, date);
