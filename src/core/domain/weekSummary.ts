@@ -6,11 +6,12 @@ type SetOwner = Pick<SetLog, 'sessionId'>;
 
 /**
  * Workouts that count towards the week: finished, with at least one saved set. One without sets
- * (e.g. finished by mistake) does not count, the same as in the calendar.
+ * (e.g. finished by mistake) does not count, the same as in the calendar. One whose sets were
+ * deleted later, together with their exercise, still does.
  */
 export function countedWorkouts(sessions: Session[], sets: SetOwner[]): Session[] {
   const withSets = new Set(sets.map((s) => s.sessionId));
-  return sessions.filter((s) => s.status === 'done' && withSets.has(s.id));
+  return sessions.filter((s) => s.status === 'done' && (withSets.has(s.id) || s.setsDeleted));
 }
 
 export interface WeekDay {

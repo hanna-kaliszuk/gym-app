@@ -95,6 +95,7 @@
   --shadow-tile: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--shadow-drop); /* on a coloured card */
   --shadow-low: inset 0 1px 0 #ffffff, 0 5px 12px rgba(88, 54, 30, 0.13), 0 1px 3px rgba(88, 54, 30, 0.1); /* tiles in a list, cards in windows */
   --shadow-well: inset 0 1px 3px rgba(88, 54, 30, 0.22), inset 0 0 0 1px rgba(88, 54, 30, 0.28); /* a sunken field */
+  --shadow-edge: 6px 0 12px -4px rgba(88, 54, 30, 0.28); /* a row pulled aside, over the buttons under it */
   /* The start button; pressed, it sinks. */
   --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(150, 58, 12, 0.28);
   --shadow-action-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(150, 58, 12, 0.28);
@@ -142,6 +143,7 @@
   --shadow-surface: inset 0 1px 0 rgba(255, 232, 210, 0.1), var(--shadow-drop);
   --shadow-low: inset 0 1px 0 rgba(255, 232, 210, 0.1), 0 5px 12px rgba(0, 0, 0, 0.26), 0 1px 3px rgba(0, 0, 0, 0.24);
   --shadow-well: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 232, 210, 0.2);
+  --shadow-edge: 6px 0 12px -4px rgba(0, 0, 0, 0.6);
   --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.38);
   --shadow-action-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(0, 0, 0, 0.38);
   --shadow-danger: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(90, 20, 36, 0.22), 0 8px 18px rgba(0, 0, 0, 0.45),

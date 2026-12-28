@@ -102,6 +102,7 @@ const FIELDS = {
         chosen: optional(object({ exIdx: whole(0, 10_000), load: nullable(num) })),
       }),
     ),
+    setsDeleted: optional(bool),
     pauses: optional(list(object({ from: time, to: optional(time) }))),
   },
   sets: {
@@ -116,7 +117,7 @@ const FIELDS = {
     side: optional(oneOf('L', 'P')),
     restBeforeSec: optional(nullable(num)),
   },
-  activities: { id, name: text, weekdays: list(weekday), durationMin: optional(num), onceOn: optional(day), archived: bool },
+  activities: { id, name: text, weekdays: list(weekday), durationMin: optional(num), onceOn: optional(day), archived: bool, inArchive: optional(bool) },
   activityChecks: { activityId: id, date: day, checkedAt: optional(time) },
   metrics: { id, name: text, unit: oneOf('kg', 'cm'), builtin: optional(bool), archived: optional(bool), order: num },
   measurements: { id, metricId: id, date: day, value: num },

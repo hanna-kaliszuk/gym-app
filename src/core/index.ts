@@ -93,9 +93,12 @@ export {
 // Ustawienia: activities, theme, plan import, backup, updates
 export {
   useActivities,
+  useArchivedActivities,
   saveActivity,
   addOneOffActivity,
   deleteActivity,
+  archiveActivity,
+  restoreActivity,
   addActivityToDay,
   removeActivityFromDay,
   saveTheme,

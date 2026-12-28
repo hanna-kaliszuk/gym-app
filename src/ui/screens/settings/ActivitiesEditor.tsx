@@ -3,14 +3,14 @@ import { useActivities, type Activity } from '../../../core';
 import { formatWeekdays } from '../../format';
 import { StatusCard } from '../../components';
 import { SwipeRow } from '../../SwipeRow';
-import { ActivityForm, DeleteActivity, useDeleteActivity } from '../ActivityWindows';
+import { ActivityForm, ArchiveActivity, DeleteActivity, useDeleteActivity } from '../ActivityWindows';
 
 /** Activities to tick off (spec §9): no timer, editable, user's own can be added. */
 export function ActivitiesEditor() {
   const activities = useActivities();
   const [editing, setEditing] = useState<Activity | 'new' | null>(null);
-  const [asking, setAsking] = useState<Activity | null>(null);
-  const { leaving, remove, error } = useDeleteActivity();
+  const [asking, setAsking] = useState<{ to: 'archive' | 'delete'; activity: Activity } | null>(null);
+  const { leaving, remove, archive, error } = useDeleteActivity();
   if (!activities) return null;
 
   return (
@@ -20,7 +20,12 @@ export function ActivitiesEditor() {
       ) : (
         <ul className="list surface-list">
           {activities.map((a) => (
-            <SwipeRow key={a.id} leaving={a.id === leaving} onSwipe={() => setAsking(a)}>
+            <SwipeRow
+              key={a.id}
+              leaving={a.id === leaving}
+              onArchive={() => setAsking({ to: 'archive', activity: a })}
+              onDelete={() => setAsking({ to: 'delete', activity: a })}
+            >
               <button onClick={() => setEditing(a)}>
                 <span className="activity-name">
                   {a.name}
@@ -45,15 +50,29 @@ export function ActivitiesEditor() {
             setEditing(null);
             remove(editing);
           }}
+          onArchive={() => {
+            setEditing(null);
+            archive(editing);
+          }}
           onClose={() => setEditing(null)}
         />
       )}
-      {asking && (
+      {asking?.to === 'archive' && (
+        <ArchiveActivity
+          activity={asking.activity}
+          onArchive={() => {
+            setAsking(null);
+            archive(asking.activity);
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking?.to === 'delete' && (
         <DeleteActivity
-          activity={asking}
+          activity={asking.activity}
           onDelete={() => {
             setAsking(null);
-            remove(asking);
+            remove(asking.activity);
           }}
           onClose={() => setAsking(null)}
         />

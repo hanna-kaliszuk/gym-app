@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type HTMLAttributes, type ReactNode } from 'react';
 import {
   archiveExercise,
+  deleteExercise,
   formatNumber,
   parseNumber,
   saveExercise,
@@ -11,7 +12,7 @@ import {
 } from '../../../core';
 import { BackLink, CheckIcon } from '../../components';
 import { useTitle } from '../../title';
-import { ArchiveExercise } from './ExerciseWindows';
+import { ArchiveExercise, DeleteExercise } from './ExerciseWindows';
 
 export const TYPE_LABEL: Record<ExerciseType, string> = {
   weight: 'Ciężar i powtórzenia',
@@ -53,7 +54,7 @@ export function ExerciseForm({
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [archiving, setArchiving] = useState(false);
+  const [asking, setAsking] = useState<'archive' | 'delete' | null>(null);
   const usage = useExerciseUsage(exercise?.id);
   useTitle(exercise?.name ?? 'Nowe ćwiczenie');
   useLayoutEffect(() => window.scrollTo(0, 0), []);
@@ -93,13 +94,13 @@ export function ExerciseForm({
     setSaving(false);
   }
 
-  async function archive(id: string) {
-    setArchiving(false);
+  async function leave(action: Promise<void>, failed: string) {
+    setAsking(null);
     try {
-      await archiveExercise(id);
+      await action;
       onDone();
     } catch {
-      setFailure('Nie udało się zarchiwizować. Spróbuj jeszcze raz.');
+      setFailure(failed);
     }
   }
 
@@ -201,12 +202,28 @@ export function ExerciseForm({
         {isNew ? 'Dodaj ćwiczenie' : 'Zapisz'}
       </button>
       {exercise && (
-        <button className="btn quiet danger-text" onClick={() => setArchiving(true)}>
-          Archiwizuj ćwiczenie
-        </button>
+        <>
+          <button className="btn quiet" onClick={() => setAsking('archive')}>
+            Archiwizuj ćwiczenie
+          </button>
+          <button className="btn quiet danger-text" onClick={() => setAsking('delete')}>
+            Usuń ćwiczenie
+          </button>
+        </>
       )}
-      {exercise && archiving && (
-        <ArchiveExercise exercise={exercise} onArchive={() => void archive(exercise.id)} onClose={() => setArchiving(false)} />
+      {exercise && asking === 'archive' && (
+        <ArchiveExercise
+          exercise={exercise}
+          onArchive={() => void leave(archiveExercise(exercise.id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.')}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {exercise && asking === 'delete' && (
+        <DeleteExercise
+          exercise={exercise}
+          onDelete={() => void leave(deleteExercise(exercise.id), 'Nie udało się usunąć. Spróbuj jeszcze raz.')}
+          onClose={() => setAsking(null)}
+        />
       )}
     </div>
   );

@@ -107,7 +107,7 @@ function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHom
           {today.length > 0 ? (
             <ul className="list surface-list">
               {today.map(({ activity: a, done }) => (
-                <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onSwipe={() => setAsking(a)} />
+                <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
               ))}
             </ul>
           ) : (
@@ -216,12 +216,12 @@ function ActivityRow({
   activity: a,
   checked,
   leaving,
-  onSwipe,
+  onDelete,
 }: {
   activity: Activity;
   checked: boolean;
   leaving: boolean;
-  onSwipe: () => void;
+  onDelete: () => void;
 }) {
   const [on, setOn] = useState(checked);
   useEffect(() => setOn(checked), [checked]);
@@ -236,7 +236,7 @@ function ActivityRow({
   }
 
   return (
-    <SwipeRow leaving={leaving} onSwipe={onSwipe}>
+    <SwipeRow leaving={leaving} onDelete={onDelete}>
       <button aria-pressed={on} onClick={() => void toggle()}>
         <span className="activity-mark" aria-hidden="true">
           <span>
@@ -281,7 +281,7 @@ function OtherActivity({ data, leaving, onDelete }: { data: TrainingHome; leavin
           <h2>Dodaj kolejną aktywność</h2>
           <ul className="list surface-list">
             {shown.map(({ activity: a, done }) => (
-              <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onSwipe={() => setAsking(a)} />
+              <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
             ))}
             <li className="tap-row">
               <button className="add-row" onClick={() => setStep('new')}>

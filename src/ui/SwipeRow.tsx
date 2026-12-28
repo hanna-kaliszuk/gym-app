@@ -1,15 +1,23 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { TrashIcon } from './components';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { BoxIcon, TrashIcon, useDialogOpen } from './components';
 
 /**
  * In px. A finger has to go START to the left, clearly more sideways than up or down, before the
- * row moves at all: a light or shaky touch must not show what is under it. Then the row follows it, at most
- * FARTHEST; let go past ENOUGH, it counts.
+ * row moves at all: a light or shaky touch must not show what is under it. An open row moves sooner.
  */
 const START = 28;
-const ENOUGH = 88;
-const FARTHEST = 140;
+const START_OPEN = 10;
+/** Of the way: let go past it, the row stays open. */
+const ENOUGH = 0.4;
+/** In px between two moves: let go this fast, a smaller part of the way is enough. */
+const FLICK = 6;
+const ENOUGH_FLICK = 0.2;
 
+/** In px: a button and the space around it, as .swipe-under in theme.css. */
+const BUTTON = 80;
+const SPACE = 6;
+
+const SLIDE_MS = 280; // as long as .swipe-content in theme.css
 const FOLD_MS = 220; // as long as .swipe-row.leaving in theme.css
 
 /** A row that goes away: it folds up (`leaving` = its id), then `action` runs. Ask first. */
@@ -37,82 +45,128 @@ export function useLeavingRow() {
 }
 
 /**
- * A row of a list, swiped to the left to delete it: „Usuń” (or another `label`) shows under it. The
- * row itself does nothing: `onSwipe` asks first. `leaving`: gone from the list, folds up.
+ * A row of a list. Swiped to the left it stays open, with „Usuń” (and „Archiwizuj”) under it; only a
+ * tap on one of them does something, and that is to ask first. A tap anywhere else, a swipe back or
+ * the end of the question closes it, so at most one is open. `leaving`: gone from the list, folds up.
  */
 export function SwipeRow({
-  onSwipe,
+  onDelete,
+  onArchive,
   leaving = false,
-  label = 'Usuń',
-  icon = <TrashIcon />,
   children,
 }: {
-  onSwipe: () => void;
+  onDelete: () => void;
+  onArchive?: () => void;
   leaving?: boolean;
-  label?: string;
-  icon?: ReactNode;
   children: ReactNode;
 }) {
+  const width = onArchive ? 2 * BUTTON + 3 * SPACE : BUTTON + 2 * SPACE;
   const [x, setX] = useState(0);
   const [dragging, setDragging] = useState(false);
-  // The label stays under the row until it is back in its place.
   const [open, setOpen] = useState(false);
+  // The buttons are there until the row is back in its place.
+  const [shown, setShown] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
+  const last = useRef({ x: 0, by: 0 });
   const moved = useRef(false);
+  const asking = useDialogOpen();
+
+  function settle(toOpen: boolean) {
+    setDragging(false);
+    setOpen(toOpen);
+    setX(toOpen ? -width : 0);
+  }
+
+  useEffect(() => {
+    if (!shown || dragging || x < 0) return;
+    const timer = window.setTimeout(() => setShown(false), SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [shown, dragging, x]);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      const target = e.target as Element;
+      // A touch in the question over the list is not „anywhere else”: its end closes the row.
+      if (!row.current?.contains(target) && target.closest('dialog') === row.current?.closest('dialog')) settle(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  });
+
+  // The question was answered with „Anuluj”. Confirmed, the row folds up as it is.
+  const wasAsking = useRef(asking);
+  useEffect(() => {
+    if (wasAsking.current && !asking && !leaving) settle(false);
+    wasAsking.current = asking;
+  });
 
   function down(e: PointerEvent) {
     if (!e.isPrimary || e.button !== 0) return;
     from.current = { x: e.clientX, y: e.clientY };
+    last.current = { x: e.clientX, by: 0 };
     moved.current = false;
   }
 
   function move(e: PointerEvent) {
     if (!from.current || !e.isPrimary) return;
     const dx = e.clientX - from.current.x;
+    const start = open ? START_OPEN : START;
     if (!moved.current) {
       // Not yet a swipe, or the list is being scrolled.
-      if (-dx < START || -dx < 2 * Math.abs(e.clientY - from.current.y)) return;
+      const sideways = open ? Math.abs(dx) : -dx;
+      if (sideways < start || sideways < 2 * Math.abs(e.clientY - from.current.y)) return;
       moved.current = true;
+      from.current.x += Math.sign(dx) * start; // from its place, without a jump
       e.currentTarget.setPointerCapture(e.pointerId);
       setDragging(true);
+      setShown(true);
     }
-    const next = Math.max(-FARTHEST, Math.min(0, dx + START)); // from its place, without a jump
-    setX(next);
-    if (next < 0) setOpen(true);
+    last.current = { x: e.clientX, by: e.clientX - last.current.x };
+    const next = Math.min(0, (open ? -width : 0) + e.clientX - from.current.x);
+    setX(next < -width ? -width + (next + width) / 4 : next); // past its place it resists
   }
 
-  function end(swiped: boolean) {
+  function end(done: boolean) {
+    if (!from.current) return;
     from.current = null;
-    setDragging(false);
-    setX(0);
-    if (x === 0) setOpen(false);
-    if (swiped) onSwipe();
+    if (!moved.current) return;
+    const { by } = last.current;
+    settle(done ? by <= FLICK && x < -width * (by < -FLICK ? ENOUGH_FLICK : ENOUGH) : open);
   }
 
   return (
     <li
-      className={`tap-row swipe-row ${leaving ? 'leaving' : ''}`}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={() => end(x < -ENOUGH)}
-      onPointerCancel={() => end(false)}
-      // The end of a swipe is not a tap.
-      onClickCapture={(e) => {
-        if (moved.current) e.stopPropagation();
-        moved.current = false;
-      }}
+      ref={row}
+      className={`tap-row swipe-row ${leaving ? 'leaving' : ''} ${dragging ? 'dragging' : ''}`}
+      style={shown ? ({ '--x': `${-x}px`, '--open': Math.min(1, -x / width) } as CSSProperties) : undefined}
     >
-      {open && (
-        <span className="swipe-under" aria-hidden="true">
-          {icon}
-          {label}
-        </span>
+      {shown && (
+        <div className={`swipe-under ${open ? 'ready' : ''}`}>
+          {onArchive && (
+            <button className="swipe-act" onClick={onArchive}>
+              <BoxIcon />
+              Archiwizuj
+            </button>
+          )}
+          <button className="swipe-act delete" onClick={onDelete}>
+            <TrashIcon />
+            Usuń
+          </button>
+        </div>
       )}
       <div
-        className={`swipe-content ${dragging ? 'dragging' : ''} ${open ? 'open' : ''}`}
-        style={x < 0 ? { transform: `translateX(${x}px)` } : undefined}
-        onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && x === 0) setOpen(false);
+        className={`swipe-content ${shown ? 'open' : ''}`}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={() => end(true)}
+        onPointerCancel={() => end(false)}
+        // The end of a swipe is not a tap, and a tap on an open row only closes it.
+        onClickCapture={(e) => {
+          if (moved.current || open) e.stopPropagation();
+          if (!moved.current && open) settle(false);
+          moved.current = false;
         }}
       >
         {children}

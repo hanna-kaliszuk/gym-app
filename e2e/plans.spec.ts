@@ -382,8 +382,10 @@ test('the page of a day: add and delete, only on this day', async ({ page }) => 
     await page.mouse.move(box.x + 250, y);
     await page.mouse.down();
     await page.mouse.move(box.x + 100, y, { steps: 8 });
-    await expect(row).toContainText('Usuń');
     await page.mouse.up();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0); // nothing happens yet
+    await expect(row.getByRole('button', { name: 'Archiwizuj' })).toHaveCount(0);
+    await row.getByRole('button', { name: 'Usuń', exact: true }).click();
   };
 
   // An extra plan put on Tuesday, next to nothing; the day has Yoga
@@ -693,28 +695,50 @@ test('exercises in settings: find, add, edit, archive with a swipe, restore, del
   await expect(page.getByText('Nie ma takich ćwiczeń.')).toBeVisible();
   await page.getByLabel('Szukaj ćwiczenia').fill('');
 
-  // Swiped to the left: asks first
-  const swipe = async (name: string) => {
+  // Swiped to the left: two buttons, and only a tap on one of them asks
+  const swipe = async (name: string, tap?: 'Usuń' | 'Archiwizuj') => {
     const box = (await row(name).boundingBox())!;
     const y = box.y + box.height / 2;
     await page.mouse.move(box.x + 250, y);
     await page.mouse.down();
     await page.mouse.move(box.x + 100, y, { steps: 8 });
-    await expect(row(name)).toContainText('Archiwizuj');
     await page.mouse.up();
+    await expect(page.locator('.swipe-under.ready')).toHaveCount(1); // stays open, only this one
+    await expect(question).toHaveCount(0);
+    if (tap) await row(name).getByRole('button', { name: tap, exact: true }).click();
   };
   const question = page.getByRole('alertdialog');
+  const under = page.locator('.swipe-under');
   await swipe('Lat pulldown');
-  await expect(question).toContainText('Lat pulldown zniknie z listy i z planów: Dół, Góra. Historia i rekordy zostaną.');
+  await expect(row('Lat pulldown').getByRole('button', { name: 'Archiwizuj' })).toBeVisible();
+  await swipe('Hollow hold'); // the other one closes
+  await expect(under).toHaveCount(1);
+  await row('Hollow hold').getByText('Hollow hold').click(); // only closes, does not open the exercise
+  await expect(under).toHaveCount(0);
+  await expect(title).toHaveText('Ćwiczenia');
+  await swipe('Lat pulldown');
+  await title.click(); // a tap elsewhere
+  await expect(under).toHaveCount(0);
+
+  await swipe('Lat pulldown', 'Archiwizuj');
+  await expect(question).toContainText('Lat pulldown zniknie z listy i z planów: Dół, Góra. Historia i rekordy zostaną');
   await question.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(under).toHaveCount(0);
   await expect(row('Lat pulldown')).toBeVisible();
-  await swipe('Lat pulldown');
+  await swipe('Lat pulldown', 'Archiwizuj');
   await question.getByRole('button', { name: 'Archiwizuj' }).click();
   await expect(row('Lat pulldown')).toHaveCount(0);
-  await swipe('Hollow hold');
+  await swipe('Hollow hold', 'Archiwizuj');
   await expect(question).toContainText('Hollow hold zniknie z listy. Historia');
   await question.getByRole('button', { name: 'Archiwizuj' }).click();
   await expect(row('Hollow hold')).toHaveCount(0);
+
+  // Deleted at once, never done: no word about its data
+  await swipe('Push-up', 'Usuń');
+  await expect(question.getByRole('heading', { name: 'Usunąć ćwiczenie?' })).toBeVisible();
+  await expect(question).toContainText('Tego nie da się cofnąć.');
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(row('Push-up')).toHaveCount(0);
 
   // The archive: one comes back (not to the plans), one is deleted for good, after a second question
   await openPage('Archiwum');
@@ -752,6 +776,8 @@ test('an activity is deleted by swiping it to the left, after a question', async
     await page.mouse.up();
   };
 
+  const tapDelete = (row: Locator) => row.getByRole('button', { name: 'Usuń', exact: true }).click();
+
   // A light touch does not move the row at all
   const box = (await rows.first().boundingBox())!;
   await page.mouse.move(box.x + 200, box.y + 28);
@@ -766,16 +792,20 @@ test('an activity is deleted by swiping it to the left, after a question', async
 
   // Too short: it slides back, and it was not a tap either
   const yoga = rows.filter({ hasText: 'Yoga' });
-  await swipe(yoga, 90);
+  await swipe(yoga, 40);
   await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.swipe-under')).toHaveCount(0);
   await expect(yoga.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
 
   await swipe(yoga, 140);
-  await expect(dialog.getByRole('heading', { name: 'Czy chcesz usunąć aktywność?' })).toBeVisible();
+  await expect(dialog).toHaveCount(0); // stays open and waits
+  await tapDelete(yoga);
+  await expect(dialog.getByRole('heading', { name: 'Usunąć aktywność?' })).toBeVisible();
   await expect(dialog).toContainText('Yoga zniknie ze wszystkich dni');
   const [question, screen] = [(await dialog.boundingBox())!, page.viewportSize()!];
   expect(Math.abs(question.y + question.height / 2 - screen.height / 2)).toBeLessThan(2); // in the middle
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(page.locator('.swipe-under')).toHaveCount(0);
   await expect(yoga.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
 
   // One-off: gone from today
@@ -784,6 +814,7 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await dialog.getByLabel('Nazwa').fill('Kajaki');
   await dialog.getByRole('button', { name: 'Dodaj', exact: true }).click();
   await swipe(rows.filter({ hasText: 'Kajaki' }), 140);
+  await tapDelete(rows.filter({ hasText: 'Kajaki' }));
   await expect(dialog).toContainText('Kajaki zniknie z dzisiejszej listy');
   await dialog.getByRole('button', { name: 'Usuń' }).click();
   await expect(rows).toHaveText([/^Yoga/]);
@@ -792,6 +823,7 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await page.getByRole('button', { name: 'Dodaj inną aktywność' }).click();
   await expect(dialog.getByRole('button', { name: 'Kajaki' })).toHaveCount(0);
   await swipe(dialog.locator('li', { hasText: 'Bieganie' }), 140);
+  await tapDelete(dialog.locator('li', { hasText: 'Bieganie' }));
   await dialog.getByRole('button', { name: 'Usuń' }).click();
   await expect(dialog.getByRole('heading', { name: 'Dodaj kolejną aktywność' })).toBeVisible();
   await expect(dialog.locator('li', { hasText: 'Bieganie' })).toHaveCount(0);
@@ -801,9 +833,25 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: /^Aktywności/ }).click();
   await expect(page.locator('li', { hasText: 'Bieganie' })).toHaveCount(0);
-  await swipe(page.locator('li', { hasText: 'Yoga' }), 140);
+  const yogaRow = page.locator('li', { hasText: 'Yoga' });
+  await swipe(yogaRow, 200);
+  await yogaRow.getByRole('button', { name: 'Archiwizuj' }).click();
+  await expect(dialog).toContainText('Przywrócisz ją z\u00a0Archiwum.');
+  await dialog.getByRole('button', { name: 'Archiwizuj' }).click();
+  await expect(yogaRow).toHaveCount(0);
+  await page.getByRole('button', { name: '‹ Ustawienia' }).click();
+  await page.getByRole('button', { name: 'Archiwum', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ćwiczenia' })).toHaveCount(0);
+  await yogaRow.getByRole('button').click();
+  await expect(dialog).toContainText('Yoga wróci na swoje dni: Wt, So.');
+  await dialog.getByRole('button', { name: 'Przywróć' }).click();
+  await expect(page.getByRole('heading', { name: 'Archiwum jest puste' })).toBeVisible();
+  await page.getByRole('button', { name: '‹ Ustawienia' }).click();
+  await page.getByRole('button', { name: /^Aktywności/ }).click();
+  await swipe(yogaRow, 200);
+  await tapDelete(yogaRow);
   await dialog.getByRole('button', { name: 'Usuń' }).click();
-  await expect(page.locator('li', { hasText: 'Yoga' })).toHaveCount(0);
+  await expect(yogaRow).toHaveCount(0);
   await tab(page, 'Dziś').click();
   await expect(page.getByText('Brak aktywności.')).toBeVisible();
   expect(errors).toEqual([]);

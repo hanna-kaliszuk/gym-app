@@ -1,23 +1,25 @@
-import { useState } from 'react';
 import { useExerciseUsage, type Exercise } from '../../../core';
 import { Dialog } from '../../components';
+
+/** " i z planów: Dół, Góra", or nothing. */
+const fromPlans = (names: string[]): string =>
+  names.length === 0 ? '' : ` i z planów: ${[...names].sort((a, b) => a.localeCompare(b, 'pl', { numeric: true })).join(', ')}`;
 
 /** The question before archiving: also from which plans the exercise disappears. */
 export function ArchiveExercise({ exercise, onArchive, onClose }: { exercise: Exercise; onArchive: () => void; onClose: () => void }) {
   const usage = useExerciseUsage(exercise.id);
   if (!usage) return null;
-  const plans = [...usage.usedIn].sort((a, b) => a.localeCompare(b, 'pl', { numeric: true }));
   return (
     <Dialog label="Zarchiwizować ćwiczenie?" className="window" role="alertdialog" onClose={onClose}>
       <h2>Zarchiwizować ćwiczenie?</h2>
       <p className="muted">
-        <strong>{exercise.name}</strong> zniknie z listy{plans.length > 0 && ` i z planów: ${plans.join(', ')}`}. Historia i rekordy zostaną.
+        <strong>{exercise.name}</strong> zniknie z listy{fromPlans(usage.usedIn)}. Historia i rekordy zostaną, a ćwiczenie przywrócisz z Archiwum.
       </p>
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn danger-btn" onClick={onArchive}>
+        <button className="btn" onClick={onArchive}>
           Archiwizuj
         </button>
       </div>
@@ -25,57 +27,39 @@ export function ArchiveExercise({ exercise, onArchive, onClose }: { exercise: Ex
   );
 }
 
-/** An archived exercise: back to the list, or, if it was never done, deleted for good (asks again). */
-export function RestoreExercise({
-  exercise,
-  onRestore,
-  onDelete,
-  onClose,
-}: {
-  exercise: Exercise;
-  onRestore: () => void;
-  onDelete: () => void;
-  onClose: () => void;
-}) {
+/** The question before deleting for good: with history, all of it goes too. Not during a workout with it. */
+export function DeleteExercise({ exercise, onDelete, onClose }: { exercise: Exercise; onDelete: () => void; onClose: () => void }) {
   const usage = useExerciseUsage(exercise.id);
-  const [deleting, setDeleting] = useState(false);
   if (!usage) return null;
-  if (deleting)
+  if (usage.inActiveWorkout)
     return (
-      <Dialog key="delete" label="Usunąć na zawsze?" className="window" role="alertdialog" onClose={onClose}>
-        <h2>Usunąć na zawsze?</h2>
+      <Dialog key="wait" label="Teraz nie można usunąć" className="window" role="alertdialog" onClose={onClose}>
+        <h2>Teraz nie można usunąć</h2>
         <p className="muted">
-          <strong>{exercise.name}</strong> nie ma historii. Tego nie da się cofnąć.
+          <strong>{exercise.name}</strong> jest w trwającym treningu. Usuniesz je po jego zakończeniu.
         </p>
-        <div className="row even">
-          <button className="btn secondary cancel" onClick={() => setDeleting(false)}>
-            Anuluj
-          </button>
-          <button className="btn danger-btn" onClick={onDelete}>
-            Usuń
-          </button>
-        </div>
+        <button className="btn secondary cancel only" onClick={onClose}>
+          Zamknij
+        </button>
       </Dialog>
     );
+  const title = usage.hasHistory ? 'Usunąć ćwiczenie i\u00a0jego dane?' : 'Usunąć ćwiczenie?';
   return (
-    <Dialog key="restore" label="Przywrócić ćwiczenie?" className="window" onClose={onClose}>
-      <h2>Przywrócić ćwiczenie?</h2>
+    <Dialog key="ask" label={title} className="window" role="alertdialog" onClose={onClose}>
+      <h2>{title}</h2>
       <p className="muted">
-        <strong>{exercise.name}</strong> wróci na listę ćwiczeń. Do planów dodasz je ręcznie.
+        <strong>{exercise.name}</strong> zniknie na zawsze{exercise.archived ? '' : ` z listy${fromPlans(usage.usedIn)}`}.{' '}
+        {usage.hasHistory && 'Usunięte zostaną też wszystkie jego dane: serie, historia i\u00a0rekordy. '}
+        <strong>Tego nie da się cofnąć.</strong>
       </p>
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn" onClick={onRestore}>
-          Przywróć
+        <button className="btn danger-btn" onClick={onDelete}>
+          Usuń
         </button>
       </div>
-      {!usage.hasHistory && (
-        <button className="btn quiet danger-text" onClick={() => setDeleting(true)}>
-          Usuń na zawsze
-        </button>
-      )}
     </Dialog>
   );
 }

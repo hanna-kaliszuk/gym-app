@@ -1,24 +1,25 @@
 import { useState } from 'react';
-import { addOneOffActivity, deleteActivity, saveActivity, type Activity, type ActivityInput, type Weekday } from '../../core';
-import { Dialog, TrashIcon, WeekdayChips } from '../components';
+import { addOneOffActivity, archiveActivity, deleteActivity, saveActivity, type Activity, type ActivityInput, type Weekday } from '../../core';
+import { BoxIcon, Dialog, TrashIcon, WeekdayChips } from '../components';
 import { useLeavingRow } from '../SwipeRow';
 import { FROM_DAY, RemoveActivity } from './RemoveFromDay';
 
-/** Deleting an activity: its row folds up (`leaving` = its id), then it is gone. Ask first (DeleteActivity). */
+/** Deleting or archiving an activity: its row folds up (`leaving` = its id), then it is gone. Ask first. */
 export function useDeleteActivity() {
   const { leaving, leave, error } = useLeavingRow();
   const remove = ({ id }: Activity) => leave(id, () => deleteActivity(id), 'Nie udało się usunąć. Spróbuj jeszcze raz.');
-  return { leaving, remove, error };
+  const archive = ({ id }: Activity) => leave(id, () => archiveActivity(id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.');
+  return { leaving, remove, archive, error };
 }
 
 /** The question before deleting. */
 export function DeleteActivity({ activity, onDelete, onClose }: { activity: Activity; onDelete: () => void; onClose: () => void }) {
   return (
-    <Dialog label="Czy chcesz usunąć aktywność?" className="window" role="alertdialog" onClose={onClose}>
-      <h2>Czy chcesz usunąć aktywność?</h2>
+    <Dialog label="Usunąć aktywność?" className="window" role="alertdialog" onClose={onClose}>
+      <h2>Usunąć aktywność?</h2>
       <p className="muted">
         <strong>{activity.name}</strong>{' '}
-        {activity.onceOn ? 'zniknie z dzisiejszej listy.' : 'zniknie ze wszystkich dni. To, co już odhaczone, zostanie w historii.'}
+        {activity.onceOn ? 'zniknie z dzisiejszej listy.' : 'zniknie ze wszystkich dni i\u00a0nie da się jej przywrócić. To, co już odhaczone, zostanie w\u00a0historii.'}
       </p>
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
@@ -32,23 +33,45 @@ export function DeleteActivity({ activity, onDelete, onClose }: { activity: Acti
   );
 }
 
+/** The question before archiving. */
+export function ArchiveActivity({ activity, onArchive, onClose }: { activity: Activity; onArchive: () => void; onClose: () => void }) {
+  return (
+    <Dialog label="Zarchiwizować aktywność?" className="window" role="alertdialog" onClose={onClose}>
+      <h2>Zarchiwizować aktywność?</h2>
+      <p className="muted">
+        <strong>{activity.name}</strong> zniknie ze wszystkich dni. Przywrócisz ją z&nbsp;Archiwum.
+      </p>
+      <div className="row even">
+        <button className="btn secondary cancel" onClick={onClose}>
+          Anuluj
+        </button>
+        <button className="btn" onClick={onArchive}>
+          Archiwizuj
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
 /**
  * A new activity or an existing one. `today`: opened from „Dziś”, where a new one can also be only
  * for today (ticked off at once). `day`: opened from the page of this
- * day: a new one has it chosen, an existing one is deleted only from it. `onDelete`: called after the
- * question.
+ * day: a new one has it chosen, an existing one is deleted only from it. `onDelete`, `onArchive`:
+ * called after the question.
  */
 export function ActivityForm({
   activity,
   today = false,
   day,
   onDelete,
+  onArchive,
   onClose,
 }: {
   activity?: Activity;
   today?: boolean;
   day?: Weekday;
   onDelete?: () => void;
+  onArchive?: () => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState(activity?.name ?? '');
@@ -58,6 +81,7 @@ export function ActivityForm({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const title = activity ? 'Edytuj aktywność' : 'Nowa aktywność';
 
   async function save() {
@@ -73,6 +97,7 @@ export function ActivityForm({
     setSaving(false);
   }
 
+  if (activity && onArchive && archiving) return <ArchiveActivity activity={activity} onArchive={onArchive} onClose={() => setArchiving(false)} />;
   if (activity && onDelete && deleting) {
     const back = () => setDeleting(false);
     return day === undefined ? (
@@ -143,6 +168,12 @@ export function ActivityForm({
           {activity ? 'Zapisz' : 'Dodaj'}
         </button>
       </div>
+      {onArchive && (
+        <button className="btn quiet with-icon" onClick={() => setArchiving(true)}>
+          <BoxIcon />
+          Archiwizuj aktywność
+        </button>
+      )}
       {onDelete && (
         <button className="btn quiet danger-text with-icon" onClick={() => setDeleting(true)}>
           <TrashIcon />

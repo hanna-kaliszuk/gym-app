@@ -44,6 +44,14 @@ export const addOneOffActivity = (input: Omit<p.ActivityInput, 'weekdays'>) => p
 
 /** Removes a regular activity from all days (ticked ones stay in history), or a one-off one from today. */
 export const deleteActivity = (id: string) => p.deleteActivity(db, id);
+/** Off all days, but it can come back from the archive. */
+export const archiveActivity = (id: string) => p.archiveActivity(db, id);
+/** Throws with a Polish message if its name is taken by now. */
+export const restoreActivity = (id: string) => p.restoreActivity(db, id);
+/** Archived activities, by name. */
+export function useArchivedActivities(): Activity[] | undefined {
+  return useLiveQuery(async () => (await db.activities.toArray()).filter((a) => a.inArchive).sort((a, b) => a.name.localeCompare(b.name, 'pl')));
+}
 
 /** One day more for a regular activity. */
 export const addActivityToDay = (id: string, day: Weekday) => p.addActivityToDay(db, id, day);

@@ -1779,7 +1779,8 @@ button.count-row {
   font-size: var(--text-lg);
 }
 
-section + section > .list-title {
+section + section > .list-title,
+.settings > .list + .list-title {
   margin-top: 28px;
 }
 
@@ -2565,13 +2566,16 @@ section + section > .list-title {
   }
 }
 
-/* A row swiped to the left to delete it (SwipeRow.tsx); up and down still scrolls. */
+/*
+ * A row swiped to the left to delete or archive it (SwipeRow.tsx); up and down still scrolls.
+ * --x: how far it is moved, --open: the same from 0 to 1.
+ */
 .list li.swipe-row {
+  --slide: 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
   position: relative;
   display: grid;
   grid-template: 1fr / minmax(0, 1fr);
   overflow: hidden;
-  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -2581,34 +2585,94 @@ section + section > .list-title {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-.swipe-content.dragging {
-  transition: none;
+  touch-action: pan-y;
+  transform: translateX(calc(-1 * var(--x, 0px)));
+  transition: transform var(--slide);
 }
 
 .swipe-content.open {
   background: var(--surface-row);
+  box-shadow: var(--shadow-edge);
 }
 
+/* What the row is about stays in view, cut off softly where the buttons begin; the rest gives way. */
+.swipe-content.open button > * {
+  transform: translateX(var(--x));
+  transition: transform var(--slide);
+}
+
+.swipe-content.open button > :is(.chevron, .activity-time) {
+  opacity: calc(1 - 2 * var(--open));
+  transform: none;
+  transition: opacity 0.2s;
+}
+
+.swipe-content.open::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 36px;
+  background: linear-gradient(90deg, transparent, var(--surface-row));
+  opacity: var(--open);
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+
+/* Sizes as in SwipeRow.tsx. */
 .swipe-under {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  padding-right: 20px;
-  background: var(--danger);
-  color: var(--on-danger);
-  font-size: 1rem;
-  font-weight: 700;
+  gap: 6px;
+  padding: 6px;
+  background: var(--surface-well);
 }
 
-.swipe-under svg {
+.swipe-under:not(.ready) {
+  pointer-events: none;
+}
+
+.list li.swipe-row .swipe-under .swipe-act {
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 80px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: var(--open);
+  transform: scale(calc(0.6 + 0.4 * var(--open)));
+  transition:
+    transform var(--slide),
+    opacity 0.2s;
+}
+
+.list li.swipe-row .swipe-under .swipe-act.delete {
+  background: var(--danger-action);
+  color: var(--on-danger);
+}
+
+.list li.swipe-row .swipe-under .swipe-act:active {
+  transform: scale(0.92);
+  transition-duration: 0.12s;
+}
+
+.swipe-act svg {
   width: 22px;
   height: 22px;
+}
+
+/* Under the finger it follows at once. */
+.list li.swipe-row.dragging :is(.swipe-content, .swipe-content button > *, .swipe-under .swipe-act),
+.list li.swipe-row.dragging .swipe-content::after {
+  transition: none;
 }
 
 /* Deleted: folds up. An animation, so it also plays on a list that has just come back. */
@@ -3197,6 +3261,9 @@ section + section > .list-title {
 
 @media (prefers-reduced-motion: reduce) {
   .swipe-content,
+  .swipe-content::after,
+  .swipe-content.open button > *,
+  .list li.swipe-row .swipe-under .swipe-act,
   .window .btn,
   .btn.action,
   .btn.raised,
@@ -3611,6 +3678,10 @@ section + section > .list-title {
   border-radius: 28px;
   background: var(--surface);
   box-shadow: var(--shadow-surface);
+}
+
+.list.day-plans li.swipe-row .swipe-under .swipe-act {
+  border-radius: 22px;
 }
 
 .day-plans .start-card {

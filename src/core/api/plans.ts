@@ -110,13 +110,14 @@ export function matchesSearch(name: string, query: string): boolean {
   return !q || normalize(name).includes(q);
 }
 
-/** For the exercise form: all plans, plans using the exercise, whether it has history. */
+/** For the exercise form and questions: all plans, plans using the exercise, whether it has history or is being trained now. */
 export function useExerciseUsage(exerciseId: string | undefined) {
   return useLiveQuery(
     async () => ({
       plans: await db.plans.toArray(),
       usedIn: exerciseId ? (await p.plansUsing(db, exerciseId)).map((x) => x.name) : [],
       hasHistory: exerciseId ? await p.hasHistory(db, exerciseId) : false,
+      inActiveWorkout: exerciseId ? await p.inActiveWorkout(db, exerciseId) : false,
     }),
     [exerciseId],
   );
@@ -140,5 +141,5 @@ export async function saveExercise(
 /** Hidden from the library and removed from plans; history and records stay. */
 export const archiveExercise = (id: string) => p.archiveExercise(db, id);
 export const restoreExercise = (id: string) => p.restoreExercise(db, id);
-/** Only for exercises without history. */
+/** For good, with all its sets and records. Throws while it is in the unfinished workout. */
 export const deleteExercise = (id: string) => p.deleteExercise(db, id);

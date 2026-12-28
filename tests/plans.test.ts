@@ -5,7 +5,9 @@ import {
   addActivityToDay,
   addPlanItem,
   deleteActivity,
+  archiveActivity,
   archiveExercise,
+  restoreActivity,
   createActivity,
   createOneOffActivity,
   createExercise,
@@ -30,6 +32,7 @@ import {
 import { logSet, proposeTarget, startSession } from '../src/core/db/repo';
 import { finishWorkout } from '../src/core/db/workout';
 import { nextQueuedPlan } from '../src/core/domain/queue';
+import { countedWorkouts } from '../src/core/domain/weekSummary';
 
 let db: GymDB;
 let n = 0;
@@ -130,7 +133,7 @@ describe('exercise library', () => {
     expect(await proposeTarget(db, (await db.exercises.get(ex.id))!)).toMatchObject({ load: 20, value: 10 });
   });
 
-  it('only exercises without history can be deleted', async () => {
+  it('deleting an exercise takes it out of the library, plans, sets and past workouts, which still count', async () => {
     const a = await createPlan(db, 'A');
     const fresh = await createExercise(db, input({ name: 'Fresh' }), [{ planId: a.id }]);
     await deleteExercise(db, fresh.id);
@@ -140,7 +143,22 @@ describe('exercise library', () => {
     const used = await createExercise(db, input({ name: 'Used' }), [{ planId: a.id }]);
     const s = await startSession(db, (await db.plans.get(a.id))!, 0);
     await logSet(db, { sessionId: s.id, exerciseId: used.id, startedAt: 0, endedAt: 30, load: 20, value: 9 });
-    await expect(deleteExercise(db, used.id)).rejects.toThrow(/zarchiwizować/);
+    await expect(deleteExercise(db, used.id)).rejects.toThrow(/trwającym treningu/);
+    expect(await db.sets.count()).toBe(1);
+    await finishWorkout(db, s.id, 100);
+
+    const other = await createExercise(db, input({ name: 'Other' }), [{ planId: a.id }]);
+    const s2 = await startSession(db, (await db.plans.get(a.id))!, 200);
+    await logSet(db, { sessionId: s2.id, exerciseId: other.id, startedAt: 200, endedAt: 230, load: 20, value: 9 });
+    await finishWorkout(db, s2.id, 300);
+
+    await deleteExercise(db, used.id);
+    expect(await db.exercises.get(used.id)).toBeUndefined();
+    expect((await db.plans.get(a.id))!.items.map((i) => i.exerciseId)).toEqual([other.id]);
+    expect((await db.sets.toArray()).map((x) => x.exerciseId)).toEqual([other.id]);
+    expect((await db.sessions.get(s.id))!.exercises).toEqual([]);
+    expect((await db.sessions.get(s2.id))!.exercises.map((e) => e.exerciseId)).toEqual([other.id]);
+    expect(countedWorkouts(await db.sessions.toArray(), await db.sets.toArray())).toHaveLength(2);
   });
 });
 
@@ -246,6 +264,23 @@ describe('activities', () => {
     expect((await db.activities.get(a.id))!.archived).toBe(true);
     expect(await db.activityChecks.count()).toBe(1); // history kept
     await createActivity(db, { name: 'Yoga flow', weekdays: [3] }); // archived names can be reused
+    await expect(restoreActivity(db, a.id)).rejects.toThrow(/aktywności/); // deleted, not archived
+  });
+
+  it('an archived activity comes back on its days; not when its name is taken; deleted from there for good', async () => {
+    const a = await createActivity(db, { name: 'Yoga', weekdays: [1, 5], durationMin: 30 });
+    await archiveActivity(db, a.id);
+    expect(await db.activities.get(a.id)).toEqual({ ...a, archived: true, inArchive: true });
+    await expect(addActivityToDay(db, a.id, 2)).rejects.toThrow(/aktywności/);
+    await restoreActivity(db, a.id);
+    expect(await db.activities.get(a.id)).toEqual(a);
+
+    await archiveActivity(db, a.id);
+    const other = await createActivity(db, { name: 'yoga', weekdays: [2] });
+    await expect(restoreActivity(db, a.id)).rejects.toThrow(/już istnieje/);
+    await deleteActivity(db, other.id);
+    await deleteActivity(db, a.id);
+    expect(await db.activities.get(a.id)).toEqual({ ...a, archived: true });
   });
 
   it('one day more, one day less; off its only day it is deleted, history stays', async () => {

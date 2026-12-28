@@ -148,7 +148,7 @@ export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.
     for (const [key, a] of merged) {
       const weekdays = [...a.weekdays].sort((x, y) => x - y) as Activity['weekdays'];
       const e = actByKey.get(key);
-      if (e) await db.activities.update(e.id, { weekdays, durationMin: a.durationMin, archived: false });
+      if (e) await db.activities.update(e.id, { weekdays, durationMin: a.durationMin, archived: false, inArchive: undefined });
       else
         await db.activities.add({
           id: newId(),

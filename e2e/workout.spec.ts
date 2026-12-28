@@ -604,3 +604,42 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await expect(page.getByText(/seria 0:3\d/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('deleting an exercise deletes all its data; the workout stays and still counts', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
+  await page.goto('/');
+  await importExample(page);
+  await page.getByRole('button', { name: 'Zacznij trening' }).click();
+  await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
+  await page.getByRole('button', { name: 'Start serii' }).click();
+  await page.getByRole('button', { name: 'Koniec serii' }).click();
+  await page.locator('.stepper input').last().fill('40');
+  await page.getByRole('button', { name: 'Zapisz serię' }).click();
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Zakończ trening' }).click();
+  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+  await expect(page.locator('.goal-head')).toContainText('1 z 2');
+
+  // The visible button on the page of the exercise; the question names what goes
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
+  await page.getByRole('button', { name: /^Lat pulldown/ }).click();
+  await page.getByRole('button', { name: 'Usuń ćwiczenie' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('Lat pulldown zniknie na zawsze z listy i z planów: Dół, Góra.');
+  await expect(question).toContainText('Usunięte zostaną też wszystkie jego dane');
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(page.locator('.swipe-row').first()).toBeVisible();
+  await expect(page.locator('li', { hasText: 'Lat pulldown' })).toHaveCount(0);
+
+  await page.locator('.tabbar').getByRole('button', { name: 'Dziś' }).click();
+  await expect(page.locator('.goal-head')).toContainText('1 z 2');
+  await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
+  await page.locator('.count-row').click();
+  await page.locator('.workouts li', { hasText: 'Góra' }).getByRole('button').click();
+  await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();
+  await expect(page.getByText('Lat pulldown')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

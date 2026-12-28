@@ -61,6 +61,9 @@ data yet, and several items at once.
 | --- | --- | --- |
 | Pressing | Shrinks to 95% (small ones 92%, wide rows 97%) and springs back; no motion with reduced motion | agreed |
 | Deleting: two ways | Everywhere a row can be swiped to the left to delete it, there is also a visible button that does the same, on the page or in the window of that thing: a gesture alone cannot be found, or used with a screen reader | agreed for the whole app; missing on "Dziś" |
+| Swiping a row to the left | The row stays open with raised buttons under it (80 px wide, icon over the word): "Archiwizuj" and "Usuń"; only "Usuń" on "Dziś" and on the page of a day. Nothing happens until one is tapped, and then a window asks first. At most one row is open; a tap anywhere else, a swipe back or "Anuluj" closes it. The name stays in view, cut off softly; the arrow and the minutes give way | agreed |
+| Archiving | Can be undone, so its question has the orange main action, not the colour of deleting, and says that the thing comes back from "Archiwum" | agreed |
+| Deleting an exercise | Always possible, also with history: the question then says that all its data goes too (sets, history, records) and that it cannot be undone. Past workouts stay and still count, without this exercise. Not during a workout with it | agreed; the last two are proposed |
 | Deleting from one day | The button and the question name the day ("Usuń z czwartku"), and the question says that it goes only from that day, and what stays | agreed |
 | Orange | Only the main action, the chosen item, an active filter | agreed |
 | Deleting, in a window | Raised, burgundy in the light theme and pink in the dark one | agreed |

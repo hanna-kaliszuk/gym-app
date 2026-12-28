@@ -111,6 +111,8 @@ export interface Session {
   exercises: SessionExercise[];
   /** Present while status = 'active'. */
   live?: LiveState;
+  /** Sets of it were deleted with their exercise: it still counts as a workout, also with none left. */
+  setsDeleted?: boolean;
   /** Pauses (time ranges); the last one is open while the workout is paused. */
   pauses?: Pause[];
 }
@@ -141,7 +143,10 @@ export interface Activity {
   durationMin?: number;
   /** One-off: only for this day ('YYYY-MM-DD'). Saved as archived, so it is on no other list. */
   onceOn?: string;
+  /** On no list. Also a deleted one, kept for its past check-offs: see `inArchive`. */
   archived: boolean;
+  /** Archived by the user, so it is in „Archiwum” and can come back. Missing: deleted, or a one-off. */
+  inArchive?: boolean;
 }
 
 export interface ActivityCheck {

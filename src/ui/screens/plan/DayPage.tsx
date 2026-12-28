@@ -75,7 +75,7 @@ export function DayPage({ day, onBack, onOpenPlan }: { day: Weekday; onBack: () 
           {plans.length > 0 && (
             <ul className="list day-plans">
               {plans.map((p) => (
-                <SwipeRow key={p.id} leaving={p.id === leaving} onSwipe={() => setOpen({ kind: 'remove-plan', plan: p })}>
+                <SwipeRow key={p.id} leaving={p.id === leaving} onDelete={() => setOpen({ kind: 'remove-plan', plan: p })}>
                   <button className="start-card" onClick={() => onOpenPlan(p.id)}>
                     <span className="start-text">
                       <strong>{planTitle(p.name)}</strong>
@@ -93,7 +93,7 @@ export function DayPage({ day, onBack, onOpenPlan }: { day: Weekday; onBack: () 
           {here.length > 0 && (
             <ul className="list surface-list">
               {here.map((a) => (
-                <SwipeRow key={a.id} leaving={a.id === leaving} onSwipe={() => setOpen({ kind: 'remove-activity', activity: a })}>
+                <SwipeRow key={a.id} leaving={a.id === leaving} onDelete={() => setOpen({ kind: 'remove-activity', activity: a })}>
                   <button onClick={() => setOpen({ kind: 'edit', activity: a })}>
                     <span className="activity-name">{a.name}</span>
                     {a.durationMin ? <span className="activity-time"> {a.durationMin} min</span> : null}

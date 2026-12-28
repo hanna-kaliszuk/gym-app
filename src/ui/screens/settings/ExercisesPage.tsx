@@ -1,17 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { archiveExercise, matchesSearch, useExerciseLibrary, type Exercise, type ExerciseType } from '../../../core';
-import { BackLink, BoxIcon, FilterIcon, PlusIcon, SearchIcon, StatusCard } from '../../components';
+import { archiveExercise, deleteExercise, matchesSearch, useExerciseLibrary, type Exercise, type ExerciseType } from '../../../core';
+import { BackLink, FilterIcon, PlusIcon, SearchIcon, StatusCard } from '../../components';
 import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { ExerciseForm, TYPE_LABEL, TYPES } from '../exercises/ExerciseForm';
-import { ArchiveExercise } from '../exercises/ExerciseWindows';
+import { ArchiveExercise, DeleteExercise } from '../exercises/ExerciseWindows';
 
-/** The exercise library (spec §4): a row opens the exercise, a swipe to the left archives it. */
+/** The exercise library (spec §4): a row opens the exercise, a swipe to the left archives or deletes it. */
 export function ExercisesPage({ onBack }: { onBack: () => void }) {
   const data = useExerciseLibrary();
   const [query, setQuery] = useState('');
   const [type, setType] = useState<ExerciseType | ''>(''); // '' = all
   const [open, setOpen] = useState<Exercise | 'new' | null>(null);
-  const [asking, setAsking] = useState<Exercise | null>(null);
+  const [asking, setAsking] = useState<{ to: 'archive' | 'delete'; exercise: Exercise } | null>(null);
   const { leaving, leave, error } = useLeavingRow();
   // Back from an exercise, the list is where it was.
   const scroll = useRef(0);
@@ -78,7 +78,12 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
           ) : (
             <ul className="list surface-list link-list">
               {shown.map((e) => (
-                <SwipeRow key={e.id} leaving={e.id === leaving} label="Archiwizuj" icon={<BoxIcon />} onSwipe={() => setAsking(e)}>
+                <SwipeRow
+                  key={e.id}
+                  leaving={e.id === leaving}
+                  onArchive={() => setAsking({ to: 'archive', exercise: e })}
+                  onDelete={() => setAsking({ to: 'delete', exercise: e })}
+                >
                   <button onClick={() => show(e)}>
                     <span className="activity-name">
                       {e.name}
@@ -94,12 +99,22 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
           )}
         </>
       )}
-      {asking && (
+      {asking?.to === 'archive' && (
         <ArchiveExercise
-          exercise={asking}
+          exercise={asking.exercise}
           onArchive={() => {
             setAsking(null);
-            leave(asking.id, () => archiveExercise(asking.id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.');
+            leave(asking.exercise.id, () => archiveExercise(asking.exercise.id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.');
+          }}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {asking?.to === 'delete' && (
+        <DeleteExercise
+          exercise={asking.exercise}
+          onDelete={() => {
+            setAsking(null);
+            leave(asking.exercise.id, () => deleteExercise(asking.exercise.id), 'Nie udało się usunąć. Spróbuj jeszcze raz.');
           }}
           onClose={() => setAsking(null)}
         />
