@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.5',
+    date: '2026-12-28',
+    changes: [
+      '„Dziś” without a plan has a new look, and you can create your own plan right there.',
+      '„Wyzeruj dane” shows when your last backup was made, points out a mistake in the text, and confirms when the data is gone.',
+      'The button that deletes the data stays above the keyboard.',
+    ],
+  },
+  {
     version: '2026-12-28.4',
     date: '2026-12-28',
     changes: [
