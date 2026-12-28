@@ -63,7 +63,7 @@ data yet, and several items at once.
 | Orange | Only the main action, the chosen item, an active filter | agreed |
 | Deleting, in a window | Raised, burgundy in the light theme and pink in the dark one | agreed |
 | "Wyzeruj dane" in "Ustawienia" | Transparent with a delicate outline | agreed, to do |
-| Updating the app ("Zaktualizuj") | Green instead of orange | agreed, to do |
+| Updating the app ("Zaktualizuj") | Green (`--done`, class `update-btn`) instead of orange, in the window about a new version and in "Aktualizacje" | agreed |
 
 ## Names
 

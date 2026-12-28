@@ -3051,6 +3051,13 @@ section + section > .list-title {
   font-weight: 600;
 }
 
+/* "Zaktualizuj": green, as good news. */
+:is(.window .btn, .btn.action).update-btn {
+  background: var(--done);
+  box-shadow: var(--shadow-tile);
+  color: var(--on-positive);
+}
+
 /* "Anuluj": raised like the cards, still calmer than the main action. */
 .window .btn.cancel {
   background: var(--surface);

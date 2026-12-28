@@ -56,7 +56,7 @@ function Question({ onLater }: { onLater: () => void }) {
           <button className="btn secondary" disabled={!settled} onClick={later}>
             Później
           </button>
-          <button className="btn" disabled={!settled} onClick={() => step === 'ask' && setStep('updating')}>
+          <button className="btn update-btn" disabled={!settled} onClick={() => step === 'ask' && setStep('updating')}>
             Zaktualizuj
           </button>
         </div>

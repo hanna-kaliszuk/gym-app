@@ -73,7 +73,7 @@ export function UpdatesCard() {
       )}
       {available && !updating && (
         <>
-          <button className="btn action page-btn" disabled={!ready} onClick={() => setUpdating(true)}>
+          <button className="btn action update-btn page-btn" disabled={!ready} onClick={() => setUpdating(true)}>
             {ready ? 'Zaktualizuj' : 'Pobieranie nowej wersji…'}
           </button>
           <p className="muted page-note">Twoje dane zostają. Aktualizacja zmienia tylko aplikację.</p>
