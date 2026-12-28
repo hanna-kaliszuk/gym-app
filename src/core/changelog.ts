@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.7',
+    date: '2026-12-28',
+    changes: [
+      'A row swiped to the left stays open, with buttons to tap: „Usuń” and, for exercises and activities in „Ustawienia”, „Archiwizuj”.',
+      'Activities can be archived and restored from „Archiwum”.',
+      'An exercise with history can be deleted, together with all its data. Your past workouts stay.',
+      'Before anything is deleted, „Anuluj” is now the button that stands out.',
+      'All text fields have a new look, with the name above the field.',
+      '„Plany”: clearer words for plans without a day.',
+    ],
+  },
+  {
     version: '2026-12-28.6',
     date: '2026-12-28',
     changes: ['„Dziś” without a plan: a simpler card, without the label „Polecane”.'],
