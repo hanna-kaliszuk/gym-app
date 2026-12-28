@@ -2650,11 +2650,6 @@ section + section > .list-title {
   cursor: pointer;
 }
 
-.type-filter:has(select:focus-visible) {
-  outline: 3px solid var(--text);
-  outline-offset: 2px;
-}
-
 .find-row .surface-fields {
   flex: 1;
   min-width: 0;
@@ -3275,12 +3270,6 @@ section + section > .list-title {
 .all-head .sort {
   margin-right: 0;
   color: var(--muted);
-}
-
-/* The field keeps the focus after a choice, so a ring would stay; with a keyboard the icon gets darker. */
-.all-head .sort:has(select:focus-visible) {
-  outline: none;
-  color: var(--text);
 }
 
 .all-head .sort svg {

@@ -50,7 +50,7 @@ data yet, and several items at once.
 | Short labels on the right | Muted small capitals, as "SERIA" in the workout timer | agreed |
 | All plans ("Plany") | One raised card of rows under the week: name on the left, days on the right ("PN, PT"), "BEZ DNIA" without one. Names start on the same line as the names of the days, 24 px from the edge of the card | agreed |
 | Today in the week | Only a 7 px dot left of the name: orange, green after a workout. The label "DZIŚ", a bold name and an all-orange tile were tried and dropped | agreed |
-| Sorting | A quiet grey icon without a circle, left of the plus, only with more than two plans; it opens the phone's own list. Never orange: nothing is hidden. No ring around it after a tap either; the icon only gets stronger. The choice is remembered | agreed |
+| Sorting | A quiet grey icon without a circle, left of the plus, only with more than two plans; it opens the phone's own list. Never orange: nothing is hidden. A tap changes nothing in its look. The filter of the exercises only changes its colour, to orange, while a type is chosen; neither has a ring. The choice is remembered | agreed |
 | Sorted by time | The rows show the time in place of the days; a plan without a finished workout has "BRAK CZASU" and is last | agreed |
 
 ## Buttons
