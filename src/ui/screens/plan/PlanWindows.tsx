@@ -3,9 +3,6 @@ import { createPlan, setPlanWeekdays, WEEKDAY_NAMES, type Plan, type Weekday } f
 import { CrossIcon, Dialog, FileIcon, PencilIcon, PlusIcon, WeekdayChips, TextField } from '../../components';
 import { formatWeekdays } from '../../format';
 
-/** "w środę": when a plan is to be done. The two words stay in one line. */
-const ON_DAY = ['w\u00a0poniedziałek', 'we\u00a0wtorek', 'w\u00a0środę', 'w\u00a0czwartek', 'w\u00a0piątek', 'w\u00a0sobotę', 'w\u00a0niedzielę'] as const;
-
 export const dayTitle = (day: Weekday): string => WEEKDAY_NAMES[day]!.replace(/^./, (c) => c.toUpperCase());
 
 /** The two ways to a new plan, next to each other. */
@@ -83,7 +80,7 @@ export function PickPlan({
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const title = `Jaki plan ${ON_DAY[day]}?`;
+  const title = 'Dodaj plan';
 
   async function pick(plan: Plan) {
     try {
@@ -103,7 +100,7 @@ export function PickPlan({
             <AddRow
               key={p.id}
               name={p.name}
-              note={p.weekdays.length > 0 ? formatWeekdays(p.weekdays) : 'dodatkowy'}
+              note={p.weekdays.length > 0 ? formatWeekdays(p.weekdays) : 'bez dnia'}
               onClick={() => void pick(p)}
             />
           ))}
@@ -158,7 +155,7 @@ export function NewPlan({ day, onCreated, onClose }: { day?: Weekday; onCreated:
       <WeekdayChips value={weekdays} onChange={setWeekdays} />
       {/* Its place is kept, so that the window does not jump. */}
       <p className="muted small hint" style={weekdays.length > 0 ? { visibility: 'hidden' } : undefined}>
-        Bez dnia trafi do dodatkowych planów.
+        Bez dnia będzie tylko na liście planów.
       </p>
       {error && (
         <p className="error small hint" role="alert">

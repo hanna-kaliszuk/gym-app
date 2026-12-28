@@ -182,7 +182,7 @@ function Arrow() {
 function planLeft(plan: Plan, day: Weekday): string {
   const others = otherDays(plan.weekdays, day);
   return others === ''
-    ? `Plan zniknie tylko ${FROM_DAY[day]} i\u00a0trafi do dodatkowych planów. Historia treningów zostaje.`
+    ? `Plan zniknie tylko ${FROM_DAY[day]}. Znajdziesz go dalej we\u00a0„Wszystkich planach”. Historia treningów zostaje.`
     : `Plan zniknie tylko ${FROM_DAY[day]}. ${others.replace(/^./, (c) => c.toUpperCase())} i\u00a0historia treningów zostają bez zmian.`;
 }
 

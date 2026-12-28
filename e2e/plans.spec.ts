@@ -198,7 +198,7 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   const week = page.getByRole('button', { name: '‹ Tydzień' });
   const create = dialog.getByRole('button', { name: 'Utwórz' });
   const chosen = dialog.locator('.chip[aria-pressed="true"]');
-  const hint = dialog.getByText('Bez dnia trafi do dodatkowych planów.');
+  const hint = dialog.getByText('Bez dnia będzie tylko na liście planów.');
 
   // Nothing yet: seven quiet days
   await expect(page.locator('.plan-week li')).toHaveCount(7);
@@ -229,8 +229,8 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   // From a day: that day is chosen; the window does not change its height with the hint
   await day('Wtorek: bez planu').click();
   await plus.click(); // on the page of the day
-  await expect(dialog.getByRole('heading', { name: 'Jaki plan we wtorek?' })).toBeVisible();
-  await expect(dialog.locator('.tap-row')).toHaveText(['Extradodatkowy']);
+  await expect(dialog.getByRole('heading', { name: 'Dodaj plan' })).toBeVisible();
+  await expect(dialog.locator('.tap-row')).toHaveText(['Extrabez dnia']);
   await dialog.getByRole('button', { name: 'Nowy plan' }).click();
   await expect(chosen).toHaveText(['Wt']);
   await expect(hint).toBeHidden();
@@ -454,17 +454,17 @@ test('the page of a day: add and delete, only on this day', async ({ page }) => 
   await expect(dialog).not.toContainText('są wspólne'); // only one day now
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
 
-  // From its only day a plan goes to the extra ones; an empty section is one row that adds
+  // Off its only day a plan is still among all plans; an empty section is one row that adds
   await back.click();
   await page.getByRole('button', { name: 'Niedziela: Brzuch' }).click();
   await expect(page.getByRole('heading', { name: 'Trening', exact: true })).toBeVisible();
   await swipe(brzuch);
-  await expect(question).toContainText('trafi do dodatkowych planów');
+  await expect(question).toContainText('Znajdziesz go dalej we\u00a0„Wszystkich planach”.');
   await question.getByRole('button', { name: 'Usuń' }).click();
   await expect(plans).toHaveCount(0);
   await expect(page.locator('.day-page .icon-btn')).toHaveCount(0);
   await button('Dodaj plan').click();
-  await expect(dialog.getByRole('heading', { name: 'Jaki plan w niedzielę?' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Dodaj plan' })).toBeVisible();
   await dialog.getByRole('button', { name: /^Brzuch/ }).click();
   await expect(plans).toHaveText([/^Plan Brzuch/]);
   await swipe(brzuch);

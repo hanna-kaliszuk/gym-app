@@ -20,7 +20,7 @@ data yet, and several items at once.
 | Colour | The window is darker (`--bg`), what can be chosen or filled in on it is lighter (`--surface`), as in "Dodaj kolejną aktywność" on "Dziś". The same in every window; a window all in one light brown was tried and dropped | agreed |
 | Two equal choices | Next to each other, as two buttons with an icon, never one under the other | agreed |
 | Main action | One orange button; "Anuluj" next to it or under it | agreed |
-| Choosing from a list | No "Anuluj": a small round cross at the title closes the window ("Plany": "Jaki plan w środę?") | agreed |
+| Choosing from a list | No "Anuluj": a small round cross at the title closes the window ("Dodaj plan" on the page of a day) | agreed |
 | Only information | A green tick in a circle, one sentence in the middle, and the round cross in the top right corner; no other button ("Dane zostały usunięte pomyślnie") | agreed |
 | Text field | Always sunken and a little darker than what is around it (`.well-field`: `--field`, `--shadow-well`), never raised like a button; its name above it, like other small headings. While typing: a thin 2 px ring. **In the whole app, on pages as well as in windows.** In the code: `TextField`, or the classes next to `.well-field` in `theme.css`. The number picked in a row of results in a workout is a choice, not a field, and stays orange | agreed |
 | Unit of a field | Inside it, on the right, in small muted capitals ("KG", "MIN") | proposed |
@@ -48,7 +48,7 @@ data yet, and several items at once.
 | — values | `--on-tile` | agreed |
 | Two plans on one day | Under each other with a "+" after the first name; one arrow, which opens the page of the day | agreed |
 | Rows that open something | A small muted arrow on the right, on every day of the week, also one without a plan | agreed |
-| Rows that add something | A small muted plus in the place of the arrow ("Dodaj plan" on the page of a day, a plan in "Jaki plan w środę?") | agreed |
+| Rows that add something | A small muted plus in the place of the arrow ("Dodaj plan" on the page of a day, a plan in the window it opens; its title is the same, "Dodaj plan", not a question about the day) | agreed |
 | Nothing to show in a row | Leave it blank, no "BRAK PLANU": the quiet row says it. Screen readers still get a full label | agreed |
 | Plus that adds | A small round plus at the heading of the list it adds to, on the right edge ("Dziś", "Plany", the page of a day). In "Plany" it was in the title row before | agreed |
 | Empty section of a page | No "Brak…": one flat row over the full width (`--surface-well`) that adds the first thing, with a plus on the right ("Dodaj plan"). The round plus at the heading appears only when the section has something in it. "Dziś" stays as it is for now | agreed for the page of a day and "Plany" |
