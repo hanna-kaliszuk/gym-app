@@ -154,6 +154,7 @@ export function findWrongField(table: TableName, row: Record<string, unknown>): 
 /** Settings that go into a backup, by key. Others (e.g. the time of the last export) are left out. */
 const SETTINGS: Record<string, Check> = {
   theme: oneOf('light', 'dark'),
+  exerciseChart: object({ months: oneOf(3, 6, 12), exerciseId: nullable(id) }),
   weekGoals: (v) => list(object({ from: nullable(day), goal: whole(0, 7) }))(v) && (v as unknown[]).length <= 5000,
 };
 

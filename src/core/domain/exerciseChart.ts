@@ -1,4 +1,4 @@
-import type { ExerciseType, Session, SetLog } from '../db/types';
+import type { Exercise, ExerciseType, Session, SetLog } from '../db/types';
 import { dateKey, startOfDay } from './dates';
 import { monthsBefore } from './progress';
 import { bestSet, type ChartMetric } from './records';
@@ -100,3 +100,30 @@ function changeOf(metric: ChartMetric, first: number, last: number): ChartChange
 /** Calendar days, so that neither the hour nor the change to summer time matters. */
 const daysBetween = (a: number, b: number): number =>
   Math.round((startOfDay(new Date(b)).getTime() - startOfDay(new Date(a)).getTime()) / 86_400_000);
+
+/**
+ * The exercise on the chart: the chosen one, or the one done in the most workouts (then the one
+ * done last). An archived or deleted one is not shown, also when it was chosen.
+ */
+export function chartExercise<E extends Pick<Exercise, 'id' | 'archived'>>(
+  chosenId: string | null,
+  exercises: E[],
+  sets: Pick<SetLog, 'exerciseId' | 'sessionId'>[],
+  sessions: Pick<Session, 'id' | 'status' | 'startedAt'>[],
+): E | null {
+  const inUse = exercises.filter((e) => !e.archived);
+  const chosen = inUse.find((e) => e.id === chosenId);
+  if (chosen) return chosen;
+
+  const startOf = new Map(sessions.filter((s) => s.status === 'done').map((s) => [s.id, s.startedAt]));
+  const workouts = new Map<string, Set<string>>();
+  for (const s of sets) {
+    if (!startOf.has(s.sessionId)) continue;
+    workouts.set(s.exerciseId, (workouts.get(s.exerciseId) ?? new Set()).add(s.sessionId));
+  }
+  const done = inUse.flatMap((exercise) => {
+    const own = [...(workouts.get(exercise.id) ?? [])];
+    return own.length ? [{ exercise, count: own.length, lastAt: Math.max(...own.map((id) => startOf.get(id)!)) }] : [];
+  });
+  return done.sort((a, b) => b.count - a.count || b.lastAt - a.lastAt)[0]?.exercise ?? null;
+}

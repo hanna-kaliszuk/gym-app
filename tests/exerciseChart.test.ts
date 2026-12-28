@@ -1,6 +1,10 @@
+import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { ExerciseType } from '../src/core';
-import { exerciseChart, type ChartMonths } from '../src/core/domain/exerciseChart';
+import { createBackup, parseBackup, restoreBackup } from '../src/core/backup/backup';
+import { chartChoice, chooseChart } from '../src/core/db/chartChoice';
+import { GymDB } from '../src/core/db/db';
+import { chartExercise, exerciseChart, type ChartMonths } from '../src/core/domain/exerciseChart';
 
 const now = new Date(2026, 11, 28, 18);
 
@@ -110,5 +114,44 @@ describe('break', () => {
       [new Date(2026, 10, 17, 7), [50, 8]], // 22 days, though less than 22 × 24 h
     ]);
     expect(c.points.map((p) => p.afterBreak)).toEqual([false, false, true]);
+  });
+});
+
+describe('which exercise', () => {
+  const exercises = ['often', 'last', 'once', 'never', 'old'].map((id) => ({ id, archived: id === 'old' }));
+  const done = (id: string, startedAt: number) => ({ id, status: 'done' as const, startedAt });
+  const sessions = [done('s1', 1), done('s2', 2), done('s3', 3), { id: 'now', status: 'active' as const, startedAt: 4 }];
+  const sets = (list: [string, string][]) => list.map(([exerciseId, sessionId]) => ({ exerciseId, sessionId }));
+  const all = sets([
+    ['often', 's1'], ['often', 's2'],
+    ['last', 's2'], ['last', 's3'],
+    ['once', 's1'], ['once', 's1'], ['once', 's1'], ['once', 'now'], // many sets, but one finished workout
+    ['old', 's1'], ['old', 's2'], ['old', 's3'],
+  ]);
+
+  it('until one is chosen: done in the most workouts, then done last; never an archived one', () => {
+    expect(chartExercise(null, exercises, all, sessions)?.id).toBe('last');
+    expect(chartExercise(null, exercises, sets([['often', 's1'], ['often', 's2'], ['last', 's3']]), sessions)?.id).toBe('often');
+    expect(chartExercise(null, exercises, [], sessions)).toBeNull();
+  });
+
+  it('the chosen one, also without workouts; archived or deleted, it gives way', () => {
+    expect(chartExercise('never', exercises, all, sessions)?.id).toBe('never');
+    expect(chartExercise('old', exercises, all, sessions)?.id).toBe('last');
+    expect(chartExercise('deleted', exercises, all, sessions)?.id).toBe('last');
+  });
+
+  it('is saved with the period, each on its own, and is part of a backup', async () => {
+    const db = new GymDB('chart-choice');
+    expect(await chartChoice(db)).toEqual({ months: 3, exerciseId: null });
+    await chooseChart(db, { months: 6 });
+    await chooseChart(db, { exerciseId: 'e1' });
+    const saved = { months: 6, exerciseId: 'e1' };
+    expect(await chartChoice(db)).toEqual(saved);
+    const copy = parseBackup(await createBackup(db), db.verno);
+    await db.settings.clear();
+    await restoreBackup(db, copy);
+    expect(await chartChoice(db)).toEqual(saved);
+    await db.delete();
   });
 });
