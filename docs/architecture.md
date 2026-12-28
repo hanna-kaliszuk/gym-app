@@ -9,14 +9,16 @@ src/
     index.ts        ← the door: everything the UI may use
     api/            what screens need: live data (use… hooks) and actions, per feature
     db/             storage (IndexedDB via Dexie), changes to data
-    domain/         rules: progression, queue, records, week summary, periods, pauses, numbers, dates
+    domain/         rules: progression, queue, records, week summary, weekly goals and streak, days of the
+                    calendar, history of a day, chart of an exercise, periods, pauses, numbers, dates
     backup/  import/  photos/  pwa/   backups, .md plan import, photo processing, offline + updates
     changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
   ui/               LOOK — everything you see and tap
     App.tsx         top bar, bottom bar, which screen is shown
     UpdateWindow.tsx  the window about a new version
     screens/        one file per screen or card (exercises/: the page and windows of one exercise,
-                    used by both Ustawienia and Plany)
+                    used by both Ustawienia and Plany; progress/: the cards and windows of Postępy;
+                    DayHistory.tsx: what was done on one day)
     components.tsx  shared pieces (back link, confirm button, steppers, weekday pickers)
     SwipeRow.tsx    a row of a list; a swipe to the left opens it, with buttons to delete or archive it
     charts/         line chart, weekly bars, calendar, week strip
