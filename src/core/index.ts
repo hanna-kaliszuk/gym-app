@@ -72,6 +72,10 @@ export {
   type PlanEditorData,
 } from './api/plans';
 
+// Postępy: the calendar of workouts and activities
+export { useDaysDone } from './api/calendar';
+export { calendarMonth, recentWeeks, type CalendarDay, type CalendarMonth, type DayKind, type DaysDone } from './domain/calendar';
+
 // Postępy: exercises, body, photos
 export {
   useExerciseList,
