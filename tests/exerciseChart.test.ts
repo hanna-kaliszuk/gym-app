@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import type { ExerciseType } from '../src/core';
+import { exerciseChart, type ChartMonths } from '../src/core/domain/exerciseChart';
+
+const now = new Date(2026, 11, 28, 18);
+
+/** One workout: its day and its sets as [load, value]. */
+type Workout = [Date, ...[number | null, number][]];
+
+function chart(type: ExerciseType, workouts: Workout[], months: ChartMonths = 3) {
+  const sessions = workouts.map(([date], i) => ({ id: `s${i}`, status: 'done' as const, startedAt: date.getTime() }));
+  const sets = workouts.flatMap(([date, ...list], i) =>
+    list.map(([load, value], n) => ({ id: `${i}-${n}`, sessionId: `s${i}`, load, value, endedAt: date.getTime() + n })),
+  );
+  return exerciseChart(type, sets, sessions, months, now);
+}
+const oct = (d: number) => new Date(2026, 9, d, 18);
+const values = (c: ReturnType<typeof chart>) => c.points.map((p) => p.value);
+
+describe('what a point shows', () => {
+  it('the heaviest load of the workout, also when it was not the last set', () => {
+    const c = chart('weight', [[oct(1), [50, 8], [55, 6], [45, 12]], [oct(8), [57.5, 5]]]);
+    expect(c.metric).toBe('load');
+    expect(values(c)).toEqual([55, 57.5]);
+    expect(c.last).toBe(57.5);
+  });
+
+  it('the smallest assistance, the longest time, the most repetitions', () => {
+    expect(values(chart('assisted', [[oct(1), [30, 8], [25, 6]]]))).toEqual([25]);
+    expect(values(chart('time', [[oct(1), [null, 40], [null, 55], [null, 30]]]))).toEqual([55]);
+    const reps = chart('bodyweight', [[oct(1), [0, 12], [null, 15]]]);
+    expect([reps.metric, values(reps)]).toEqual(['reps', [15]]);
+  });
+
+  it('a bodyweight exercise is measured by load once any was added', () => {
+    const c = chart('bodyweight', [[oct(1), [null, 15]], [oct(8), [5, 10]]]);
+    expect([c.metric, values(c)]).toEqual(['load', [0, 5]]);
+    expect(c.change).toEqual({ percent: null, is: 'better' }); // no percent of zero
+  });
+
+  it('a workout in progress is not on it', () => {
+    const c = exerciseChart(
+      'weight',
+      [{ id: 'a', sessionId: 's', load: 50, value: 8, endedAt: 1 }],
+      [{ id: 's', status: 'active', startedAt: oct(1).getTime() }],
+      3,
+      now,
+    );
+    expect(c).toMatchObject({ workouts: 0, last: null, points: [], change: null });
+  });
+});
+
+describe('period', () => {
+  const list: Workout[] = [
+    [new Date(2025, 11, 27, 18), [30, 8]],
+    [new Date(2025, 11, 28, 0, 5), [35, 8]],
+    [new Date(2026, 5, 28, 18), [40, 8]],
+    [new Date(2026, 8, 27, 23, 59), [45, 8]],
+    [new Date(2026, 8, 28, 0, 0), [50, 8]],
+    [new Date(2026, 11, 28, 17), [55, 8]],
+  ];
+  it.each<[ChartMonths, number[]]>([
+    [3, [50, 55]],
+    [6, [40, 45, 50, 55]],
+    [12, [35, 40, 45, 50, 55]],
+  ])('the last %i months, with the first day', (months, expected) => {
+    expect(values(chart('weight', list, months))).toEqual(expected);
+  });
+
+  it('starts on the last day of a shorter month', () => {
+    expect(exerciseChart('weight', [], [], 3, new Date(2026, 4, 31)).start).toEqual(new Date(2026, 1, 28));
+  });
+
+  it('the last result is known also when it is older than the period', () => {
+    const c = chart('weight', list.slice(0, 3));
+    expect(c).toMatchObject({ workouts: 3, last: 40, points: [], change: null });
+  });
+});
+
+describe('change', () => {
+  const change = (type: ExerciseType, from: number, to: number) =>
+    chart(type, [[oct(1), [from, 8]], [oct(8), [99, 1]], [oct(15), [to, 8]]].map((w) => w as Workout)).change;
+
+  it('from the first workout of the period to the last one', () => {
+    expect(change('weight', 50, 57.5)).toEqual({ percent: 15, is: 'better' });
+    expect(change('weight', 57.5, 52.5)).toEqual({ percent: -9, is: 'worse' });
+    expect(change('weight', 50, 50)).toEqual({ percent: 0, is: 'same' });
+  });
+
+  it('less assistance is better', () => {
+    expect(change('assisted', 30, 20)).toEqual({ percent: -33, is: 'better' });
+    expect(change('assisted', 20, 25)).toEqual({ percent: 25, is: 'worse' });
+  });
+
+  it('a very small change is not 0%', () => {
+    expect(change('weight', 400, 401)).toEqual({ percent: 1, is: 'better' });
+    expect(change('weight', 401, 400)).toEqual({ percent: -1, is: 'worse' });
+  });
+
+  it('none with one workout', () => {
+    expect(chart('weight', [[oct(1), [50, 8]]])).toMatchObject({ workouts: 1, last: 50, change: null });
+  });
+});
+
+describe('break', () => {
+  it('is more than three weeks, counted in days, also over the change of time', () => {
+    const c = chart('weight', [
+      [new Date(2026, 9, 5, 20), [50, 8]],
+      [new Date(2026, 9, 26, 21), [50, 8]], // 21 days
+      [new Date(2026, 10, 17, 7), [50, 8]], // 22 days, though less than 22 × 24 h
+    ]);
+    expect(c.points.map((p) => p.afterBreak)).toEqual([false, false, true]);
+  });
+});
