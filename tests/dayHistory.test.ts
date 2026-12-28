@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Activity, Session } from '../src/core';
+import { GymDB } from '../src/core/db/db';
+import { addDoneActivity, createActivity, createOneOffActivity, removeDoneActivity } from '../src/core/db/plans';
 import type { ActivityCheck } from '../src/core/db/types';
 import { dayHistory } from '../src/core/domain/dayHistory';
 
@@ -53,5 +56,51 @@ describe('history of one day', () => {
       { id: 'Walk', name: 'Walk', durationMin: 45 },
     ]);
     expect(day.otherActivities.map((a) => a.id)).toEqual(['Bike', 'Swim']);
+  });
+});
+
+describe('activities of a chosen day', () => {
+  const now = at(28, 20);
+  let db: GymDB;
+  let n = 0;
+  beforeEach(() => {
+    db = new GymDB(`day-${n++}`);
+  });
+  afterEach(() => db.delete());
+  const ticks = async () => (await db.activityChecks.toArray()).map((c) => c.date).sort();
+
+  it('added to a past day and removed from it; other days and the activity stay', async () => {
+    const walk = await createActivity(db, { name: 'Walk', weekdays: [1] });
+    await addDoneActivity(db, walk.id, '2026-12-22', now);
+    await addDoneActivity(db, walk.id, '2025-02-28', now); // however long ago, on any weekday
+    await addDoneActivity(db, walk.id, '2026-12-22', now + 5); // again: nothing changes
+    expect(await ticks()).toEqual(['2025-02-28', '2026-12-22']);
+    expect((await db.activityChecks.get([walk.id, '2026-12-22']))?.checkedAt).toBe(now);
+    await removeDoneActivity(db, walk.id, '2026-12-22');
+    expect(await ticks()).toEqual(['2025-02-28']);
+    expect(await db.activities.get(walk.id)).toEqual(walk);
+  });
+
+  it('refuses a day to come, a wrong date and an activity not in use', async () => {
+    const walk = await createActivity(db, { name: 'Walk', weekdays: [1] });
+    await expect(addDoneActivity(db, walk.id, '2026-12-29', now)).rejects.toThrow('Ten dzień jeszcze nie nadszedł');
+    for (const wrong of ['2026-02-30', '2026-1-1', 'x', ''])
+      await expect(addDoneActivity(db, walk.id, wrong, now)).rejects.toThrow('Nieprawidłowa data');
+    await expect(addDoneActivity(db, 'none', '2026-12-22', now)).rejects.toThrow('Nie ma takiej aktywności');
+    await db.activities.update(walk.id, { archived: true });
+    await expect(addDoneActivity(db, walk.id, '2026-12-22', now)).rejects.toThrow('Nie ma takiej aktywności');
+    expect(await ticks()).toEqual([]);
+  });
+
+  it('a one-off one belongs to its past day, and goes completely when removed', async () => {
+    expect(await createOneOffActivity(db, { name: 'Kayak', durationMin: 90 }, now, '2026-12-22')).toBeNull();
+    const [kayak] = await db.activities.toArray();
+    expect(kayak).toMatchObject({ onceOn: '2026-12-22', archived: true, weekdays: [], durationMin: 90 });
+    expect(await ticks()).toEqual(['2026-12-22']);
+    expect(await createOneOffActivity(db, { name: 'kayak' }, now, '2026-12-22')).toMatch(/już istnieje/);
+    expect(await createOneOffActivity(db, { name: 'Kayak' }, now)).toBeNull(); // today is another day
+    await removeDoneActivity(db, kayak!.id, '2026-12-22');
+    expect(await ticks()).toEqual(['2026-12-28']);
+    expect(await db.activities.get(kayak!.id)).toBeUndefined();
   });
 });
