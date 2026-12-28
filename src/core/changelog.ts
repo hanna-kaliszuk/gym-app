@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-28.4',
+    date: '2026-12-28',
+    changes: [
+      '„Wyzeruj dane” in „Ustawienia” is now a page: easier to read, with a button to make a backup first.',
+      'Text fields there and in „Nowy plan” have a clearer edge.',
+    ],
+  },
+  {
     version: '2026-12-28.3',
     date: '2026-12-28',
     changes: [
