@@ -48,7 +48,7 @@ data yet, and several items at once.
 | Nothing to show in a row | Leave it blank, no "BRAK PLANU": the quiet row says it. Screen readers still get a full label | agreed |
 | Plus that adds | A small round plus at the heading of the list it adds to, on the right edge ("Dziś", "Plany", the page of a day). In "Plany" it was in the title row before | agreed |
 | Empty section of a page | No "Brak…": one flat row over the full width (`--surface-well`) that adds the first thing, with a plus on the right ("Dodaj plan"). The round plus at the heading appears only when the section has something in it. "Dziś" stays as it is for now | agreed for the page of a day and "Plany" |
-| "Dziś" without any plan | One raised card in the middle of the free space, as large as the workout card: the recommended way ("Wczytaj z pliku .md") orange under a small "POLECANE", "Stwórz własny plan" raised and neutral under it | agreed |
+| "Dziś" without any plan | One raised card in the middle of the free space, as large as the workout card: the recommended way ("Wczytaj z pliku .md") orange, without a label "Polecane" (tried and dropped: the colour says it), "Stwórz własny plan" raised and neutral under it | agreed |
 | Short labels on the right | Muted small capitals, as "SERIA" in the workout timer | agreed |
 | All plans ("Plany") | One raised card of rows under the week: name on the left, days on the right ("PN, PT"), "BEZ DNIA" without one. Names start on the same line as the names of the days, 24 px from the edge of the card | agreed |
 | Today in the week | Only a 7 px dot left of the name: orange, green after a workout. The label "DZIŚ", a bold name and an all-orange tile were tried and dropped | agreed |

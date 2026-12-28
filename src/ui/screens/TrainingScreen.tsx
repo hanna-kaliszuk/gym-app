@@ -51,10 +51,7 @@ function FirstPlan({ onNew }: { onNew: () => void }) {
       <section className="start-card plan first-plan" aria-label="Pierwszy plan">
         <h2>Zacznij od planu</h2>
         <p>Bez niego nie zaczniesz treningu.</p>
-        <p className="first-note" id="first-note">
-          Polecane
-        </p>
-        <button className="btn action with-icon" aria-describedby="first-note" onClick={file.choose}>
+        <button className="btn action with-icon" onClick={file.choose}>
           <FileIcon />
           Wczytaj z pliku .md
         </button>
