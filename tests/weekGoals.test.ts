@@ -37,6 +37,11 @@ describe('the goal of each week', () => {
     expect(goalOfWeek([], monday(3), 2)).toBe(2);
   });
 
+  it('nothing is saved before there are training days; later a goal of 0 is', () => {
+    expect(withGoal([], 0, monday(5))).toEqual([]);
+    expect(withGoal(withGoal([], 3, monday(5)), 0, now).at(-1)).toEqual({ from: '2026-12-28', goal: 0 });
+  });
+
   it('only the last goal of a week counts; back to the old one leaves no trace', () => {
     const first = withGoal([], 3, monday(5));
     expect(withGoal(first, 3, now)).toBe(first);
@@ -106,7 +111,7 @@ describe('saving the goal', () => {
     expect(await savedGoals(db)).toEqual([]);
     await archivePlan(db, plan.id);
     await rememberGoal(db, now);
-    expect(await savedGoals(db)).toEqual([{ from: null, goal: 0 }]); // archived plans have no training days
+    expect(await savedGoals(db)).toEqual([]); // archived plans have no training days, so there is no goal yet
     await db.delete();
   });
 });
