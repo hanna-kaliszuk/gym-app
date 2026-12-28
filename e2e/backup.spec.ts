@@ -139,25 +139,36 @@ test('all data can be deleted, only after typing the phrase', async ({ page }) =
     await page.getByRole('button', { name: 'Ustawienia', exact: true }).click();
     await page.getByRole('button', { name: 'Wyzeruj dane' }).click();
   };
-  const question = page.getByRole('alertdialog');
-  const field = question.getByLabel('Potwierdzenie');
-  const confirm = question.getByRole('button', { name: 'Wyzeruj' });
+  const field = page.getByLabel('Potwierdzenie');
+  const confirm = page.getByRole('button', { name: 'Wyzeruj dane' });
 
   // Nothing, a part of it, or something else is not enough; a paste does nothing
   await open();
+  await expect(page.locator('.topbar h1')).toHaveText('Wyzeruj dane');
+  await expect(page.locator('.reset-card')).toContainText('Tego nie da się cofnąć');
   await expect(confirm).toBeDisabled();
   await field.fill('chcewyzerowac');
   await expect(confirm).toBeDisabled();
   await field.fill('ChceWyzerowacWszystkieDane');
   await expect(confirm).toBeDisabled();
+  for (const other of ['chce wyzerowac wszystkie dane', 'chcewyzerowacwszystkiedane ']) {
+    await field.fill(other);
+    await expect(confirm).toBeDisabled();
+  }
   await field.fill('');
   const pasteAllowed = await field.evaluate((e) => e.dispatchEvent(new Event('paste', { bubbles: true, cancelable: true })));
   expect(pasteAllowed).toBe(false);
 
-  // Cancelled: the data stays, and the phrase has to be typed again
+  // The advice to make a backup leads there
+  await page.locator('.reset-card').getByRole('button', { name: 'Kopia zapasowa' }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Kopia zapasowa');
+  await page.getByRole('button', { name: '‹ Ustawienia' }).click();
+  await open();
+
+  // Left without confirming: the data stays, and the phrase has to be typed again
   await field.pressSequentially('chcewyzerowacwszystkiedane');
   await expect(confirm).toBeEnabled();
-  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('button', { name: '‹ Ustawienia' }).click();
   await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
   await expect(page.locator('.swipe-row')).toHaveCount(7);
   await open();

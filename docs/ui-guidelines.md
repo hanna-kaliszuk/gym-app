@@ -21,7 +21,7 @@ data yet, and several items at once.
 | Two equal choices | Next to each other, as two buttons with an icon, never one under the other | agreed |
 | Main action | One orange button; "Anuluj" next to it or under it | agreed |
 | Choosing from a list | No "Anuluj": a small round cross at the title closes the window ("Plany": "Jaki plan w środę?") | agreed |
-| Text field | Its name above it, like other small headings; the field flat or a little sunken (`.well-field`), never raised like a button. First in "Nowy plan"; **! to do after "Plany": the other windows, which still have the old raised fields** | agreed |
+| Text field | Always sunken and a little darker than what is around it (`.well-field`: `--field`, `--shadow-well`), never raised like a button; its name above it, like other small headings. While typing: a thin 2 px ring. **In the whole app, on pages as well as in windows.** Done in "Nowy plan" and "Wyzeruj dane"; **! to do: all the other fields, which still have the old look** | agreed |
 | Main action not possible yet | Dimmed until what is required is filled in | agreed for "Nowy plan" |
 | Hint for one state | Shown only in that state, but its place is always kept, so that the window does not jump; in line with the left edge of the headings | agreed |
 | Nothing chosen for the user | A day is selected at the start only if the window was opened from that day | agreed |
@@ -62,7 +62,7 @@ data yet, and several items at once.
 | Deleting from one day | The button and the question name the day ("Usuń z czwartku"), and the question says that it goes only from that day, and what stays | agreed |
 | Orange | Only the main action, the chosen item, an active filter | agreed |
 | Deleting, in a window | Raised, burgundy in the light theme and pink in the dark one | agreed |
-| "Wyzeruj dane" in "Ustawienia" | Transparent with a delicate outline | agreed, to do |
+| "Wyzeruj dane" in "Ustawienia" | The last row of "Aplikacja", like "Kopia zapasowa" and "Aktualizacje", in neutral colours: a button of its own, also only outlined, drew too much attention. It opens a page like the other rows, not a window: a card with the title "TEGO NIE DA SIĘ COFNĄĆ" in capitals and in `--danger`, what will be deleted, the phrase to type, and the full button in the colour of deleting. All text there is in the normal text colour, not muted; until the phrase is typed the button has a pale fill in the colour of deleting (`--danger-pale`) instead of being faded, so that it does not look like the field. Only the exact phrase counts. A raised green button in the card (`update-btn`, 52 px) leads to "Kopia zapasowa": a flat row did not look like a button | agreed |
 | Updating the app ("Zaktualizuj") | Green (`--done`, class `update-btn`) instead of orange, in the window about a new version and in "Aktualizacje" | agreed |
 
 ## Names

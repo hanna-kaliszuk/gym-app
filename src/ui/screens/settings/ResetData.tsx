@@ -1,30 +1,17 @@
 import { useState } from 'react';
 import { resetAllData } from '../../../core';
-import { Dialog } from '../../components';
 import { applyTheme } from '../../theme';
 import { forgetHints } from '../progress/Overview';
 
 /** Has to be typed in, letter by letter, before anything is deleted. */
 const PHRASE = 'chcewyzerowacwszystkiedane';
 
-/** Deletes everything in the app. At the very bottom of Ustawienia, and never with one tap. */
-export function ResetData({ onDone }: { onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="btn raised danger-btn page-btn reset-btn" onClick={() => setOpen(true)}>
-        Wyzeruj dane
-      </button>
-      {open && <ResetWindow onDone={onDone} onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function ResetWindow({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
+/** The page that deletes everything in the app: first what will happen, then the phrase. */
+export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: () => void }) {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const allowed = typed.trim() === PHRASE;
+  const allowed = typed === PHRASE;
 
   async function reset() {
     if (!allowed || busy) return;
@@ -42,52 +29,44 @@ function ResetWindow({ onDone, onClose }: { onDone: () => void; onClose: () => v
   }
 
   return (
-    <Dialog
-      label="Wyzerować wszystkie dane?"
-      className="window"
-      role="alertdialog"
-      tapOutside={false}
-      // Not in the middle of deleting.
-      onClose={() => !busy && onClose()}
-    >
-      <h2>Wyzerować wszystkie dane?</h2>
-      <p className="muted">
-        Znikną plany, ćwiczenia, treningi, aktywności, pomiary i zdjęcia. <strong>Tego nie da się cofnąć.</strong> Jeśli chcesz je
-        zachować, najpierw wyeksportuj kopię.
-      </p>
-      <p className="muted reset-ask" id="reset-phrase">
-        Aby potwierdzić, przepisz: <strong className="reset-phrase">{PHRASE}</strong>
-      </p>
-      <div className="surface-fields reset-field">
-        <label>
-          <input
-            aria-label="Potwierdzenie"
-            aria-describedby="reset-phrase"
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            // Typed, not pasted: that is the safeguard.
-            onPaste={(e) => e.preventDefault()}
-            onDrop={(e) => e.preventDefault()}
-          />
-        </label>
+    <>
+      <div className="surface-card reset-card">
+        <h2>Tego nie da się cofnąć</h2>
+        <p>
+          Znikną wszystkie plany, ćwiczenia, treningi, aktywności, pomiary i{'\u00a0'}zdjęcia. Aplikacja zostanie
+          wyzerowana.
+        </p>
+        <p>Jeśli chcesz coś zachować, najpierw zrób kopię zapasową.</p>
+        <button className="btn action update-btn" onClick={onBackup}>
+          Kopia zapasowa
+        </button>
       </div>
+      <p className="page-note reset-ask" id="reset-phrase">
+        Aby usunąć wszystkie dane, przepisz: <strong className="reset-phrase">{PHRASE}</strong>
+      </p>
+      <label className="well-field reset-field">
+        <input
+          aria-label="Potwierdzenie"
+          aria-describedby="reset-phrase"
+          autoCapitalize="none"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          // Typed, not pasted: that is the safeguard.
+          onPaste={(e) => e.preventDefault()}
+          onDrop={(e) => e.preventDefault()}
+        />
+      </label>
       {failed && (
-        <p className="error small" role="alert">
+        <p className="page-message error" role="alert">
           Nie udało się wyzerować. Dane nie zostały zmienione.
         </p>
       )}
-      <div className="row even">
-        <button className="btn secondary cancel" disabled={busy} onClick={onClose}>
-          Anuluj
-        </button>
-        <button className="btn danger-btn" disabled={!allowed || busy} onClick={() => void reset()}>
-          Wyzeruj
-        </button>
-      </div>
-    </Dialog>
+      <button className="btn action danger-btn page-btn" disabled={!allowed || busy} onClick={() => void reset()}>
+        {busy ? 'Zeruję…' : 'Wyzeruj dane'}
+      </button>
+    </>
   );
 }

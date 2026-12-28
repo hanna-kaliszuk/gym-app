@@ -8,18 +8,22 @@ import { ExercisesPage } from './settings/ExercisesPage';
 import { ResetData } from './settings/ResetData';
 import { UpdatesCard } from './settings/UpdatesCard';
 
-export type SettingsPage = 'list' | 'exercises' | 'activities' | 'archive' | 'backup' | 'updates';
+export type SettingsPage = 'list' | 'exercises' | 'activities' | 'archive' | 'backup' | 'updates' | 'reset';
 
 /** Title at the top of the screen, unless the page sets its own (see useTitle). */
 export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 'Ustawienia' : PAGES[page].title);
 
-const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (back: () => void) => ReactNode }> = {
+/** Where a page can lead. */
+type Go = { back: () => void; backup: () => void; afterReset: () => void };
+
+const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (go: Go) => ReactNode }> = {
   /** With its own way back: an exercise opens inside it. */
-  exercises: { title: 'Ćwiczenia', content: (back) => <ExercisesPage onBack={back} /> },
+  exercises: { title: 'Ćwiczenia', content: ({ back }) => <ExercisesPage onBack={back} /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
   archive: { title: 'Archiwum', content: () => <ArchivePage /> },
   backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
   updates: { title: 'Aktualizacje', content: () => <UpdatesCard /> },
+  reset: { title: 'Wyzeruj dane', content: ({ backup, afterReset }) => <ResetData onDone={afterReset} onBackup={backup} /> },
 };
 
 /** A short list; each row opens its own page. The backup and the version also say how they are now. */
@@ -34,18 +38,18 @@ export function SettingsScreen({
   onReset: () => void;
 }) {
   useLayoutEffect(() => window.scrollTo(0, 0), [page]);
-  if (page === 'list') return <SettingsList onPage={onPage} onReset={onReset} />;
+  if (page === 'list') return <SettingsList onPage={onPage} />;
   return (
     <div className="settings">
       {page !== 'exercises' && <BackLink onClick={() => onPage('list')} label="Ustawienia" />}
-      {PAGES[page].content(() => onPage('list'))}
+      {PAGES[page].content({ back: () => onPage('list'), backup: () => onPage('backup'), afterReset: onReset })}
     </div>
   );
 }
 
 const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
-function SettingsList({ onPage, onReset }: { onPage: (page: SettingsPage) => void; onReset: () => void }) {
+function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
   const lastExport = useLastExport();
   const home = useTrainingHome();
   const updateReady = useUpdateReady();
@@ -65,8 +69,10 @@ function SettingsList({ onPage, onReset }: { onPage: (page: SettingsPage) => voi
         <Row title="Aktualizacje" onClick={() => onPage('updates')} mark={updateReady ? 'update' : undefined}>
           {updateReady ? 'dostępna nowa wersja' : `wersja ${APP_VERSION.version}`}
         </Row>
+        <Row title={PAGES.reset.title} onClick={() => onPage('reset')}>
+          usuwa wszystko z{'\u00a0'}aplikacji
+        </Row>
       </Group>
-      <ResetData onDone={onReset} />
     </div>
   );
 }

@@ -31,6 +31,7 @@
   /* Deleting and errors: text, or a fill with --on-danger. */
   --danger: #7a2e3a;
   --on-danger: #fff6ee;
+  --danger-pale: #e8cfc9; /* the same button before it can be used, with --text */
   --danger-action: linear-gradient(#9a4453, #702733); /* a raised button that deletes */
 
   /* Start screen, raised cards: the usual one, a finished workout (--on-positive), a day off (--primary-text). */
@@ -91,7 +92,7 @@
   --shadow-surface: inset 0 1px 0 #ffffff, var(--shadow-drop);
   --shadow-tile: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--shadow-drop); /* on a coloured card */
   --shadow-low: inset 0 1px 0 #ffffff, 0 5px 12px rgba(88, 54, 30, 0.13), 0 1px 3px rgba(88, 54, 30, 0.1); /* tiles in a list, cards in windows */
-  --shadow-well: inset 0 1px 3px rgba(88, 54, 30, 0.22), inset 0 0 0 1px rgba(88, 54, 30, 0.12); /* a sunken field */
+  --shadow-well: inset 0 1px 3px rgba(88, 54, 30, 0.22), inset 0 0 0 1px rgba(88, 54, 30, 0.28); /* a sunken field */
   /* The start button; pressed, it sinks. */
   --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(150, 58, 12, 0.28);
   --shadow-action-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(150, 58, 12, 0.28);
@@ -130,12 +131,13 @@
 
   --danger: #e0929f;
   --on-danger: #2a1216;
+  --danger-pale: #452e2e;
   --danger-action: linear-gradient(#f0b0bb, #d47f8e);
 
   --shadow-drop: 0 14px 30px rgba(0, 0, 0, 0.38), 0 2px 5px rgba(0, 0, 0, 0.3);
   --shadow-surface: inset 0 1px 0 rgba(255, 232, 210, 0.1), var(--shadow-drop);
   --shadow-low: inset 0 1px 0 rgba(255, 232, 210, 0.1), 0 5px 12px rgba(0, 0, 0, 0.26), 0 1px 3px rgba(0, 0, 0, 0.24);
-  --shadow-well: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 232, 210, 0.1);
+  --shadow-well: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 232, 210, 0.2);
   --shadow-action: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.38);
   --shadow-action-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 4px rgba(0, 0, 0, 0.38);
   --shadow-danger: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(90, 20, 36, 0.22), 0 8px 18px rgba(0, 0, 0, 0.45),

@@ -2744,11 +2744,6 @@ section + section > .list-title {
 
 /* --- Deleting all data ----------------------------------------------------- */
 
-/* Well away from the lists: not to be tapped by the way. */
-.btn.reset-btn {
-  margin-top: 40px;
-}
-
 /* What has to be typed: in its own line, in one piece, not to be copied. */
 .reset-phrase {
   display: block;
@@ -2757,29 +2752,38 @@ section + section > .list-title {
   -webkit-user-select: none;
 }
 
-.window .reset-ask {
-  margin-inline: 0;
+.reset-card h2 {
+  margin: 0;
+  color: var(--danger);
+  font-size: 1.25rem;
+  text-transform: uppercase;
 }
 
-.window .reset-field {
+.reset-card p {
+  margin-top: 8px;
+}
+
+/* Raised, but lower than the main button of the page. */
+.reset-card .btn.action {
+  width: 100%;
+  min-height: 52px;
   margin-top: 16px;
 }
 
-/* The whole phrase in one line, also as it is typed. */
-@media (max-width: 350px) {
-  .reset-phrase {
-    font-size: 1rem;
-    letter-spacing: -0.02em;
-  }
+.reset-ask {
+  font-size: var(--text-body);
+}
 
-  .window .reset-field label {
-    padding: 0 10px;
-  }
+.reset-field {
+  margin-top: 16px;
+}
 
-  .window .reset-field input {
-    font-size: 1rem;
-    letter-spacing: -0.02em;
-  }
+/* Before the phrase is typed: a pale fill, unlike a field; the name stays easy to read. */
+.btn.action.danger-btn:disabled {
+  background: var(--danger-pale);
+  box-shadow: none;
+  color: var(--text);
+  opacity: 1;
 }
 
 /* --- Windows in the middle of the screen, in the style of "Dziś" ------------- */
@@ -3035,7 +3039,7 @@ section + section > .list-title {
 }
 
 .window .btn.danger-btn,
-.btn.raised.danger-btn {
+.btn.action.danger-btn {
   background: var(--danger-action);
   box-shadow: var(--shadow-danger);
   color: var(--on-danger);
@@ -3051,7 +3055,7 @@ section + section > .list-title {
   font-weight: 600;
 }
 
-/* "Zaktualizuj": green, as good news. */
+/* Green, as good news: "Zaktualizuj", and "Kopia zapasowa" on the page that deletes everything. */
 :is(.window .btn, .btn.action).update-btn {
   background: var(--done);
   box-shadow: var(--shadow-tile);
@@ -3479,6 +3483,11 @@ section + section > .list-title {
   color: var(--text);
   font-size: var(--text-body);
   font-weight: 600;
+}
+
+.well-field input:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
 }
 
 .well-field input::placeholder {
