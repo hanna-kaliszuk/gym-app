@@ -3277,6 +3277,12 @@ section + section > .list-title {
   color: var(--muted);
 }
 
+/* The field keeps the focus after a choice, so a ring would stay; with a keyboard the icon gets darker. */
+.all-head .sort:has(select:focus-visible) {
+  outline: none;
+  color: var(--text);
+}
+
 .all-head .sort svg {
   width: 21px;
   height: 21px;
