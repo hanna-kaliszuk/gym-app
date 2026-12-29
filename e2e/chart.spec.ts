@@ -24,6 +24,12 @@ test('Ustawienia › Wykresy: periods and exercise are kept and shown in Postęp
   await period.getByRole('radio', { name: '6 mies.' }).click();
   await expect(period.getByRole('radio', { name: '6 mies.' })).toBeChecked();
 
+  // The list goes on on the next cards; a search starts from the first one
+  const cards = page.locator('.swipe-cards');
+  expect(await cards.locator('ul').count()).toBeGreaterThan(1);
+  await cards.evaluate((e) => (e.scrollLeft = e.scrollWidth));
+  await expect(page.locator('.dots')).toHaveAccessibleName(/^Karta ([2-9]) z \1$/);
+
   // Search and the filter of types work together
   await page.getByLabel('Szukaj ćwiczenia').fill('plank');
   await expect(list).toHaveCount(1);

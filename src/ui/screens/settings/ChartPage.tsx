@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { matchesSearch, saveCalendarMonths, saveChartChoice, useCalendarMonths, useExerciseChart, useExerciseLibrary, type ExerciseType } from '../../../core';
 import { CheckIcon, Choice, SearchIcon, StatusCard } from '../../components';
 import { monthOptions } from '../../format';
+import { SwipeCards } from '../../SwipeCards';
 import { TYPE_LABEL } from '../exercises/ExerciseForm';
 import { TypeFilter } from '../exercises/TypeFilter';
 
@@ -12,6 +13,7 @@ export function ChartPage() {
   const calendar = useCalendarMonths();
   const [query, setQuery] = useState('');
   const [type, setType] = useState<ExerciseType | ''>(''); // '' = all
+  const [card, setCard] = useState(0);
   const [failed, setFailed] = useState(false);
   if (!library || !chart || !calendar) return null;
 
@@ -24,7 +26,15 @@ export function ChartPage() {
   function choose(exerciseId: string) {
     void save(saveChartChoice({ exerciseId }));
     // It goes to the top of the list, so that is where to look.
+    setCard(0);
     window.scrollTo(0, 0);
+  }
+
+  // Another list starts from its first card.
+  function search(words: string, of: ExerciseType | '') {
+    setQuery(words);
+    setType(of);
+    setCard(0);
   }
 
   const chosenId = chart.exercise?.id;
@@ -34,7 +44,7 @@ export function ChartPage() {
     .sort((a, b) => Number(b.id === chosenId) - Number(a.id === chosenId));
 
   return (
-    <div className="chart-page">
+    <div className="chart-page" data-fit>
       <h2>Kalendarz treningów</h2>
       <Choice label="Okres kalendarza" options={monthOptions([1, 3, 6])} value={calendar} onChange={(months) => void save(saveCalendarMonths(months))} />
       <h2>Wykres ćwiczenia</h2>
@@ -53,30 +63,38 @@ export function ChartPage() {
           <div className="find-row">
             <label className="search-field">
               <SearchIcon />
-              <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => search(e.target.value, type)} />
             </label>
-            <TypeFilter value={type} onChange={setType} />
+            <TypeFilter value={type} onChange={(t) => search(query, t)} />
           </div>
           {shown.length === 0 ? (
             <p className="muted page-note">Nie ma takich ćwiczeń.</p>
           ) : (
-            <ul className="list surface-list link-list" role="radiogroup" aria-label="Ćwiczenie">
-              {shown.map((e) => (
-                <li key={e.id} className="tap-row" role="none">
-                  <button role="radio" aria-checked={e.id === chosenId} onClick={() => choose(e.id)}>
-                    <span className="activity-name">
-                      {e.name}
-                      <span className="muted small">{TYPE_LABEL[e.type]}</span>
-                    </span>
-                    {e.id === chosenId && (
-                      <span className="chosen-mark" aria-hidden="true">
-                        <CheckIcon />
+            <div role="radiogroup" aria-label="Ćwiczenie">
+              <SwipeCards
+                key={`${query} ${type} ${chosenId}`}
+                className="list surface-list link-list"
+                items={shown}
+                least={2}
+                card={card}
+                onCard={setCard}
+                row={(e) => (
+                  <li key={e.id} className="tap-row" role="none">
+                    <button role="radio" aria-checked={e.id === chosenId} onClick={() => choose(e.id)}>
+                      <span className="activity-name">
+                        {e.name}
+                        <span className="muted small">{TYPE_LABEL[e.type]}</span>
                       </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
+                      {e.id === chosenId && (
+                        <span className="chosen-mark" aria-hidden="true">
+                          <CheckIcon />
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                )}
+              />
+            </div>
           )}
         </>
       )}
