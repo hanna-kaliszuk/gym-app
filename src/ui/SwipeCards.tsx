@@ -80,7 +80,17 @@ export function SwipeCards<T>({
   wanted.current = shown;
   useLayoutEffect(() => {
     const el = cards.current;
-    if (el && known) el.scrollLeft = wanted.current * stepOf(el);
+    if (!el || !known) return;
+    const place = () => (el.scrollLeft = wanted.current * stepOf(el));
+    if (el.clientWidth > 0) return void place();
+    // In a window that is only about to open there is nothing to scroll yet.
+    const opened = new ResizeObserver(() => {
+      if (el.clientWidth === 0) return;
+      opened.disconnect();
+      place();
+    });
+    opened.observe(el);
+    return () => opened.disconnect();
   }, [known, count]);
 
   return (
