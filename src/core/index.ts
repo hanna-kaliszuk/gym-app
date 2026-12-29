@@ -101,6 +101,7 @@ export {
   useExerciseList,
   useExerciseProgress,
   useExercisePeriod,
+  useExerciseHistory,
   useBody,
   saveMeasurements,
   deleteMeasurement,
@@ -115,6 +116,7 @@ export {
   nowVsThreeMonths,
   type ExerciseProgressData,
   type ExercisePeriodData,
+  type ExerciseHistoryData,
   type BodyData,
 } from './api/progress';
 

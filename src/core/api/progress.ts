@@ -3,6 +3,7 @@ import * as body from '../db/body';
 import { db } from '../db/db';
 import type { Exercise, Measurement, Metric, Photo, PhotoPose, SetLog } from '../db/types';
 import { parseNumber } from '../domain/numbers';
+import { exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/exerciseChart';
 import { inPeriod, periodOf, type PeriodChoice } from '../domain/periods';
 import { exerciseHistory, metricSeries, metricSummary, type MetricSummary } from '../domain/progress';
 import { bestSet, chartSeries, recordSetIds, type ChartMetric } from '../domain/records';
@@ -78,6 +79,21 @@ export interface ExercisePeriodData extends ExerciseProgressData {
 export function useExercisePeriod(exerciseId: string, choice: PeriodChoice): ExercisePeriodData | null | undefined {
   const data = useExerciseProgress(exerciseId);
   return data && { ...data, shown: exerciseInPeriod(data, choice, new Date()) };
+}
+
+/** Everything about one exercise, with its chart for the last `months`. `undefined` while loading, `null` without the exercise. */
+export function useExerciseHistory(exerciseId: string, months: ChartMonths): ExerciseHistoryData | null | undefined {
+  // The period is not part of the query, so another one shows at once, without an empty moment.
+  const progress = useExerciseProgress(exerciseId);
+  if (!progress) return progress;
+  const { exercise, best, history } = progress;
+  const sets = history.flatMap((h) => h.sets.map((s) => s.set));
+  const sessions = history.map((h) => ({ id: h.sessionId, status: 'done' as const, startedAt: h.date }));
+  return { exercise, best, history, chart: exerciseChart(exercise.type, sets, sessions, months, new Date()) };
+}
+
+export interface ExerciseHistoryData extends Pick<ExerciseProgressData, 'exercise' | 'best' | 'history'> {
+  chart: ExerciseChart;
 }
 
 // --- Body measurements ---------------------------------------------------------------------------
