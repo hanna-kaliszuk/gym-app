@@ -16,11 +16,11 @@ import {
   exerciseHistory,
   metricSeries,
   metricSummary,
-  monthsBefore,
   nearestPhoto,
   nowVsThreeMonths,
   recentRecords,
 } from '../src/core/domain/progress';
+import { monthsBefore } from '../src/core/domain/dates';
 import { fitWithin } from '../src/core/photos/processImage';
 
 const ex = (id: string, type: Exercise['type'] = 'weight'): Exercise => ({

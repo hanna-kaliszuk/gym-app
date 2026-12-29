@@ -1,7 +1,6 @@
 import type { Exercise, ExerciseType, Session, SetLog } from '../db/types';
-import { dateKey, startOfDay } from './dates';
+import { dateKey, monthsBefore, startOfDay } from './dates';
 import { roundLoad } from './numbers';
-import { monthsBefore } from './progress';
 import type { ChartMetric } from './records';
 
 /** The chart of one exercise in Postępy › „Trening”: a point for each workout of the last months. */

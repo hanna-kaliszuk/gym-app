@@ -1,5 +1,5 @@
 import type { Exercise, Measurement, Photo, PhotoPose, Session, SetLog } from '../db/types';
-import { dateKey } from './dates';
+import { daysBetween, monthsBefore } from './dates';
 import { bestSet, recordSetIds } from './records';
 
 // --- Exercise history ---------------------------------------------------------------------
@@ -116,19 +116,6 @@ export function metricSummary(series: Measurement[]): MetricSummary {
 
 // --- Photos -------------------------------------------------------------------------------
 
-/** 'YYYY-MM-DD' minus `months`, clamped to the month's last day (31 May − 3 → 28/29 Feb). */
-export function monthsBefore(date: string, months: number): string {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  const target = new Date(y, m - 1 - months, 1);
-  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-  return dateKey(new Date(target.getFullYear(), target.getMonth(), Math.min(d, lastDay)));
-}
-
-const dayNumber = (date: string) => {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return Date.UTC(y, m - 1, d) / 86_400_000;
-};
-
 type PhotoMeta = Pick<Photo, 'id' | 'date' | 'pose'>;
 
 /** The photo of a pose closest to `date` (ties → the earlier one). */
@@ -137,7 +124,7 @@ export function nearestPhoto<P extends PhotoMeta>(photos: P[], pose: PhotoPose, 
   let bestDist = Infinity;
   for (const p of photos) {
     if (p.pose !== pose || p.id === excludeId) continue;
-    const dist = Math.abs(dayNumber(p.date) - dayNumber(date));
+    const dist = Math.abs(daysBetween(date, p.date));
     if (dist < bestDist || (dist === bestDist && best && p.date < best.date)) {
       best = p;
       bestDist = dist;

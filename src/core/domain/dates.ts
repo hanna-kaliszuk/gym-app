@@ -37,3 +37,25 @@ export function startOfWeek(d: Date): Date {
 export function sameDay(a: Date, b: Date): boolean {
   return dateKey(a) === dateKey(b);
 }
+
+/** 'YYYY-MM-DD' minus `months`, clamped to the month's last day (31 May − 3 → 28/29 Feb). */
+export function monthsBefore(date: string, months: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const target = new Date(y, m - 1 - months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return dateKey(new Date(target.getFullYear(), target.getMonth(), Math.min(d, lastDay)));
+}
+
+const dayNumber = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return Date.UTC(y, m - 1, d) / 86_400_000;
+};
+
+/** Whole days from one 'YYYY-MM-DD' to another; negative when `to` is earlier. */
+export const daysBetween = (from: string, to: string): number => dayNumber(to) - dayNumber(from);
+
+/** 'YYYY-MM-DD' plus `days`. */
+export function daysLater(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return dateKey(new Date(y, m - 1, d + days));
+}
