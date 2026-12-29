@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-29.3',
+    date: '2026-12-29',
+    changes: [
+      'A new page „Historia treningu”: the date, the plan, the time and the exercises of a workout on one screen. Tap an exercise to see its sets.',
+      'Sets of a finished workout can be corrected all at once, and new ones added, also to an exercise that was left out.',
+      'Long lists fit on the screen: swipe the card sideways for more. In „Plany”, „Historia ćwiczenia” and „Historia treningu”.',
+      '„Ustawienia” › „Wykresy” is simpler: the exercise of the chart is chosen in a window, those you do most often first.',
+    ],
+  },
+  {
     version: '2026-12-29.2',
     date: '2026-12-29',
     changes: [
