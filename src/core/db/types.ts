@@ -122,12 +122,10 @@ export interface Session {
   /** Sets of it were deleted with their exercise: it still counts as a workout, also with none left. */
   setsDeleted?: boolean;
   /**
-   * Written down afterwards: no times are known (`endedAt` is missing, those of its sets only keep
-   * their order), so none may be shown or counted.
+   * Written down afterwards: the times of its sets only keep their order, so none may be shown or
+   * counted. `endedAt` is there only if its length was typed in.
    */
   addedLater?: boolean;
-  /** Also the hour of `startedAt` is not known, only its day. */
-  hourUnknown?: boolean;
   /** Pauses (time ranges); the last one is open while the workout is paused. */
   pauses?: Pause[];
 }

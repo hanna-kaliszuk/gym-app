@@ -108,7 +108,7 @@ const FIELDS = {
     ),
     setsDeleted: optional(bool),
     addedLater: optional(bool),
-    hourUnknown: optional(bool),
+    hourUnknown: optional(bool), // not used any more, but older copies have it
     pauses: optional(list(object({ from: time, to: optional(time) }))),
   },
   sets: {

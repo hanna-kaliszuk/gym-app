@@ -5,9 +5,6 @@ import { activeMs } from './pauses';
 export interface DayWorkout {
   sessionId: string;
   planName: string;
-  startedAt: number;
-  /** False: only the day of `startedAt` is known. */
-  hourKnown: boolean;
   /** Without pauses, to a full minute; null if not known. */
   minutes: number | null;
   setCount: number;
@@ -21,7 +18,7 @@ export interface DayActivity {
 
 /** What was done on one day. */
 export interface DayHistory {
-  /** Every finished workout by hour; also one without sets, so that it can be deleted. */
+  /** Every finished workout, in the order they were done; also one without sets, so that it can be deleted. */
   workouts: DayWorkout[];
   /** Ticked off that day, also ones deleted or archived since; in the order they were ticked. */
   activities: DayActivity[];
@@ -49,8 +46,6 @@ export function dayHistory(
       .map((s) => ({
         sessionId: s.id,
         planName: s.planName,
-        startedAt: s.startedAt,
-        hourKnown: !s.hourUnknown,
         minutes: s.endedAt === undefined ? null : Math.round(activeMs(s.pauses, s.startedAt, s.endedAt) / 60_000),
         setCount: sets.filter((x) => x.sessionId === s.id).length,
       })),
