@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-29.6',
+    date: '2026-12-29',
+    changes: [
+      '„Historia treningu”: the pencil corrects the date and the length of a workout, and the round plus adds an exercise from outside the plan.',
+      'Tap an exercise there and then „Edytuj” to correct, add and delete its sets in one go; „Pomiń” in the corner leaves out the whole exercise. The question mark opens its details.',
+      'Workouts no longer show an hour, only how long they took. You can type in the length also when adding a past workout.',
+      'Leaving a window with unsaved changes asks first.',
+    ],
+  },
+  {
     version: '2026-12-29.5',
     date: '2026-12-29',
     changes: [
