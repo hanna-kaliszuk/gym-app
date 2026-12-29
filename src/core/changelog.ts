@@ -20,6 +20,7 @@ export const CHANGELOG: Release[] = [
       '„Wszystkie” on that page opens all workouts with the exercise, with numbered pages.',
       'The calendar and the chart in „Postępy” can show a month. Choose the period of each in „Ustawienia” › „Wykresy”.',
       '„Dziś” shows a day without activities as a quiet row.',
+      'In the dark theme, the colours of the calendar are easier to tell apart.',
     ],
   },
   {
