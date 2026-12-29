@@ -46,7 +46,7 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   await expect(page.locator('.strip-day.on')).toHaveText([/^Pn\d+$/]);
   await tab(page, 'Postępy');
   // The calendar at first glance: a square for each day, two of them with a workout
-  await expect(page.locator('.heat .square:not(.ahead)')).toHaveCount(16 * 7 + 1); // Monday today
+  await expect(page.locator('.heat .square:not(.ahead)')).toHaveCount(13 * 7 + 1); // Monday today
   await expect(page.locator('.heat .cal-workout')).toHaveCount(2);
   await expect(page.locator('.goal-now')).toHaveText('1 z 2');
   // The chart of the exercise done most often opens that exercise

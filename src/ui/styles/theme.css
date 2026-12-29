@@ -3948,6 +3948,27 @@ button.progress-card {
   line-height: 25px;
 }
 
+/* One month: a week under a week, over the whole width, so the days are wider than high. */
+.glance.months-1 .heat {
+  grid-auto-flow: row;
+  grid-template-rows: 14px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.glance.months-1 .square {
+  height: 25px;
+  border-radius: 8px;
+  aspect-ratio: auto;
+}
+
+.glance.months-6 .heat {
+  gap: 3px;
+}
+
+.glance.months-6 .square {
+  border-radius: 2px;
+}
+
 /* One column per week, one row per day of the week, the names of the months above. */
 .heat {
   display: grid;
@@ -3958,10 +3979,19 @@ button.progress-card {
   margin: 8px 0 2px;
 }
 
-/* Longer than its narrow column. */
+/* The name of a month is longer than its narrow column. */
 .heat .month {
   width: 0;
   overflow: visible;
+}
+
+.heat .weekday {
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.heat :is(.month, .weekday) {
+  min-height: 0;
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -4192,6 +4222,7 @@ button.progress-card {
 .small-chart svg {
   display: block;
   overflow: visible;
+  touch-action: pan-y;
 }
 
 .small-chart .grid {
@@ -4224,9 +4255,24 @@ button.progress-card {
   fill: var(--chart);
 }
 
-/* Ustawienia › „Wykres ćwiczenia”. */
+.kinds.even {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+/* Ustawienia › „Wykresy”. */
 .chart-page h2 {
-  margin: 20px 0 8px;
+  margin: 28px 0 8px;
+  font-size: var(--text-lg);
+}
+
+.chart-page h2:has(+ h3) {
+  margin-bottom: 0;
+}
+
+.chart-page h3 {
+  margin: 12px 0 8px;
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -4240,7 +4286,6 @@ button.progress-card {
 }
 
 .chart-page .kinds {
-  grid-template-columns: 1fr 1fr 1fr;
   margin: 0;
 }
 

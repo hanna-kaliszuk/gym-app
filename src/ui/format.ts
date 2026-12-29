@@ -70,3 +70,17 @@ export const planFacts = (plan: Plan, minutes: number | undefined): string => pl
 
 /** „grudzień 2026” → „Grudzień 2026”, for a title. */
 export const capital = (text: string): string => text.replace(/^./, (c) => c.toUpperCase());
+
+const DAY_MONTH = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
+
+/** "28 grudnia"; with the year when it is not the present one: "28 grudnia 2025". */
+export const dayOf = (time: number): string =>
+  (new Date(time).getFullYear() === new Date().getFullYear() ? DAY_MONTH : LONG_DATE).format(time);
+
+const months = (n: 1 | 3 | 6 | 12): string => (n === 1 ? 'Miesiąc' : n === 12 ? 'Rok' : `${n} mies.`);
+
+/** For Choice: the periods of a chart. */
+export const monthOptions = <T extends 1 | 3 | 6 | 12>(list: T[]): { value: T; label: string }[] =>
+  list.map((value) => ({ value, label: months(value) }));
+
+export const chartMonthsLabel = months;

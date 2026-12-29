@@ -4,9 +4,9 @@ import { BackLink, ExclamationIcon, WarningIcon } from '../components';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { ArchivePage } from './settings/ArchivePage';
 import { BackupCard } from './settings/BackupCard';
-import { ChartPage, chartMonthsLabel } from './settings/ChartPage';
+import { ChartPage } from './settings/ChartPage';
 import { ExercisesPage } from './settings/ExercisesPage';
-import { LONG_DATE } from '../format';
+import { chartMonthsLabel, LONG_DATE } from '../format';
 import { ResetData } from './settings/ResetData';
 import { UpdatesCard } from './settings/UpdatesCard';
 
@@ -21,7 +21,7 @@ type Go = { back: () => void; backup: () => void; afterReset: () => void };
 const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (go: Go) => ReactNode }> = {
   exercises: { title: 'Ćwiczenia', content: ({ back }) => <ExercisesPage onBack={back} /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
-  chart: { title: 'Wykres ćwiczenia', content: () => <ChartPage /> },
+  chart: { title: 'Wykresy', content: () => <ChartPage /> },
   archive: { title: 'Archiwum', content: ({ back }) => <ArchivePage onBack={back} /> },
   backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
   updates: { title: 'Aktualizacje', content: () => <UpdatesCard /> },

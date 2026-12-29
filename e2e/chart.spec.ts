@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 const fixture = fileURLToPath(new URL('../tests/fixtures/example-plan.md', import.meta.url));
 
-test('Ustawienia › Wykres ćwiczenia: period and exercise are kept and shown in Postępy', async ({ page }) => {
+test('Ustawienia › Wykresy: periods and exercise are kept and shown in Postępy', async ({ page }) => {
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
@@ -13,13 +13,17 @@ test('Ustawienia › Wykres ćwiczenia: period and exercise are kept and shown i
   await expect(page.locator('.ex-chart')).toHaveCount(0); // nothing done, nothing chosen
 
   await tab('Ustawienia');
-  await expect(page.getByRole('button', { name: /Wykres ćwiczenia/ })).toContainText('nie wybrano ćwiczenia');
-  await page.getByRole('button', { name: /Wykres ćwiczenia/ }).click();
+  await expect(page.getByRole('button', { name: /^Wykresy/ })).toContainText('nie wybrano ćwiczenia');
+  await page.getByRole('button', { name: /^Wykresy/ }).click();
   const list = page.getByRole('radiogroup', { name: 'Ćwiczenie' }).getByRole('radio');
-  await expect(page.getByRole('radio', { name: '3 mies.' })).toBeChecked();
+  const calendar = page.getByRole('radiogroup', { name: 'Okres kalendarza' });
+  const period = page.getByRole('radiogroup', { name: 'Okres wykresu' });
+  await expect(calendar.getByRole('radio', { name: '3 mies.' })).toBeChecked();
+  await calendar.getByRole('radio', { name: 'Miesiąc' }).click();
+  await expect(period.getByRole('radio', { name: '3 mies.' })).toBeChecked();
   await expect(list.and(page.locator('[aria-checked=true]'))).toHaveCount(0);
-  await page.getByRole('radio', { name: '6 mies.' }).click();
-  await expect(page.getByRole('radio', { name: '6 mies.' })).toBeChecked();
+  await period.getByRole('radio', { name: '6 mies.' }).click();
+  await expect(period.getByRole('radio', { name: '6 mies.' })).toBeChecked();
 
   // Search and the filter of types work together
   await page.getByLabel('Szukaj ćwiczenia').fill('plank');
@@ -34,9 +38,11 @@ test('Ustawienia › Wykres ćwiczenia: period and exercise are kept and shown i
   await expect(list.first()).toContainText('Plank');
 
   await page.getByRole('button', { name: '‹ Ustawienia' }).click();
-  await expect(page.getByRole('button', { name: /Wykres ćwiczenia/ })).toContainText('Plank, 6 mies.');
+  await expect(page.getByRole('button', { name: /^Wykresy/ })).toContainText('Plank, 6 mies.');
   await page.reload();
   await tab('Postępy');
+  await expect(page.locator('.heat .weekday')).toHaveCount(7); // the last five weeks, as in a calendar
+  await expect(page.locator('.heat .square')).toHaveCount(5 * 7);
   await expect(page.locator('.ex-chart')).toContainText('Plank');
   await expect(page.locator('.ex-chart')).toContainText('Wykres pojawi się po dwóch treningach.');
 });
