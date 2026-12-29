@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { chooseGoalMetric, dateKey, useBody, useBodyGoal, type Measurement } from '../../../core';
+import { chooseGoalMetric, dateKey, deleteGoal, finishGoal, useBody, useBodyGoal, type Measurement } from '../../../core';
 import { dateOf, SHORT_DATE } from '../../format';
 import { RemoveFromDay } from '../RemoveFromDay';
 import { ChooseMetric } from './ChooseMetric';
-import { GoalDateWindow, GoalValueWindow, withUnit } from './GoalWindows';
+import { FinishGoal, GoalDateWindow, GoalValueWindow, withUnit } from './GoalWindows';
 import { SettingRow } from './SettingRow';
 
-type Open = { kind: 'metric' } | { kind: 'start' | 'target'; proposed?: Measurement } | { kind: 'startDate' | 'endDate' } | { kind: 'change'; metricId: string };
+type Open = { kind: 'metric' } | { kind: 'start' | 'target'; proposed?: Measurement } | { kind: 'startDate' | 'endDate' } | { kind: 'change'; metricId: string } | { kind: 'finish' | 'delete' };
 
 const day = (date: string | null) => (date ? SHORT_DATE.format(dateOf(date)) : 'bez daty');
 
@@ -66,6 +66,19 @@ export function GoalTab() {
           Nie udało się zapisać. Spróbuj jeszcze raz.
         </p>
       )}
+      {goal && (
+        <div className="plan-end">
+          <button className="btn flat" onClick={() => setOpen({ kind: 'delete' })}>
+            Usuń cel
+          </button>
+          {/* Without a target there is nothing to end. */}
+          {goal.view && (
+            <button className="btn raised" onClick={() => setOpen({ kind: 'finish' })}>
+              Zakończ cel
+            </button>
+          )}
+        </div>
+      )}
       {open?.kind === 'metric' && <ChooseMetric body={body} chosenId={goal?.metric.id} onChoose={choose} onClose={close} />}
       {goal && settings && (open?.kind === 'start' || open?.kind === 'target') && (
         <GoalValueWindow what={open.kind} metric={goal.metric} start={start} target={settings.target} now={series.at(-1) ?? null} proposed={open.proposed} onClose={close} />
@@ -78,6 +91,13 @@ export function GoalTab() {
           onStart={(proposed) => setOpen({ kind: 'start', proposed })}
           onClose={close}
         />
+      )}
+      {goal?.view && open?.kind === 'finish' && <FinishGoal metric={goal.metric} view={goal.view} onFinish={() => run(finishGoal())} onClose={close} />}
+      {goal && open?.kind === 'delete' && (
+        <RemoveFromDay title="Usunąć cel?" onRemove={() => run(deleteGoal())} onClose={close}>
+          <span className="main-text">{goal.view ? 'Cel i\u00a0jego wykres znikną.' : 'Cel zniknie.'} Pomiary zostaną.</span>
+          <strong>Tej operacji nie da się cofnąć!</strong>
+        </RemoveFromDay>
       )}
       {goal && settings && open?.kind === 'change' && (
         <RemoveFromDay title="Zmienić pomiar?" confirm="Zmień" onRemove={() => run(chooseGoalMetric(open.metricId))} onClose={close}>

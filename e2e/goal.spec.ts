@@ -168,3 +168,38 @@ test('dates of a goal: errors, the start proposed from that day, „Bez daty”,
   await openPage(page);
   await expect(row(page, 'Data celu')).toHaveText('minęła 5 sty 2027');
 });
+
+test('a goal can be ended or deleted, both ask first', async ({ page }) => {
+  await start(page);
+  await measure(page, '2026-12-21', { Udo: '68' });
+  await openPage(page);
+  const set = async () => {
+    await chooseMetric(page, 'Udo');
+    await expect(page.getByRole('button', { name: 'Usuń cel' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Zakończ cel' })).toHaveCount(0); // no target yet
+    await row(page, 'Cel').click();
+    await page.getByLabel('Wpisz docelowy obwód (cm)').fill('85');
+    await save(page);
+  };
+  await set();
+  await page.getByRole('button', { name: 'Zakończ cel' }).click();
+  const end = page.getByRole('alertdialog', { name: 'Zakończyć cel?' });
+  await expect(end).toContainText('Udo: 68 cm, cel 85 cm. To 0% drogi.');
+  await expect(end).toContainText('Wykres zostanie w „Ciele” do następnego celu.');
+  await end.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(row(page, 'Cel')).toHaveText('85 cm');
+  await page.getByRole('button', { name: 'Zakończ cel' }).click();
+  await end.getByRole('button', { name: 'Zakończ' }).click();
+  await expect(page.getByText('Zacznij od wybrania pomiaru.')).toBeVisible();
+
+  await set();
+  await page.getByRole('button', { name: 'Usuń cel' }).click();
+  const remove = page.getByRole('alertdialog', { name: 'Usunąć cel?' });
+  await expect(remove).toContainText('Pomiary zostaną.');
+  await remove.getByRole('button', { name: 'Usuń' }).click();
+  await expect(page.getByText('Zacznij od wybrania pomiaru.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Usuń cel' })).toHaveCount(0);
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await expect(page.locator('.metric-value')).toHaveText('68 cm'); // the measurements stay
+});

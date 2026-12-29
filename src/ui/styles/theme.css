@@ -4581,22 +4581,25 @@ button.progress-card {
 
 /* „Szczegóły” of an exercise: what is set, a tap on a row changes it. */
 .app:has(> .exercise-page),
-.app:has(> .settings > .exercise-page) > .settings,
-.app:has(> .settings > .exercise-page) {
+.app:has(> .settings > :is(.exercise-page, .goal-page)) > .settings,
+.app:has(> .settings > :is(.exercise-page, .goal-page)) {
   display: flex;
   flex-direction: column;
 }
 
-.app:has(> .settings > .exercise-page) > .settings {
+.app:has(> .settings > :is(.exercise-page, .goal-page)) > .settings {
   flex: 1;
 }
 
-.exercise-page {
+.exercise-page,
+.goal-page,
+.goal-page > [role='tabpanel'] {
   display: flex;
   flex: 1;
   flex-direction: column;
 }
 
+.settings:has(> .goal-page) > .link.back,
 .exercise-page > .link.back {
   align-self: flex-start;
 }
@@ -5045,6 +5048,27 @@ button.progress-card {
 
 .goal-page {
   --row-h: 56px;
+}
+
+/* 16px above the bar. */
+.goal-page .plan-end {
+  padding: 0;
+}
+
+.goal-page .plan-end .btn {
+  min-height: 52px;
+  margin: 0;
+  border-radius: 26px;
+  font-size: 1.0625rem;
+}
+
+.goal-page .plan-end .btn.raised {
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+
+.plan-end > .btn:only-child {
+  grid-column: 1 / -1;
 }
 
 /* A line under the field has a place for two lines, so a message never moves the buttons. */

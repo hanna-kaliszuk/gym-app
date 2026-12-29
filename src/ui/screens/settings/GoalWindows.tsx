@@ -1,5 +1,5 @@
-import { dateKey, formatNumber, saveGoalEndDate, saveGoalStart, saveGoalStartDate, saveGoalTarget, type BodyMonths, type Measurement, type Metric } from '../../../core';
-import { TextField } from '../../components';
+import { dateKey, formatNumber, saveGoalEndDate, saveGoalStart, saveGoalStartDate, saveGoalTarget, type BodyGoalView, type BodyMonths, type Measurement, type Metric } from '../../../core';
+import { Dialog, TextField } from '../../components';
 import { capital, dateOf, LAST_MONTHS, SHORT_DATE } from '../../format';
 import { GoalFieldWindow } from './GoalFieldWindow';
 
@@ -113,5 +113,31 @@ export function GoalDateWindow({
         </div>
       )}
     </GoalFieldWindow>
+  );
+}
+
+/** Ending can be done at any time; it takes nothing away, so the main button is the one that ends. */
+export function FinishGoal({ metric, view: { now, target, percent }, onFinish, onClose }: { metric: Metric; view: BodyGoalView; onFinish: () => void; onClose: () => void }) {
+  const title = 'Zakończyć cel?';
+  return (
+    <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
+      <h2>{title}</h2>
+      <p className="muted">
+        <span className="main-text">
+          {now === null
+            ? `${metric.name}: cel ${withUnit(target, metric)}, jeszcze bez pomiarów.`
+            : `${metric.name}: ${withUnit(now, metric)}, cel ${withUnit(target, metric)}. To ${percent}% drogi.`}
+        </span>
+        Wykres zostanie w&nbsp;„Ciele” do następnego celu. Pomiary się nie zmienią.
+      </p>
+      <div className="row even">
+        <button className="btn secondary cancel" onClick={onClose}>
+          Anuluj
+        </button>
+        <button className="btn" onClick={onFinish}>
+          Zakończ
+        </button>
+      </div>
+    </Dialog>
   );
 }
