@@ -4215,7 +4215,6 @@ button.progress-card {
 }
 
 .small-chart {
-  height: 122px;
   margin-top: 14px;
 }
 
@@ -4223,6 +4222,20 @@ button.progress-card {
   display: block;
   overflow: visible;
   touch-action: pan-y;
+}
+
+.small-chart .hit {
+  fill: transparent;
+  outline: none;
+}
+
+.small-chart .hit:focus-visible {
+  stroke: var(--text);
+}
+
+.small-chart .chosen {
+  stroke: var(--muted);
+  stroke-width: 1.5;
 }
 
 .small-chart .grid {
