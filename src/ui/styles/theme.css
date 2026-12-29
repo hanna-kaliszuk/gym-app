@@ -3292,8 +3292,9 @@ button.progress-card:active,
 }
 
 /* iOS gives these a look and a width of their own: wider than the window, the text in the middle. */
-.well-field input:is([type='date'], [type='time']) {
-  display: block;
+.well-field input[type='date'] {
+  display: flex;
+  align-items: center;
   min-width: 0;
   max-width: 100%;
   margin: 0;
@@ -4827,17 +4828,21 @@ button.progress-card {
   box-shadow: 0 0 0 2px var(--danger);
 }
 
-.times-form .two {
-  margin-top: 16px;
+/* A name on the left, its small field on the right. */
+.times-form {
+  display: grid;
+  gap: 12px;
 }
 
-.times-form .well-field {
-  min-width: 0;
+:is(.times-form, .length-form) .well-field {
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  align-items: center;
   margin: 0;
 }
 
-.times-form .hour.empty input + .unknown {
-  line-height: 52px;
+:is(.times-form, .length-form) .well-field > span:first-child {
+  margin: 0;
 }
 
 .window .edit-sets {
@@ -4986,45 +4991,15 @@ button.progress-card {
   line-height: 21px;
 }
 
-.past-page .hour {
-  width: 154px;
+.past-page .length-form {
   margin-top: 16px;
 }
 
-.past-page .hour > span:first-child,
 .past-page > h2 {
-  margin: 0 0 8px;
+  margin: 22px 0 8px;
   font-size: var(--text-label);
   font-weight: 700;
   line-height: 20px;
-}
-
-.past-page > h2 {
-  margin-top: 22px;
-}
-
-.past-page .hour input {
-  height: 48px;
-  border-radius: 14px;
-}
-
-/* The phone shows an empty field, or dashes, in place of an hour. */
-.hour .unknown {
-  display: none;
-}
-
-.hour.empty input:not(:focus) {
-  color: transparent;
-}
-
-.hour.empty input:not(:focus) + .unknown {
-  position: absolute;
-  bottom: 0;
-  left: 16px;
-  display: block;
-  color: var(--muted);
-  line-height: 48px;
-  pointer-events: none;
 }
 
 .past-page button.day-row {

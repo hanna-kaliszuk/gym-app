@@ -7,7 +7,7 @@ import {
   type PastResult,
   type PastWorkoutDraft,
 } from '../../../core';
-import { BackLink, ChevronIcon, Dialog } from '../../components';
+import { BackLink, ChevronIcon, Dialog, TextField } from '../../components';
 import { formatSets } from '../../format';
 import { useTitle } from '../../title';
 import { dayAndMonth } from '../DayHistory';
@@ -16,7 +16,7 @@ import { SetsForm } from './SetsForm';
 
 type Results = Record<string, PastResult[]>;
 
-/** A workout done on a past day, written down now: its results, and the hour if it is remembered. */
+/** A workout done on a past day, written down now: its results, and how long it took if it is remembered. */
 export function PastWorkout({ planId, date, onDone }: { planId: string; date: string; onDone: () => void }) {
   const draft = usePastWorkoutDraft(planId, date);
   if (draft === undefined) return null;
@@ -31,7 +31,7 @@ export function PastWorkout({ planId, date, onDone }: { planId: string; date: st
 }
 
 function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; onDone: () => void }) {
-  const [hour, setHour] = useState('');
+  const [length, setLength] = useState('');
   // Only what was changed; the rest is from the time before.
   const [changed, setChanged] = useState<Results>({});
   const [open, setOpen] = useState<PastExercise | null>(null);
@@ -43,14 +43,14 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
   const resultsOf = (e: PastExercise): PastResult[] => changed[e.exercise.id] ?? e.sets;
   const filledIn = draft.exercises.some((e) => e.sets.length > 0);
   const nothing = draft.exercises.every((e) => resultsOf(e).length === 0);
-  const touched = hour !== '' || Object.keys(changed).length > 0;
+  const touched = length !== '' || Object.keys(changed).length > 0;
 
   async function save() {
     setSaving(true); // a double tap must not add it twice
     setError(null);
     try {
       const results = Object.fromEntries(draft.exercises.map((e) => [e.exercise.id, resultsOf(e)]));
-      await savePastWorkout({ planId: draft.planId, date, hour: hour || null, results });
+      await savePastWorkout({ planId: draft.planId, date, minutes: length.trim() === '' ? null : Number(length), results });
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
@@ -72,13 +72,9 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
           ? 'Wpisane są wyniki z poprzedniego razu. Otwórz ćwiczenie, w którym było inaczej.'
           : 'Otwórz ćwiczenie i wpisz jego wyniki. Te bez wyników zapiszą się jako pominięte.'}
       </p>
-      <label className={`well-field hour ${hour ? '' : 'empty'}`}>
-        <span>Godzina</span>
-        <input type="time" value={hour} onChange={(e) => setHour(e.target.value)} />
-        <span className="unknown" aria-hidden="true">
-          nie pamiętam
-        </span>
-      </label>
+      <div className="length-form">
+        <TextField label="Czas trwania" unit="min" inputMode="numeric" placeholder="brak" value={length} onChange={(e) => setLength(e.target.value)} />
+      </div>
       <h2>Ćwiczenia</h2>
       <ul className="day-rows">
         {draft.exercises.map((e) => (

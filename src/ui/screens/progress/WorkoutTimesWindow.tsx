@@ -2,11 +2,9 @@ import { useState } from 'react';
 import { changeWorkoutTimes, dateKey, type Session } from '../../../core';
 import { Dialog, TextField } from '../../components';
 
-/** When a finished workout was and how long it took. One written down afterwards has no time, and may have no hour. */
+/** The day of a finished workout and how long it took. For one written down afterwards it may be not known. */
 export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Session; minutes: number | null; onClose: () => void }) {
-  const at = new Date(session.startedAt);
-  const [date, setDate] = useState(dateKey(at));
-  const [hour, setHour] = useState(session.hourUnknown ? '' : `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`);
+  const [date, setDate] = useState(dateKey(new Date(session.startedAt)));
   const [length, setLength] = useState(String(minutes ?? ''));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -21,8 +19,8 @@ export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Ses
     setSaving(true);
     try {
       // Unchanged, it is not sent: the exact time stays.
-      const changed = minutes !== null && length.trim() !== String(minutes);
-      await changeWorkoutTimes(session.id, { date, hour: hour || null, ...(changed ? { minutes: length.trim() === '' ? NaN : Number(length) } : {}) });
+      const typedIn = length.trim();
+      await changeWorkoutTimes(session.id, { date, ...(typedIn === String(minutes ?? '') ? {} : { minutes: typedIn === '' ? null : Number(typedIn) }) });
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
@@ -36,16 +34,7 @@ export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Ses
       <h2>{title}</h2>
       <div className="times-form">
         <TextField label="Data" type="date" value={date} max={dateKey(new Date())} onChange={typed(setDate)} />
-        <div className="two">
-          <label className={`well-field hour ${hour ? '' : 'empty'}`}>
-            <span>Godzina</span>
-            <input type="time" value={hour} onChange={typed(setHour)} />
-            <span className="unknown" aria-hidden="true">
-              {session.addedLater ? 'nie pamiętam' : ''}
-            </span>
-          </label>
-          {minutes !== null && <TextField label="Czas" unit="min" inputMode="numeric" value={length} onChange={typed(setLength)} />}
-        </div>
+        <TextField label="Czas trwania" unit="min" inputMode="numeric" placeholder="brak" value={length} onChange={typed(setLength)} />
       </div>
       {error && (
         <p className="error small" role="alert">

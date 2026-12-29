@@ -65,7 +65,7 @@ export function WorkoutHistory({
       </>
     );
   const { session, timesKnown, totalSec, setCount, exercises } = data;
-  const time = timesKnown && totalSec !== null ? `${Math.round(totalSec / 60)} min` : null;
+  const minutes = totalSec === null ? null : Math.round(totalSec / 60);
   const open = exercises.find((e) => e.exercise.id === openId) ?? (added?.exercise.id === openId ? added : undefined);
   const others = library?.filter((x) => !exercises.some((e) => e.exercise.id === x.exercise.id)) ?? [];
 
@@ -93,7 +93,7 @@ export function WorkoutHistory({
         </li>
         <li>
           <span className="caps">Czas</span>
-          {time ? <b>{time}</b> : <span className="muted">nieznany</span>}
+          {minutes !== null ? <b>{minutes} min</b> : <span className="muted">nieznany</span>}
         </li>
       </ul>
       <section aria-label="Ćwiczenia">
@@ -126,7 +126,7 @@ export function WorkoutHistory({
       </button>
 
       {open && <SetsWindow key={open.exercise.id} sessionId={session.id} done={open} timesKnown={timesKnown} onDetails={() => onOpenExercise(open.exercise.id)} onClose={() => onOpen(null)} />}
-      {correcting && <WorkoutTimesWindow session={session} minutes={timesKnown && totalSec !== null ? Math.round(totalSec / 60) : null} onClose={() => setCorrecting(false)} />}
+      {correcting && <WorkoutTimesWindow session={session} minutes={minutes} onClose={() => setCorrecting(false)} />}
       {choosing && (
         <ChooseExercise
           title="Dodaj ćwiczenie"

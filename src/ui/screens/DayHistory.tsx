@@ -4,7 +4,6 @@ import { ChevronIcon, PencilIcon, PlusIcon, TrashIcon } from '../components';
 import { capital } from '../format';
 import { AddDoneActivity, DeleteWorkout, PickPastPlan } from './DayEditWindows';
 
-const HOUR = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
 const SHORT_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
 const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
 const DAY_AND_YEAR = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -168,9 +167,8 @@ function Delete({ name, onClick }: { name: string; onClick: () => void }) {
   );
 }
 
-function WorkoutText({ workout: { planName, startedAt, hourKnown, minutes, setCount } }: { workout: DayWorkout }) {
+function WorkoutText({ workout: { planName, minutes, setCount } }: { workout: DayWorkout }) {
   const facts = [
-    ...(hourKnown ? [HOUR.format(startedAt)] : []),
     ...(minutes === null ? [] : [`${minutes}\u00a0min`]),
     `${setCount}\u00a0${plural(setCount, 'seria', 'serie', 'serii')}`,
   ];

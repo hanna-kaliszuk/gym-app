@@ -218,7 +218,7 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await month.getByRole('button', { name: 'poniedziałek, 4 stycznia, trening' }).click();
   const day = page.getByRole('dialog', { name: 'Poniedziałek, 4 stycznia' });
   await expect(day.getByRole('heading', { level: 3 })).toHaveText(['Trening']);
-  await expect(day.locator('.day-rows')).toContainText('Góra10:00 · 1 min · 1 seria');
+  await expect(day.locator('.day-rows')).toContainText('Góra1 min · 1 seria');
   await day.getByRole('button', { name: /Góra/ }).click();
   await expect(page.locator('.workout-facts')).toHaveText('Data04.01.2027PlanGóraCzas1 min');
   // Its exercise: the sets with their times; the pencil corrects them
@@ -304,9 +304,8 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   // Its length and day
   await page.getByRole('button', { name: 'Popraw datę i czas' }).click();
   const times = page.getByRole('dialog', { name: 'Data i czas' });
-  await expect(times.getByLabel('Godzina')).toHaveValue('10:00');
   await times.getByLabel('Data').fill('2027-01-03');
-  await times.getByLabel('Czas (min)').fill('47');
+  await times.getByLabel('Czas trwania (min)').fill('47');
   await times.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.locator('.workout-facts')).toHaveText('Data03.01.2027PlanGóraCzas47 min');
   await page.getByRole('button', { name: 'Popraw datę i czas' }).click();
@@ -360,7 +359,7 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await month.getByRole('button', { name: /11 stycznia, trening/ }).click();
   const monday = page.getByRole('dialog', { name: 'Poniedziałek, 11 stycznia' });
   await expect(monday.locator('.day-rows li')).toHaveCount(2);
-  await monday.locator('.day-rows li', { hasText: '10:0' }).getByRole('button').click(); // the hour tells them apart
+  await monday.locator('.day-rows li').first().getByRole('button').click(); // in the order they were done
   await expect(page.getByText(/8 × 42,5 kg/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -407,21 +406,25 @@ test('a workout of a past day is written down: results from the time before, one
   await page.getByRole('alertdialog').getByRole('button', { name: 'Zostań' }).click();
   await expect(row).toContainText('10, 8 × 40 kg');
 
-  // Without the hour: neither it nor any duration is made up
+  // The length is not remembered: none is made up, but it can be typed in later
   await page.getByRole('button', { name: 'Zapisz trening' }).click();
   await expect(day.locator('.day-rows li')).toHaveText(['Góra2 serie']);
   await day.getByRole('button', { name: /Góra/ }).click();
   await expect(page.locator('.workout-facts')).toContainText('Czasnieznany');
   await expect(page.getByText(/^seria \d/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Popraw datę i czas' }).click();
+  await page.getByLabel('Czas trwania (min)').fill('40');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.locator('.workout-facts')).toContainText('Czas40 min');
   await page.getByRole('button', { name: '‹ Postępy' }).click();
 
-  // A second one, from the pencil, with its hour
+  // A second one, from the pencil, with its length
   await day.getByRole('button', { name: 'Edytuj dzień' }).click();
   await openForm();
-  await page.getByLabel('Godzina').fill('17:30');
+  await page.getByLabel('Czas trwania (min)').fill('50');
   await page.getByRole('button', { name: 'Zapisz trening' }).click();
   await expect(day.locator('.day-rows li')).toHaveCount(2);
-  await expect(day.locator('.day-rows')).toContainText('17:30 · 1 seria');
+  await expect(day.locator('.day-rows')).toContainText('50 min · 1 seria');
   expect(errors).toEqual([]);
 });
 
