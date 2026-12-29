@@ -1192,38 +1192,6 @@ h2 .muted {
   color: var(--on-positive);
 }
 
-.legend-note {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-
-.diamond {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  background: var(--chart);
-  transform: rotate(45deg);
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-}
-
-.stat-value {
-  font-size: var(--text-2xl);
-  font-weight: 650;
-}
-
-.history .set-chip {
-  /* One set never breaks in the middle; the line may break between sets. */
-  display: inline-block;
-  white-space: pre-wrap;
-  max-width: 100%;
-}
-
 .metric-head {
   display: flex;
   justify-content: space-between;
@@ -1303,8 +1271,7 @@ h2 .muted {
   .chart .line {
     stroke: CanvasText;
   }
-  .chart .dot,
-  .diamond {
+  .chart .dot {
     fill: CanvasText;
     background: CanvasText;
   }
@@ -1425,42 +1392,6 @@ h2 .muted {
   display: block;
   width: 20px;
   height: 20px;
-}
-
-/* A filter, not navigation: only an underline, quieter than the tabs above it. */
-.range {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border-bottom: 1px solid var(--line);
-}
-
-.range button {
-  min-height: var(--tap);
-  padding: 0;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  font-size: var(--text-label);
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.range button[aria-checked='true'] {
-  border-bottom-color: var(--text);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.period-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.period-nav .icon-btn {
-  font-size: var(--text-2xl);
-  line-height: 1;
 }
 
 /* --- Ustawienia ------------------------------------------------------------ */

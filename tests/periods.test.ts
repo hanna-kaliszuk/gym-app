@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseInPeriod } from '../src/core/api/progress';
 import { workoutsInPeriod, type WorkoutHistoryItem } from '../src/core/api/workout';
 import { inPeriod, lastDayOf, monthChoice, periodOf, weeksOf } from '../src/core/domain/periods';
-import { periodLabel } from '../src/ui/periods';
 
 const now = new Date(2027, 2, 31, 18); // Wednesday, 31 March 2027
 
@@ -27,17 +25,6 @@ describe('periods in Postępy', () => {
     const p = periodOf({ range: 'month', back: 0 }, now);
     expect(inPeriod(p, p.start.getTime())).toBe(true);
     expect(inPeriod(p, p.end.getTime())).toBe(false);
-  });
-
-  it('labels in Polish', () => {
-    const label = (range: 'week' | 'month' | 'quarter' | 'year', back = 0) => periodLabel(range, periodOf({ range, back }, now));
-    expect(label('week', 1)).toBe('22–28 mar 2027');
-    expect(label('month', 1)).toBe('luty 2027');
-    expect(label('quarter')).toBe('sty – mar 2027');
-    expect(label('week')).toBe('29 mar – 4 kwi 2027');
-    expect(periodLabel('week', periodOf({ range: 'week', back: 0 }, new Date(2027, 0, 1)))).toBe('28 gru 2026 – 3 sty 2027');
-    expect(periodLabel('quarter', periodOf({ range: 'quarter', back: 0 }, new Date(2027, 1, 1)))).toBe('gru 2026 – lut 2027');
-    expect(label('year')).toBe('2027');
   });
 
   it('weeks of a month: Monday first, days of other months left out', () => {
@@ -97,21 +84,5 @@ describe('workouts of a period', () => {
     expect(april).toMatchObject({ listed: [], count: 0, oldest: new Date(2027, 1, 28, 23, 59, 59, 999).getTime() });
     expect(april.byDay.size).toBe(0);
     expect(workoutsInPeriod([], { range: 'year', back: 0 }, now).oldest).toBeNull();
-  });
-});
-
-describe('an exercise in a period', () => {
-  it('keeps the points and history of that period, in their order', () => {
-    const at = (m: number, d: number) => new Date(2027, m, d, 18).getTime();
-    const point = (sessionId: string, date: number) => ({ sessionId, date, value: 40, record: false });
-    const entry = (sessionId: string, date: number) => ({ sessionId, date, planName: 'P', sets: [] });
-    const data = {
-      points: [point('a', at(1, 20)), point('b', at(2, 3)), point('c', at(2, 9))],
-      history: [entry('c', at(2, 9)), entry('b', at(2, 3)), entry('a', at(1, 20))],
-    };
-    const march = exerciseInPeriod(data, { range: 'month', back: 0 }, now);
-    expect(march.points.map((p) => p.sessionId)).toEqual(['b', 'c']);
-    expect(march.history.map((h) => h.sessionId)).toEqual(['c', 'b']);
-    expect(exerciseInPeriod(data, { range: 'month', back: 2 }, now)).toEqual({ points: [], history: [] });
   });
 });

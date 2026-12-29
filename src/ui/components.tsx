@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type InputHTMLAttributes } from 'react';
-import { WEEKDAY_NAMES, periodOf, type PeriodChoice, type Weekday } from '../core';
+import { WEEKDAY_NAMES, type Weekday } from '../core';
 import { useKeyboardHeight } from './hooks';
-import { periodLabel, RANGES } from './periods';
 
 /**
  * Local copy of a stored value that updates immediately on input and re-syncs when the stored
@@ -21,44 +20,6 @@ export function BackLink({ onClick, label = 'Wróć' }: { onClick: () => void; l
     <button className="link back" onClick={onClick}>
       ‹ {label}
     </button>
-  );
-}
-
-/**
- * Week / month / 3 months / year, with arrows to the earlier ones. Choosing a range (also the
- * same one again) goes back to the current period.
- */
-export function PeriodPicker({
-  value,
-  onChange,
-  oldest,
-}: {
-  value: PeriodChoice;
-  onChange: (choice: PeriodChoice) => void;
-  /** Time of the oldest data: no going back beyond it. */
-  oldest: number;
-}) {
-  const period = periodOf(value, new Date());
-  const move = (by: number) => onChange({ ...value, back: value.back + by });
-  return (
-    <>
-      <div className="range" role="radiogroup" aria-label="Zakres">
-        {RANGES.map((r) => (
-          <button key={r.id} role="radio" aria-checked={value.range === r.id} onClick={() => onChange({ range: r.id, back: 0 })}>
-            {r.label}
-          </button>
-        ))}
-      </div>
-      <div className="period-nav">
-        <button className="icon-btn" aria-label="Wcześniejszy okres" disabled={period.start.getTime() <= oldest} onClick={() => move(1)}>
-          ‹
-        </button>
-        <span aria-live="polite">{periodLabel(value.range, period)}</span>
-        <button className="icon-btn" aria-label="Późniejszy okres" disabled={value.back === 0} onClick={() => move(-1)}>
-          ›
-        </button>
-      </div>
-    </>
   );
 }
 
