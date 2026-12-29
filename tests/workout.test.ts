@@ -8,6 +8,7 @@ import {
   addRest,
   changeSets,
   chooseLoad,
+  deleteSet,
   deleteWorkout,
   discardWorkout,
   endSet,
@@ -373,6 +374,30 @@ describe('active workout (spec §7)', () => {
     // A wrong set: nothing is saved, neither the added one
     await expect(changeSets(db, s.id, dip, { corrected: [{ setId: first!.id, result: { load: 1, value: 1 } }], added: [{ load: 1, value: 1 }] })).rejects.toThrow('Nie ma takiej serii');
     expect(await of(dip)).toHaveLength(1);
+  });
+
+  it('a set taken off a finished workout: the time follows, and without any set the exercise is left out', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await doSet(s.id, 10, 30, 40, 9);
+    await doSet(s.id, 100, 30, 40, 8);
+    await doSet(s.id, 200, 30, 40, 7);
+    const own = async () => (await db.sets.where('sessionId').equals(s.id).toArray()).sort((a, b) => a.idx - b.idx);
+    const [first, second, third] = await own();
+    await expect(deleteSet(db, first!.id)).rejects.toThrow(); // still running
+    await finishWorkout(db, s.id, at(300));
+
+    await deleteSet(db, first!.id);
+    expect((await own()).map((x) => [x.idx, x.value])).toEqual([[1, 8], [2, 7]]);
+    expect((await session(s.id)).exercises[0]).toMatchObject({ startedAt: at(100), endedAt: at(230) });
+    await deleteSet(db, third!.id);
+    await deleteSet(db, second!.id);
+    const lat = (await session(s.id)).exercises[0]!;
+    expect([lat.skipped, lat.startedAt, lat.endedAt]).toEqual([true, undefined, undefined]);
+
+    // It can be done again
+    await changeSets(db, s.id, lat.exerciseId, { corrected: [], added: [{ load: 45, value: 6 }] });
+    expect((await own()).map((x) => [x.idx, x.load])).toEqual([[0, 45]]);
+    expect((await session(s.id)).exercises[0]!.skipped).toBeUndefined();
   });
 
   it('finishing early discards a running set and marks the workout', async () => {

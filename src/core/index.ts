@@ -30,6 +30,7 @@ export {
   deleteWorkout,
   correctSet,
   changeSets,
+  deleteSet,
   setEntryRules,
   checkSetEntry,
   useWorkoutSummary,
@@ -170,6 +171,7 @@ export type {
   PlanItem,
   Session,
   SetLog,
+  Side,
   Target,
   Weekday,
 } from './db/types';

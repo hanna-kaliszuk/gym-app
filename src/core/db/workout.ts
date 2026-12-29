@@ -254,6 +254,32 @@ export async function changeSets(
 }
 
 /**
+ * Takes one set off a finished workout. The others keep their places in the order, so also their
+ * sides. Without any set left the exercise counts as left out.
+ */
+export async function deleteSet(db: GymDB, setId: string): Promise<void> {
+  await db.transaction('rw', [db.sessions, db.sets], async () => {
+    const set = await db.sets.get(setId);
+    if (!set) return;
+    const session = await db.sessions.get(set.sessionId);
+    if (session?.status !== 'done') throw new Error('Serię można usunąć dopiero po treningu');
+    await db.sets.delete(setId);
+    const left = (await db.sets.where('sessionId').equals(session.id).toArray()).filter((s) => s.exerciseId === set.exerciseId);
+    const timed = left.filter((s) => !s.addedLater);
+    await db.sessions.update(session.id, {
+      exercises: session.exercises.map((e) => {
+        if (e.exerciseId !== set.exerciseId) return e;
+        const { startedAt, endedAt, ...rest } = e;
+        if (left.length === 0) return { ...rest, skipped: true };
+        // Its time is that of the sets that are left.
+        if (startedAt === undefined || endedAt === undefined || timed.length === 0) return e;
+        return { ...e, startedAt: Math.min(...timed.map((s) => s.startedAt)), endedAt: Math.max(...timed.map((s) => s.endedAt)) };
+      }),
+    });
+  });
+}
+
+/**
  * Ends the workout. A set that is running or not yet entered is discarded. Exercise times
  * (first set start → last set end) are stored on the session.
  */

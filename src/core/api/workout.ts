@@ -129,6 +129,8 @@ export const changeSets = (
   exerciseId: string,
   changes: { corrected: { setId: string; result: SetResult }[]; added: SetResult[] },
 ): Promise<void> => w.changeSets(db, sessionId, exerciseId, changes);
+/** Takes one set off a finished workout, for good. Throws with a Polish message. */
+export const deleteSet = (setId: string): Promise<void> => w.deleteSet(db, setId);
 
 // --- Entering a set ------------------------------------------------------------------------------
 
