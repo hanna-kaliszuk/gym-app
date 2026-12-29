@@ -12,6 +12,7 @@ import { processPhoto } from '../photos/processImage';
 
 export interface ExerciseProgressData {
   exercise: Exercise;
+  /** The record; when it was repeated, the first time. */
   best: SetLog | null;
   /** What the chart shows (weight, assistance, seconds or reps) — one point per workout. */
   metric: ChartMetric;
@@ -28,7 +29,7 @@ export function useExerciseProgress(exerciseId: string): ExerciseProgressData | 
     const sets = await db.sets.where('[exerciseId+endedAt]').between([exercise.id, -Infinity], [exercise.id, Infinity]).toArray();
     const sessions = await db.sessions.where('id').anyOf([...new Set(sets.map((s) => s.sessionId))]).toArray();
     const history = exerciseHistory(exercise.id, sets, sessions);
-    const finished = history.flatMap((h) => h.sets);
+    const finished = history.flatMap((h) => h.sets).sort((a, b) => a.endedAt - b.endedAt);
     const records = recordSetIds(exercise.type, finished);
     const recordSessions = new Set(finished.filter((s) => records.has(s.id)).map((s) => s.sessionId));
     const { metric, points } = chartSeries(exercise.type, finished);

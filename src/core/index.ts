@@ -95,7 +95,7 @@ export type { GoalProgress, WeekOfYear } from './domain/weekGoals';
 
 // Postępy: the chart of one exercise, and its setting in Ustawienia
 export { useExerciseChart, useChartExercises, saveChartChoice, type ExerciseChartData } from './api/chart';
-export type { ChartChange, ChartMonths, ExerciseChart, ExerciseChartPoint } from './domain/exerciseChart';
+export { setRanges, type ChartChange, type ChartMonths, type ExerciseChart, type ExerciseChartPoint, type SetRanges } from './domain/exerciseChart';
 
 // Postępy: exercises, body, photos
 export {

@@ -1,7 +1,8 @@
 import type { Exercise, ExerciseType, Session, SetLog } from '../db/types';
 import { dateKey, startOfDay } from './dates';
+import { roundLoad } from './numbers';
 import { monthsBefore } from './progress';
-import { bestSet, type ChartMetric } from './records';
+import type { ChartMetric } from './records';
 
 /** The chart of one exercise in Postępy › „Trening”: a point for each workout of the last months. */
 
@@ -56,7 +57,7 @@ export function exerciseChart(
     .sort((a, b) => a.startedAt - b.startedAt);
 
   const metric = metricOf(type, done.flatMap((s) => bySession.get(s.id)!));
-  const all = done.map((s) => ({ sessionId: s.id, date: s.startedAt, value: valueOf(type, metric, bySession.get(s.id)!) }));
+  const all = done.map((s) => ({ sessionId: s.id, date: s.startedAt, value: valueOf(metric, bySession.get(s.id)!) }));
 
   const [y, m, d] = monthsBefore(dateKey(now), months).split('-').map(Number) as [number, number, number];
   const start = new Date(y, m - 1, d);
@@ -82,10 +83,35 @@ function metricOf(type: ExerciseType, sets: ChartSet[]): ChartMetric {
   return sets.some((s) => (s.load ?? 0) > 0) ? 'load' : 'reps';
 }
 
-/** The heaviest load (the smallest assistance), or the most repetitions or seconds, of one workout. */
-function valueOf(type: ExerciseType, metric: ChartMetric, sets: ChartSet[]): number {
-  if (metric === 'load' || metric === 'assistance') return bestSet(type, sets)!.load ?? 0;
+/** The load of most sets of one workout, or the most repetitions or seconds. */
+function valueOf(metric: ChartMetric, sets: ChartSet[]): number {
+  if (metric === 'load' || metric === 'assistance') return usualLoad(sets);
   return Math.max(...sets.map((s) => s.value));
+}
+
+/** The load that occurs most often; the smaller one when two occur equally often. */
+function usualLoad(sets: Pick<SetLog, 'load'>[]): number {
+  const times = new Map<number, number>();
+  for (const s of sets) {
+    const load = roundLoad(s.load ?? 0);
+    times.set(load, (times.get(load) ?? 0) + 1);
+  }
+  return [...times].sort(([a, n], [b, m]) => m - n || a - b)[0]![0];
+}
+
+export interface SetRanges {
+  sets: number;
+  /** Repetitions or seconds: the least and the most. */
+  values: [number, number];
+  /** Null = every set without a load. */
+  loads: [number, number] | null;
+}
+
+/** One workout in short: how many sets, and between what their results were. */
+export function setRanges(sets: Pick<SetLog, 'load' | 'value'>[]): SetRanges {
+  const range = (list: number[]): [number, number] => [Math.min(...list), Math.max(...list)];
+  const loads = range(sets.map((s) => s.load ?? 0));
+  return { sets: sets.length, values: range(sets.map((s) => s.value)), loads: loads[1] > 0 ? loads : null };
 }
 
 function changeOf(metric: ChartMetric, first: number, last: number): ChartChange {

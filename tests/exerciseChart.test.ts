@@ -4,7 +4,7 @@ import type { ExerciseType } from '../src/core';
 import { createBackup, parseBackup, restoreBackup } from '../src/core/backup/backup';
 import { calendarMonths, chartChoice, chooseCalendarMonths, chooseChart } from '../src/core/db/chartChoice';
 import { GymDB } from '../src/core/db/db';
-import { chartExercise, chartExercises, exerciseChart, type ChartMonths } from '../src/core/domain/exerciseChart';
+import { chartExercise, chartExercises, exerciseChart, setRanges, type ChartMonths } from '../src/core/domain/exerciseChart';
 
 const now = new Date(2026, 11, 28, 18);
 
@@ -22,15 +22,20 @@ const oct = (d: number) => new Date(2026, 9, d, 18);
 const values = (c: ReturnType<typeof chart>) => c.points.map((p) => p.value);
 
 describe('what a point shows', () => {
-  it('the heaviest load of the workout, also when it was not the last set', () => {
-    const c = chart('weight', [[oct(1), [50, 8], [55, 6], [45, 12]], [oct(8), [57.5, 5]]]);
+  it('the load of most sets; the smaller one when two are equally often', () => {
+    const c = chart('weight', [
+      [oct(1), [50, 8], [55, 6], [50, 7]],
+      [oct(8), [55, 8], [50, 10]],
+      [oct(15), [45, 10], [50, 8], [55, 6], [55, 5]],
+      [oct(22), [57.5, 5]],
+    ]);
     expect(c.metric).toBe('load');
-    expect(values(c)).toEqual([55, 57.5]);
+    expect(values(c)).toEqual([50, 50, 55, 57.5]);
     expect(c.last).toBe(57.5);
   });
 
-  it('the smallest assistance, the longest time, the most repetitions', () => {
-    expect(values(chart('assisted', [[oct(1), [30, 8], [25, 6]]]))).toEqual([25]);
+  it('the assistance of most sets, the longest time, the most repetitions', () => {
+    expect(values(chart('assisted', [[oct(1), [30, 8], [30, 7], [25, 6]]]))).toEqual([30]);
     expect(values(chart('time', [[oct(1), [null, 40], [null, 55], [null, 30]]]))).toEqual([55]);
     const reps = chart('bodyweight', [[oct(1), [0, 12], [null, 15]]]);
     expect([reps.metric, values(reps)]).toEqual(['reps', [15]]);
@@ -51,6 +56,13 @@ describe('what a point shows', () => {
       now,
     );
     expect(c).toMatchObject({ workouts: 0, last: null, points: [], change: null });
+  });
+});
+
+describe('a workout in short', () => {
+  it('sets, and the range of results and loads', () => {
+    expect(setRanges([{ load: 45, value: 12 }, { load: 50, value: 8 }, { load: 47.5, value: 10 }])).toEqual({ sets: 3, values: [8, 12], loads: [45, 50] });
+    expect(setRanges([{ load: null, value: 40 }, { load: 0, value: 40 }])).toEqual({ sets: 2, values: [40, 40], loads: null });
   });
 });
 
