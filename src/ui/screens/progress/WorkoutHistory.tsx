@@ -244,7 +244,7 @@ function SetsWindow({
           skip={none ? undefined : { label: leaveOut, onClick: () => setSkipping(true) }}
           cancelRef={cancel}
           onSave={save}
-          onCancel={none ? onClose : () => setChanging(false)}
+          onCancel={onClose}
         />
       ) : (
         <>

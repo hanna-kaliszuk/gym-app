@@ -255,6 +255,9 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await expect(sets.getByRole('group')).toHaveCount(1);
   await sets.getByRole('button', { name: 'Anuluj' }).click();
   await leave.getByRole('button', { name: 'Wyjdź' }).click();
+  // Back on the page of the workout, with no window left
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.workout-rows button', { hasText: 'Lat pulldown' }).click();
   await expect(sets.locator('.sets li')).toHaveText([/^19 × 40 kg/, '27 × 40 kg']);
   await sets.getByRole('button', { name: 'Edytuj' }).click();
   await sets.getByRole('button', { name: 'Usuń serię 2' }).click();
@@ -264,6 +267,8 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   // Nothing changed: "Anuluj" does not ask
   await sets.getByRole('button', { name: 'Edytuj' }).click();
   await sets.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('.workout-rows button', { hasText: 'Lat pulldown' }).click();
   // On to the page of the exercise, the same as in „Ustawienia”, and back: the window is still open
   await sets.getByRole('button', { name: 'Szczegóły ćwiczenia' }).click();
   await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
