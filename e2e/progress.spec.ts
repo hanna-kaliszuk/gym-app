@@ -296,7 +296,7 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await expect(dip).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Assisted dip, pominięte: dodaj serie' })).toBeVisible();
   // One from outside the plan
-  await page.getByRole('button', { name: '+ Ćwiczenie' }).click();
+  await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
   const choose = page.getByRole('dialog', { name: 'Dodaj ćwiczenie' });
   await expect(choose.getByText('Lat pulldown')).toHaveCount(0); // already in it
   await choose.getByRole('radio').first().click();

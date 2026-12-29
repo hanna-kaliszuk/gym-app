@@ -4676,18 +4676,6 @@ button.progress-card {
   margin: 18px 0 10px;
 }
 
-.add-exercise {
-  height: var(--tap-min);
-  margin-right: -8px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .exercises-head h2 {
   margin: 0;
   font-size: var(--text-lg);
@@ -5132,7 +5120,7 @@ button.progress-card {
 }
 
 /* A small circle in line with the edge of the card, with a full-size area to tap. */
-:is(.window, .back-row) .small-round {
+:is(.window, .back-row, .exercises-head) .small-round {
   display: grid;
   flex: none;
   place-items: center;
@@ -5154,7 +5142,7 @@ button.progress-card {
   box-shadow: var(--shadow-raised);
 }
 
-:is(.window, .back-row) .small-round svg {
+:is(.window, .back-row, .exercises-head) .small-round svg {
   width: 18px;
   height: 18px;
 }

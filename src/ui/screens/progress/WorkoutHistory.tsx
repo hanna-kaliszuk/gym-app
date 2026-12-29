@@ -100,9 +100,9 @@ export function WorkoutHistory({
         <div className="exercises-head">
           <h2>Ćwiczenia</h2>
           {others.length > 0 && (
-            <button className="add-exercise" onClick={() => setChoosing(true)}>
-              + Ćwiczenie
-            </button>
+            <RoundButton label="Dodaj ćwiczenie" onClick={() => setChoosing(true)}>
+              <PlusIcon />
+            </RoundButton>
           )}
         </div>
         {exercises.length > 0 && (
