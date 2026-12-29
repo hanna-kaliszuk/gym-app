@@ -6,9 +6,10 @@ import {
   useChartExercises,
   useExerciseChart,
 } from '../../../core';
-import { ChevronIcon, Choice } from '../../components';
+import { Choice } from '../../components';
 import { monthOptions } from '../../format';
 import { ChooseExercise } from '../exercises/ChooseExercise';
+import { SettingRow } from './SettingRow';
 
 /** What Postępy shows: the period of the calendar; the exercise of the chart and its period. */
 export function ChartPage() {
@@ -36,14 +37,7 @@ export function ChartPage() {
         {exercises.length === 0 ? (
           <p className="muted">Nie masz jeszcze ćwiczeń. Dodasz je w „Ustawienia” › „Ćwiczenia”.</p>
         ) : (
-          <div className="setting-row">
-            <span className="caps">Ćwiczenie</span>
-            {/* Only the value is the button: only it moves when pressed. */}
-            <button aria-label={`Ćwiczenie: ${chart.exercise?.name ?? 'nie wybrano'}`} onClick={() => setChoosing(true)}>
-              {chart.exercise ? <b>{chart.exercise.name}</b> : <span className="muted">nie wybrano</span>}
-              <ChevronIcon />
-            </button>
-          </div>
+          <SettingRow name="Ćwiczenie" value={chart.exercise?.name ?? 'nie wybrano'} quiet={!chart.exercise} onClick={() => setChoosing(true)} />
         )}
         <Choice label="Okres wykresu" options={monthOptions([1, 3, 6, 12])} value={chart.months} onChange={(months) => save(saveChartChoice({ months }))} />
       </section>

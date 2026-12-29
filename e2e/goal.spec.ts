@@ -48,3 +48,74 @@ test('reminders: the next day counts from the last measurement, how often is kep
   await expect(measurements.getByRole('radio', { name: 'Co tydz.' })).toBeChecked();
   await expect(photos.getByRole('radio', { name: 'Nigdy' })).toBeChecked();
 });
+
+/** The value next to a name on the page. */
+const row = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}: `) });
+const chooseMetric = async (page: Page, name: string) => {
+  await row(page, 'Pomiar').click();
+  await page.getByRole('radiogroup', { name: 'Pomiar' }).getByRole('radio', { name }).click();
+};
+const save = (page: Page) => page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+
+test('a goal: measurement, start and target; another measurement asks first', async ({ page }) => {
+  await start(page);
+  await measure(page, '2026-12-21', { Udo: '68' });
+  await openPage(page);
+  await expect(page.getByText('Zacznij od wybrania pomiaru.')).toBeVisible();
+  await expect(page.locator('.goal-rows button')).toHaveCount(1); // the rest cannot be set yet
+  await chooseMetric(page, 'Udo');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Teraz wpisz cel.')).toBeVisible();
+  await expect(row(page, 'Start')).toHaveText('68 cm');
+
+  // A wrong value: said under the field, and the buttons stay where they were
+  await row(page, 'Cel').click();
+  const dialog = page.getByRole('dialog', { name: 'Cel: udo' });
+  const field = dialog.getByLabel('Wpisz docelowy obwód (cm)');
+  await expect(dialog).toContainText('Start 68 cm, teraz 68 cm');
+  const top = async () => (await dialog.getByRole('button', { name: 'Zapisz' }).boundingBox())!.y;
+  const before = await top();
+  await field.fill('68');
+  await save(page);
+  await expect(dialog.getByRole('alert')).toHaveText('Wartość docelowa musi różnić się od początkowej');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toBeFocused();
+  expect(await top()).toBe(before);
+  await field.fill('85,5');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  // „Anuluj” asks only when something was changed
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('button', { name: 'Zostań' }).click();
+  await save(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(row(page, 'Cel')).toHaveText('85,5 cm');
+  await expect(page.getByText('Teraz wpisz cel.')).toHaveCount(0);
+
+  await row(page, 'Start').click();
+  await page.getByLabel('Wpisz początkowy obwód (cm)').fill('60');
+  await save(page);
+  await expect(row(page, 'Start')).toHaveText('60 cm');
+  await row(page, 'Start').click();
+  await page.getByRole('button', { name: 'Anuluj' }).click(); // nothing changed
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // The same measurement changes nothing, another one begins a new goal
+  await chooseMetric(page, 'Udo');
+  await expect(row(page, 'Start')).toHaveText('60 cm');
+  await chooseMetric(page, 'Biceps');
+  const question = page.getByRole('alertdialog', { name: 'Zmienić pomiar?' });
+  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(row(page, 'Pomiar')).toHaveText('Udo');
+  await chooseMetric(page, 'Biceps');
+  await question.getByRole('button', { name: 'Zmień' }).click();
+  await expect(row(page, 'Pomiar')).toHaveText('Biceps');
+  await expect(row(page, 'Start')).toHaveText('pierwszy pomiar');
+  await expect(row(page, 'Cel')).toHaveText('wpisz');
+  await chooseMetric(page, 'Waga ciała'); // nothing to lose yet
+  await row(page, 'Cel').click();
+  await expect(page.getByLabel('Wpisz docelową wagę (kg)')).toBeVisible();
+  await page.getByRole('button', { name: 'Anuluj' }).click();
+  await page.reload();
+  await openPage(page);
+  await expect(row(page, 'Pomiar')).toHaveText('Waga ciała');
+});

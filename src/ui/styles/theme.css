@@ -5013,6 +5013,76 @@ button.progress-card {
   }
 }
 
+.goal-rows {
+  padding-block: 6px;
+}
+
+.goal-rows > p {
+  margin: 0;
+  padding: 14px 0 6px;
+  font-size: var(--text-label);
+  line-height: 22px;
+}
+
+.goal-rows .setting-row {
+  min-height: var(--row-h);
+  margin: 0;
+}
+
+.goal-rows .setting-row + .setting-row {
+  border-top: 1px solid var(--surface-line);
+}
+
+.goal-rows .setting-row button {
+  min-height: var(--row-h);
+}
+
+/* In line with the values that have an arrow. */
+.setting-row .not-yet {
+  margin-right: 26px;
+  color: var(--muted);
+}
+
+.goal-page {
+  --row-h: 56px;
+}
+
+/* A line under the field has a place for two lines, so a message never moves the buttons. */
+.window .goal-field p {
+  min-height: 40px;
+  margin: 10px 0 0;
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.window .goal-field + .row {
+  margin-top: 12px;
+}
+
+/* What happens; what can be done about it is quieter, under it. */
+.window .main-text {
+  display: block;
+  color: var(--text);
+}
+
+.window .main-text:not(:last-child) {
+  margin-bottom: 8px;
+}
+
+/* The edge inside the field, which stays in line with the texts. */
+.goal-field input[aria-invalid] {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.workout-rows .metric-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Up to five rows with the lines between them, and the dots. */
 .choose-list {
   min-height: min(calc(var(--rows) * 62px + 4px), 60dvh);

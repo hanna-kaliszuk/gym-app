@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BodyRemindersTab } from './BodyRemindersTab';
+import { GoalTab } from './GoalTab';
 
 type Tab = 'goal' | 'reminders';
 
@@ -20,7 +21,7 @@ export function BodyGoalPage() {
           </button>
         ))}
       </div>
-      {tab === 'reminders' && <BodyRemindersTab />}
+      {tab === 'goal' ? <GoalTab /> : <BodyRemindersTab />}
     </div>
   );
 }
