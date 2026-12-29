@@ -309,6 +309,18 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   // Its length and day
   await page.getByRole('button', { name: 'Popraw datę i czas' }).click();
   const times = page.getByRole('dialog', { name: 'Data i czas' });
+  // "Anuluj" asks only when something was changed
+  await times.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(times).toHaveCount(0);
+  await page.getByRole('button', { name: 'Popraw datę i czas' }).click();
+  await times.getByLabel('Czas trwania (min)').fill('99');
+  await times.getByRole('button', { name: 'Anuluj' }).click();
+  await leave.getByRole('button', { name: 'Zostań' }).click();
+  await expect(times.getByLabel('Czas trwania (min)')).toHaveValue('99');
+  await times.getByRole('button', { name: 'Anuluj' }).click();
+  await leave.getByRole('button', { name: 'Wyjdź' }).click();
+  await expect(page.locator('.workout-facts')).toContainText('Czas1 min');
+  await page.getByRole('button', { name: 'Popraw datę i czas' }).click();
   await times.getByLabel('Data').fill('2027-01-03');
   await times.getByLabel('Czas trwania (min)').fill('47');
   await times.getByRole('button', { name: 'Zapisz' }).click();

@@ -140,7 +140,7 @@ One finished workout, opened from the calendar or from the history of an exercis
 | — saving | Nothing changes before "Zapisz", also a set taken off. "Anuluj" goes back to "Historia treningu", with no window left; with something changed it asks "Wyjść bez zapisywania?" first. A wrong field has a red edge and the cursor. "Anuluj" and "Zapisz" stay in view, only the sets scroll | agreed |
 | — "Pomiń ćwiczenie" | Next to "+ Seria"; asks, then takes off all sets at once. At an exercise from outside the plan it is "Usuń z treningu" | agreed |
 | "+ Ćwiczenie" | At the heading: adds an exercise from outside the plan, chosen from a list with search | agreed |
-| The pencil over the top card | A window "Data i czas" with two small fields next to their names: "Data" and "Czas trwania" in minutes. At every workout, also one added later without a time | agreed |
+| The pencil over the top card | A window "Data i czas" with two small fields next to their names: "Data" and "Czas trwania" in minutes. At every workout, also one added later without a time. "Anuluj" with something changed asks, as at the sets | agreed |
 | "Usuń trening" | Flat and neutral, always in view under the cards; asks first | agreed |
 | Going back | Always to the page it was opened from, as it was: the same card, period and window | agreed |
 
