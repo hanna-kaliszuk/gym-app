@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import type { Exercise, Session, SetLog, Target } from '../db/types';
 import * as w from '../db/workout';
+import { changeTimes, type WorkoutTimes } from '../db/workoutTimes';
 import { dateKey } from '../domain/dates';
 import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
@@ -123,14 +124,10 @@ export const discardWorkout = (sessionId: string) => w.discardWorkout(db, sessio
 export const deleteWorkout = (sessionId: string) => w.deleteWorkout(db, sessionId);
 /** Corrects a saved set (during or after the workout). */
 export const correctSet = (setId: string, result: SetResult) => w.updateSet(db, setId, result);
-/** Corrects and adds sets of one exercise in a finished workout: all of it or nothing. Throws with a Polish message. */
-export const changeSets = (
-  sessionId: string,
-  exerciseId: string,
-  changes: { corrected: { setId: string; result: SetResult }[]; added: SetResult[] },
-): Promise<void> => w.changeSets(db, sessionId, exerciseId, changes);
-/** Takes one set off a finished workout, for good. Throws with a Polish message. */
-export const deleteSet = (setId: string): Promise<void> => w.deleteSet(db, setId);
+/** Takes off, corrects and adds sets of one exercise in a finished workout: all of it or nothing. Throws with a Polish message. */
+export const changeSets = (sessionId: string, exerciseId: string, changes: w.SetChanges): Promise<void> => w.changeSets(db, sessionId, exerciseId, changes);
+/** Changes when a finished workout was and how long it took. Throws with a Polish message, ready to show. */
+export const changeWorkoutTimes = (sessionId: string, times: WorkoutTimes): Promise<void> => changeTimes(db, sessionId, times, Date.now());
 
 // --- Entering a set ------------------------------------------------------------------------------
 
@@ -158,13 +155,13 @@ export function checkSetEntry(
   exercise: Exercise,
   loadText: string,
   valueText: string,
-): { ok: true; result: SetResult } | { ok: false; error: string } {
+): { ok: true; result: SetResult } | { ok: false; error: string; field: 'load' | 'value' } {
   const rules = setEntryRules(exercise);
   const value = parseNumber(valueText);
   const load = loadText.trim() === '' ? (rules.loadOptional ? 0 : null) : parseNumber(loadText);
-  if (load === null || load < 0) return { ok: false, error: 'Wpisz ciężar' };
+  if (load === null || load < 0) return { ok: false, error: 'Wpisz ciężar', field: 'load' };
   if (value === null || value < 0 || !Number.isInteger(value))
-    return { ok: false, error: `Wpisz ${rules.valueKind === 'seconds' ? 'sekundy' : 'powtórzenia'} (liczba całkowita)` };
+    return { ok: false, error: `Wpisz ${rules.valueKind === 'seconds' ? 'sekundy' : 'powtórzenia'} (liczba całkowita)`, field: 'value' };
   return { ok: true, result: { load, value } };
 }
 
@@ -183,6 +180,9 @@ export interface WorkoutSummaryView {
   exercises: {
     exercise: Exercise;
     skipped: boolean;
+    /** Not from the plan: put into the finished workout. */
+    addedLater: boolean;
+    plannedSets: number;
     durationSec: number | null;
     sets: { set: SetLog; isRecord: boolean; /** Null for a set added later. */ durationSec: number | null; extra: boolean }[];
   }[];
@@ -220,6 +220,8 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
         {
           exercise,
           skipped: !!se.skipped,
+          addedLater: !!se.addedLater,
+          plannedSets: se.plannedSets,
           durationSec: session.addedLater ? null : exerciseSec(se),
           sets: own.map((set, i) => ({
             set,

@@ -90,6 +90,7 @@ const FIELDS = {
         setValues: optional(list(num)),
         firstTime: optional(bool),
         skipped: optional(bool),
+        addedLater: optional(bool),
         startedAt: optional(time),
         endedAt: optional(time),
       }),

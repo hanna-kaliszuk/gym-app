@@ -68,6 +68,8 @@ export interface SessionExercise {
   firstTime: boolean;
   /** During the workout: not to be proposed. After it: no set was done. */
   skipped?: boolean;
+  /** Not from the plan: put into the finished workout. */
+  addedLater?: boolean;
   startedAt?: number;
   endedAt?: number;
 }

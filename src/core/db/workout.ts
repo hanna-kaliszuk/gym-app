@@ -1,6 +1,7 @@
 import { newId, type GymDB } from './db';
+import { DEFAULT_REST_SEC } from './plans';
 import { logSet } from './repo';
-import type { LiveState, Session, SetLog } from './types';
+import type { Exercise, LiveState, Session, SessionExercise, SetLog } from './types';
 import { isPaused } from '../domain/pauses';
 import { exerciseStatus, nextToDo, restAfterSet, sideOfSet, workoutView } from '../domain/workoutView';
 
@@ -206,78 +207,81 @@ export async function updateSet(db: GymDB, setId: string, result: { load: number
 /** At most this many sets of one exercise in a workout. */
 const MAX_SETS = 50;
 
+type Result = { load: number | null; value: number };
+export interface SetChanges {
+  /** Ids of sets. */
+  removed?: string[];
+  corrected?: { setId: string; result: Result }[];
+  added?: Result[];
+}
+
 /**
- * Changes one exercise of a finished workout: corrects its sets and adds new ones after them. An
- * exercise that was left out is then done. All of it or nothing.
+ * Changes one exercise of a finished workout: takes sets off, corrects them and adds new ones after
+ * them. All of it or nothing. The sets that stay keep their places in the order, so also their
+ * sides. Without any set left the exercise counts as left out; one with a set is done again. An
+ * exercise that was not in the workout is put at its end; without sets it is gone from it.
  */
 export async function changeSets(
   db: GymDB,
   sessionId: string,
   exerciseId: string,
-  changes: { corrected: { setId: string; result: { load: number | null; value: number } }[]; added: { load: number | null; value: number }[] },
+  { removed = [], corrected = [], added = [] }: SetChanges,
 ): Promise<void> {
   await db.transaction('rw', [db.sessions, db.sets, db.exercises], async () => {
     const session = await db.sessions.get(sessionId);
     const exercise = await db.exercises.get(exerciseId);
-    const place = session?.exercises.findIndex((e) => e.exerciseId === exerciseId) ?? -1;
-    if (!session || session.status !== 'done' || !exercise || place < 0) throw new Error('Nie ma takiego ćwiczenia w treningu');
+    if (!session || session.status !== 'done' || !exercise) throw new Error('Nie ma takiego ćwiczenia w treningu');
+    const entries = session.exercises.some((e) => e.exerciseId === exerciseId)
+      ? session.exercises
+      : [...session.exercises, addedExercise(exercise, added.length)];
+    const place = entries.findIndex((e) => e.exerciseId === exerciseId);
+
     const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
     const own = sets.filter((s) => s.exerciseId === exerciseId);
-    if (own.length + changes.added.length > MAX_SETS) throw new Error('Za dużo serii');
+    if ([...removed, ...corrected.map((c) => c.setId)].some((id) => !own.some((s) => s.id === id))) throw new Error('Nie ma takiej serii');
+    const left = own.filter((s) => !removed.includes(s.id));
+    if (left.length + added.length > MAX_SETS) throw new Error('Za dużo serii');
 
-    for (const { setId, result } of changes.corrected) {
-      if (!own.some((s) => s.id === setId)) throw new Error('Nie ma takiej serii');
-      await updateSet(db, setId, result);
-    }
-    if (changes.added.length === 0) return;
+    await db.sets.bulkDelete(removed);
+    for (const { setId, result } of corrected) if (!removed.includes(setId)) await updateSet(db, setId, result);
     // Right after its last set, or after the exercises before it; not a time, only the order.
-    const before = new Set(session.exercises.slice(0, place).map((e) => e.exerciseId));
-    const earlier = own.length > 0 ? own : sets.filter((s) => before.has(s.exerciseId));
+    const before = new Set(entries.slice(0, place).map((e) => e.exerciseId));
+    const earlier = left.length > 0 ? left : sets.filter((s) => before.has(s.exerciseId));
     const from = Math.max(session.startedAt, ...earlier.map((s) => s.endedAt));
-    const first = Math.max(-1, ...own.map((s) => s.idx)) + 1;
+    const first = Math.max(-1, ...left.map((s) => s.idx)) + 1;
     await db.sets.bulkAdd(
-      changes.added.map(({ load, value }, i) => {
+      added.map(({ load, value }, i) => {
         const side = sideOfSet(exercise, first + i);
         const at = from + 1 + i;
         return { id: newId(), sessionId, exerciseId, idx: first + i, startedAt: at, endedAt: at, load, value, restBeforeSec: null, addedLater: true, ...(side ? { side } : {}) };
       }),
     );
-    if (session.exercises[place]!.skipped)
-      await db.sessions.update(sessionId, {
-        exercises: session.exercises.map((e, i) => {
-          if (i !== place) return e;
-          const { skipped: _skipped, ...done } = e;
-          return done;
-        }),
-      });
-  });
-}
 
-/**
- * Takes one set off a finished workout. The others keep their places in the order, so also their
- * sides. Without any set left the exercise counts as left out.
- */
-export async function deleteSet(db: GymDB, setId: string): Promise<void> {
-  await db.transaction('rw', [db.sessions, db.sets], async () => {
-    const set = await db.sets.get(setId);
-    if (!set) return;
-    const session = await db.sessions.get(set.sessionId);
-    if (session?.status !== 'done') throw new Error('Serię można usunąć dopiero po treningu');
-    await db.sets.delete(setId);
-    const left = (await db.sets.where('sessionId').equals(session.id).toArray()).filter((s) => s.exerciseId === set.exerciseId);
+    const none = left.length + added.length === 0;
     const timed = left.filter((s) => !s.addedLater);
-    await db.sessions.update(session.id, {
-      exercises: session.exercises.map((e) => {
-        if (e.exerciseId !== set.exerciseId) return e;
-        const { startedAt, endedAt, ...rest } = e;
-        if (left.length === 0) return { ...rest, skipped: true };
+    await db.sessions.update(sessionId, {
+      exercises: entries.flatMap((e, i) => {
+        if (i !== place) return [e];
+        if (none && e.addedLater) return [];
+        const { skipped: _skipped, startedAt, endedAt, ...rest } = e;
+        if (none) return [{ ...rest, skipped: true }];
+        if (startedAt === undefined || endedAt === undefined || timed.length === 0) return [rest];
         // Its time is that of the sets that are left.
-        if (startedAt === undefined || endedAt === undefined || timed.length === 0) return e;
-        return { ...e, startedAt: Math.min(...timed.map((s) => s.startedAt)), endedAt: Math.max(...timed.map((s) => s.endedAt)) };
+        return [{ ...rest, startedAt: Math.min(...timed.map((s) => s.startedAt)), endedAt: Math.max(...timed.map((s) => s.endedAt)) }];
       }),
     });
   });
 }
+
+/** An exercise put into a finished workout. There was no target; the next one comes only from its results. */
+const addedExercise = (exercise: Exercise, sets: number): SessionExercise => ({
+  exerciseId: exercise.id,
+  plannedSets: sets,
+  restSec: DEFAULT_REST_SEC,
+  target: { load: null, value: exercise.lower },
+  firstTime: true,
+  addedLater: true,
+});
 
 /**
  * Ends the workout. A set that is running or not yet entered is discarded. Exercise times
