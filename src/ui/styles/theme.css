@@ -4218,6 +4218,16 @@ button.progress-card {
 
 .small-chart .grid {
   stroke: var(--surface-line);
+  stroke-opacity: 0.6;
+}
+
+.small-chart .grid.base {
+  stroke-opacity: 1;
+}
+
+.small-chart .tick {
+  stroke: var(--muted);
+  stroke-opacity: 0.6;
 }
 
 .small-chart text {
@@ -4242,8 +4252,20 @@ button.progress-card {
   stroke-dasharray: 3 2.5;
 }
 
-.small-chart .now {
+.small-chart .dot {
   fill: var(--chart);
+}
+
+/* A thin edge in the colour of the card sets them off the line. */
+.small-chart .now,
+.small-chart .best-mark {
+  stroke: var(--surface-row);
+  stroke-width: 2;
+}
+
+.small-chart .best-mark,
+.record-mark {
+  fill: var(--danger);
 }
 
 /* „Historia ćwiczenia”: the same card, larger, with the record under the chart. */

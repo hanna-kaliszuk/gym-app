@@ -34,9 +34,9 @@ const WHOLE_STEPS = [1, 2, 5, ...BIG_STEPS];
 
 /**
  * Ticks for the small chart: at most four, with some room under the lowest value and above the
- * highest one. `whole` = only whole numbers (repetitions, seconds).
+ * highest one. `whole` = only whole numbers (repetitions, seconds); `tight` = without that room.
  */
-export function roomyTicks(min: number, max: number, whole: boolean): number[] {
+export function roomyTicks(min: number, max: number, whole: boolean, tight = false): number[] {
   // Values all the same: a tick about 10% up and down, not a scale that makes nothing look like much.
   const least = min === max ? Math.abs(min) * 0.1 : 0;
   const steps = whole ? WHOLE_STEPS : LOAD_STEPS;
@@ -45,8 +45,9 @@ export function roomyTicks(min: number, max: number, whole: boolean): number[] {
     if ((steps[i + 1] ?? Infinity) <= least) continue;
     let from = Math.floor(min / step + 1e-9);
     let to = Math.ceil(max / step - 1e-9);
-    if (from > 0 && Math.abs(from * step - min) < 1e-9) from--;
-    if (Math.abs(to * step - max) < 1e-9) to++;
+    const room = !tight || min === max;
+    if (room && from > 0 && Math.abs(from * step - min) < 1e-9) from--;
+    if (room && Math.abs(to * step - max) < 1e-9) to++;
     ticks = Array.from({ length: Math.min(to - from + 1, 5) }, (_, k) => Math.round((from + k) * step * 1e6) / 1e6);
     if (ticks.length <= 4) break;
   }

@@ -20,6 +20,12 @@ describe('ticks of the small chart', () => {
     expect(roomyTicks(0, 0, true)).toEqual([0, 1]);
   });
 
+  it('without the room, only around the values', () => {
+    expect(roomyTicks(40, 50, false, true)).toEqual([40, 45, 50]);
+    expect(roomyTicks(8, 12, true, true)).toEqual([8, 10, 12]);
+    expect(roomyTicks(40, 40, false, true).length).toBeGreaterThan(2);
+  });
+
   it('always at most four, and the values always fit', () => {
     for (let min = 0; min < 300; min += 7.25)
       for (let more = 0; more < 400; more += 11.75) {

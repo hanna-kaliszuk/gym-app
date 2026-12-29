@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { formatNumber, type ExerciseChartPoint } from '../../core';
 import { linear, nearestIndex, roomyTicks } from './scale';
 
-const TOP = 6;
+const TOP = 8;
 /** Under the chart: the names of the months. */
 const NAMES = 22;
 
@@ -10,6 +10,8 @@ const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
 const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
 /** A shorter period than this has the dates of Mondays instead of the names of months. */
 const FEW_DAYS = 45;
+/** Dots closer to each other than this only blur the line. */
+const DOT_ROOM = 12;
 
 /** The first day of every month between two moments. */
 function monthStarts(from: Date, to: number): Date[] {
@@ -37,10 +39,22 @@ function runs(points: ExerciseChartPoint[]): ExerciseChartPoint[][] {
   return list;
 }
 
+const diamond = (x: number, y: number, r: number) => `M${x} ${y - r}l${r} ${r}l${-r} ${r}l${-r} ${-r}Z`;
+
+/** The mark of the record, on the chart and next to its name. */
+export function RecordMark() {
+  return (
+    <svg className="record-mark" width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+      <path d="M6.5 .5l6 6l-6 6l-6-6Z" />
+    </svg>
+  );
+}
+
 /**
- * A line with a pale fill, a scale of values and the names of the months; only the last point has
- * a dot. A break is a dashed line without the fill. Without `pick` it is only to look at; with it,
- * a tap (or the arrow keys) chooses a point. What the chart says is always written next to it.
+ * A line with a pale fill, a scale of values on the right and the names of the months. A break is a
+ * dashed line without the fill. Without `pick` it is only to look at, with a dot at the last point;
+ * with it, every workout has a dot when there is room, the one with the record a diamond, and a tap
+ * (or the arrow keys) chooses one. What the chart says is always written next to it.
  */
 export function SmallChart({
   points,
@@ -48,6 +62,7 @@ export function SmallChart({
   whole,
   height: given,
   pick,
+  record,
 }: {
   points: ExerciseChartPoint[];
   start: Date;
@@ -55,6 +70,8 @@ export function SmallChart({
   /** Without it the height comes from the styles. */
   height?: number;
   pick?: { label: string; chosen: number | null; onChoose: (index: number | null) => void };
+  /** Id of the workout with the record. */
+  record?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
@@ -71,28 +88,35 @@ export function SmallChart({
   const bottom = height - NAMES;
   const now = Date.now();
   const values = points.map((p) => p.value);
-  const ticks = roomyTicks(Math.min(...values), Math.max(...values), whole);
+  const ticks = roomyTicks(Math.min(...values), Math.max(...values), whole, !!pick);
   const labels = ticks.map((t) => formatNumber(t));
   // In a low chart only every other line has its number.
   const crowded = (bottom - TOP) / (ticks.length - 1) < 14;
   // Room for the longest number; most have two digits.
-  const left = Math.max(26, 12 + 7 * Math.max(...labels.map((l) => l.length)));
-  // The last dot stays whole at the edge.
-  const x = linear(start.getTime(), now, left, width - 6);
+  const right = width - Math.max(26, 12 + 7 * Math.max(...labels.map((l) => l.length)));
+  // The first and the last dot stay whole at the edges.
+  const x = linear(start.getTime(), now, 4, right - 6);
   const y = linear(ticks[0]!, ticks.at(-1)!, bottom, TOP);
   const at = (p: ExerciseChartPoint) => `${x(p.date).toFixed(1)} ${y(p.value).toFixed(1)}`;
 
   const byWeek = now - start.getTime() < FEW_DAYS * 86_400_000;
   const months = monthStarts(start, now);
+  const marks = byWeek ? mondays(start, now) : months;
+  const long = !byWeek && months.length > 7;
   const names = byWeek
-    ? mondays(start, now).map((d) => ({ time: d.getTime(), text: DAY.format(d), at: Math.min(x(d.getTime()), width - 36) }))
-    : months
-        .filter((_, i) => months.length <= 7 || i % 2 === 0)
-        .map((d) => ({ time: d.getTime(), text: MONTH.format(d), at: x(d.getTime()) }))
+    ? marks.map((d) => ({ time: d.getTime(), text: DAY.format(d), at: Math.min(x(d.getTime()) + 5, width - 36) }))
+    : marks
+        .filter((_, i) => !long || i % 2 === 0)
+        .map((d) => ({ time: d.getTime(), text: MONTH.format(d), at: x(d.getTime()) + (long ? 0 : 5) }))
         .filter((n) => n.at + 20 <= width);
   const parts = runs(points);
   const chosen = pick?.chosen ?? null;
-  const dot = points[chosen ?? points.length - 1]!;
+  const last = points.length - 1;
+  const dot = points[chosen ?? last]!;
+  const dots = !!pick && !long && right / points.length >= DOT_ROOM;
+  // A workout between two breaks has no line of its own.
+  const alone = new Set(parts.filter((run) => run.length === 1).map((run) => run[0]!.sessionId));
+  const best = points.find((p) => p.sessionId === record);
 
   // A tap anywhere else goes back to the last workout.
   const onChoose = pick?.onChoose;
@@ -121,19 +145,22 @@ export function SmallChart({
         <svg width={width} height={height} aria-hidden={pick ? undefined : true}>
           <defs>
             <linearGradient id={fill} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--chart)" stopOpacity="0.2" />
+              <stop offset="0" stopColor="var(--chart)" stopOpacity="0.14" />
               <stop offset="1" stopColor="var(--chart)" stopOpacity="0" />
             </linearGradient>
           </defs>
           {ticks.map((t, i) => (
             <g key={t}>
-              <path className="grid" d={`M${left} ${y(t)}H${width}`} />
+              <path className={i === 0 ? 'grid base' : 'grid'} d={`M0 ${y(t)}H${right}`} />
               {(!crowded || i % 2 === 0) && (
-                <text x="0" y={y(t) + 4}>
+                <text x={width} y={y(t) + 4} textAnchor="end">
                   {labels[i]}
                 </text>
               )}
             </g>
+          ))}
+          {marks.map((d) => (
+            <path key={d.getTime()} className="tick" d={`M${x(d.getTime()).toFixed(1)} ${bottom}v5`} />
           ))}
           {names.map((n) => (
             <text key={n.time} x={n.at} y={height - 2}>
@@ -156,7 +183,13 @@ export function SmallChart({
             );
           })}
           {chosen !== null && <path className="chosen" d={`M${x(dot.date)} 0V${bottom}`} />}
-          <circle className="now" cx={x(dot.date)} cy={y(dot.value)} r={chosen === null ? 5 : 6} />
+          {points.map(
+            (p, i) =>
+              p !== best &&
+              (dots || alone.has(p.sessionId) || i === last) && <circle key={p.sessionId} className="dot" cx={x(p.date)} cy={y(p.value)} r={dots || i !== last ? 3.5 : 5} />,
+          )}
+          {chosen !== null && dot !== best && <circle className="dot now" cx={x(dot.date)} cy={y(dot.value)} r="7" />}
+          {best && <path className="best-mark" d={diamond(x(best.date), y(best.value), best === dot && chosen !== null ? 9 : 7.5)} />}
           {pick && (
             <rect
               className="hit"
