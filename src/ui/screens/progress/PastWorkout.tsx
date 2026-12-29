@@ -1,20 +1,18 @@
 import { useState } from 'react';
 import {
   checkSetEntry,
-  formatNumber,
   savePastWorkout,
-  setEntryRules,
   sideOfSet,
   usePastWorkoutDraft,
-  type Exercise,
   type PastExercise,
   type PastResult,
   type PastWorkoutDraft,
 } from '../../../core';
-import { BackLink, ChevronIcon, CrossIcon, Dialog } from '../../components';
+import { BackLink, ChevronIcon, Dialog } from '../../components';
 import { formatSets } from '../../format';
 import { useTitle } from '../../title';
 import { dayAndMonth } from '../DayHistory';
+import { asRow, SetRow, type Row } from './SetRow';
 
 type Results = Record<string, PastResult[]>;
 
@@ -133,18 +131,6 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
   );
 }
 
-interface Row {
-  key: number;
-  load: string;
-  value: string;
-}
-
-const asRow = (r: PastResult | null, key: number): Row => ({
-  key,
-  load: r?.load == null ? '' : formatNumber(r.load),
-  value: r ? String(r.value) : '',
-});
-
 /** The sets of one exercise: the load and the result of each. */
 function SetsWindow({
   item: { exercise, plannedSets },
@@ -223,53 +209,5 @@ function SetsWindow({
         Pomiń ćwiczenie
       </button>
     </Dialog>
-  );
-}
-
-function SetRow({
-  exercise,
-  index,
-  row,
-  onChange,
-  onRemove,
-}: {
-  exercise: Exercise;
-  index: number;
-  row: Row;
-  onChange: (part: Partial<Row>) => void;
-  onRemove: () => void;
-}) {
-  const { valueKind, loadOptional } = setEntryRules(exercise);
-  const name = `Seria ${index + 1}`;
-  const side = sideOfSet(exercise, index);
-  return (
-    <div className="past-set" role="group" aria-label={side ? `${name}, ${side === 'L' ? 'lewa' : 'prawa'}` : name}>
-      <span className="no" aria-hidden="true">
-        {index + 1}
-        {side && ` ${side}`}
-      </span>
-      <span className="well-field">
-        <input
-          inputMode="decimal"
-          aria-label={exercise.type === 'assisted' ? 'Wspomaganie (kg)' : 'Ciężar (kg)'}
-          placeholder={loadOptional ? '0' : undefined}
-          value={row.load}
-          onChange={(e) => onChange({ load: e.target.value })}
-        />
-        <span className="unit">kg</span>
-      </span>
-      <span className="well-field">
-        <input
-          inputMode="numeric"
-          aria-label={valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
-          value={row.value}
-          onChange={(e) => onChange({ value: e.target.value })}
-        />
-        <span className="unit">{valueKind === 'seconds' ? 's' : 'powt.'}</span>
-      </span>
-      <button className="remove-set" aria-label={`Usuń serię ${index + 1}`} onClick={onRemove}>
-        <CrossIcon />
-      </button>
-    </div>
   );
 }
