@@ -1,13 +1,14 @@
 import { newId, type GymDB } from './db';
 import { activePlans, checkPastDay } from './plans';
 import type { Exercise, Session, SetLog, Side } from './types';
+import { checkMinutes } from './workoutTimes';
 import { nextInQueue } from '../domain/queue';
 import { sideOfSet } from '../domain/workoutView';
 
 /*
  * A workout written down afterwards, for today or any earlier day. Only what the user knows is
- * saved: the results and, if remembered, the hour. The times of sets, rests and of the whole
- * workout stay unknown (see Session.addedLater).
+ * saved: the results and, if remembered, how long it took. The times of sets and rests stay
+ * unknown (see Session.addedLater).
  */
 
 export interface PastResult {
@@ -34,35 +35,18 @@ export interface PastWorkoutInput {
   planId: string;
   /** 'YYYY-MM-DD' */
   date: string;
-  /** 'HH:MM'; null = not remembered. */
-  hour: string | null;
+  /** How long it took; null = not remembered. */
+  minutes: number | null;
   /** By the id of the exercise; one without sets was skipped. */
   results: Record<string, PastResult[]>;
 }
 
 const MAX_SETS = 50;
 
-const startOf = (date: string, hour = '00:00'): Date => {
+const startOf = (date: string, hour = 0): Date => {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  const [h, min] = hour.split(':').map(Number) as [number, number];
-  return new Date(y, m - 1, d, h, min);
+  return new Date(y, m - 1, d, hour);
 };
-
-export function checkHour(hour: string | null): void {
-  if (hour !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hour)) throw new Error('Nieprawidłowa godzina');
-}
-
-/** Without the hour it is noon, only to have a place in the order among `sessions`; the screen does not show it. */
-export function pastStart(date: string, hour: string | null, sessions: Pick<Session, 'startedAt'>[], now: number): number {
-  if (hour !== null) {
-    const at = startOf(date, hour).getTime();
-    if (at > now) throw new Error('Ta godzina jeszcze nie minęła');
-    return at;
-  }
-  let at = Math.min(startOf(date, '12:00').getTime(), now);
-  while (sessions.some((s) => s.startedAt === at)) at -= 1000;
-  return at;
-}
 
 /** The exercises of a plan with the results from the time before. Null if there is no such plan. */
 export async function pastWorkoutDraft(db: GymDB, planId: string, date: string): Promise<PastWorkoutDraft | null> {
@@ -96,9 +80,9 @@ async function resultsBefore(db: GymDB, exerciseId: string, time: number): Promi
  * is after the workouts before it. Throws with a Polish message; then nothing is saved.
  */
 export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: number): Promise<Session> {
-  const { planId, date, hour, results } = input;
+  const { planId, date, minutes, results } = input;
   checkPastDay(date, now);
-  checkHour(hour);
+  if (minutes !== null) checkMinutes(minutes);
   for (const sets of Object.values(results)) {
     const good = ({ load, value }: PastResult) =>
       (load === null || (Number.isFinite(load) && load >= 0)) && Number.isInteger(value) && value >= 0;
@@ -110,7 +94,10 @@ export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: n
     if (!plan) throw new Error('Nie ma takiego planu');
     const sessions = await db.sessions.toArray();
 
-    const startedAt = pastStart(date, hour, sessions, now);
+    // Noon, only to have a place in the order: the hour is shown nowhere.
+    const length = (minutes ?? 0) * 60_000;
+    let startedAt = Math.max(startOf(date).getTime(), Math.min(startOf(date, 12).getTime(), now - length));
+    while (sessions.some((s) => s.startedAt === startedAt)) startedAt -= 1000;
 
     const next = nextInQueue(await activePlans(db), sessions.filter((s) => s.startedAt < startedAt));
     const inQueue = next?.plan.id === plan.id;
@@ -124,7 +111,7 @@ export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: n
       status: 'done',
       startedAt,
       addedLater: true,
-      ...(hour === null ? { hourUnknown: true } : {}),
+      ...(minutes === null ? {} : { endedAt: startedAt + length }),
       exercises: [],
     };
     const sets: SetLog[] = [];

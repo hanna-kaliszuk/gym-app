@@ -30,38 +30,46 @@ const change = (times: Parameters<typeof changeTimes>[2]) => changeTimes(db, 'w'
 const saved = async () => (await db.sessions.get('w'))!;
 
 describe('correcting when a workout was', () => {
-  it('moves everything in it to another day and hour', async () => {
-    await change({ date: '2027-01-06', hour: '18:00' });
-    const by = new Date(2027, 0, 6, 18).getTime() - START;
+  it('moves everything in it to another day', async () => {
+    await change({ date: '2027-01-06' });
+    const by = 2 * 24 * 60 * MIN;
     const s = await saved();
     expect([s.startedAt, s.warmupEndedAt, s.endedAt, s.pauses![1]!.to, s.exercises[0]!.endedAt]).toEqual([at(0), at(5), at(190), at(110), at(45)].map((t) => t + by));
     expect(await db.sets.get('s')).toMatchObject({ startedAt: at(44) + by, endedAt: at(45) + by });
   });
 
-  it('the length is without pauses; only the end moves, not before the last set', async () => {
-    await change({ date: '2027-01-04', hour: '17:30', minutes: 60 });
+  it('the length is without pauses; the sets keep their times', async () => {
+    await change({ date: '2027-01-04', minutes: 60 });
     const s = await saved();
-    expect([s.startedAt, s.endedAt]).toEqual([at(0), at(70)]); // seconds of the start stay; one pause of 10 min
-    expect(s.pauses).toEqual([workout.pauses![0]]); // the other one was after the end
-    await expect(change({ date: '2027-01-04', hour: '17:30', minutes: 34 })).rejects.toThrow('po 35 min');
-    await expect(change({ date: '2027-01-04', hour: '17:30', minutes: NaN })).rejects.toThrow('Wpisz czas w minutach');
-    expect((await saved()).endedAt).toBe(at(70));
+    expect([s.startedAt, s.endedAt, s.pauses]).toEqual([at(0), at(70), workout.pauses]); // one pause of 10 min before the end
+    // Also shorter than to the last set, e.g. when the clock of a set was left running
+    await change({ date: '2027-01-04', minutes: 15 });
+    expect((await saved()).endedAt).toBe(at(15));
+    expect(await db.sets.get('s')).toEqual(set);
+    for (const minutes of [0, NaN, 1.5, 1441, null]) await expect(change({ date: '2027-01-04', minutes })).rejects.toThrow('Wpisz czas w minutach');
+    expect((await saved()).endedAt).toBe(at(15));
   });
 
-  it('refuses the future and a missing hour; nothing is changed then', async () => {
-    await expect(change({ date: '2027-01-11', hour: '10:00' })).rejects.toThrow('nie nadszedł');
-    await expect(change({ date: '2027-01-10', hour: '13:00' })).rejects.toThrow('nie minęła');
-    await expect(change({ date: '2027-01-10', hour: '11:00' })).rejects.toThrow('w przyszłości');
-    await expect(change({ date: '2027-01-05', hour: null })).rejects.toThrow('Wpisz godzinę');
+  it('one that would not be over yet starts earlier', async () => {
+    await change({ date: '2027-01-10', minutes: 60 });
+    expect(await saved()).toMatchObject({ startedAt: NOW - 70 * MIN, endedAt: NOW });
+    await changeTimes(db, 'w', { date: '2027-01-10', minutes: 90 }, NOW);
+    expect(await saved()).toMatchObject({ startedAt: NOW - 100 * MIN, endedAt: NOW });
+  });
+
+  it('refuses a day to come; nothing is changed then', async () => {
+    await expect(change({ date: '2027-01-11' })).rejects.toThrow('nie nadszedł');
     expect(await saved()).toEqual(workout);
   });
 
-  it('a workout written down afterwards may have no hour', async () => {
+  it('a workout written down afterwards can get a length, and lose it', async () => {
     const { endedAt: _e, warmupStartedAt: _a, warmupEndedAt: _b, pauses: _p, ...rest } = workout;
     await db.sessions.put({ ...rest, addedLater: true });
-    await change({ date: '2027-01-05', hour: null });
-    expect(await saved()).toMatchObject({ startedAt: new Date(2027, 0, 5, 12).getTime(), hourUnknown: true });
-    await change({ date: '2027-01-05', hour: '08:15' });
-    expect((await saved()).hourUnknown).toBeUndefined();
+    await change({ date: '2027-01-05' });
+    expect(await saved()).not.toHaveProperty('endedAt');
+    await change({ date: '2027-01-05', minutes: 45 });
+    expect(await saved()).toMatchObject({ startedAt: at(24 * 60), endedAt: at(24 * 60 + 45) });
+    await change({ date: '2027-01-05', minutes: null });
+    expect(await saved()).not.toHaveProperty('endedAt');
   });
 });

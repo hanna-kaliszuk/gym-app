@@ -23,20 +23,20 @@ const activity = (id: string, over: Partial<Activity> = {}): Activity => ({ id, 
 const check = (activityId: string, day: number, checkedAt: number): ActivityCheck => ({ activityId, date: `2026-12-${day}`, checkedAt });
 
 describe('history of one day', () => {
-  it('its finished workouts by hour, with the time without pauses and the number of sets', () => {
+  it('its finished workouts in order, with the time without pauses and the number of sets', () => {
     const sessions = [
       session('late', at(25, 23, 59)),
       session('early', at(25, 0, 0), { pauses: [{ from: at(25, 0, 10), to: at(25, 0, 18) }] }),
-      session('unknown', at(25, 12), { endedAt: undefined, addedLater: true, hourUnknown: true }),
+      session('unknown', at(25, 12), { endedAt: undefined, addedLater: true }),
       session('before', at(24, 23, 59)),
       session('after', at(26, 0, 0)),
       session('active', at(25, 10), { status: 'active' }),
     ];
     const sets = ['early', 'early', 'late', 'after'].map((sessionId) => ({ sessionId }));
     expect(dayHistory('2026-12-25', sessions, sets, [], []).workouts).toEqual([
-      { sessionId: 'early', planName: 'early', startedAt: at(25, 0, 0), hourKnown: true, minutes: 50, setCount: 2 },
-      { sessionId: 'unknown', planName: 'unknown', startedAt: at(25, 12), hourKnown: false, minutes: null, setCount: 0 },
-      { sessionId: 'late', planName: 'late', startedAt: at(25, 23, 59), hourKnown: true, minutes: 58, setCount: 1 },
+      { sessionId: 'early', planName: 'early', minutes: 50, setCount: 2 },
+      { sessionId: 'unknown', planName: 'unknown', minutes: null, setCount: 0 },
+      { sessionId: 'late', planName: 'late', minutes: 58, setCount: 1 },
     ]);
   });
 

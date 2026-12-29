@@ -35,7 +35,7 @@ afterEach(() => db.delete());
 const save = (over: Partial<PastWorkoutInput> = {}) =>
   savePastWorkout(
     db,
-    { planId: 'A', date: '2026-12-14', hour: '17:40', results: { squat: [{ load: 50, value: 9 }, { load: 50, value: 8 }] }, ...over },
+    { planId: 'A', date: '2026-12-14', minutes: null, results: { squat: [{ load: 50, value: 9 }, { load: 50, value: 8 }] }, ...over },
     now,
   );
 const nextPlan = async () => nextInQueue(await db.plans.toArray(), await db.sessions.toArray())?.plan.id;
@@ -45,9 +45,8 @@ describe('what is saved', () => {
     const s = await save({
       results: { lunge: [{ load: 10, value: 8 }, { load: 10, value: 7 }], squat: [{ load: 50, value: 9 }] },
     });
-    expect(s).toMatchObject({ planName: 'Plan A', status: 'done', startedAt: at(14, 17, 40), addedLater: true });
+    expect(s).toMatchObject({ planName: 'Plan A', status: 'done', startedAt: at(14, 12), addedLater: true });
     expect(s).not.toHaveProperty('endedAt');
-    expect(s).not.toHaveProperty('hourUnknown');
     expect(s.exercises.map((e) => [e.exerciseId, !!e.skipped])).toEqual([['squat', false], ['lunge', false], ['plank', true]]);
     const sets = await db.sets.orderBy('[exerciseId+endedAt]').toArray();
     expect(sets.map((x) => [x.exerciseId, x.idx, x.side, x.value, x.restBeforeSec])).toEqual([
@@ -58,31 +57,38 @@ describe('what is saved', () => {
   });
 
   it('the summary, the day and the time of the plan show no invented values', async () => {
-    const s = await save({ hour: null });
+    const s = await save();
     const sets = await db.sets.toArray();
     const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
     const summary = buildWorkoutSummary(s, sets, exercises, new Set());
     expect(summary).toMatchObject({ timesKnown: false, totalSec: null, warmupSec: null, pausedSec: 0, setCount: 2 });
     expect(summary.exercises.map((e) => e.durationSec)).toEqual([null, null, null]);
-    expect(dayHistory('2026-12-14', [s], sets, [], []).workouts).toMatchObject([{ hourKnown: false, minutes: null, setCount: 2 }]);
+    expect(dayHistory('2026-12-14', [s], sets, [], []).workouts).toMatchObject([{ minutes: null, setCount: 2 }]);
     expect(planTime('A', [s]).workouts).toBe(0);
   });
 
-  it('without the hour, two on one day keep their order; this morning is not in the future', async () => {
-    const first = await save({ hour: null });
-    const second = await save({ hour: null });
-    expect(first).toMatchObject({ startedAt: at(14, 12), hourUnknown: true });
+  it('a length that is remembered is shown and counts for the plan', async () => {
+    const s = await save({ minutes: 50 });
+    const summary = buildWorkoutSummary(s, await db.sets.toArray(), new Map(), new Set());
+    expect(summary).toMatchObject({ timesKnown: false, totalSec: 3000 });
+    expect(planTime('A', [s])).toEqual({ minutes: 50, workouts: 1 });
+  });
+
+  it('two on one day keep their order; this morning is not in the future', async () => {
+    const first = await save();
+    const second = await save();
+    expect(first).toMatchObject({ startedAt: at(14, 12) });
     expect(second.startedAt).not.toBe(first.startedAt);
     const morning = at(28, 9);
-    const today = await savePastWorkout(db, { planId: 'B', date: '2026-12-28', hour: null, results: { squat: [{ load: 1, value: 1 }] } }, morning);
+    const today = await savePastWorkout(db, { planId: 'B', date: '2026-12-28', minutes: null, results: { squat: [{ load: 1, value: 1 }] } }, morning);
     expect(today.startedAt).toBe(morning);
   });
 
   it('refuses wrong input and then saves nothing', async () => {
     const bad = (over: Partial<PastWorkoutInput>, message: string) => expect(save(over)).rejects.toThrow(message);
     await bad({ date: '2026-12-29' }, 'jeszcze nie nadszedł');
-    await bad({ date: '2026-12-28', hour: '20:01' }, 'jeszcze nie minęła');
-    await bad({ hour: '25:00' }, 'Nieprawidłowa godzina');
+    await bad({ minutes: NaN }, 'Wpisz czas w minutach');
+    await bad({ minutes: 0 }, 'Wpisz czas w minutach');
     await bad({ planId: 'none' }, 'Nie ma takiego planu');
     await bad({ results: {} }, 'co najmniej jednego');
     await bad({ results: { squat: [] } }, 'co najmniej jednego');
