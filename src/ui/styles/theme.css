@@ -4268,60 +4268,136 @@ button.progress-card {
   fill: var(--danger);
 }
 
-/* „Historia ćwiczenia”: the same card, larger, with the record under the chart. */
+/*
+ * The results of one exercise: the same card, larger, with the record under the chart. The chart
+ * gives way on lower screens, so that three workouts still fit under it.
+ */
+.exercise-history {
+  /* All but the chart: the title, the way back, the texts of the card, three workouts. */
+  --taken: 548px;
+}
+
+.exercise-history:has(> .kinds) {
+  --taken: 586px;
+}
+
 .exercise-history .kinds {
   margin: 0 0 12px;
 }
 
 .ex-chart.full {
+  margin-bottom: 0;
   padding: 16px 16px 0;
 }
 
 .ex-chart.full h2 {
-  font-size: 1.25rem;
-  line-height: 26px;
+  margin-bottom: 8px;
+  font-size: var(--text-body);
+  line-height: 22px;
   overflow-wrap: anywhere;
 }
 
 .ex-chart.full .head {
   align-items: baseline;
+  justify-content: space-between;
 }
 
 .ex-chart.full .head b {
-  font-size: 1.625rem;
-  line-height: 26px;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  line-height: 32px;
 }
 
-.ex-chart.full .under {
+.ex-chart.full .head small {
+  font-weight: 500;
+}
+
+.period {
+  position: relative;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.ex-chart.full .under span {
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: 22px;
   white-space: nowrap;
 }
 
-.ex-chart.full .under span:first-child {
-  min-width: 0;
+.ex-chart .period svg {
+  width: 14px;
+  height: 14px;
+  margin-right: -3px;
+  transform: rotate(90deg);
+}
+
+/* Larger than the words, for the finger. */
+.period select {
+  position: absolute;
+  inset: -11px -16px -11px -12px;
+  border: 0;
+  opacity: 0;
+  appearance: none;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.period:has(:focus-visible) {
+  border-radius: 6px;
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+
+.ex-chart.full .under {
   overflow: hidden;
+  font-size: var(--text-label);
+  line-height: 20px;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ex-chart.full .under b {
+  font-weight: 600;
+}
+
+.exercise-history .small-chart {
+  height: clamp(
+    96px,
+    calc(100dvh - env(safe-area-inset-top) - var(--top-edge) - var(--tab-bottom) - var(--tab-h) - var(--taken)),
+    154px
+  );
+  margin-top: 18px;
 }
 
 .ex-chart.full .best {
   display: flex;
-  min-height: 48px;
+  height: 48px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 12px;
   border-top: 1px solid var(--surface-line);
+  font-size: var(--text-label);
+  font-weight: 500;
 }
 
 .ex-chart.full .best b {
-  flex: 1;
+  margin-left: auto;
   color: var(--text);
-  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.progress-card.no-results {
+  padding: 20px 16px;
+}
+
+.no-results h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 26px;
+}
+
+.no-results p {
+  margin: 6px 0 0;
 }
 
 .caps {
@@ -4332,8 +4408,8 @@ button.progress-card {
   text-transform: uppercase;
 }
 
-.exercise-history section > h2 {
-  margin: 18px 0 10px;
+.exercise-history section[aria-label='Treningi'] > h2 {
+  margin: 14px 0 8px;
   font-size: var(--text-lg);
   line-height: 24px;
 }
@@ -4363,6 +4439,54 @@ button.progress-card {
   color: var(--text);
   text-align: left;
   cursor: pointer;
+}
+
+/* A small table: every column in the middle, under its heading. */
+.workout-rows.results {
+  --columns: 83fr 64fr 48fr 110fr 21fr;
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-rows.results.seconds {
+  --columns: 83fr 52fr 78fr 92fr 21fr;
+}
+
+.workout-rows.results.no-load {
+  --columns: 83fr 90fr 132fr 21fr;
+}
+
+.workout-rows.results :is(.table-head, button) {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.workout-rows.results .table-head {
+  height: 34px;
+  box-sizing: border-box;
+  align-items: center;
+  padding-top: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.workout-rows.results button {
+  min-height: var(--tap-min);
+  padding: 0;
+}
+
+.workout-rows.results svg {
+  justify-self: end;
+}
+
+@media (max-width: 350px) {
+  .workout-rows.results {
+    --columns: 74fr 44fr 46fr 94fr 14fr;
+    font-size: 0.8125rem;
+  }
 }
 
 .workout-rows .what {

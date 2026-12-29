@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { changeSets, checkSetEntry, dateKey, deleteWorkout, formatDuration, useWorkoutSummary, type SetResult, type WorkoutSummaryView } from '../../../core';
 import { BackLink, ChevronIcon, CrossIcon, Dialog, PencilIcon, PlusIcon } from '../../components';
-import { formatResult, formatSets } from '../../format';
+import { DOT_DATE, formatResult, formatSets } from '../../format';
 import { SwipeCards } from '../../SwipeCards';
 import { useTitle } from '../../title';
 import { DeleteWorkout } from '../DayEditWindows';
@@ -9,8 +9,6 @@ import { RoundButton } from '../DayHistory';
 import { asRow, SetRow, type Row } from './SetRow';
 
 type Done = WorkoutSummaryView['exercises'][number];
-
-const DATE = new Intl.DateTimeFormat('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 /** One finished workout, all on one screen: when, which plan, how long, and what was done. */
 export function WorkoutHistory({
@@ -63,7 +61,7 @@ export function WorkoutHistory({
       <ul className="workout-facts">
         <li>
           <span className="caps">Data</span>
-          <b>{DATE.format(session.startedAt)}</b>
+          <b>{DOT_DATE.format(session.startedAt)}</b>
         </li>
         <li>
           <span className="caps">Plan</span>

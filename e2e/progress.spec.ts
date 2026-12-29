@@ -60,29 +60,34 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   await chart.click();
   await expect(page.locator('.topbar h1')).toHaveText('Historia ćwiczenia');
   const card = page.getByRole('region', { name: 'Lat pulldown' });
-  await expect(card.locator('.head')).toHaveText('Lat pulldown42,5 kg');
-  await expect(card.locator('.under')).toHaveText('+6% od styczniaostatnio');
+  const period = page.getByRole('combobox', { name: 'Okres' });
+  await expect(card.getByRole('heading')).toHaveText('Lat pulldown');
+  await expect(card.locator('.head b')).toHaveText('42,5 kg');
+  await expect(card.locator('.under')).toHaveText('+6% od stycznia');
+  await expect(card.locator('.dot')).toHaveCount(1); // the other one is the record
+  await expect(card.locator('.best-mark')).toHaveCount(1);
   await expect(card.locator('.best')).toContainText('8 × 42,5 kg');
-  const history = page.locator('.workout-rows li');
+  const history = page.locator('.workout-rows li:not(.table-head)');
   await expect(history).toHaveCount(2);
-  await expect(history.first()).toContainText('8 × 42,5 kg');
-  await expect(history.first().locator('.record')).toHaveText('rekord');
+  await expect(page.locator('.table-head')).toHaveText('DataSeriePowt.Ciężar');
+  await expect(history.first()).toHaveText('11.01.20271842,5 kg');
+  await expect(history.first().getByRole('button')).toHaveAccessibleName('11.01.2027: 1 seria, powtórzenia: 8, 42,5 kg');
   await expect(page.locator('.dots')).toHaveCount(0); // both are here
 
   // A tap on the chart shows that workout above it, a tap elsewhere the last one again
   const hit = (await card.locator('.hit').boundingBox())!;
   await page.mouse.click(hit.x + 40, hit.y + 40);
-  await expect(card.locator('.under')).toHaveText('powtórzenia: 104 stycznia');
+  await expect(card.locator('.under')).toHaveText('04.01.2027 · 10 powt.');
   await expect(card.locator('.head')).toContainText('40 kg');
   await card.locator('.best').click();
-  await expect(card.locator('.under')).toContainText('ostatnio');
+  await expect(card.locator('.under')).toContainText('+6%');
   await card.locator('.hit').focus();
   await page.keyboard.press('ArrowLeft');
-  await expect(card.locator('.under')).toContainText('4 stycznia');
+  await expect(card.locator('.under')).toContainText('04.01.2027');
 
   // Another period: the dates of Mondays instead of months; the workouts stay
-  await page.getByRole('radio', { name: 'Miesiąc' }).click();
-  await expect(card.locator('.under')).toHaveText('+6% od 4 styczniaostatnio');
+  await period.selectOption('Miesiąc');
+  await expect(card.locator('.under')).toHaveText('+6% od 4 stycznia');
   await expect(card.locator('svg text', { hasText: '11 sty' })).toHaveCount(1);
   await expect(history).toHaveCount(2);
 
@@ -92,7 +97,7 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   await expect(page.locator('.workout-facts')).toContainText('04.01.2027');
   await page.getByRole('button', { name: '‹ Historia ćwiczenia' }).click();
   await expect(history).toHaveCount(2);
-  await expect(page.getByRole('radio', { name: 'Miesiąc' })).toBeChecked();
+  await expect(period).toHaveValue('1');
 
   // Back on the tab: the chart is the last thing on it
   await page.getByRole('button', { name: '‹ Postępy' }).click();
@@ -128,18 +133,18 @@ test('many workouts of an exercise: what fits on the screen, the others on cards
 
   // Everything ends above the bar at the bottom
   const cards = page.locator('.swipe-cards');
-  const rows = cards.locator('ul').first().locator('li');
+  const rows = cards.locator('ul').first().locator('li:not(.table-head)');
   const dots = page.locator('.dots');
-  await expect(rows).toHaveCount(3);
-  await expect(dots).toHaveText('1 z 17'); // too many for dots
+  await expect(rows).toHaveCount(4);
+  await expect(dots).toHaveText('1 z 13'); // too many for dots
   const bar = (await page.locator('.tabbar').boundingBox())!.y;
   const end = (await dots.boundingBox())!;
   expect(end.y + end.height).toBeLessThan(bar);
-  await expect(rows.first()).toContainText('3 stycznia');
+  await expect(rows.first()).toContainText('03.01.2027');
 
   // To the last card: another year is written out
   await cards.evaluate((e) => (e.scrollLeft = e.scrollWidth));
-  await expect(dots).toHaveText('17 z 17');
+  await expect(dots).toHaveText('13 z 13');
   const last = cards.locator('ul').last().locator('li').last();
   await expect(last).toBeInViewport();
   await expect(last).toContainText('2026');
@@ -148,7 +153,7 @@ test('many workouts of an exercise: what fits on the screen, the others on cards
   await last.getByRole('button').click();
   await expect(page.locator('.topbar h1')).toHaveText('Historia treningu');
   await page.getByRole('button', { name: '‹ Historia ćwiczenia' }).click();
-  await expect(dots).toHaveText('17 z 17');
+  await expect(dots).toHaveText('13 z 13');
   await expect(last).toBeInViewport();
   expect(errors).toEqual([]);
 });

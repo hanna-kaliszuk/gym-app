@@ -7,6 +7,9 @@ export const LONG_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', mont
 /** "28 gru 2026" */
 export const SHORT_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
+/** "28.12.2026" */
+export const DOT_DATE = new Intl.DateTimeFormat('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
 /** Repetitions first, then the load: "10 × 40 kg", "6 × wsp. 25 kg", "35 s", "40 s × 5 kg", "8 × ? kg" (first time). */
 export const formatResult = (type: Exercise['type'], t: Target): string => withLoad(type, t.load, `${t.value}`);
 

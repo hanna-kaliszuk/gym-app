@@ -20,6 +20,7 @@ const MOST_DOTS = 6;
 export function SwipeCards<T>({
   items,
   row,
+  head,
   least = 1,
   fixed,
   className,
@@ -29,6 +30,8 @@ export function SwipeCards<T>({
   items: T[];
   /** One <li>, with its key. */
   row: (item: T) => ReactNode;
+  /** One <li class="table-head"> over the rows of every card. */
+  head?: ReactNode;
   /** On a card at least this many, also on a small phone, where the page then scrolls. */
   least?: number;
   /** In a window: always this many on a card, whatever the screen. */
@@ -48,15 +51,16 @@ export function SwipeCards<T>({
   // Before anything is painted: all rows are on one card then.
   useLayoutEffect(() => {
     const el = cards.current;
-    const first = el?.querySelector('li');
+    const first = el?.querySelector('li:not(.table-head)');
     if (fixed || !el || !first || fits?.measured === measured) return;
     const list = el.firstElementChild!.getBoundingClientRect();
-    const step = first.getBoundingClientRect().height + 1; // the line between rows
+    const { top, height } = first.getBoundingClientRect();
+    const step = height + 1; // the line between rows
     const under = el.closest('[data-fit]')!.getBoundingClientRect().bottom - list.bottom;
     // Not there while the keyboard is open.
     const tabs = document.querySelector('.tabbar')?.getBoundingClientRect();
     const bar = tabs?.height ? tabs.top : window.innerHeight - 96;
-    const room = bar - 12 - under - (list.top + window.scrollY);
+    const room = bar - 12 - under - (top + window.scrollY);
     const all = items.length * step - 1 <= room;
     setFits({ measured, count: all ? items.length : Math.max(least, Math.floor((room - DOTS + 1) / step)) });
   }, [fits, measured, items.length, least, fixed]);
@@ -91,6 +95,7 @@ export function SwipeCards<T>({
       >
         {parts.map((part, i) => (
           <ul key={i} className={className}>
+            {head}
             {part.map(row)}
           </ul>
         ))}
