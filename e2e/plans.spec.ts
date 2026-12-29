@@ -446,7 +446,19 @@ test('all plans: the order, kept after closing the app; today has a dot', async 
   await expect(names).toHaveText(['Góra', 'Dół', 'Extra']);
   await expect(notes).toHaveText(['Pn, Pt', 'Cz', /^bez\sdnia$/]);
 
+  // What does not fit on the screen is on the next card, swiped sideways; another order starts from the first one
+  const cards = page.locator('.swipe-cards');
+  const dots = page.locator('.dots');
+  await expect(cards.locator('ul')).toHaveCount(2);
+  await cards.evaluate((e) => (e.scrollLeft = e.scrollWidth));
+  await expect(dots).toHaveAccessibleName('Karta 2 z 2');
+  await names.filter({ hasText: 'Extra' }).click();
+  await back.click();
+  await expect(dots).toHaveAccessibleName('Karta 2 z 2');
+  await expect(names.filter({ hasText: 'Extra' })).toBeInViewport();
+
   await sort.selectOption({ label: 'Nazwa: od Z do A' });
+  await expect(dots).toHaveAccessibleName('Karta 1 z 2');
   await expect(names).toHaveText(['Góra', 'Extra', 'Dół']);
   await page.reload();
   await tab(page, 'Plany').click();

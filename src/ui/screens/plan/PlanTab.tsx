@@ -14,6 +14,7 @@ import { PlusIcon } from '../../components';
 import { daysNote, timeNote } from '../../format';
 import { useNow } from '../../hooks';
 import { saveOrder, storedOrder } from '../../planOrder';
+import { SwipeCards } from '../../SwipeCards';
 import { ExerciseForm } from '../exercises/ExerciseForm';
 import { usePlanImport } from '../ImportPlan';
 import { DayPage, plansOn } from './DayPage';
@@ -34,6 +35,8 @@ type View =
 /** Plan tab: the week, a day, a plan (spec §4 Plan). The exercise library is in Ustawienia. */
 export function PlanTab({ openPlan }: { /** Starts on the page of this plan. */ openPlan: string | null }) {
   const [view, setView] = useState<View>(openPlan === null ? { kind: 'plans' } : { kind: 'plan', id: openPlan });
+  // The card of all plans in view, the same after coming back from a plan.
+  const [card, setCard] = useState(0);
 
   switch (view.kind) {
     case 'day':
@@ -67,7 +70,7 @@ export function PlanTab({ openPlan }: { /** Starts on the page of this plan. */ 
     case 'exercise':
       return <ExerciseView view={view} setView={setView} />;
     default:
-      return <PlanList onOpen={(id) => setView({ kind: 'plan', id })} onOpenDay={(day) => setView({ kind: 'day', day })} />;
+      return <PlanList card={card} onCard={setCard} onOpen={(id) => setView({ kind: 'plan', id })} onOpenDay={(day) => setView({ kind: 'day', day })} />;
   }
 }
 
@@ -86,7 +89,17 @@ function ExerciseView({ view, setView }: { view: Extract<View, { kind: 'exercise
 }
 
 /** The week, Monday to Sunday, with the plan of each day; under it every plan there is. */
-function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenDay: (day: Weekday) => void }) {
+function PlanList({
+  card,
+  onCard,
+  onOpen,
+  onOpenDay,
+}: {
+  card: number;
+  onCard: (card: number) => void;
+  onOpen: (id: string) => void;
+  onOpenDay: (day: Weekday) => void;
+}) {
   const [open, setOpen] = useState<'add' | 'new' | null>(null);
   const file = usePlanImport();
   const [chosen, setChosen] = useState(() => storedOrder('plan-order', 'days'));
@@ -100,6 +113,7 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
 
   function choose(next: PlanOrder) {
     setChosen(next);
+    onCard(0); // the order starts there
     saveOrder('plan-order', next);
   }
 
@@ -110,7 +124,7 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
   }
 
   return (
-    <div className="plans">
+    <div className="plans" data-fit>
       <div role="status">
         {file.done && <p className="muted page-message">Zaimportowano.</p>}
         {file.error && <p className="page-message error">{file.error}</p>}
@@ -142,8 +156,14 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
           </span>
         </button>
       ) : (
-        <ul className="list surface-list all-plans">
-          {sortPlans(data.plans, order).map(({ plan, time }) => (
+        <SwipeCards
+          key={order}
+          className="list surface-list all-plans"
+          items={sortPlans(data.plans, order)}
+          least={2}
+          card={card}
+          onCard={onCard}
+          row={({ plan, time }) => (
             <li key={plan.id} className="tap-row">
               <button onClick={() => onOpen(plan.id)}>
                 <span className="activity-name">{plan.name}</span>
@@ -151,8 +171,8 @@ function PlanList({ onOpen, onOpenDay }: { onOpen: (id: string) => void; onOpenD
                 <Arrow />
               </button>
             </li>
-          ))}
-        </ul>
+          )}
+        />
       )}
 
       {open === 'add' && <AddPlan onNew={() => setOpen('new')} onFile={fromFile} onClose={close} />}
