@@ -1,95 +1,111 @@
-import { useExercisePeriod, type ChartMetric, type PeriodChoice } from '../../../core';
-import { LineChart, type LinePoint } from '../../charts/LineChart';
-import { formatResult, SHORT_DATE } from '../../format';
-import { BackLink, ListRow, PeriodPicker } from '../../components';
+import { useState } from 'react';
+import { formatNumber, useExerciseHistory, type ChartMonths, type ExerciseHistoryData } from '../../../core';
+import { SmallChart } from '../../charts/SmallChart';
+import { BackLink, Choice } from '../../components';
+import { dayOf, formatResult, formatSets, monthOptions } from '../../format';
 import { useTitle } from '../../title';
+import { changeWords, since, tooLittle, UNIT } from './ExerciseChartCard';
+import { ExerciseWorkouts } from './ExerciseWorkouts';
 
-const METRIC: Record<ChartMetric, { title: string; unit: string; note?: string }> = {
-  load: { title: 'Ciężar roboczy', unit: 'kg' },
-  assistance: { title: 'Wspomaganie', unit: 'kg', note: 'mniej = lepiej' },
-  seconds: { title: 'Najlepszy czas', unit: 's' },
-  reps: { title: 'Najwięcej powtórzeń', unit: '' },
-};
-
+/** The history of one exercise: how it changed in a period, its record, and its last workouts. */
 export function ExerciseProgress({
   exerciseId,
-  choice,
-  onChoice,
+  months,
+  onMonths,
+  allPage,
+  onAllPage,
   onBack,
   onOpenSession,
 }: {
   exerciseId: string;
-  /** Period of the chart and history; the record is always the best ever. */
-  choice: PeriodChoice;
-  onChoice: (choice: PeriodChoice) => void;
+  /** Period of the chart; the record and the workouts are of all time. */
+  months: ChartMonths;
+  onMonths: (months: ChartMonths) => void;
+  /** Open page of the window with all workouts; null = closed. */
+  allPage: number | null;
+  onAllPage: (page: number | null) => void;
   onBack: () => void;
   onOpenSession: (sessionId: string) => void;
 }) {
-  const data = useExercisePeriod(exerciseId, choice);
-  useTitle(data?.exercise.name ?? null);
+  const data = useExerciseHistory(exerciseId, months);
+  useTitle('Historia ćwiczenia');
 
   if (data === undefined) return null;
   if (data === null) return <BackLink onClick={onBack} />;
-  const { exercise: ex, history, best, metric, shown } = data;
-  const m = METRIC[metric];
-  const linePoints: LinePoint[] = shown.points.map((p) => ({ id: p.sessionId, x: p.date, y: p.value, record: p.record }));
+  const { exercise, history, best } = data;
 
   return (
-    <>
+    <div className="exercise-history">
       <BackLink onClick={onBack} label="Postępy" />
-
-      {best && (
-        <div className="card stat">
-          <span className="muted small">Rekord</span>
-          <span className="stat-value">{formatResult(ex.type, best)}</span>
-          <span className="muted small">{SHORT_DATE.format(best.endedAt)}</span>
-        </div>
+      <Choice label="Okres" options={monthOptions([1, 3, 6, 12])} value={months} onChange={onMonths} />
+      {/* Another period starts again from the last workout. */}
+      <ChartCard key={months} data={data} months={months} />
+      {best && history.length > 0 && (
+        <ExerciseWorkouts key={`${months} ${history.length}`} exercise={exercise} history={history} page={allPage} onPage={onAllPage} onOpen={onOpenSession} />
       )}
-
-      {history.length === 0 ? (
-        <p className="muted">Brak zakończonych treningów z tym ćwiczeniem.</p>
-      ) : (
-        <>
-          <PeriodPicker value={choice} onChange={onChoice} oldest={history[history.length - 1]!.date} />
-          <div className="card">
-            <h2>
-              {m.title} {m.unit && <span className="muted small">({m.unit}{m.note ? `, ${m.note}` : ''})</span>}
-            </h2>
-            {linePoints.length === 0 ? (
-              <p className="muted">W tym okresie nie było tego ćwiczenia.</p>
-            ) : (
-              <>
-                <LineChart points={linePoints} unit={m.unit} title={`${ex.name}: ${m.title.toLowerCase()}`} />
-                <p className="muted small legend-note">
-                  <span className="diamond" aria-hidden="true" /> trening z rekordem
-                </p>
-              </>
-            )}
-          </div>
-
-          {shown.history.length > 0 && (
-            <div className="card">
-              <h2>Historia</h2>
-              <ul className="list history">
-                {shown.history.map((h) => (
-                  <ListRow key={h.sessionId} onClick={() => onOpenSession(h.sessionId)}>
-                    <strong>{SHORT_DATE.format(h.date)}</strong> <span className="muted small">plan {h.planName}</span>
-                    <br />
-                    {h.sets.map(({ set: s, isRecord }, i) => (
-                      <span key={s.id} className="set-chip">
-                        {s.side ? `${s.side} ` : ''}{formatResult(ex.type, s)}
-                        {isRecord ? <span className="record">rekord</span> : null}
-                        {i < h.sets.length - 1 ? ' · ' : ''}
-                      </span>
-                    ))}
-                  </ListRow>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
-      )}
-    </>
+    </div>
   );
 }
 
+function ChartCard({ data: { exercise, best, history, chart }, months }: { data: ExerciseHistoryData; months: ChartMonths }) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const { metric, points, change, last } = chart;
+  const point = chosen === null ? undefined : points[chosen];
+  const value = point?.value ?? last;
+  const sets = point && history.find((h) => h.sessionId === point.sessionId)?.sets.map((s) => s.set);
+  // The load is in the corner already, unless it was not the same in all sets.
+  const oneLoad = (metric === 'load' || metric === 'assistance') && sets?.every((s) => s.load === sets[0]!.load);
+
+  return (
+    <section className="progress-card ex-chart full" aria-label={exercise.name}>
+      <div className="head">
+        <h2>{exercise.name}</h2>
+        {value !== null && (
+          <b>
+            {metric === 'assistance' && <small>wsp. </small>}
+            {formatNumber(value)} <small>{UNIT[metric]}</small>
+          </b>
+        )}
+      </div>
+      <p className="under" role="status">
+        {point && sets ? (
+          <>
+            <span>
+              {oneLoad ? `powtórzenia: ${sets.map((s) => `${s.side ? `${s.side} ` : ''}${s.value}`).join(', ')}` : formatSets(exercise.type, sets)}
+            </span>
+            <span>{dayOf(point.date)}</span>
+          </>
+        ) : (
+          <>
+            <span>
+              {change && (
+                <>
+                  {change.is === 'same' ? changeWords(change) : <b className={change.is}>{changeWords(change)}</b>} {since(points[0]!.date, months)}
+                </>
+              )}
+            </span>
+            {last !== null && <span>ostatnio</span>}
+          </>
+        )}
+      </p>
+      {change ? (
+        <SmallChart
+          points={points}
+          start={chart.start}
+          whole={metric === 'reps' || metric === 'seconds'}
+          height={150}
+          pick={{ label: 'Wykres: strzałki pokazują kolejne treningi', chosen, onChoose: setChosen }}
+        />
+      ) : (
+        <p className="too-little">{history.length === 0 ? 'Brak zakończonych treningów z tym ćwiczeniem.' : tooLittle(chart, months)}</p>
+      )}
+      {best && (
+        <p className="best">
+          <span className="caps">Rekord</span>
+          <b>{formatResult(exercise.type, best)}</b>
+          <span>{dayOf(best.endedAt)}</span>
+        </p>
+      )}
+    </section>
+  );
+}

@@ -410,8 +410,8 @@ export function Dialog({
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "update": a new version, see UpdateWindow). */
-  className: 'sheet' | 'sheet solo' | 'popup' | 'window' | 'window calendar' | 'window update' | 'window update leaving';
+  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "workouts": all workouts with an exercise; "update": a new version, see UpdateWindow). */
+  className: 'sheet' | 'sheet solo' | 'popup' | 'window' | 'window calendar' | 'window workouts' | 'window update' | 'window update leaving';
   role?: 'alertdialog';
   tapOutside?: boolean;
   onClose: () => void;

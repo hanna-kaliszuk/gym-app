@@ -4268,6 +4268,232 @@ button.progress-card {
   fill: var(--chart);
 }
 
+/* „Historia ćwiczenia”: the same card, larger, with the record under the chart. */
+.exercise-history .kinds {
+  margin: 0 0 12px;
+}
+
+.ex-chart.full {
+  padding: 16px 16px 0;
+}
+
+.ex-chart.full h2 {
+  font-size: 1.25rem;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.ex-chart.full .head {
+  align-items: baseline;
+}
+
+.ex-chart.full .head b {
+  font-size: 1.625rem;
+  line-height: 26px;
+}
+
+.ex-chart.full .under {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.ex-chart.full .under span {
+  white-space: nowrap;
+}
+
+.ex-chart.full .under span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ex-chart.full .best {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  border-top: 1px solid var(--surface-line);
+}
+
+.ex-chart.full .best b {
+  flex: 1;
+  color: var(--text);
+  font-size: var(--text-body);
+}
+
+.caps {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.workouts-head {
+  display: flex;
+  height: var(--tap-min);
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 2px;
+}
+
+.workouts-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.workouts-head button {
+  display: flex;
+  height: var(--tap-min);
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workouts-head svg {
+  width: 16px;
+  height: 16px;
+  margin-right: -3px;
+}
+
+.workout-rows {
+  margin: 0;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  list-style: none;
+}
+
+.workout-rows li + li {
+  border-top: 1px solid var(--surface-line);
+}
+
+.workout-rows button {
+  display: flex;
+  width: 100%;
+  min-height: 62px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.workout-rows .what {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.workout-rows b {
+  display: block;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 23px;
+}
+
+.workout-rows .record {
+  white-space: nowrap;
+}
+
+/* The narrowest phones: the results matter more than the name of the plan. */
+@media (max-width: 350px) {
+  .workout-rows .caps {
+    display: none;
+  }
+}
+
+.workout-rows .caps {
+  max-width: 35%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workout-rows svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  color: var(--muted);
+}
+
+.window.workouts > .dialog-body {
+  padding: 20px 18px 12px;
+}
+
+.workouts-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.workouts-title h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 25px;
+}
+
+.workouts-title div > span {
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: 20px;
+}
+
+/* Six rows with the lines between them. */
+.window.workouts .pages {
+  min-height: calc(6 * 62px + 5px);
+}
+
+/* Quiet: the workouts are what matters here. The open page is only bold. */
+.page-numbers {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.page-numbers > * {
+  display: grid;
+  width: 32px;
+  height: var(--tap-min);
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.page-numbers button {
+  cursor: pointer;
+}
+
+.page-numbers [aria-current] {
+  color: var(--text);
+  font-weight: 800;
+}
+
 .kinds.even {
   grid-template-columns: none;
   grid-auto-columns: minmax(0, 1fr);

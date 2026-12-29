@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PeriodChoice } from '../../core';
+import { useExerciseChart, type ChartMonths } from '../../core';
 import { useReturnScroll } from '../hooks';
 import { BodyProgress } from './progress/BodyProgress';
 import { CalendarCard } from './progress/CalendarCard';
@@ -32,7 +32,10 @@ export function ProgressScreen({
   const [past, setPast] = useState<{ planId: string; date: string } | null>(null);
   // Kept here so that coming back from a workout shows the same view.
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
-  const [exerciseChoice, setExerciseChoice] = useState<PeriodChoice>({ range: 'quarter', back: 0 });
+  // The page of an exercise: its period, at first the one from Ustawienia, and the window with all workouts.
+  const chartMonths = useExerciseChart()?.months;
+  const [months, setMonths] = useState<ChartMonths | null>(null);
+  const [allPage, setAllPage] = useState<number | null>(null);
   // A workout opened from the calendar or from an exercise's history; closing returns there.
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [photoId, setPhotoId] = useState<string | null>(null);
@@ -55,9 +58,14 @@ export function ProgressScreen({
     return (
       <ExerciseProgress
         exerciseId={exerciseId}
-        choice={exerciseChoice}
-        onChoice={setExerciseChoice}
-        onBack={() => onExerciseChange(null)}
+        months={months ?? chartMonths ?? 3}
+        onMonths={setMonths}
+        allPage={allPage}
+        onAllPage={setAllPage}
+        onBack={() => {
+          setMonths(null);
+          onExerciseChange(null);
+        }}
         onOpenSession={setSessionId}
       />
     );
