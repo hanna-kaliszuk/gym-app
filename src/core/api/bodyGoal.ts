@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as store from '../db/bodyGoal';
 import { db } from '../db/db';
-import type { Metric } from '../db/types';
+import type { Measurement, Metric } from '../db/types';
 import {
   finishedView,
   goalQuestion,
@@ -69,8 +69,11 @@ export const chooseGoalMetric = (metricId: string) => store.chooseGoalMetric(db,
 /** As typed, e.g. "62,5". */
 export const saveGoalStart = async (typed: string) => store.changeGoal(db, { start: typedValue(typed) }, today());
 export const saveGoalTarget = async (typed: string) => store.changeGoal(db, { target: typedValue(typed) }, today());
-/** 'YYYY-MM-DD'; null = "Bez daty". */
-export const saveGoalStartDate = (date: string | null) => store.changeGoal(db, { startDate: date }, today());
+/** 'YYYY-MM-DD'; null = "Bez daty". Gives the measurement from that day when it is another one than the start: to propose it. */
+export async function saveGoalStartDate(date: string | null): Promise<Measurement | null> {
+  await store.changeGoal(db, { startDate: date }, today());
+  return store.goalStartThen(db);
+}
 export const saveGoalEndDate = (date: string | null) => store.changeGoal(db, { endDate: date }, today());
 /** "Zakończ": measurements and the chart stay. */
 export const finishGoal = () => store.finishGoal(db, today());

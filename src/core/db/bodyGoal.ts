@@ -1,6 +1,6 @@
 import type { GymDB } from './db';
 import type { Measurement } from './types';
-import { goalView, isReached, type BodyGoal, type BodyMonths, type FinishedBodyGoal } from '../domain/bodyGoal';
+import { goalView, isReached, valueOn, type BodyGoal, type BodyMonths, type FinishedBodyGoal } from '../domain/bodyGoal';
 import { DEFAULT_REMINDERS, type BodyReminders } from '../domain/bodyReminders';
 import { metricSeries } from '../domain/progress';
 
@@ -67,6 +67,17 @@ export async function changeGoal(db: GymDB, change: GoalChange, today: string): 
     // The chart of the last goal stays only until the next one is set.
     if (goal.target !== null) await db.settings.delete(LAST_GOAL_KEY);
   });
+}
+
+/**
+ * The start is the last measurement, so with a start date from the past it may be wrong: the one from
+ * that day, to be proposed. Null when there is nothing better than the start that is set.
+ */
+export async function goalStartThen(db: GymDB): Promise<Measurement | null> {
+  const goal = await bodyGoal(db);
+  if (!goal?.startDate) return null;
+  const then = valueOn(await seriesOf(db, goal.metricId), goal.startDate);
+  return then && then.value !== goal.start && then.value !== goal.target ? then : null;
 }
 
 /** "Jeszcze nie", or the window about the date closed: that question does not come back. */

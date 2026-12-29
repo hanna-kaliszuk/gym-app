@@ -59,13 +59,16 @@ const round = (n: number) => Math.round(n * 100) / 100;
 export const countedFrom = (startDate: string | null | undefined, months: BodyMonths, today: string): string =>
   startDate ?? monthsBefore(today, months);
 
+/** The value a measurement (`series` oldest first) had on a day: the last one until then, or the first one after. */
+export const valueOn = (series: Measurement[], date: string): Measurement | null => series.filter((m) => m.date <= date).at(-1) ?? series[0] ?? null;
+
 /**
  * Change of a measurement (`series` oldest first) since `from`: from the value it had then, or
  * from the first one after. Null when there is nothing to compare.
  */
 export function changeSince(series: Measurement[], from: string): BodyChange | null {
   const latest = series.at(-1);
-  const base = series.filter((m) => m.date <= from).at(-1) ?? series[0];
+  const base = valueOn(series, from);
   if (!latest || !base || base === latest) return null;
   return { value: round(latest.value - base.value), since: base.date > from ? base.date : from };
 }

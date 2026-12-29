@@ -147,6 +147,23 @@ describe('the goal in the database', () => {
     expect((await store.bodyGoal(db))?.startDate).toBeNull();
   });
 
+  it('proposes the measurement from the start date, only when it differs from the start', async () => {
+    await saveMeasurement(db, 'thigh', '2026-12-20', 68);
+    await store.chooseGoalMetric(db, 'thigh');
+    expect(await store.goalStartThen(db)).toBeNull(); // no date
+    const at = async (startDate: string) => {
+      await store.changeGoal(db, { startDate }, TODAY);
+      return (await store.goalStartThen(db))?.value ?? null;
+    };
+    expect(await at('2026-12-10')).toBe(60);
+    expect(await at('2026-11-01')).toBe(60); // the first one after
+    expect(await at('2026-12-20')).toBeNull(); // 68, as the start
+    await store.changeGoal(db, { target: 60 }, TODAY);
+    expect(await at('2026-12-10')).toBeNull(); // the target itself cannot be the start
+    await store.chooseGoalMetric(db, 'waist'); // never measured
+    expect(await at('2026-12-10')).toBeNull();
+  });
+
   it('ended: kept as the last goal until the next one is set', async () => {
     await expect(store.finishGoal(db, TODAY)).rejects.toThrow('Nie ma celu');
     await set();
