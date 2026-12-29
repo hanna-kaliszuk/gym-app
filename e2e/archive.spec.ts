@@ -7,6 +7,7 @@ const fixture = fileURLToPath(new URL('../tests/fixtures/example-plan.md', impor
 
 /** Imports the example plan, then archives what is named and adds two workouts and a ticked activity. */
 async function openArchive(page: Page, archived: { plans?: string[]; exercises?: string[]; activities?: string[] }) {
+  await page.clock.setFixedTime(new Date(2026, 11, 28, 18, 0, 0)); // Monday, a training day: „Dziś” offers a workout
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
