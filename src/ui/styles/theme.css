@@ -5059,6 +5059,66 @@ button.progress-card {
   margin-top: 12px;
 }
 
+/* „Bez daty” next to the name of the field; without a date these words are in the field. */
+.date-field {
+  position: relative;
+}
+
+.date-field .well-field > span:first-child {
+  line-height: var(--tap-min);
+}
+
+.window h2:has(+ .goal-field .date-field) {
+  margin-bottom: 4px;
+}
+
+.date-field .no-date {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: var(--tap-min);
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  color: var(--text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--press);
+}
+
+.date-field .no-date:active {
+  opacity: 1;
+  transform: scale(0.92);
+}
+
+.date-field .none-text {
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: 52px;
+  pointer-events: none;
+}
+
+/* The phone shows nothing in an empty date, a computer its own pattern. */
+.date-field.none:not(:focus-within) input {
+  color: transparent;
+}
+
+.date-field.none:focus-within .none-text {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .date-field .no-date {
+    transition: none;
+  }
+}
+
 /* What happens; what can be done about it is quieter, under it. */
 .window .main-text {
   display: block;

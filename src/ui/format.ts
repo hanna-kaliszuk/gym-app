@@ -86,6 +86,9 @@ const months = (n: 1 | 3 | 6 | 12): string => (n === 1 ? 'Miesiąc' : n === 12 ?
 /** 'YYYY-MM-DD' at noon: the same day whatever the clocks do. */
 export const dateOf = (key: string): Date => new Date(`${key}T12:00`);
 
+/** After „z”: "ostatnich 3 miesięcy" */
+export const LAST_MONTHS: Record<1 | 3 | 6 | 12, string> = { 1: 'ostatniego miesiąca', 3: 'ostatnich 3 miesięcy', 6: 'ostatnich 6 miesięcy', 12: 'ostatniego roku' };
+
 /** For Choice: the periods of a chart. */
 export const monthOptions = <T extends 1 | 3 | 6 | 12>(list: T[]): { value: T; label: string }[] =>
   list.map((value) => ({ value, label: months(value) }));

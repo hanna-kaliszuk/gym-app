@@ -119,3 +119,52 @@ test('a goal: measurement, start and target; another measurement asks first', as
   await openPage(page);
   await expect(row(page, 'Pomiar')).toHaveText('Waga ciała');
 });
+
+test('dates of a goal: errors, the start proposed from that day, „Bez daty”, an end date that has passed', async ({ page }) => {
+  await start(page);
+  await measure(page, '2026-07-04', { Udo: '60' });
+  await measure(page, '2026-12-21', { Udo: '68' });
+  await openPage(page);
+  await chooseMetric(page, 'Udo');
+  await row(page, 'Cel').click();
+  await page.getByLabel('Wpisz docelowy obwód (cm)').fill('85');
+  await save(page);
+  await expect(row(page, 'Data startu')).toHaveText('bez daty');
+
+  await row(page, 'Data startu').click();
+  const starts = page.getByRole('dialog', { name: 'Data startu' });
+  await expect(starts).toContainText('Zmiana i wykres: z ostatnich 3 miesięcy.');
+  await expect(starts.getByRole('button', { name: 'Bez daty' })).toHaveCount(0);
+  await starts.getByLabel('Dzień').fill('2026-07-06');
+  await expect(starts).toContainText('Od tego dnia liczy się zmiana i wykres.');
+  await save(page);
+  // 68 cm was measured later: the value from that day is ready to be saved
+  const proposed = page.getByRole('dialog', { name: 'Start: udo' });
+  await expect(proposed).toContainText('Pomiar z 4 lip 2026, teraz 68 cm');
+  await expect(proposed.getByLabel('Wpisz początkowy obwód (cm)')).toHaveValue('60');
+  await save(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(row(page, 'Start')).toHaveText('60 cm');
+  await expect(row(page, 'Data startu')).toHaveText('6 lip 2026');
+
+  await row(page, 'Data celu').click();
+  const ends = page.getByRole('dialog', { name: 'Data celu' });
+  await ends.getByLabel('Dzień').fill('2026-12-29');
+  await save(page);
+  await expect(ends.getByRole('alert')).toHaveText('Data realizacji celu musi dotyczyć przyszłości');
+  await ends.getByLabel('Dzień').fill('2027-01-05');
+  await save(page);
+  await expect(row(page, 'Data celu')).toHaveText('5 sty 2027');
+
+  await row(page, 'Data startu').click();
+  await starts.getByRole('button', { name: 'Bez daty' }).click();
+  await starts.getByRole('button', { name: 'Anuluj' }).click(); // not saved yet
+  await page.getByRole('button', { name: 'Zostań' }).click();
+  await save(page);
+  await expect(row(page, 'Data startu')).toHaveText('bez daty');
+
+  await page.clock.setFixedTime(new Date(2027, 0, 6, 12));
+  await page.reload();
+  await openPage(page);
+  await expect(row(page, 'Data celu')).toHaveText('minęła 5 sty 2027');
+});

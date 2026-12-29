@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { chooseGoalMetric, useBody, useBodyGoal } from '../../../core';
+import { chooseGoalMetric, dateKey, useBody, useBodyGoal, type Measurement } from '../../../core';
+import { dateOf, SHORT_DATE } from '../../format';
 import { RemoveFromDay } from '../RemoveFromDay';
 import { ChooseMetric } from './ChooseMetric';
-import { GoalValueWindow, withUnit } from './GoalWindows';
+import { GoalDateWindow, GoalValueWindow, withUnit } from './GoalWindows';
 import { SettingRow } from './SettingRow';
 
-type Open = { kind: 'metric' } | { kind: 'start' | 'target' } | { kind: 'change'; metricId: string };
+type Open = { kind: 'metric' } | { kind: 'start' | 'target'; proposed?: Measurement } | { kind: 'startDate' | 'endDate' } | { kind: 'change'; metricId: string };
+
+const day = (date: string | null) => (date ? SHORT_DATE.format(dateOf(date)) : 'bez daty');
 
 /** The one goal of the body: what is measured, from what and to what. Each row opens its own window. */
 export function GoalTab() {
@@ -46,9 +49,16 @@ export function GoalTab() {
           <>
             <SettingRow name="Start" value={start === null ? 'pierwszy pomiar' : withUnit(start, goal.metric)} quiet={start === null} onClick={() => setOpen({ kind: 'start' })} />
             <SettingRow name="Cel" value={settings.target === null ? 'wpisz' : withUnit(settings.target, goal.metric)} onClick={() => setOpen({ kind: 'target' })} />
+            <SettingRow name="Data startu" value={day(settings.startDate)} quiet={!settings.startDate} onClick={() => setOpen({ kind: 'startDate' })} />
+            <SettingRow
+              name="Data celu"
+              value={`${settings.endDate && settings.endDate < dateKey(new Date()) ? 'minęła ' : ''}${day(settings.endDate)}`}
+              quiet={!settings.endDate}
+              onClick={() => setOpen({ kind: 'endDate' })}
+            />
           </>
         ) : (
-          ['Start', 'Cel'].map((name) => <SettingRow key={name} name={name} value="–" />)
+          ['Start', 'Cel', 'Data startu', 'Data celu'].map((name) => <SettingRow key={name} name={name} value="–" />)
         )}
       </section>
       {failed && (
@@ -58,7 +68,16 @@ export function GoalTab() {
       )}
       {open?.kind === 'metric' && <ChooseMetric body={body} chosenId={goal?.metric.id} onChoose={choose} onClose={close} />}
       {goal && settings && (open?.kind === 'start' || open?.kind === 'target') && (
-        <GoalValueWindow what={open.kind} metric={goal.metric} start={start} target={settings.target} now={series.at(-1) ?? null} onClose={close} />
+        <GoalValueWindow what={open.kind} metric={goal.metric} start={start} target={settings.target} now={series.at(-1) ?? null} proposed={open.proposed} onClose={close} />
+      )}
+      {settings && (open?.kind === 'startDate' || open?.kind === 'endDate') && (
+        <GoalDateWindow
+          what={open.kind}
+          date={settings[open.kind]}
+          months={data.months}
+          onStart={(proposed) => setOpen({ kind: 'start', proposed })}
+          onClose={close}
+        />
       )}
       {goal && settings && open?.kind === 'change' && (
         <RemoveFromDay title="Zmienić pomiar?" confirm="Zmień" onRemove={() => run(chooseGoalMetric(open.metricId))} onClose={close}>

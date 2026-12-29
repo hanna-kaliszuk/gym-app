@@ -1,7 +1,7 @@
 import { formatNumber, useExerciseChart, type ChartChange, type ChartMetric, type ChartMonths, type ExerciseChart } from '../../../core';
 import { SmallChart } from '../../charts/SmallChart';
 import { ChevronIcon } from '../../components';
-import { dayOf } from '../../format';
+import { dayOf, LAST_MONTHS } from '../../format';
 
 export const UNIT: Record<ChartMetric, string> = { load: 'kg', assistance: 'kg', seconds: 's', reps: 'powt.' };
 
@@ -64,8 +64,6 @@ export function since(date: number, months: ChartMonths): string {
   return `od ${month}${sameName ? ` ${day.getFullYear()}` : ''}`;
 }
 
-const PERIOD: Record<ChartMonths, string> = { 1: 'ostatniego miesiąca', 3: 'ostatnich 3 miesięcy', 6: 'ostatnich 6 miesięcy', 12: 'ostatniego roku' };
-
 export function tooLittle({ workouts }: ExerciseChart, months: ChartMonths): string {
-  return workouts < 2 ? 'Wykres pojawi się po dwóch treningach.' : `Za mało treningów z ${PERIOD[months]}, żeby pokazać wykres.`;
+  return workouts < 2 ? 'Wykres pojawi się po dwóch treningach.' : `Za mało treningów z ${LAST_MONTHS[months]}, żeby pokazać wykres.`;
 }
