@@ -4367,7 +4367,11 @@ button.progress-card {
 }
 
 .window.workouts > .dialog-body {
-  padding: 20px 18px 12px;
+  padding: 20px 18px 4px;
+}
+
+.window.workouts > .dialog-body:not(:has(.page-numbers)) {
+  padding-bottom: 18px;
 }
 
 .workouts-title {
@@ -4394,11 +4398,13 @@ button.progress-card {
   min-height: calc(6 * 62px + 5px);
 }
 
-/* Quiet: the workouts are what matters here. The open page is only bold. */
+/*
+ * Quiet: the workouts are what matters here. The open page is only bold. The area to tap is much
+ * larger than the number, up to the workouts and to the edge of the window; pressed, nothing moves.
+ */
 .page-numbers {
   display: flex;
   justify-content: center;
-  margin-top: 6px;
   color: var(--muted);
   font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
@@ -4406,8 +4412,8 @@ button.progress-card {
 
 .page-numbers > * {
   display: grid;
-  width: 32px;
-  height: var(--tap-min);
+  width: 42px;
+  height: 58px;
   place-items: center;
   padding: 0;
   border: 0;
@@ -4416,8 +4422,18 @@ button.progress-card {
   font: inherit;
 }
 
+.page-numbers > span {
+  width: 20px;
+}
+
 .page-numbers button {
   cursor: pointer;
+  touch-action: manipulation; /* quick taps do not zoom in */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page-numbers button:active {
+  transform: none;
 }
 
 .page-numbers [aria-current] {

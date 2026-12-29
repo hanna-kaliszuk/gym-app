@@ -137,6 +137,8 @@ test('many workouts of an exercise: what fits on the screen, all in a window wit
   await expect(all.locator('li')).toHaveCount(6);
   await expect(all.locator('li').first()).toContainText('3 stycznia');
   const top = (await numbers.boundingBox())!.y;
+  const two = (await numbers.getByRole('button', { name: 'Strona 2' }).boundingBox())!;
+  expect(Math.min(two.width, two.height)).toBeGreaterThanOrEqual(42); // easy to hit
   await numbers.getByRole('button', { name: 'Strona 9' }).click();
   await expect(numbers).toHaveText('1…89');
   await expect(all.locator('li')).toHaveCount(2);

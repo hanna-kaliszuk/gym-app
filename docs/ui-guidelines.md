@@ -116,7 +116,7 @@ The page behind the chart of an exercise. Mockups: the private canvas "Historia 
 | Head of the card | The change in percent and the last load, as on the card in "Postępy". A tap on the chart puts that workout there (load, repetitions, date) with a thin line on the chart, so nothing covers the line; a tap elsewhere goes back | agreed |
 | Record | One row under the chart: "REKORD 50 kg × 11", its date. No marks of records on the chart, only in the list | agreed |
 | "Treningi" | As many of the last workouts as end above the bottom bar, at least 2: "50 kg × 11, 10, 9", the name of the plan in small capitals. "Wszystkie (54)" at the heading, only when some are left out | agreed; at least 2 is proposed |
-| All workouts | A window with 6 rows on a page and the same height on every page. Under them small numbers "1 2 … 9", the open one only bold: arrows, a circle around the number and wide spacing were dropped, they drew the eye away from the workouts. All workouts ever, whatever the period. Coming back from a workout shows the same page | agreed |
+| All workouts | A window with 6 rows on a page and the same height on every page. Under them small numbers "1 2 … 9", the open one only bold: arrows, a circle around the number and wide spacing were dropped, they drew the eye away from the workouts. The area to tap is 42 × 58 px, much larger than the number; a tap only makes it bold, nothing shrinks or lights up. All workouts ever, whatever the period. Coming back from a workout shows the same page | agreed |
 
 ## Buttons
 
