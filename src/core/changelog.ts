@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-29.4',
+    date: '2026-12-29',
+    changes: ['„Postępy” › „Trening” fits on one screen: the calendar and the chart adapt to the height of your phone.'],
+  },
+  {
     version: '2026-12-29.3',
     date: '2026-12-29',
     changes: [
