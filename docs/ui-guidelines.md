@@ -68,7 +68,7 @@ data yet, and several items at once.
 
 ## "Postępy": tab "Trening"
 
-The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and the list "Ćwiczenia" are gone. Rows marked "proposed" came up while building and wait for the user's word. Mockups: the private canvas "Postępy: układ A i C", page "Postępy: Trening, finalne".
+The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and the list "Ćwiczenia" are gone. Mockups: the private canvas "Postępy: układ A i C", page "Postępy: Trening, finalne".
 
 | What | Rule | Status |
 | --- | --- | --- |
@@ -78,45 +78,55 @@ The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and
 | — under the squares | Only the legend of the colours, in small muted capitals like "SERIA" in a workout: "AKTYWNOŚĆ", "TRENING", "OBA" | agreed |
 | — periods | A month, 3 or 6 months (a year does not fit: squares of 5 px). A month is the last five weeks, a week under a week as in a calendar, over the whole width, so its days are wider than high; counted back from today, so that it is not empty on the first of the month. Tried and dropped: small squares on the left with the legend next to them (looked small and not aligned) | agreed, the look of the month may still change |
 | — the month | A window with the days laid out by weekday. Only days with something are filled, the rest are plain numbers; a ring on today. Under it only the counts, in the same small capitals: "13 TRENINGÓW", "4 AKTYWNOŚCI". They start exactly at the left edge of the card with the days. A day with both counts in both | agreed |
-| — its place | The top edge stays where it is for every month: with a window centred each time, the arrows would move under the finger whenever a month has one week more | proposed |
-| — what is counted | Every activity on its own: a day with two counts as 2 | proposed |
+| — its place | The top edge stays where it is for every month: with a window centred each time, the arrows would move under the finger whenever a month has one week more | agreed |
+| — what is counted | Every activity on its own: a day with two counts as 2 | agreed |
 | — a tap on a day in the month | Opens the history of that day: its workouts and activities. The same view as after a tap on a past day in the week strip on "Dziś", where it is not built yet | agreed |
 | — days ahead | Cannot be tapped: dimmed, and not buttons at all, also for a screen reader; no arrow to a later month than the present one | agreed |
 | — changing a past day | A pencil on the right of the date turns on editing: a plus at "Trening" and "Aktywności", a bin at each row, "Gotowe" in the place of the pencil. Deleting a workout asks first (its sets are lost); an activity goes at once, only from that day. Any past day, without a limit. An empty day has no pencil: it shows the flat rows "Dodaj trening" and "Dodaj aktywność" at once | agreed |
-| — adding a past workout | Choose a plan, then a page with the hour and a list of its exercises, each row with its results in short ("55 kg × 9, 9, 8"), filled in from the time before that day. A tap on an exercise opens a window with its sets (load and result of each, a cross that removes a set, "+ Seria", "Anuluj" and "Zapisz", under them "Pomiń ćwiczenie"). All sets on one page were dropped: too long and hard to read. The hour is optional ("nie pamiętam"); no times of sets or rests. It counts for the calendar, the goal, the streak, the chart and the records, and moves the queue only if it was that plan's turn | agreed |
-| — its details | An exercise never done before says "brak wyników" and is saved as skipped if left so; its window starts with as many empty sets as the plan has. "+ Seria" copies the last one. Going back after a change asks "Wyjść bez zapisywania?". The summary says "Dodany później, więc bez czasów." and shows no durations; without the hour the day shows only the number of sets | proposed |
-| — adding a past activity | "Dodaj aktywność" lists those in use and not yet done that day, and "Nowa aktywność", which is then only for that day | proposed |
+| — adding a past workout | Choose a plan, then a page with the hour and a list of its exercises, each row with its results in short ("9, 9, 8 × 55 kg"), filled in from the time before that day. A tap on an exercise opens a window with its sets (load and result of each, a cross that removes a set, "+ Seria", "Anuluj" and "Zapisz", under them "Pomiń ćwiczenie"). All sets on one page were dropped: too long and hard to read. The hour is optional ("nie pamiętam"); no times of sets or rests. It counts for the calendar, the goal, the streak, the chart and the records, and moves the queue only if it was that plan's turn | agreed |
+| — its details | An exercise never done before says "brak wyników" and is saved as skipped if left so; its window starts with as many empty sets as the plan has. "+ Seria" copies the last one. Going back after a change asks "Wyjść bez zapisywania?". "Historia treningu" says "CZAS nieznany" and shows no durations; without the hour the day shows only the number of sets | agreed |
+| — adding a past activity | "Dodaj aktywność" lists those in use and not yet done that day, and "Nowa aktywność", which is then only for that day | agreed |
 | — how it opens | In the same window, in the place of the month: "‹ Grudzień" goes back to it, the cross closes the window. The date as the title, then "TRENING" (plan, hour, time, number of sets; a tap opens the summary) and "AKTYWNOŚCI" (name and minutes, only to look at). A part with nothing is left out. Past days and today can be tapped, also empty ones (something can be added there) | agreed |
 | — nothing yet | Empty squares, the legend and "Tu zobaczysz dni z treningiem." | agreed |
-| One screen | The whole tab is seen without scrolling. The days of the calendar and the chart share the height that is left (`--day-h`, `--chart-h`): the days up to squares, the chart from 56 to 122 px. On low phones (667 px) the days are flatter and the chart is only a line; only the smallest ones (568 px) scroll | agreed; the sizes are proposed |
+| One screen | The whole tab is seen without scrolling. The days of the calendar and the chart share the height that is left (`--day-h`, `--chart-h`): the days up to squares, the chart from 56 to 122 px. On low phones (667 px) the days are flatter and the chart is only a line; only the smallest ones (568 px) scroll | agreed |
 | Weekly goal and streak | Two tiles under the calendar (114 px high, 100 px on low phones), 2:1 wide, together as wide as the calendar. The numbers in both have the same size (26 px), and the number with its bar is centred on the height of the ring | agreed |
 | — "Cel tygodniowy" | "1 z 3" and a bar cut into one piece per planned workout: a smooth bar would pretend to be more exact than it is | agreed |
 | — "Streak" | The number of weeks in a row with the goal met, "TYG." under it, inside a ring with one mark for each week of the year. A mark is orange when that week's goal was met. The streak goes on over New Year, the marks start again. The number is in the text colour. Tried and dropped: a thick ring, a plain thin one, a filled circle, arcs only for the weeks of the streak, burgundy and green | agreed |
 | — no planned days | Both tiles are hidden | agreed |
-| — which weeks count | The goal of a week is saved with it, so a change of plans does not change the past; weeks from before that have the first saved goal. A week without planned days neither adds to the streak nor breaks it | proposed |
+| — which weeks count | The goal of a week is saved with it, so a change of plans does not change the past; weeks from before that have the first saved goal. A week without planned days neither adds to the streak nor breaks it | agreed |
 | Chart of one exercise | One card of full width under the tiles, the last thing on the tab, with no heading above it: the name, the load of the last workout and a line. No estimated max, no change in kg, no dots except the last one, a pale fill under the line. A tap opens the exercise. Dropped: goals of exercises, "Co poszło w górę", two charts | agreed |
 | — growth | In percent, from the first workout in the chosen period to the last one, under the name: "+15% od października" in green, "bez zmian od października" in the neutral colour, "−9% od października" in the colour of deleting (`--danger`) | agreed |
-| — less help is better | With assistance the sign follows the number and the colour what it means: "wsp. 22,5 kg", "−25%" in green | proposed |
+| — less help is better | With assistance the sign follows the number and the colour what it means: "wsp. 22,5 kg", "−25%" in green | agreed |
 | — little or no data | With one workout, "Wykres pojawi się po dwóch treningach." in place of the chart. Where the exercise was not done for more than 3 weeks, the line is densely dashed (3 px on, 2.5 px off), with no fill under it | agreed |
-| — too few in the period | "Za mało treningów z ostatnich 3 miesięcy, żeby pokazać wykres."; the period is counted back from today. With nothing done and nothing chosen there is no card | proposed |
-| — what the line shows | The heaviest load of each workout; repetitions, seconds or the load of assistance for the other types of exercises | agreed |
+| — too few in the period | "Za mało treningów z ostatnich 3 miesięcy, żeby pokazać wykres."; the period is counted back from today. With nothing done and nothing chosen there is no card | agreed |
+| — what the line shows | The load of most sets of each workout, the smaller one when two occur equally often (before: the heaviest). The most repetitions or seconds for the other types of exercises | agreed |
 | — no list "Ćwiczenia" | The list of all exercises is gone from this tab | agreed |
-| — history of the other exercises | From "Ustawienia" › "Ćwiczenia" › the exercise, a row "Historia i rekordy" opens the page with its chart, record and history | later, not part of "Postępy"; the row is proposed |
-| — every chart, also a small one | Has a scale of values with thin lines, and dates under it. The scale fits the results and does not start at zero | agreed |
+| — history of the other exercises | From "Ustawienia" › "Ćwiczenia" › the exercise, its tab "Wyniki" (see "The page of an exercise"). A row "Historia i rekordy" was dropped | agreed |
+| — every chart, also a small one | Has a scale of values on the right with thin lines, a tick and a name at the start of a month under it, and the line starts at the edge of the texts. The scale fits the results and does not start at zero | agreed |
 | — which exercise and period | Both chosen in "Ustawienia", not on the tab | agreed |
 | — the setting | "Ustawienia" › "Trening" › "Wykresy": two raised cards on one screen. "Kalendarz treningów": its period. "Wykres ćwiczenia": a row "ĆWICZENIE Lat pulldown ›" and the period (a month, 3 months, 6 months, a year). The name with its arrow (not the whole row) is the button, and only it moves when pressed; it opens the window "Wybierz ćwiczenie": search, five exercises on a swiped card, done most often first with the number of workouts, those without any dimmed at the end. A tap chooses and closes. The list on the page itself, with a filter of types, was dropped: it took half of the page and hid what was chosen. Until something is chosen: 3 months and the exercise done most often | agreed |
 
-### "Historia ćwiczenia"
+### Results of an exercise
 
-The page behind the chart of an exercise. Mockups: the private canvas "Historia ćwiczenia".
+One part (`ExerciseResults`) in two places, always with the same look: the page "Historia ćwiczenia" behind the chart in "Postępy", and the tab "Wyniki" of an exercise in "Ustawienia".
 
 | What | Rule | Status |
 | --- | --- | --- |
-| Title | "Historia ćwiczenia" says what is being looked at; the name of the exercise is in the card, where a long one has room | agreed |
-| Period | Four tabs: "Miesiąc", "3 mies.", "6 mies.", "Rok", no arrows. Opens with the period from "Ustawienia"; a change here is only for this visit. A month has the dates of Mondays under the chart | agreed |
-| Head of the card | The change in percent and the last load, as on the card in "Postępy". A tap on the chart puts that workout there (load, repetitions, date) with a thin line on the chart, so nothing covers the line; a tap elsewhere goes back | agreed |
-| Record | One row under the chart: "REKORD 50 kg × 11", its date. No marks of records on the chart, only in the list | agreed |
-| "Treningi" | Rows "50 kg × 11, 10, 9" with the name of the plan in small capitals; all workouts ever, whatever the period, on swiped cards (see "Lists that fit on the screen"). A window with pages "1 2 … 9" before it was dropped | agreed |
+| Title | "Historia ćwiczenia", with the name of the exercise in the card. In "Ustawienia" the name is the title, so it is not in the card | agreed |
+| Head of the card | On the left the last load and under it the change, "+25% od października"; on the right the period, "3 miesiące ⌄", quiet, opening the phone's own list (a month, 3, 6 months, a year). No word "Okres", no title of the chart, no "ostatnio" | agreed |
+| Period | Opens with the one from "Ustawienia"; a change here is only for this visit. A month has the dates of Mondays under the chart | agreed |
+| Chart | A small dot for every workout, none in a year or when they would touch. A tap puts that workout in the head: its load, then "23.11.2026 · 10, 9, 8 powt." (date, then sets); a tap elsewhere goes back. A break of more than 3 weeks: a dashed line without the fill. The scale is tight around the results | agreed |
+| Record | A diamond on the chart, burgundy in the light theme and pink in the dark one (`--danger`), and the same one at the row under it: "Rekord 11 × 50 kg", no date. It always lies on the line, also when the record set had another load than most sets. A record from before the period has no diamond. A repeated record is marked where it was first set | agreed; the last is proposed |
+| "Treningi" | A small table: "Data", "Serie", "Powt." (or "Czas"), "Ciężar" (or "Wspomaganie"), ranges like "8–10" and "45–50 kg", every column in the middle under its heading, "kg" in every row, one text colour. No load column when nothing was ever added. All workouts, on swiped cards. Rows with all the results written out were dropped: unreadable with many sets | agreed |
+| Without workouts | A card "Jeszcze bez wyników" | agreed |
+
+### The page of an exercise
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Two tabs | "Szczegóły" (opens on it) and "Wyniki"; the name is the title, with a pencil. The same page from "Ustawienia" and from a plan | agreed |
+| "Szczegóły" | One card of rows with values in normal text, not capitals; each opens a window with "Anuluj" and "Zapisz" that saves by itself. "W planach" only says which plans. At the bottom "Usuń ćwiczenie" and "Archiwizuj", flat, side by side, as at a plan | agreed |
+| A new exercise | Still one form, without tabs | agreed |
 
 ### "Historia treningu"
 
@@ -126,7 +136,7 @@ One finished workout, opened from the calendar or from the history of an exercis
 | --- | --- | --- |
 | Top card | Only three rows: "DATA 28.12.2026", "PLAN Góra", "CZAS 47 min" ("nieznany" for a workout added later). The hour, the number of sets, warm-up, pauses and records were dropped: too much at once | agreed |
 | "Ćwiczenia" | A row for each: its name, a mark of a record, the results. No times in the list. A left out one is dimmed | agreed |
-| A tap on an exercise | A window with its sets, the times of sets and rests, and a row to "Historia ćwiczenia". The pencil turns the sets into fields, all at once, as when a past workout is added; "+ Seria" adds one like the last, without times. A left out exercise has a muted plus in the place of the arrow and opens at adding. Only a set not saved yet can be taken off | agreed; the details are proposed |
+| A tap on an exercise | A window with its sets, the times of sets and rests, and a row to "Historia ćwiczenia". The pencil turns the sets into fields, all at once, as when a past workout is added; "+ Seria" adds one like the last, without times. A left out exercise has a muted plus in the place of the arrow and opens at adding. A set not saved yet can be taken off; a saved one too (not built yet, now it can only be corrected) | agreed |
 | "Usuń trening" | Flat and neutral, always in view under the cards; asks first | agreed |
 | Going back | Always to the page it was opened from, as it was: the same card, period and window | agreed |
 
@@ -135,9 +145,9 @@ One finished workout, opened from the calendar or from the history of an exercis
 | What | Rule | Status |
 | --- | --- | --- |
 | Swiped cards (`SwipeCards`) | As many rows as end above the bottom bar, the others on the next cards, swiped sideways. Used for the exercises of a workout, the workouts of an exercise, all plans in "Plany" and, five on a card, the exercises to choose from in "Wykresy" | agreed |
-| — the look | Every card as wide as the others on the page; the next one does not show at the edge, or the first would have to be narrower. Under them a dot for each card; with more than 6 cards "3 z 17" | agreed; the number is proposed |
-| — small phones | At least 2 rows on a card (3 exercises of a workout), then the page scrolls | proposed |
-| — sorting and search | Start again from the first card | proposed |
+| — the look | Every card as wide as the others on the page; the next one does not show at the edge, or the first would have to be narrower. Under them a dot for each card; with more than 6 cards "3 z 17" | agreed |
+| — small phones | At least 2 rows on a card (3 exercises of a workout), then the page scrolls | agreed |
+| — sorting and search | Start again from the first card | agreed |
 
 ## Buttons
 
@@ -172,4 +182,5 @@ One finished workout, opened from the calendar or from the history of an exercis
 | — page of one thing | A row opens it. An exercise: a card with the record, then rows. "Usuń" (flat) and "Przywróć" (orange) at the bottom of the screen, like on the page of a plan; both ask first. The question about an exercise says that it comes back only to the list of exercises | agreed |
 | — sorting | The same quiet icon and choices as at "Wszystkie plany", next to the search field, always when the tab has something. Each tab has its own order, remembered; by name at first. Also "Ostatnio robione" and "Ostatnio zarchiwizowane", the newest first. Exercises have neither days nor a time to sort by. The line under the name shows what the list is sorted by: the time, "ostatnio 12 gru 2026", "w archiwum od 28 gru 2026"; what has none is last ("brak czasu", "jeszcze ani razu", "brak daty") | agreed; the words are proposed |
 | — restoring from the list | A row swiped to the left has one button under it, "Przywróć": green (`--done`), with an arrow going back. It opens the same question as the button on the page | agreed; the colour is proposed |
+| A set, in the whole app | Repetitions first, then the load: "10 × 50 kg", several sets "10, 9, 8 × 47,5 kg". With assistance "6 × wsp. 25 kg", with time "40 s × 5 kg". One way of writing everywhere: the workout, targets, "Postępy", history, records, "Archiwum" | agreed |
 | Rows with facts | The name on the left in bold, the value on the right in small muted capitals, like "SERIA" in a workout. One thing in a row, never two lines of different things | agreed |
