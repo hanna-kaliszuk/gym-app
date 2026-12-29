@@ -82,5 +82,3 @@ const months = (n: 1 | 3 | 6 | 12): string => (n === 1 ? 'Miesiąc' : n === 12 ?
 /** For Choice: the periods of a chart. */
 export const monthOptions = <T extends 1 | 3 | 6 | 12>(list: T[]): { value: T; label: string }[] =>
   list.map((value) => ({ value, label: months(value) }));
-
-export const chartMonthsLabel = months;

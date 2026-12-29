@@ -1,12 +1,12 @@
 import { useLayoutEffect, type ReactNode } from 'react';
-import { APP_VERSION, useExerciseChart, useLastExport, useTrainingHome, useUpdateReady } from '../../core';
+import { APP_VERSION, useLastExport, useTrainingHome, useUpdateReady } from '../../core';
 import { BackLink, ExclamationIcon, WarningIcon } from '../components';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { ArchivePage } from './settings/ArchivePage';
 import { BackupCard } from './settings/BackupCard';
 import { ChartPage } from './settings/ChartPage';
 import { ExercisesPage } from './settings/ExercisesPage';
-import { chartMonthsLabel, LONG_DATE } from '../format';
+import { LONG_DATE } from '../format';
 import { ResetData } from './settings/ResetData';
 import { UpdatesCard } from './settings/UpdatesCard';
 
@@ -55,18 +55,15 @@ export function SettingsScreen({
 function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
   const lastExport = useLastExport();
   const home = useTrainingHome();
-  const chart = useExerciseChart();
   const updateReady = useUpdateReady();
-  if (lastExport === undefined || !home || !chart) return null;
+  if (lastExport === undefined || !home) return null;
 
   return (
     <div className="settings">
       <Group title="Trening">
         <Row title={PAGES.exercises.title} onClick={() => onPage('exercises')} />
         <Row title={PAGES.activities.title} onClick={() => onPage('activities')} />
-        <Row title={PAGES.chart.title} onClick={() => onPage('chart')}>
-          {chart.exercise ? `${chart.exercise.name}, ${chartMonthsLabel(chart.months).toLowerCase()}` : 'nie wybrano ćwiczenia'}
-        </Row>
+        <Row title={PAGES.chart.title} onClick={() => onPage('chart')} />
         <Row title={PAGES.archive.title} onClick={() => onPage('archive')} />
       </Group>
       <Group title="Aplikacja">

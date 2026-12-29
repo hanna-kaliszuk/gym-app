@@ -13,8 +13,7 @@ test('Ustawienia › Wykresy: periods and exercise are kept and shown in Postęp
   await expect(page.locator('.ex-chart')).toHaveCount(0); // nothing done, nothing chosen
 
   await tab('Ustawienia');
-  await expect(page.getByRole('button', { name: /^Wykresy/ })).toContainText('nie wybrano ćwiczenia');
-  await page.getByRole('button', { name: /^Wykresy/ }).click();
+  await page.getByRole('button', { name: 'Wykresy', exact: true }).click(); // only the name, as at „Ćwiczenia”
   const list = page.getByRole('radiogroup', { name: 'Ćwiczenie' }).getByRole('radio');
   const calendar = page.getByRole('radiogroup', { name: 'Okres kalendarza' });
   const period = page.getByRole('radiogroup', { name: 'Okres wykresu' });
@@ -38,7 +37,6 @@ test('Ustawienia › Wykresy: periods and exercise are kept and shown in Postęp
   await expect(list.first()).toContainText('Plank');
 
   await page.getByRole('button', { name: '‹ Ustawienia' }).click();
-  await expect(page.getByRole('button', { name: /^Wykresy/ })).toContainText('Plank, 6 mies.');
   await page.reload();
   await tab('Postępy');
   await expect(page.locator('.heat .weekday')).toHaveCount(7); // the last five weeks, as in a calendar
