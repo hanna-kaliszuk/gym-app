@@ -5,9 +5,8 @@ import { BodyProgress } from './progress/BodyProgress';
 import { CalendarCard } from './progress/CalendarCard';
 import type { CalendarView } from './progress/CalendarWindow';
 import { ExerciseChartCard } from './progress/ExerciseChartCard';
-import { ExerciseProgress, ExerciseProgressList } from './progress/ExerciseProgress';
+import { ExerciseProgress } from './progress/ExerciseProgress';
 import { GoalTiles } from './progress/GoalTiles';
-import { Overview, WorkoutList } from './progress/Overview';
 import { PastWorkout } from './progress/PastWorkout';
 import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
 import { WorkoutSummary } from './workout/WorkoutSummary';
@@ -23,23 +22,18 @@ const SECTIONS: { id: Section; label: string }[] = [
 export function ProgressScreen({
   exerciseId,
   onExerciseChange,
-  onStart,
 }: {
   /** Opened from elsewhere (e.g. a record on the Trening screen). */
   exerciseId: string | null;
   onExerciseChange: (id: string | null) => void;
-  /** Goes to the Trening tab. */
-  onStart: () => void;
 }) {
   const [section, setSection] = useState<Section>('training');
-  // Kept here so that coming back from a workout shows the same view.
   // A workout of a past day being written down; afterwards that day is shown again.
   const [past, setPast] = useState<{ planId: string; date: string } | null>(null);
+  // Kept here so that coming back from a workout shows the same view.
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
-  const [choice, setChoice] = useState<PeriodChoice>({ range: 'month', back: 0 });
   const [exerciseChoice, setExerciseChoice] = useState<PeriodChoice>({ range: 'quarter', back: 0 });
-  const [listOpen, setListOpen] = useState(false);
-  // A workout opened from the list or from an exercise's history; closing returns there.
+  // A workout opened from the calendar or from an exercise's history; closing returns there.
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [photoId, setPhotoId] = useState<string | null>(null);
 
@@ -52,9 +46,7 @@ export function ProgressScreen({
         ? `exercise ${exerciseId}`
         : photoId
           ? `photo ${photoId}`
-          : listOpen
-            ? 'workouts'
-            : 'start';
+          : 'start';
   useReturnScroll(page);
 
   if (sessionId) return <WorkoutSummary sessionId={sessionId} fromHistory onClose={() => setSessionId(null)} />;
@@ -70,7 +62,6 @@ export function ProgressScreen({
       />
     );
   if (photoId) return <PhotoPage photoId={photoId} onBack={() => setPhotoId(null)} />;
-  if (listOpen) return <WorkoutList choice={choice} onBack={() => setListOpen(false)} onOpenSession={setSessionId} />;
 
   return (
     <div className="progress">
@@ -86,15 +77,6 @@ export function ProgressScreen({
           <CalendarCard view={calendar} onView={setCalendar} onOpenWorkout={setSessionId} onAddWorkout={(planId, date) => setPast({ planId, date })} />
           <GoalTiles />
           <ExerciseChartCard onOpen={onExerciseChange} />
-          <Overview
-            choice={choice}
-            onChoice={setChoice}
-            onOpenList={() => setListOpen(true)}
-            onOpenSession={setSessionId}
-            onOpenExercise={onExerciseChange}
-            onStart={onStart}
-          />
-          <ExerciseProgressList onOpen={onExerciseChange} />
         </>
       ) : (
         <>

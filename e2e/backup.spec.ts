@@ -109,9 +109,10 @@ test('export → wiped app → import restores workouts, measurements and photos
   await tab(p2, 'Dziś');
   await expect(p2.locator('.goal-head')).toContainText('1 z 2');
   await tab(p2, 'Postępy');
-  await p2.locator('.count-row').click();
-  await expect(p2.locator('.workouts li', { hasText: 'Góra' })).toContainText('1 seria'); // workout history
-  await p2.getByRole('button', { name: '‹ Postępy' }).click();
+  await p2.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
+  await p2.locator('.month-day.cal-workout').click();
+  await expect(p2.locator('.day-rows li', { hasText: 'Góra' })).toContainText('1 seria'); // workout history
+  await p2.getByRole('button', { name: 'Zamknij' }).click();
   await expect(p2.getByRole('button', { name: 'Lat pulldown: ostatnio 40 kg' })).toBeVisible();
   await p2.getByRole('tab', { name: 'Ciało' }).click();
   await expect(p2.locator('.metric-value').first()).toHaveText('62,4 kg');
@@ -311,6 +312,7 @@ test('importing a plan again warns that its exercise list is replaced', async ({
 
 test('works offline after the first visit (airplane mode)', async ({ page, context }) => {
   const errors = watchErrors(page);
+  await page.clock.setFixedTime(new Date(2026, 11, 28, 18, 0, 0)); // Monday, a training day: „Dziś” offers a workout
   await page.goto('/');
   await expect(page.getByText('Zacznij od planu')).toBeVisible();
   // The service worker has cached the app and controls the page.

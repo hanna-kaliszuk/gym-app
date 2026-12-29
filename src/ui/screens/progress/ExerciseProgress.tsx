@@ -1,4 +1,4 @@
-import { useExerciseList, useExercisePeriod, type ChartMetric, type PeriodChoice } from '../../../core';
+import { useExercisePeriod, type ChartMetric, type PeriodChoice } from '../../../core';
 import { LineChart, type LinePoint } from '../../charts/LineChart';
 import { formatResult, SHORT_DATE } from '../../format';
 import { BackLink, ListRow, PeriodPicker } from '../../components';
@@ -10,31 +10,6 @@ const METRIC: Record<ChartMetric, { title: string; unit: string; note?: string }
   seconds: { title: 'Najlepszy czas', unit: 's' },
   reps: { title: 'Najwięcej powtórzeń', unit: '' },
 };
-
-/** Exercises with history, most recently done first. */
-export function ExerciseProgressList({ onOpen }: { onOpen: (id: string) => void }) {
-  const data = useExerciseList();
-  if (!data?.length) return null; // before the first workout the page above says so already
-  return (
-    <section aria-label="Ćwiczenia">
-      <h2 className="section-title">Ćwiczenia</h2>
-      <div className="card">
-        <ul className="list">
-          {data.map(({ exercise: ex, best, lastAt: last }) => (
-            <ListRow key={ex.id} onClick={() => onOpen(ex.id)}>
-              <strong>{ex.name}</strong>
-              {ex.archived ? <span className="muted small"> · archiwum</span> : null}
-              <br />
-              <span className="muted small">
-                rekord {formatResult(ex.type, best)} · ostatnio {SHORT_DATE.format(last)}
-              </span>
-            </ListRow>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
 
 export function ExerciseProgress({
   exerciseId,

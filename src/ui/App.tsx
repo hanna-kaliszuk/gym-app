@@ -137,7 +137,6 @@ export function App() {
             key={progressKey}
             exerciseId={progressExercise}
             onExerciseChange={setProgressExercise}
-            onStart={() => open('today')}
           />
         )}
       </main>

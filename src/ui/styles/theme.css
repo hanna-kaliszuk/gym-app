@@ -174,11 +174,11 @@ h2 .muted {
   transform: scale(0.95);
 }
 
-:where(.icon-btn, .stepper button, .mini-stepper button, .chip, .day):where(:active:not(:disabled)) {
+:where(.icon-btn, .stepper button, .mini-stepper button, .chip):where(:active:not(:disabled)) {
   transform: scale(0.92);
 }
 
-:where(.tap-row button, .plan-week button, .add-flat, .cal-month, .count-row, .backup-line, .photo-btn):where(:active:not(:disabled)) {
+:where(.tap-row button, .plan-week button, .add-flat, .backup-line, .photo-btn):where(:active:not(:disabled)) {
   transform: scale(0.97);
 }
 
@@ -1153,20 +1153,6 @@ h2 .muted {
   stroke-width: 1;
 }
 
-.chart .bar {
-  fill: var(--series);
-}
-
-.chart .bar.on {
-  opacity: 0.75;
-}
-
-.chart .goal-line {
-  stroke: var(--muted);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
-}
-
 .chart .hit {
   fill: transparent;
   outline: none;
@@ -1318,7 +1304,6 @@ h2 .muted {
     stroke: CanvasText;
   }
   .chart .dot,
-  .chart .bar,
   .diamond {
     fill: CanvasText;
     background: CanvasText;
@@ -1442,187 +1427,6 @@ h2 .muted {
   height: 20px;
 }
 
-.goal-bar {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.goal-bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--chart);
-}
-
-.day {
-  aspect-ratio: 1;
-  background: var(--line);
-  border-radius: 3px;
-}
-
-button.day {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-}
-
-.day.outside {
-  visibility: hidden;
-}
-
-.day.future {
-  opacity: 0.4;
-}
-
-/* Numbers stay readable: a quieter color, not transparency. */
-.cal-rows .day.future {
-  opacity: 1;
-  color: var(--muted);
-}
-
-.day.on {
-  background: var(--chart);
-}
-
-.day.today {
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text);
-}
-
-.cal-label {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.cal-rows {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  text-align: center;
-}
-
-.cal-rows .day {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.cal-rows .day.on {
-  background: var(--positive);
-  color: var(--on-positive);
-  font-weight: 700;
-}
-
-.cal-cols {
-  display: grid;
-  gap: 4px;
-}
-
-.cal-week {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.cal-week .cal-label {
-  height: 18px;
-  width: 0;
-}
-
-/* A year: twelve small months, each one a button. */
-.cal-year {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-.cal-month {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-
-button.cal-month {
-  cursor: pointer;
-}
-
-.cal-mini {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-}
-
-.cal-mini .day {
-  border-radius: 2px;
-}
-
-.cal-mini .day.today {
-  box-shadow: 0 0 0 2px var(--text);
-}
-
-.cal-hint {
-  margin: 12px 0 8px;
-}
-
-.count-row {
-  display: flex;
-  width: 100%;
-  min-height: 56px;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: none;
-  text-align: left;
-}
-
-p.count-row {
-  justify-content: flex-start;
-  gap: 0.3em;
-}
-
-button.count-row {
-  cursor: pointer;
-}
-
-.count-row strong {
-  font-size: var(--text-xl);
-}
-
-.count-more {
-  font-weight: 600;
-}
-
-.goal-done {
-  margin: 8px 0 0;
-  color: var(--positive);
-  font-weight: 600;
-}
-
-/* Weekday names share the height of the day rows beside them. */
-.cal-names {
-  grid-template-rows: 18px repeat(7, 1fr);
-}
-
-.cal-names .cal-label {
-  height: auto;
-  align-self: center;
-  line-height: 1;
-}
-
 /* A filter, not navigation: only an underline, quieter than the tabs above it. */
 .range {
   display: grid;
@@ -1645,11 +1449,6 @@ button.count-row {
   border-bottom-color: var(--text);
   color: var(--text);
   font-weight: 600;
-}
-
-.card.period {
-  padding-top: 4px;
-  padding-bottom: 4px;
 }
 
 .period-nav {

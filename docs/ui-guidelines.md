@@ -68,7 +68,7 @@ data yet, and several items at once.
 
 ## "Postępy": tab "Trening"
 
-The whole tab was accepted on mockups on 2026-12-28. Built, except that the old overview and the list "Ćwiczenia" still stand under the new cards. Rows marked "proposed" came up while building and wait for the user's word. Mockups: the private canvas "Postępy: układ A i C", page "Postępy: Trening, finalne".
+The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and the list "Ćwiczenia" are gone. Rows marked "proposed" came up while building and wait for the user's word. Mockups: the private canvas "Postępy: układ A i C", page "Postępy: Trening, finalne".
 
 | What | Rule | Status |
 | --- | --- | --- |

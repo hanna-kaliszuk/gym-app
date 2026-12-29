@@ -30,7 +30,7 @@ async function quickWorkout(page: Page, load: string, reps: number) {
   await page.getByRole('button', { name: 'Gotowe' }).click();
 }
 
-test('exercise progress: weekly bars, new record, chart and history', async ({ page }) => {
+test('exercise progress: chart, record and history', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) }); // Monday
   await page.goto('/');
@@ -48,18 +48,12 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   // The calendar at first glance: a square for each day, two of them with a workout
   await expect(page.locator('.heat .square:not(.ahead)')).toHaveCount(16 * 7 + 1); // Monday today
   await expect(page.locator('.heat .cal-workout')).toHaveCount(2);
-  await expect(page.locator('.goal svg .bar')).toHaveCount(2); // two weeks with one workout each
-  await expect(page.locator('.goal svg .goal-line')).toHaveCount(1);
+  await expect(page.locator('.goal-now')).toHaveText('1 z 2');
   // The chart of the exercise done most often opens that exercise
   const chart = page.getByRole('button', { name: 'Lat pulldown: ostatnio 42,5 kg, +6% od stycznia' });
   await expect(chart.locator('.line')).toHaveCount(1);
   await expect(chart.locator('.break')).toHaveCount(0);
   await chart.click();
-  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
-  await page.getByRole('button', { name: '‹ Postępy' }).click();
-  await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8 \(było/ }).click();
-
-  // Opens Postępy → Lat pulldown
   await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
   await expect(page.locator('.stat-value')).toHaveText('42,5 kg × 8');
   await expect(page.locator('.chart svg .line')).toHaveCount(1);
@@ -92,52 +86,20 @@ test('exercise progress: weekly bars, new record, chart and history', async ({ p
   await page.getByRole('radio', { name: '3 mies.' }).click();
   await expect(history).toHaveCount(2);
 
-  // Back to the list; the whole row opens the exercise
-  await page.getByRole('button', { name: '‹ Postępy' }).click();
-  await page.getByRole('button', { name: /Lat pulldown.*rekord 42,5 kg × 8/ }).click();
-  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
-
-  // The tab bar leads to the summary: goal, calendar, number of workouts, records
-  await tab(page, 'Postępy');
-  await expect(page.locator('.goal')).toContainText('1 z 2');
-  const cal = page.getByRole('region', { name: 'Kalendarz treningów' });
-  await expect(page.locator('.topbar h1')).toHaveText('Postępy');
-  await expect(cal.locator('.day:not(.outside)')).toHaveCount(31); // this month
-  await page.getByRole('radio', { name: '3 mies.' }).click();
-  await expect(cal.locator('.day:not(.outside)')).toHaveCount(30 + 31 + 31);
-  await expect(cal.locator('.day.on')).toHaveCount(2);
-  await expect(page.locator('.count-row')).toContainText('2 treningi');
-  await page.getByRole('radio', { name: 'Tydzień' }).click();
-  await expect(cal.locator('.day')).toHaveCount(7);
-  await expect(cal.locator('.day.on')).toHaveText(['11']);
-  await expect(page.locator('.count-row')).toContainText('1 trening');
-  await page.getByRole('radio', { name: 'Rok' }).click();
-  await expect(cal.locator('.day.on')).toHaveCount(2);
-  // The workouts open from their number, for the chosen range
-  await page.getByRole('radio', { name: 'Tydzień' }).click();
-  await page.locator('.count-row').click();
-  await expect(page.locator('.topbar h1')).toHaveText('Treningi');
-  await expect(page.locator('.workouts li').first()).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('.workouts li')).toHaveCount(1);
-  await page.getByRole('button', { name: '‹ Postępy' }).click();
-  await page.getByRole('button', { name: 'Wcześniejszy okres' }).click();
-  await expect(page.locator('.period-nav')).toContainText('4–10 sty 2027');
-  await expect(cal.locator('.day.on')).toHaveText(['4']);
-  await expect(page.locator('.count-row')).toContainText('1 trening');
-  await page.locator('.count-row').click();
-  await page.locator('.workouts li').first().getByRole('button').click();
+  // A workout opens from the history, and closing it comes back here
+  await history.last().getByRole('button').click();
   await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
   await page.getByRole('button', { name: '‹ Wróć' }).click();
-  await expect(page.locator('.workouts li')).toHaveCount(1); // back on the list
+  await expect(history).toHaveCount(2);
+
+  // Back on the tab: the chart is the last thing on it
   await page.getByRole('button', { name: '‹ Postępy' }).click();
-  await expect(cal.locator('.day.on')).toHaveText(['4']); // still the earlier week
-  await page.getByRole('radio', { name: 'Rok' }).click();
-  await page.getByRole('button', { name: /Lat pulldown.*42,5 kg × 8 \(było 40 kg × 10\)/ }).click();
-  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
+  await expect(page.locator('.topbar h1')).toHaveText('Postępy');
+  await expect(page.locator('.progress > :last-child')).toHaveClass(/ex-chart/);
   expect(errors).toEqual([]);
 });
 
-test('calendar: a workout day opens its workout, or a list when there were more', async ({ page }) => {
+test('calendar: a day opens with its workouts and activities, and can be edited', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 0, 4, 10, 0, 0) }); // Monday
   await page.goto('/');
@@ -221,53 +183,12 @@ test('calendar: a workout day opens its workout, or a list when there were more'
   await month.getByRole('button', { name: 'Zamknij' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  const single = page.getByRole('button', { name: /Trening: .*4 stycznia 2027/ });
-  const double = page.getByRole('button', { name: /Trening: .*11 stycznia 2027/ });
-  const sheet = page.getByRole('dialog');
-  const back = page.getByRole('button', { name: '‹ Wróć' });
-  await expect(page.getByText('✓ Cel osiągnięty')).toBeVisible(); // 2 of 2 this week
-  const hint = page.getByText('Stuknij zielony dzień');
-  await expect(hint).toBeVisible();
-  for (const range of ['Miesiąc', '3 mies.']) {
-    await page.getByRole('radio', { name: range }).click();
-    // One workout: straight to it
-    await single.click();
-    await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
-    await back.click();
-    await expect(page.getByRole('radio', { name: range })).toBeChecked();
-    // Two: choose from the list
-    await double.click();
-    await expect(sheet.locator('li')).toHaveCount(2);
-    await expect(sheet.locator('li').last()).toContainText('10:0'); // the hour tells them apart
-    await sheet.getByRole('button', { name: 'Zamknij' }).click();
-    await expect(sheet).toHaveCount(0);
-  }
-
-  await expect(hint).toHaveCount(0); // known by now
-
-  // A year: a month opens first; months without workouts are not buttons
-  await page.getByRole('radio', { name: 'Rok' }).click();
-  await expect(page.locator('.cal-month')).toHaveCount(12);
-  await expect(page.locator('button.cal-month')).toHaveCount(1);
-  await page.getByRole('button', { name: 'styczeń 2027, dni z treningiem: 2' }).click();
-  await expect(page.getByRole('radio', { name: 'Miesiąc' })).toBeChecked();
-  await expect(page.locator('.period-nav')).toContainText('styczeń 2027');
-  await single.click();
-  await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
-  await back.click();
-
-  // A tap just beside a small square still counts; far from any workout day it does nothing
-  await page.getByRole('radio', { name: '3 mies.' }).click();
-  const box = (await single.boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2 - 100, box.y + box.height / 2);
-  await expect(page.locator('.cal-cols')).toBeVisible();
-  await page.mouse.click(box.x - 6, box.y + box.height / 2);
-  await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
-  await back.click();
-
-  // From the list to a workout
-  await double.click();
-  await sheet.locator('li').last().getByRole('button').click();
+  // A day with two workouts lists both
+  await page.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
+  await month.getByRole('button', { name: /11 stycznia, trening/ }).click();
+  const monday = page.getByRole('dialog', { name: 'Poniedziałek, 11 stycznia' });
+  await expect(monday.locator('.day-rows li')).toHaveCount(2);
+  await monday.locator('.day-rows li', { hasText: '10:0' }).getByRole('button').click(); // the hour tells them apart
   await expect(page.getByText(/42,5 kg × 8/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

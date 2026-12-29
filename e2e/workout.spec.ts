@@ -520,12 +520,12 @@ test('a workout finished by mistake can be deleted (right away or later from the
 
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
   await expect(page.getByRole('tab', { name: 'Trening' })).toHaveAttribute('aria-selected', 'true');
-  await page.locator('.count-row').click();
-  const row = page.locator('.workouts li', { hasText: 'Góra' });
-  await expect(row).toContainText('1 seria');
+  await page.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
+  await page.getByRole('button', { name: 'poniedziałek, 4 stycznia, trening' }).click();
+  await expect(page.locator('.day-rows li', { hasText: 'Góra' })).toContainText('1 seria');
+  await page.getByRole('button', { name: 'Zamknij' }).click();
   // Also reachable from the exercise's history
-  await page.getByRole('button', { name: '‹ Postępy' }).click();
-  await page.getByRole('button', { name: /Lat pulldown rekord/ }).click();
+  await page.getByRole('button', { name: /^Lat pulldown: ostatnio/ }).click();
   await page.locator('.history').getByRole('button', { name: /4 sty 2027/ }).click();
   await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();
   await page.getByRole('button', { name: 'Usuń trening' }).click();
@@ -533,9 +533,8 @@ test('a workout finished by mistake can be deleted (right away or later from the
 
   // Gone everywhere; queue and counts are back
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
-  await expect(page.getByText('Nie ma jeszcze zakończonych treningów.')).toBeVisible();
-  await page.getByRole('button', { name: 'Przejdź do treningu' }).click();
-  await expect(page.getByRole('heading', { name: 'Dziś', exact: true })).toBeVisible();
+  await expect(page.getByText('Tu zobaczysz dni z treningiem.')).toBeVisible();
+  await expect(page.locator('.ex-chart')).toHaveCount(0);
   await page.locator('.tabbar').getByRole('button', { name: 'Dziś' }).click();
   await expect(page.locator('.goal-head')).toContainText('0 z 2');
   await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
@@ -638,8 +637,9 @@ test('deleting an exercise deletes all its data; the workout stays and still cou
   await page.locator('.tabbar').getByRole('button', { name: 'Dziś' }).click();
   await expect(page.locator('.goal-head')).toContainText('1 z 2');
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
-  await page.locator('.count-row').click();
-  await page.locator('.workouts li', { hasText: 'Góra' }).getByRole('button').click();
+  await page.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
+  await page.getByRole('button', { name: 'poniedziałek, 4 stycznia, trening' }).click();
+  await page.locator('.day-rows li', { hasText: 'Góra' }).getByRole('button').click();
   await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();
   await expect(page.getByText('Lat pulldown')).toHaveCount(0);
   expect(errors).toEqual([]);

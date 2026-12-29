@@ -3,7 +3,6 @@ import { resetAllData, useLastExport } from '../../../core';
 import { LONG_DATE } from '../../format';
 import { useKeyboardHeight } from '../../hooks';
 import { applyTheme } from '../../theme';
-import { forgetHints } from '../progress/Overview';
 
 /** Has to be typed in, letter by letter, before anything is deleted. */
 const PHRASE = 'chcewyzerowacwszystkiedane';
@@ -30,7 +29,6 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
     setFailed(false);
     try {
       await resetAllData();
-      forgetHints();
       applyTheme('light'); // as on the first launch
       onDone();
     } catch {
