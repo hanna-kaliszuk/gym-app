@@ -5012,7 +5012,7 @@ button.progress-card {
   border-radius: 28px;
 }
 
-/* One set in a line: its number, result, load, and a cross or a bin that removes it. */
+/* One set in a line: its number, result, load, and a cross that removes it. */
 .past-set {
   display: grid;
   grid-template-columns: 14px 1fr 1fr 24px;
@@ -5068,11 +5068,6 @@ button.progress-card {
 .remove-set svg {
   width: 16px;
   height: 16px;
-}
-
-.remove-set.bin svg {
-  width: 20px;
-  height: 20px;
 }
 
 .add-set {

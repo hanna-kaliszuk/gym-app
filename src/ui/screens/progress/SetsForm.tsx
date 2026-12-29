@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { checkSetEntry, formatNumber, setEntryRules, sideOfSet, type Exercise, type PastResult, type SetLog, type Side } from '../../../core';
-import { CrossIcon, TrashIcon } from '../../components';
+import { CrossIcon } from '../../components';
 import { formatResult } from '../../format';
 import { LeaveUnsaved, RemoveFromDay } from '../RemoveFromDay';
 
@@ -23,7 +23,6 @@ function SetRow({
   index,
   side = sideOfSet(exercise, index),
   row,
-  saved = false,
   wrong,
   onChange,
   onRemove,
@@ -33,8 +32,6 @@ function SetRow({
   /** Unless it follows from the place. */
   side?: Side;
   row: Row;
-  /** Removing it is a real deletion (the caller asks first), so it has a bin instead of a cross. */
-  saved?: boolean;
   /** The field that cannot be saved. */
   wrong?: 'load' | 'value';
   onChange: (part: Partial<Row>) => void;
@@ -71,8 +68,8 @@ function SetRow({
         <span className="unit">kg</span>
       </span>
       {onRemove && (
-        <button className={saved ? 'remove-set bin' : 'remove-set'} aria-label={`Usuń serię ${index + 1}`} onClick={onRemove}>
-          {saved ? <TrashIcon /> : <CrossIcon />}
+        <button className="remove-set" aria-label={`Usuń serię ${index + 1}`} onClick={onRemove}>
+          <CrossIcon />
         </button>
       )}
     </div>
@@ -174,7 +171,6 @@ export function SetsForm({
             index={i}
             side={sideAt(r.key, i)}
             row={r}
-            saved={setOf(r.key) !== undefined}
             wrong={error?.row === r.key ? error.field : undefined}
             onChange={(part) => {
               setError(null);
