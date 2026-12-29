@@ -2491,11 +2491,6 @@ section + section > .list-title,
   margin-top: 28px;
 }
 
-.exercise-form .btn.quiet {
-  margin-top: 8px;
-  font-size: 1rem;
-}
-
 /* Two in a row, with the unit: "opcjonalnie" has to fit. */
 @media (max-width: 350px) {
   .exercise-form .two .well-field input {
@@ -4559,6 +4554,92 @@ button.progress-card {
   font-weight: 600;
   overflow-wrap: anywhere;
   text-align: right;
+}
+
+/* „Szczegóły” of an exercise: what is set, a tap on a row changes it. */
+.app:has(> .exercise-page),
+.app:has(> .settings > .exercise-page) > .settings,
+.app:has(> .settings > .exercise-page) {
+  display: flex;
+  flex-direction: column;
+}
+
+.app:has(> .settings > .exercise-page) > .settings {
+  flex: 1;
+}
+
+.exercise-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.exercise-page > .link.back {
+  align-self: flex-start;
+}
+
+.exercise-facts {
+  margin: 4px 0 0;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  list-style: none;
+}
+
+.exercise-facts li + li {
+  border-top: 1px solid var(--surface-line);
+}
+
+.exercise-facts li:last-child,
+.exercise-facts button {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.exercise-facts button {
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A low phone: all rows and both buttons still in view. */
+@media (max-height: 700px) {
+  .exercise-facts li:last-child,
+  .exercise-facts button {
+    min-height: 46px;
+    padding: 4px 0;
+  }
+}
+
+.exercise-facts b {
+  flex: none;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.exercise-facts span {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.exercise-facts svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  color: var(--muted);
 }
 
 .workout-history h2 {

@@ -103,6 +103,19 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   await page.getByRole('button', { name: '‹ Postępy' }).click();
   await expect(page.locator('.topbar h1')).toHaveText('Postępy');
   await expect(page.locator('.progress > :last-child')).toHaveClass(/ex-chart/);
+
+  // The same results at the exercise in Ustawienia; a workout opened there leads back to them
+  await tab(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
+  await page.getByRole('button', { name: /^Lat pulldown/ }).click();
+  await page.getByRole('tab', { name: 'Wyniki' }).click();
+  await expect(card.locator('.head b')).toHaveText('42,5 kg');
+  await expect(card.locator('.best')).toHaveText('Rekord8 × 42,5 kg');
+  await history.first().getByRole('button').click();
+  await expect(page.locator('.topbar h1')).toHaveText('Historia treningu');
+  await page.getByRole('button', { name: '‹ Lat pulldown' }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
+  await expect(history).toHaveCount(2);
   expect(errors).toEqual([]);
 });
 

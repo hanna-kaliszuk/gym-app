@@ -1,0 +1,61 @@
+import type { ChartMonths } from '../../../core';
+import { ExerciseProgress } from './ExerciseProgress';
+import { WorkoutHistory } from './WorkoutHistory';
+
+/** A page about the past, with what is open on it, so that it is the same after coming back. */
+export type HistoryPage =
+  | { kind: 'workout'; id: string; openId: string | null; card: number }
+  | { kind: 'exercise'; id: string; months: ChartMonths | null; card: number };
+
+const NAMES = { workout: 'Historia treningu', exercise: 'Historia ćwiczenia' } as const;
+
+/** Another one for each page, also for the same workout opened again further on. */
+export const historyPageName = (trail: HistoryPage[]): string => {
+  const page = trail.at(-1)!;
+  return `${trail.length} ${page.kind} ${page.id}`;
+};
+
+/** Pages opened one from another, e.g. a workout, one of its exercises, another workout with it. The last one shows. */
+export function HistoryPages({
+  trail,
+  onTrail,
+  months,
+  backLabel,
+}: {
+  trail: HistoryPage[];
+  /** Empty = back where the first one was opened. */
+  onTrail: (trail: HistoryPage[]) => void;
+  /** Period of the chart until another is chosen. */
+  months: ChartMonths;
+  /** The page the first one was opened from. */
+  backLabel: string;
+}) {
+  const page = trail.at(-1);
+  if (!page) return null;
+  const before = trail.at(-2);
+  const common = { backLabel: before ? NAMES[before.kind] : backLabel, onBack: () => onTrail(trail.slice(0, -1)), card: page.card };
+  const change = (to: HistoryPage) => onTrail([...trail.slice(0, -1), to]);
+  if (page.kind === 'workout')
+    return (
+      <WorkoutHistory
+        key={historyPageName(trail)}
+        {...common}
+        sessionId={page.id}
+        openId={page.openId}
+        onOpen={(openId) => change({ ...page, openId })}
+        onCard={(card) => change({ ...page, card })}
+        onOpenExercise={(id) => onTrail([...trail, { kind: 'exercise', id, months: null, card: 0 }])}
+      />
+    );
+  return (
+    <ExerciseProgress
+      key={historyPageName(trail)}
+      {...common}
+      exerciseId={page.id}
+      months={page.months ?? months}
+      onMonths={(chosen) => change({ ...page, months: chosen })}
+      onCard={(card) => change({ ...page, card })}
+      onOpenSession={(id) => onTrail([...trail, { kind: 'workout', id, openId: null, card: 0 }])}
+    />
+  );
+}

@@ -3,6 +3,7 @@ import { archiveExercise, deleteExercise, matchesSearch, useExerciseLibrary, typ
 import { BackLink, PlusIcon, SearchIcon, StatusCard } from '../../components';
 import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { ExerciseForm, TYPE_LABEL } from '../exercises/ExerciseForm';
+import { ExercisePage } from '../exercises/ExercisePage';
 import { ArchiveExercise, DeleteExercise } from '../exercises/ExerciseWindows';
 import { TypeFilter } from '../exercises/TypeFilter';
 
@@ -11,7 +12,8 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
   const data = useExerciseLibrary();
   const [query, setQuery] = useState('');
   const [type, setType] = useState<ExerciseType | ''>(''); // '' = all
-  const [open, setOpen] = useState<Exercise | 'new' | null>(null);
+  // Id of an exercise, or 'new'.
+  const [open, setOpen] = useState<string | null>(null);
   const [asking, setAsking] = useState<{ to: 'archive' | 'delete'; exercise: Exercise } | null>(null);
   const { leaving, leave, error } = useLeavingRow();
   // Back from an exercise, the list is where it was.
@@ -21,20 +23,14 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
   }, [open]);
   if (!data) return null;
 
-  function show(what: Exercise | 'new') {
+  function show(what: string) {
     scroll.current = window.scrollY;
     setOpen(what);
   }
 
-  if (open)
-    return (
-      <ExerciseForm
-        {...(open === 'new' ? {} : { exercise: open })}
-        backLabel="Ćwiczenia"
-        onDone={() => setOpen(null)}
-        onCancel={() => setOpen(null)}
-      />
-    );
+  const close = () => setOpen(null);
+  if (open === 'new') return <ExerciseForm backLabel="Ćwiczenia" onDone={close} onCancel={close} />;
+  if (open) return <ExercisePage exerciseId={open} backLabel="Ćwiczenia" onBack={close} />;
 
   const all = data.exercises.filter((e) => !e.archived);
   const shown = all.filter((e) => (!type || e.type === type) && matchesSearch(e.name, query));
@@ -72,7 +68,7 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
                   onArchive={() => setAsking({ to: 'archive', exercise: e })}
                   onDelete={() => setAsking({ to: 'delete', exercise: e })}
                 >
-                  <button onClick={() => show(e)}>
+                  <button onClick={() => show(e.id)}>
                     <span className="activity-name">
                       {e.name}
                       <span className="muted small">{TYPE_LABEL[e.type]}</span>

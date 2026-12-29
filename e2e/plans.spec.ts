@@ -152,7 +152,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await dialog.getByRole('button', { name: 'Przerwa: mniej' }).click();
   // The limits belong to the exercise: its page. What was set in the window is saved on the way
   await dialog.getByRole('button', { name: /^Limity/ }).click();
-  await expect(page.getByLabel('Dolny limit (s)')).toHaveValue('30');
+  await expect(page.locator('.exercise-facts li').nth(2)).toHaveText(/^Zakres czasu30–45\ss$/);
   await page.getByRole('button', { name: '‹ Wróć' }).click();
   await expect(plank).toContainText(/2 × 30–45\ss · przerwa 1:00/);
   // The screen updates before the save finishes (optimistic); reload only once it is stored.
@@ -215,10 +215,10 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
   await tab(page, 'Ustawienia').click();
   await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
   await page.getByRole('button', { name: /^Cable fly/ }).click();
-  await expect(page.locator('.surface-card')).toHaveText('Push');
-  await page.getByRole('button', { name: 'Archiwizuj ćwiczenie' }).click();
+  await expect(page.locator('.exercise-facts li').last()).toHaveText('W planachPush');
+  await page.getByRole('button', { name: 'Archiwizuj' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Cable fly zniknie z listy i z planów: Push.');
-  await page.getByRole('button', { name: 'Archiwizuj', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Archiwizuj' }).click();
   await expect(page.getByRole('button', { name: /^Plank/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Cable fly/ })).toHaveCount(0);
   await tab(page, 'Plany').click();
@@ -822,17 +822,59 @@ test('exercises in settings: find, add, edit, archive with a swipe, restore, del
   await expect(page.locator('.swipe-row')).toHaveCount(1);
   await page.getByRole('button', { name: /^Lat pulldown/ }).click();
   await expect(title).toHaveText('Lat pulldown');
-  await expect(page.locator('.surface-card')).toHaveText('Dół, Góra');
+  const facts = page.locator('.exercise-facts li');
+  await expect(facts).toHaveText([
+    'TypCiężar i powtórzenia',
+    'StronyObustronne',
+    'Zakres powtórzeń8–12',
+    /^Skok[\d,]+ kg$/,
+    /^Ciężar startowy/,
+    'W planachDół, Góra',
+  ]);
 
-  // Changed and saved; the search is still there after coming back
-  await page.getByLabel('Górny limit (powt.)').fill('7');
-  await page.getByRole('button', { name: 'Zapisz' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Górny limit nie może być mniejszy od dolnego');
-  await page.getByLabel('Górny limit (powt.)').fill('15');
-  await page.getByRole('button', { name: 'Zapisz' }).click();
+  // Each row opens a window that saves by itself
+  const edit = page.getByRole('dialog');
+  await facts.nth(2).getByRole('button').click();
+  await edit.getByLabel('Górny limit (powt.)').fill('7');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(edit.getByRole('alert')).toHaveText('Górny limit nie może być mniejszy od dolnego');
+  await edit.getByLabel('Górny limit (powt.)').fill('15');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(facts.nth(2)).toHaveText('Zakres powtórzeń8–15');
+  await facts.nth(4).getByRole('button').click();
+  await edit.getByLabel('Ciężar startowy (kg)').fill('42,5');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(facts.nth(4)).toHaveText('Ciężar startowy42,5 kg');
+  await facts.nth(4).getByRole('button').click();
+  await edit.getByLabel('Ciężar startowy (kg)').fill('');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(facts.nth(4)).toHaveText('Ciężar startowybrak');
+  await facts.nth(1).getByRole('button').click();
+  await edit.getByRole('radio', { name: 'Jednostronne' }).click();
+  await edit.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(facts.nth(1)).toHaveText('StronyObustronne');
+
+  // The name: a pencil at the title, on both tabs; one already taken is refused
+  await page.getByRole('tab', { name: 'Wyniki' }).click();
+  await expect(page.getByRole('heading', { name: 'Jeszcze bez wyników' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zmień nazwę' }).click();
+  await edit.getByLabel('Nazwa').fill('plank');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(edit.getByRole('alert')).toHaveText('Ćwiczenie o tej nazwie już istnieje');
+  await edit.getByLabel('Nazwa').fill('Lat pulldown 2');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(title).toHaveText('Lat pulldown 2');
+  await page.getByRole('button', { name: 'Zmień nazwę' }).click();
+  await edit.getByLabel('Nazwa').fill('Lat pulldown');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(title).toHaveText('Lat pulldown');
+
+  // The search is still there after coming back
+  await page.getByRole('button', { name: '‹ Ćwiczenia' }).click();
   await expect(page.getByLabel('Szukaj ćwiczenia')).toHaveValue('PULL');
   await page.getByRole('button', { name: /^Lat pulldown/ }).click();
-  await expect(page.getByLabel('Górny limit (powt.)')).toHaveValue('15');
+  await expect(facts.nth(2)).toHaveText('Zakres powtórzeń8–15');
   await page.getByRole('button', { name: '‹ Ćwiczenia' }).click();
   await page.getByLabel('Szukaj ćwiczenia').fill('nic takiego');
   await expect(page.getByText('Nie ma takich ćwiczeń.')).toBeVisible();
@@ -896,7 +938,7 @@ test('exercises in settings: find, add, edit, archive with a swipe, restore, del
   await openPage('Ćwiczenia');
   await expect(row('Hollow hold')).toHaveCount(0);
   await page.getByRole('button', { name: /^Lat pulldown/ }).click();
-  await expect(page.locator('.surface-card')).toHaveText('Nie ma go w żadnym planie.');
+  await expect(page.locator('.exercise-facts li').last()).toHaveText('W planachw żadnym');
 
   expect(errors).toEqual([]);
 });

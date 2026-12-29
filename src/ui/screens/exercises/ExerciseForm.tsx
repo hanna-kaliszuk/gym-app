@@ -1,18 +1,13 @@
 import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
-  archiveExercise,
-  deleteExercise,
-  formatNumber,
   parseNumber,
   saveExercise,
   useExerciseUsage,
-  type Exercise,
   type ExerciseInput,
   type ExerciseType,
 } from '../../../core';
 import { BackLink, CheckIcon, TextField } from '../../components';
 import { useTitle } from '../../title';
-import { ArchiveExercise, DeleteExercise } from './ExerciseWindows';
 
 export const TYPE_LABEL: Record<ExerciseType, string> = {
   weight: 'Ciężar i powtórzenia',
@@ -28,35 +23,31 @@ type Field = keyof ExerciseInput;
 /** Limits a new exercise starts with: repetitions, or seconds. */
 const startLimits = (type: ExerciseType): [string, string] => (type === 'time' ? ['30', '45'] : ['8', '12']);
 
-/** A page of one exercise, new or existing. A new one can be added to any plans right away (spec §4). */
+/** A new exercise; it can be added to any plans right away (spec §4). An existing one has its own page (ExercisePage). */
 export function ExerciseForm({
-  exercise,
   presetPlanId,
   backLabel,
   onDone,
   onCancel,
 }: {
-  exercise?: Exercise;
   presetPlanId?: string;
   backLabel?: string;
   onDone: () => void;
   onCancel: () => void;
 }) {
-  const isNew = !exercise;
-  const [name, setName] = useState(exercise?.name ?? '');
-  const [type, setType] = useState<ExerciseType>(exercise?.type ?? 'weight');
-  const [unilateral, setUnilateral] = useState(exercise?.unilateral ?? false);
-  const [lower, setLower] = useState(exercise ? String(exercise.lower) : startLimits('weight')[0]);
-  const [upper, setUpper] = useState(exercise ? String(exercise.upper) : startLimits('weight')[1]);
-  const [increment, setIncrement] = useState(exercise ? formatNumber(exercise.increment) : '2,5');
-  const [startLoad, setStartLoad] = useState(exercise?.startLoad !== undefined ? formatNumber(exercise.startLoad) : '');
+  const [name, setName] = useState('');
+  const [type, setType] = useState<ExerciseType>('weight');
+  const [unilateral, setUnilateral] = useState(false);
+  const [lower, setLower] = useState(startLimits('weight')[0]);
+  const [upper, setUpper] = useState(startLimits('weight')[1]);
+  const [increment, setIncrement] = useState('2,5');
+  const [startLoad, setStartLoad] = useState('');
   const [planIds, setPlanIds] = useState<string[]>(presetPlanId ? [presetPlanId] : []);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [asking, setAsking] = useState<'archive' | 'delete' | null>(null);
-  const usage = useExerciseUsage(exercise?.id);
-  useTitle(exercise?.name ?? 'Nowe ćwiczenie');
+  const usage = useExerciseUsage(undefined);
+  useTitle('Nowe ćwiczenie');
   useLayoutEffect(() => window.scrollTo(0, 0), []);
 
   const plans = [...(usage?.plans ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }));
@@ -66,7 +57,7 @@ export function ExerciseForm({
     setType(next);
     // Limits not touched yet follow the type: 8–12 seconds would make no sense.
     const [low, high] = startLimits(type);
-    if (isNew && lower === low && upper === high) {
+    if (lower === low && upper === high) {
       setLower(startLimits(next)[0]);
       setUpper(startLimits(next)[1]);
     }
@@ -85,23 +76,13 @@ export function ExerciseForm({
       ...(startLoad.trim() === '' ? {} : { startLoad: parseNumber(startLoad) ?? NaN }),
     };
     try {
-      const errs = await saveExercise(input, exercise ? { id: exercise.id } : { addToPlanIds: planIds });
+      const errs = await saveExercise(input, { addToPlanIds: planIds });
       setErrors(errs);
       if (Object.keys(errs).length === 0) return onDone();
     } catch (e) {
       setFailure(e instanceof Error ? e.message : 'Nie udało się zapisać');
     }
     setSaving(false);
-  }
-
-  async function leave(action: Promise<void>, failed: string) {
-    setAsking(null);
-    try {
-      await action;
-      onDone();
-    } catch {
-      setFailure(failed);
-    }
   }
 
   const field = (f: Field, label: string, value: string, onChange: (v: string) => void, more: Partial<ComponentProps<typeof TextField>> = {}) => (
@@ -159,20 +140,7 @@ export function ExerciseForm({
       </div>
       {errorsOf('lower', 'upper', 'increment', 'startLoad')}
 
-      {exercise && usage && (
-        <>
-          <h2 className="list-title">W planach</h2>
-          <div className="surface-card">
-            <p>
-              {plans
-                .filter((p) => p.items.some((i) => i.exerciseId === exercise.id))
-                .map((p) => p.name)
-                .join(', ') || 'Nie ma go w żadnym planie.'}
-            </p>
-          </div>
-        </>
-      )}
-      {isNew && plans.length > 0 && (
+      {plans.length > 0 && (
         <>
           <h2 className="list-title">Dodaj do planów</h2>
           <ul className="list surface-list">
@@ -201,32 +169,8 @@ export function ExerciseForm({
         </p>
       )}
       <button className="btn action" disabled={saving} onClick={() => void save()}>
-        {isNew ? 'Dodaj ćwiczenie' : 'Zapisz'}
+        Dodaj ćwiczenie
       </button>
-      {exercise && (
-        <>
-          <button className="btn quiet" onClick={() => setAsking('archive')}>
-            Archiwizuj ćwiczenie
-          </button>
-          <button className="btn quiet" onClick={() => setAsking('delete')}>
-            Usuń ćwiczenie
-          </button>
-        </>
-      )}
-      {exercise && asking === 'archive' && (
-        <ArchiveExercise
-          exercise={exercise}
-          onArchive={() => void leave(archiveExercise(exercise.id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.')}
-          onClose={() => setAsking(null)}
-        />
-      )}
-      {exercise && asking === 'delete' && (
-        <DeleteExercise
-          exercise={exercise}
-          onDelete={() => void leave(deleteExercise(exercise.id), 'Nie udało się usunąć. Spróbuj jeszcze raz.')}
-          onClose={() => setAsking(null)}
-        />
-      )}
     </div>
   );
 }

@@ -4,7 +4,6 @@ import {
   dateKey,
   PLAN_ORDERS,
   sortPlans,
-  useExercise,
   useWeekPlans,
   type Plan,
   type PlanOrder,
@@ -16,6 +15,7 @@ import { useNow } from '../../hooks';
 import { saveOrder, storedOrder } from '../../planOrder';
 import { SwipeCards } from '../../SwipeCards';
 import { ExerciseForm } from '../exercises/ExerciseForm';
+import { ExercisePage } from '../exercises/ExercisePage';
 import { usePlanImport } from '../ImportPlan';
 import { DayPage, plansOn } from './DayPage';
 import { ExercisePicker } from './ExercisePicker';
@@ -75,17 +75,9 @@ export function PlanTab({ openPlan }: { /** Starts on the page of this plan. */ 
 }
 
 function ExerciseView({ view, setView }: { view: Extract<View, { kind: 'exercise' }>; setView: (v: View) => void }) {
-  const exercise = useExercise(view.id);
-  if (view.id && exercise === undefined) return null;
-  return (
-    <ExerciseForm
-      key={view.id ?? 'new'}
-      {...(exercise ? { exercise } : {})}
-      {...(view.planId ? { presetPlanId: view.planId } : {})}
-      onDone={() => setView(view.done ?? view.back)}
-      onCancel={() => setView(view.back)}
-    />
-  );
+  const back = () => setView(view.back);
+  if (view.id) return <ExercisePage exerciseId={view.id} onBack={back} />;
+  return <ExerciseForm {...(view.planId ? { presetPlanId: view.planId } : {})} onDone={() => setView(view.done ?? view.back)} onCancel={back} />;
 }
 
 /** The week, Monday to Sunday, with the plan of each day; under it every plan there is. */
