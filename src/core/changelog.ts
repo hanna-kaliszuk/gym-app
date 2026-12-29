@@ -13,6 +13,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-29.1',
+    date: '2026-12-29',
+    changes: [
+      '„Postępy” has two tabs: „Trening” and „Ciało”.',
+      'A new calendar „Treningi”: the last weeks at a glance, with activities too. Tap it for the month, and a day for what you did then.',
+      'Past days can be changed: add or delete activities and workouts, also a workout you did not record at the time.',
+      'New tiles: the weekly goal, and the streak of weeks in which you met it.',
+      'A chart of one exercise with its change in percent. Choose the exercise and the period in „Ustawienia” › „Wykres ćwiczenia”.',
+      'The old overview, the list of new records and the list of exercises are gone from „Postępy”.',
+    ],
+  },
+  {
     version: '2026-12-28.9',
     date: '2026-12-28',
     changes: [
