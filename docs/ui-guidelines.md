@@ -115,8 +115,28 @@ The page behind the chart of an exercise. Mockups: the private canvas "Historia 
 | Period | Four tabs: "Miesiąc", "3 mies.", "6 mies.", "Rok", no arrows. Opens with the period from "Ustawienia"; a change here is only for this visit. A month has the dates of Mondays under the chart | agreed |
 | Head of the card | The change in percent and the last load, as on the card in "Postępy". A tap on the chart puts that workout there (load, repetitions, date) with a thin line on the chart, so nothing covers the line; a tap elsewhere goes back | agreed |
 | Record | One row under the chart: "REKORD 50 kg × 11", its date. No marks of records on the chart, only in the list | agreed |
-| "Treningi" | As many of the last workouts as end above the bottom bar, at least 2: "50 kg × 11, 10, 9", the name of the plan in small capitals. "Wszystkie (54)" at the heading, only when some are left out | agreed; at least 2 is proposed |
-| All workouts | A window with 6 rows on a page and the same height on every page. Under them small numbers "1 2 … 9", the open one only bold: arrows, a circle around the number and wide spacing were dropped, they drew the eye away from the workouts. The area to tap is 42 × 58 px, much larger than the number; a tap only makes it bold, nothing shrinks or lights up. All workouts ever, whatever the period. Coming back from a workout shows the same page | agreed |
+| "Treningi" | Rows "50 kg × 11, 10, 9" with the name of the plan in small capitals; all workouts ever, whatever the period, on swiped cards (see "Lists that fit on the screen"). A window with pages "1 2 … 9" before it was dropped | agreed |
+
+### "Historia treningu"
+
+One finished workout, opened from the calendar or from the history of an exercise. There is no history of a whole plan.
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Top card | Only three rows: "DATA 28.12.2026", "PLAN Góra", "CZAS 47 min" ("nieznany" for a workout added later). The hour, the number of sets, warm-up, pauses and records were dropped: too much at once | agreed |
+| "Ćwiczenia" | A row for each: its name, a mark of a record, the results. No times in the list. A left out one is dimmed | agreed |
+| A tap on an exercise | A window with its sets, the times of sets and rests, and a row to "Historia ćwiczenia". The pencil turns the sets into fields, all at once, as when a past workout is added | agreed |
+| "Usuń trening" | Flat and neutral, always in view under the cards; asks first | agreed |
+| Going back | Always to the page it was opened from, as it was: the same card, period and window | agreed |
+
+### Lists that fit on the screen
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Swiped cards (`SwipeCards`) | As many rows as end above the bottom bar, the others on the next cards, swiped sideways. Used for the exercises of a workout, the workouts of an exercise, all plans in "Plany" and the exercises in "Wykresy" | agreed |
+| — the look | Every card as wide as the others on the page; the next one does not show at the edge, or the first would have to be narrower. Under them a dot for each card; with more than 6 cards "3 z 17" | agreed; the number is proposed |
+| — small phones | At least 2 rows on a card (3 exercises of a workout), then the page scrolls | proposed |
+| — sorting and search | Start again from the first card | proposed |
 
 ## Buttons
 
