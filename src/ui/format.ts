@@ -7,19 +7,19 @@ export const LONG_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', mont
 /** "28 gru 2026" */
 export const SHORT_DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** "40 kg × 10", "wsp. 25 kg × 6", "35 s", "5 kg × 40 s", "? kg × 8" (first time). */
+/** Repetitions first, then the load: "10 × 40 kg", "6 × wsp. 25 kg", "35 s", "40 s × 5 kg", "8 × ? kg" (first time). */
 export const formatResult = (type: Exercise['type'], t: Target): string => withLoad(type, t.load, `${t.value}`);
 
 /** `values` = one value or a list of them; the unit once, at the end: "35, 30 s". */
 function withLoad(type: Exercise['type'], load: number | null, values: string): string {
   const value = type === 'time' ? `${values} s` : values;
-  if (load === null) return `? kg × ${value}`;
+  if (load === null) return `${value} × ? kg`;
   if ((type === 'bodyweight' || type === 'time') && load === 0) return type === 'time' ? value : `${value} powt.`;
   const prefix = type === 'assisted' ? 'wsp. ' : '';
-  return `${prefix}${formatNumber(load)} kg × ${value}`;
+  return `${value} × ${prefix}${formatNumber(load)} kg`;
 }
 
-/** All sets of one workout: "40 kg × 11, 10 · 42,5 kg × 8"; of a one-sided exercise "20 kg × L 11, P 10". */
+/** All sets of one workout: "11, 10 × 40 kg · 8 × 42,5 kg"; of a one-sided exercise "L 11, P 10 × 20 kg". */
 export function formatSets(type: Exercise['type'], sets: Pick<SetLog, 'load' | 'value' | 'side'>[]): string {
   const groups: { load: number | null; values: string[] }[] = [];
   for (const { load, value, side } of sets) {
@@ -38,7 +38,7 @@ export function formatTarget(type: Exercise['type'], t: Target): string {
   return `${value} · wybierz ${type === 'assisted' ? 'wspomaganie' : type === 'weight' ? 'ciężar' : 'obciążenie'}`;
 }
 
-/** Targets of all sets: "40 kg × 11, 10, 9", or as one result when they are the same. */
+/** Targets of all sets: "11, 10, 9 × 40 kg", or as one result when they are the same. */
 export function formatSetTargets(type: Exercise['type'], load: number | null, values: number[]): string {
   const [first = 0, ...others] = values;
   if (others.every((v) => v === first)) return formatResult(type, { load, value: first });

@@ -98,10 +98,10 @@ test('an archived exercise shows its record and last sets, and comes back only t
 
   await rows(page).filter({ hasText: 'Lat pulldown' }).getByRole('button').click();
   await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
-  await expect(page.locator('.record-card')).toHaveText('Rekord45 kg × 83 lis 2026');
+  await expect(page.locator('.record-card')).toHaveText('Rekord8 × 45 kg3 lis 2026');
   await expect(facts(page)).toHaveText([
     'Ostatni trening 10 lis 2026',
-    'Ostatnie serie 40 kg × 11, 10 · 42,5 kg × 8',
+    'Ostatnie serie 11, 10 × 40 kg · 8 × 42,5 kg',
     'Liczba treningów 2',
     'Typ Ciężar i powtórzenia',
     'Limity 8–12 powt. · skok 2,5 kg',

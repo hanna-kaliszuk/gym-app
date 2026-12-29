@@ -215,18 +215,20 @@ describe('search', () => {
 describe('sets in one line', () => {
   it('sets of one workout: the load is repeated only when it changes', () => {
     const sets = (...x: [number | null, number][]) => x.map(([load, value]) => ({ load, value }));
-    expect(formatSets('weight', sets([40, 11], [40, 10], [42.5, 8]))).toBe('40 kg × 11, 10 · 42,5 kg × 8');
-    expect(formatSets('weight', sets([40, 10], [40, 10]))).toBe('40 kg × 10, 10');
-    expect(formatSets('assisted', sets([25, 6], [25, 5]))).toBe('wsp. 25 kg × 6, 5');
+    expect(formatSets('weight', sets([40, 11], [40, 10], [42.5, 8]))).toBe('11, 10 × 40 kg · 8 × 42,5 kg');
+    expect(formatSets('weight', sets([40, 10], [40, 10]))).toBe('10, 10 × 40 kg');
+    expect(formatSets('assisted', sets([25, 6], [25, 5]))).toBe('6, 5 × wsp. 25 kg');
+    expect(formatSets('time', sets([5, 40], [5, 35]))).toBe('40, 35 s × 5 kg');
+    expect(formatSets('weight', sets([null, 8]))).toBe('8 × ? kg');
     expect(formatSets('time', sets([0, 40], [0, 35]))).toBe('40, 35 s');
     expect(formatSets('bodyweight', sets([0, 20], [0, 18]))).toBe('20, 18 powt.');
-    expect(formatSets('weight', [{ load: 20, value: 11, side: 'L' }, { load: 20, value: 10, side: 'P' }])).toBe('20 kg × L 11, P 10'); // prettier-ignore
+    expect(formatSets('weight', [{ load: 20, value: 11, side: 'L' }, { load: 20, value: 10, side: 'P' }])).toBe('L 11, P 10 × 20 kg'); // prettier-ignore
   });
 
   it('targets', () => {
-    expect(formatSetTargets('weight', 40, [11, 10])).toBe('40 kg × 11, 10');
+    expect(formatSetTargets('weight', 40, [11, 10])).toBe('11, 10 × 40 kg');
     expect(formatSetTargets('time', 0, [35, 30])).toBe('35, 30 s');
     expect(formatSetTargets('bodyweight', 0, [12, 11])).toBe('12, 11 powt.');
-    expect(formatSetTargets('weight', 40, [10, 10])).toBe('40 kg × 10');
+    expect(formatSetTargets('weight', 40, [10, 10])).toBe('10 × 40 kg');
   });
 });

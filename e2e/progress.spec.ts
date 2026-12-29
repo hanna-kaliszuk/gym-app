@@ -62,10 +62,10 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   const card = page.getByRole('region', { name: 'Lat pulldown' });
   await expect(card.locator('.head')).toHaveText('Lat pulldown42,5 kg');
   await expect(card.locator('.under')).toHaveText('+6% od styczniaostatnio');
-  await expect(card.locator('.best')).toContainText('42,5 kg × 8');
+  await expect(card.locator('.best')).toContainText('8 × 42,5 kg');
   const history = page.locator('.workout-rows li');
   await expect(history).toHaveCount(2);
-  await expect(history.first()).toContainText('42,5 kg × 8');
+  await expect(history.first()).toContainText('8 × 42,5 kg');
   await expect(history.first().locator('.record')).toHaveText('rekord');
   await expect(page.locator('.dots')).toHaveCount(0); // both are here
 
@@ -198,14 +198,14 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   // Its exercise: the sets with their times; the pencil corrects them
   await page.locator('.workout-rows button', { hasText: 'Lat pulldown' }).click();
   const sets = page.getByRole('dialog', { name: 'Lat pulldown' });
-  await expect(sets.locator('.sets li')).toHaveText([/^140 kg × 10seria 0:3\d$/]);
+  await expect(sets.locator('.sets li')).toHaveText([/^110 × 40 kgseria 0:3\d$/]);
   await sets.getByRole('button', { name: 'Popraw serie' }).click();
   await sets.getByLabel('Powtórzenia').fill('');
   await sets.getByRole('button', { name: 'Zapisz' }).click();
   await expect(sets.getByRole('alert')).toContainText('Seria 1: Wpisz powtórzenia');
   await sets.getByLabel('Powtórzenia').fill('9');
   await sets.getByRole('button', { name: 'Zapisz' }).click();
-  await expect(sets.locator('.sets li')).toContainText('40 kg × 9');
+  await expect(sets.locator('.sets li')).toContainText('9 × 40 kg');
   // One set more, and another one taken off before saving; the new one has no time
   await sets.getByRole('button', { name: 'Popraw serie' }).click();
   await sets.getByRole('button', { name: '+ Seria' }).click();
@@ -214,7 +214,7 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await expect(sets.getByRole('button', { name: 'Usuń serię 1' })).toHaveCount(0);
   await sets.getByRole('group', { name: 'Seria 2' }).getByLabel('Powtórzenia').fill('7');
   await sets.getByRole('button', { name: 'Zapisz' }).click();
-  await expect(sets.locator('.sets li')).toHaveText([/40 kg × 9/, '240 kg × 7']);
+  await expect(sets.locator('.sets li')).toHaveText([/9 × 40 kg/, '27 × 40 kg']);
   // On to the history of the exercise and back: the window is still open
   await sets.getByRole('button', { name: 'Historia ćwiczenia' }).click();
   await expect(page.locator('.topbar h1')).toHaveText('Historia ćwiczenia');
@@ -226,7 +226,7 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await dip.getByLabel('Wspomaganie (kg)').fill('20');
   await dip.getByLabel('Powtórzenia').fill('8');
   await dip.getByRole('button', { name: 'Zapisz' }).click();
-  await expect(dip.locator('.sets li')).toHaveText(['1wsp. 20 kg × 8']);
+  await expect(dip.locator('.sets li')).toHaveText(['18 × wsp. 20 kg']);
   await dip.getByRole('button', { name: 'Zamknij' }).click();
   await page.getByRole('button', { name: '‹ Postępy' }).click();
   await day.getByRole('button', { name: 'Styczeń' }).click();
@@ -276,7 +276,7 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   const monday = page.getByRole('dialog', { name: 'Poniedziałek, 11 stycznia' });
   await expect(monday.locator('.day-rows li')).toHaveCount(2);
   await monday.locator('.day-rows li', { hasText: '10:0' }).getByRole('button').click(); // the hour tells them apart
-  await expect(page.getByText(/42,5 kg × 8/).first()).toBeVisible();
+  await expect(page.getByText(/8 × 42,5 kg/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -300,7 +300,7 @@ test('a workout of a past day is written down: results from the time before, one
   await openForm();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Góra');
   const row = page.locator('.past-page .day-row', { hasText: 'Lat pulldown' });
-  await expect(row).toContainText('40 kg × 10');
+  await expect(row).toContainText('10 × 40 kg');
 
   // One set corrected, one added (a copy of the last); a wrong value is not taken
   await row.click();
@@ -315,12 +315,12 @@ test('a workout of a past day is written down: results from the time before, one
   await sets.getByRole('button', { name: '+ Seria' }).click();
   await sets.getByRole('button', { name: 'Usuń serię 3' }).click();
   await sets.getByRole('button', { name: 'Zapisz' }).click();
-  await expect(row).toContainText('40 kg × 10, 8');
+  await expect(row).toContainText('10, 8 × 40 kg');
 
   // Going back asks first, for something was typed
   await page.getByRole('button', { name: '‹ 6 stycznia' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Zostań' }).click();
-  await expect(row).toContainText('40 kg × 10, 8');
+  await expect(row).toContainText('10, 8 × 40 kg');
 
   // Without the hour: neither it nor any duration is made up
   await page.getByRole('button', { name: 'Zapisz trening' }).click();

@@ -118,8 +118,8 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // "Close the app" during the rest and come back: nothing lost
   await page.reload();
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/3');
-  await expect(page.getByText('Cel: 42,5 kg × 9')).toBeVisible(); // first time: the load and result of set 1
-  await expect(page.getByRole('button', { name: 'Popraw serię 1: 42,5 kg × 9' })).toBeVisible();
+  await expect(page.getByText('Cel: 9 × 42,5 kg')).toBeVisible(); // first time: the load and result of set 1
+  await expect(page.getByRole('button', { name: 'Popraw serię 1: 9 × 42,5 kg' })).toBeVisible();
 
   // Set 2, with a reload in the middle of the set
   await page.getByRole('button', { name: 'Start serii' }).click();
@@ -149,16 +149,16 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.value-row input')).toHaveValue('12');
   await page.locator('.value-row input').fill('10');
   await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
-  await expect(page.getByRole('button', { name: 'Popraw serię 1: 42,5 kg × 10' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Popraw serię 1: 10 × 42,5 kg' })).toBeVisible();
 
   // The load of the next set can be changed during the rest already (+2,5 kg)
   await page.getByRole('button', { name: 'zwiększ' }).click();
   await expect(load).toHaveValue('45');
-  await expect(page.getByText('Cel: 45 kg × 8')).toBeVisible(); // the target follows
+  await expect(page.getByText('Cel: 8 × 45 kg')).toBeVisible(); // the target follows
   // Closing the app does not lose it, during the rest or during the set
   await page.reload();
   await expect(load).toHaveValue('45');
-  await expect(page.getByText('Cel: 45 kg × 8')).toBeVisible();
+  await expect(page.getByText('Cel: 8 × 45 kg')).toBeVisible();
 
   // "Start serii" during the countdown starts set 3 right away
   await page.clock.fastForward('00:10');
@@ -172,7 +172,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
   // The table under the window still has the sets of the exercise being saved
   await expect(page.locator('.set-table caption')).toHaveText('Lat pulldown');
-  await expect(page.locator('.set-table tbody tr')).toHaveText([/42,5 kg × 10/, /42,5 kg × 8/, /–/]);
+  await expect(page.locator('.set-table tbody tr')).toHaveText([/10 × 42,5 kg/, /8 × 42,5 kg/, /–/]);
   await expect(page.locator('.set-table [aria-current] th')).toHaveText('3');
   // A mistake can still be corrected: the pencil opens the field
   await loadLine.getByRole('button', { name: 'Zmień ciężar' }).click();
@@ -216,7 +216,7 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Popraw' }).nth(1).click();
   await page.locator('.value-row input').fill('7');
   await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
-  await expect(page.getByText('2. 42,5 kg × 7')).toBeVisible();
+  await expect(page.getByText('2. 7 × 42,5 kg')).toBeVisible();
   await page.getByRole('button', { name: '‹ Podsumowanie' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
@@ -260,27 +260,27 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   await page.locator('.plan-week').getByRole('button', { name: /Góra/ }).first().click();
   await page.getByRole('button', { name: /^Plan Góra/ }).click();
   await page.locator('.plan-page li:has(.item-no)').getByRole('button').first().click();
-  await expect(page.getByRole('dialog')).toContainText(/Następny cel: 40\skg\s×\s11,\s10,\s9\./);
+  await expect(page.getByRole('dialog')).toContainText(/Następny cel: 11,\s10,\s9\s×\s40\skg\./);
   await page.getByRole('dialog').getByRole('button', { name: 'Anuluj' }).click();
   await page.getByRole('button', { name: 'Dziś', exact: true }).click();
 
   await page.clock.setSystemTime(new Date(2027, 0, 11, 18, 0, 0));
   await begin();
-  await expect(goal).toHaveText('Cel: 40 kg × 11');
+  await expect(goal).toHaveText('Cel: 11 × 40 kg');
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   const sheet = page.getByRole('dialog', { name: 'Zapisz serię' });
-  await expect(sheet).toContainText('Seria 1/3 · cel: 40 kg × 11');
-  await expect(goal).toHaveText('Cel: 40 kg × 10'); // behind the window: already the next set
+  await expect(sheet).toContainText('Seria 1/3 · cel: 11 × 40 kg');
+  await expect(goal).toHaveText('Cel: 10 × 40 kg'); // behind the window: already the next set
   await expect(page.locator('.value-row input')).toHaveValue('11');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
-  await expect(goal).toHaveText('Cel: 40 kg × 10');
+  await expect(goal).toHaveText('Cel: 10 × 40 kg');
   await page.getByRole('button', { name: 'zwiększ' }).click();
-  await expect(goal).toHaveText('Cel: 42,5 kg × 8');
+  await expect(goal).toHaveText('Cel: 8 × 42,5 kg');
   await doSet('9');
-  await expect(goal).toHaveText('Cel: 42,5 kg × 9'); // the third one: what was done with the new load
+  await expect(goal).toHaveText('Cel: 9 × 42,5 kg'); // the third one: what was done with the new load
   await page.getByRole('button', { name: 'zmniejsz' }).click();
-  await expect(goal).toHaveText('Cel: 40 kg × 9'); // back to the planned load: its own target
+  await expect(goal).toHaveText('Cel: 9 × 40 kg'); // back to the planned load: its own target
 
   // The load changed only in the window: the target and the picked reps follow it too
   await page.getByRole('button', { name: 'Start serii' }).click();
@@ -288,12 +288,12 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   await sheet.getByRole('button', { name: 'Zmień ciężar' }).click();
   await sheet.getByRole('button', { name: 'zwiększ' }).click();
   await sheet.getByRole('button', { name: 'zwiększ' }).click();
-  await expect(sheet).toContainText('Seria 3/3 · cel: 45 kg × 8');
+  await expect(sheet).toContainText('Seria 3/3 · cel: 8 × 45 kg');
   await expect(page.locator('.value-row input')).toHaveValue('8');
   // but a result already picked stays
   await sheet.getByRole('button', { name: '10', exact: true }).click();
   await sheet.getByRole('button', { name: 'zmniejsz' }).click();
-  await expect(sheet).toContainText('cel: 42,5 kg × 9');
+  await expect(sheet).toContainText('cel: 9 × 42,5 kg');
   await expect(page.locator('.value-row input')).toHaveValue('10');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
@@ -349,7 +349,7 @@ test('any exercise can be chosen from the list under "Więcej"; the one left com
   await expect(name).toHaveText('Lat pulldown');
   await expect(label).toHaveText('Przerwa · seria 2/3');
   await expect(page.locator('.stepper input')).toHaveValue('40');
-  await expect(page.locator('.set-table tbody tr')).toHaveText([/40 kg × 10/, /–/, /–/]);
+  await expect(page.locator('.set-table tbody tr')).toHaveText([/10 × 40 kg/, /–/, /–/]);
   await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Assisted dip');
   await page.reload();
   await expect(name).toHaveText('Lat pulldown');
@@ -441,18 +441,18 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
   await expect(page.getByText(/^Czas serii: 3[5-7] s$/)).toBeVisible();
   await expect(picked).toHaveCount(0);
   // The title says which side it is: left, then right
-  await expect(page.getByRole('dialog')).toContainText('Seria 1/2 · L · cel: 20 kg × 20 s');
+  await expect(page.getByRole('dialog')).toContainText('Seria 1/2 · L · cel: 20 s × 20 kg');
   await expect(page.locator('.load-line')).toContainText('Obciążenie: 20 kg');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/2 · P');
   await expect(page.locator('.set-table tbody th')).toHaveText(['1 L', '2 P']);
   // A correction still can change them
-  await page.getByRole('button', { name: /Popraw serię 1: 20 kg × 3[5-7] s/ }).click();
+  await page.getByRole('button', { name: /Popraw serię 1: 3[5-7] s × 20 kg/ }).click();
   await expect(page.getByRole('heading', { name: 'Popraw serię 1 · L' })).toBeVisible();
   await expect(picked).toHaveValue(/^3[5-7]$/);
   await page.getByRole('dialog').getByRole('button', { name: '30', exact: true }).click();
   await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
-  await expect(page.getByRole('button', { name: /Popraw serię 1: 20 kg × 30 s/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Popraw serię 1: 30 s × 20 kg/ })).toBeVisible();
 });
 
 test('discarding a workout', async ({ page }) => {

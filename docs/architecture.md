@@ -22,7 +22,7 @@ src/
     components.tsx  shared pieces (back link, confirm button, steppers, weekday pickers)
     SwipeRow.tsx    a row of a list; a swipe to the left opens it, with buttons to delete or archive it
     charts/         line chart, weekly bars, calendar, week strip
-    format.ts       how results are written ("40 kg × 10")
+    format.ts       how results are written ("10 × 40 kg")
     periods.ts      names of the periods in Postępy ("22–28 mar 2027")
     valueChoices.ts numbers offered for the result of a set
     hooks.ts        ticking clock, keep-screen-on
