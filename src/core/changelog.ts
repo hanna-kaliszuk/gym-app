@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-29.2',
+    date: '2026-12-29',
+    changes: [
+      'A tap on the chart in „Postępy” opens the new page „Historia ćwiczenia”: the change in percent, the record and the last workouts. Tap the chart to see a workout.',
+      '„Wszystkie” on that page opens all workouts with the exercise, with numbered pages.',
+      'The calendar and the chart in „Postępy” can show a month. Choose the period of each in „Ustawienia” › „Wykresy”.',
+      '„Dziś” shows a day without activities as a quiet row.',
+    ],
+  },
+  {
     version: '2026-12-29.1',
     date: '2026-12-29',
     changes: [
