@@ -10,20 +10,6 @@ import { processPhoto } from '../photos/processImage';
 
 // --- Exercises -----------------------------------------------------------------------------------
 
-/** Exercises with finished sets, most recently done first, with their best result. */
-export function useExerciseList(): { exercise: Exercise; best: SetLog; lastAt: number }[] | undefined {
-  return useLiveQuery(async () => {
-    const [exercises, sets, sessions] = await Promise.all([db.exercises.toArray(), db.sets.toArray(), db.sessions.toArray()]);
-    const done = new Set(sessions.filter((s) => s.status === 'done').map((s) => s.id));
-    return exercises
-      .flatMap((exercise) => {
-        const own = sets.filter((s) => s.exerciseId === exercise.id && done.has(s.sessionId));
-        return own.length ? [{ exercise, best: bestSet(exercise.type, own)!, lastAt: Math.max(...own.map((s) => s.endedAt)) }] : [];
-      })
-      .sort((a, b) => b.lastAt - a.lastAt);
-  });
-}
-
 export interface ExerciseProgressData {
   exercise: Exercise;
   best: SetLog | null;

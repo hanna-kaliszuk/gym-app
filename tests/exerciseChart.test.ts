@@ -4,7 +4,7 @@ import type { ExerciseType } from '../src/core';
 import { createBackup, parseBackup, restoreBackup } from '../src/core/backup/backup';
 import { calendarMonths, chartChoice, chooseCalendarMonths, chooseChart } from '../src/core/db/chartChoice';
 import { GymDB } from '../src/core/db/db';
-import { chartExercise, exerciseChart, type ChartMonths } from '../src/core/domain/exerciseChart';
+import { chartExercise, chartExercises, exerciseChart, type ChartMonths } from '../src/core/domain/exerciseChart';
 
 const now = new Date(2026, 11, 28, 18);
 
@@ -119,7 +119,7 @@ describe('break', () => {
 });
 
 describe('which exercise', () => {
-  const exercises = ['often', 'last', 'once', 'never', 'old'].map((id) => ({ id, archived: id === 'old' }));
+  const exercises = ['often', 'last', 'once', 'never', 'old'].map((id) => ({ id, name: id, archived: id === 'old' }));
   const done = (id: string, startedAt: number) => ({ id, status: 'done' as const, startedAt });
   const sessions = [done('s1', 1), done('s2', 2), done('s3', 3), { id: 'now', status: 'active' as const, startedAt: 4 }];
   const sets = (list: [string, string][]) => list.map(([exerciseId, sessionId]) => ({ exerciseId, sessionId }));
@@ -134,6 +134,10 @@ describe('which exercise', () => {
     expect(chartExercise(null, exercises, all, sessions)?.id).toBe('last');
     expect(chartExercise(null, exercises, sets([['often', 's1'], ['often', 's2'], ['last', 's3']]), sessions)?.id).toBe('often');
     expect(chartExercise(null, exercises, [], sessions)).toBeNull();
+  });
+
+  it('to choose from: the number of finished workouts, those without any at the end', () => {
+    expect(chartExercises(exercises, all, sessions).map((x) => [x.exercise.id, x.workouts])).toEqual([['last', 2], ['often', 2], ['once', 1], ['never', 0]]);
   });
 
   it('the chosen one, also without workouts; archived or deleted, it gives way', () => {

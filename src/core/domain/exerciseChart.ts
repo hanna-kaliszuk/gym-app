@@ -101,29 +101,35 @@ function changeOf(metric: ChartMetric, first: number, last: number): ChartChange
 const daysBetween = (a: number, b: number): number =>
   Math.round((startOfDay(new Date(b)).getTime() - startOfDay(new Date(a)).getTime()) / 86_400_000);
 
+type Used = Pick<Exercise, 'id' | 'name' | 'archived'>;
+type OfSet = Pick<SetLog, 'exerciseId' | 'sessionId'>;
+type OfSession = Pick<Session, 'id' | 'status' | 'startedAt'>;
+
+/** Exercises that can be on the chart, with the number of finished workouts: done most often first, then done last, then by name. */
+export function chartExercises<E extends Used>(exercises: E[], sets: OfSet[], sessions: OfSession[]): { exercise: E; workouts: number }[] {
+  const startOf = new Map(sessions.filter((s) => s.status === 'done').map((s) => [s.id, s.startedAt]));
+  const done = new Map<string, Set<string>>();
+  for (const s of sets) {
+    if (!startOf.has(s.sessionId)) continue;
+    done.set(s.exerciseId, (done.get(s.exerciseId) ?? new Set()).add(s.sessionId));
+  }
+  return exercises
+    .filter((e) => !e.archived)
+    .map((exercise) => {
+      const own = [...(done.get(exercise.id) ?? [])];
+      return { exercise, workouts: own.length, lastAt: Math.max(0, ...own.map((id) => startOf.get(id)!)) };
+    })
+    .sort((a, b) => b.workouts - a.workouts || b.lastAt - a.lastAt || a.exercise.name.localeCompare(b.exercise.name, 'pl'))
+    .map(({ exercise, workouts }) => ({ exercise, workouts }));
+}
+
 /**
  * The exercise on the chart: the chosen one, or the one done in the most workouts (then the one
  * done last). An archived or deleted one is not shown, also when it was chosen.
  */
-export function chartExercise<E extends Pick<Exercise, 'id' | 'archived'>>(
-  chosenId: string | null,
-  exercises: E[],
-  sets: Pick<SetLog, 'exerciseId' | 'sessionId'>[],
-  sessions: Pick<Session, 'id' | 'status' | 'startedAt'>[],
-): E | null {
-  const inUse = exercises.filter((e) => !e.archived);
-  const chosen = inUse.find((e) => e.id === chosenId);
+export function chartExercise<E extends Used>(chosenId: string | null, exercises: E[], sets: OfSet[], sessions: OfSession[]): E | null {
+  const chosen = exercises.find((e) => e.id === chosenId && !e.archived);
   if (chosen) return chosen;
-
-  const startOf = new Map(sessions.filter((s) => s.status === 'done').map((s) => [s.id, s.startedAt]));
-  const workouts = new Map<string, Set<string>>();
-  for (const s of sets) {
-    if (!startOf.has(s.sessionId)) continue;
-    workouts.set(s.exerciseId, (workouts.get(s.exerciseId) ?? new Set()).add(s.sessionId));
-  }
-  const done = inUse.flatMap((exercise) => {
-    const own = [...(workouts.get(exercise.id) ?? [])];
-    return own.length ? [{ exercise, count: own.length, lastAt: Math.max(...own.map((id) => startOf.get(id)!)) }] : [];
-  });
-  return done.sort((a, b) => b.count - a.count || b.lastAt - a.lastAt)[0]?.exercise ?? null;
+  const first = chartExercises(exercises, sets, sessions)[0];
+  return first && first.workouts > 0 ? first.exercise : null;
 }

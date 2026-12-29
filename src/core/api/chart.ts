@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { chartChoice, chooseChart, type ChartChoice } from '../db/chartChoice';
 import { db } from '../db/db';
 import type { Exercise } from '../db/types';
-import { chartExercise, exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/exerciseChart';
+import { chartExercise, chartExercises, exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/exerciseChart';
 
 export interface ExerciseChartData {
   months: ChartMonths;
@@ -32,3 +32,8 @@ export function useExerciseChart(): ExerciseChartData | undefined {
 
 /** The period, the exercise, or both; what is not given stays. */
 export const saveChartChoice = (change: Partial<ChartChoice>): Promise<void> => chooseChart(db, change);
+
+/** Exercises to choose from, those done most often first. `undefined` while loading. */
+export function useChartExercises(): { exercise: Exercise; workouts: number }[] | undefined {
+  return useLiveQuery(async () => chartExercises(await db.exercises.toArray(), await db.sets.toArray(), await db.sessions.toArray()));
+}
