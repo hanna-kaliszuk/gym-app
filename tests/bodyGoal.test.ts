@@ -1,0 +1,209 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createBackup, parseBackup, restoreBackup } from '../src/core/backup/backup';
+import { archiveMetric, createMetric, deleteMeasurement, saveMeasurement } from '../src/core/db/body';
+import * as store from '../src/core/db/bodyGoal';
+import { GymDB } from '../src/core/db/db';
+import type { Measurement } from '../src/core/db/types';
+import { changeSince, finishedView, goalPercent, goalQuestion, goalView, isGoalNews, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
+import { reminderState } from '../src/core/domain/bodyReminders';
+import { daysBetween, daysLater } from '../src/core/domain/dates';
+
+const TODAY = '2026-12-29';
+const series = (...values: [string, number][]): Measurement[] =>
+  values.map(([date, value]) => ({ id: `thigh|${date}`, metricId: 'thigh', date, value }));
+const goal = (over: Partial<BodyGoal> = {}): BodyGoal => ({ metricId: 'thigh', start: 60, target: 85, startDate: '2026-07-06', endDate: '2027-07-05', ...over });
+
+describe('progress of a goal', () => {
+  it('up and down, whole percent, never below 0', () => {
+    expect(goalPercent(60, 85, 68)).toBe(32);
+    expect(goalPercent(65, 60, 62.4)).toBe(52);
+    expect(goalPercent(60, 85, 58)).toBe(0); // the wrong way
+    expect(goalPercent(65, 60, 67)).toBe(0);
+    expect(goalPercent(0.1, 1.1, 0.39)).toBe(29); // 28.999999999999996
+  });
+
+  it('100% only when it is reached, also when passed', () => {
+    expect(goalPercent(60, 85, 84.99)).toBe(99);
+    expect(goalPercent(60, 85, 85)).toBe(100);
+    expect(goalPercent(60, 85, 90)).toBe(100);
+    expect(goalPercent(65, 60, 59)).toBe(100);
+  });
+
+  it('with dates: from the start date to the end date, the change from the start', () => {
+    const v = goalView(goal(), series(['2026-05-01', 59], ['2026-08-01', 62], ['2026-12-20', 68]), 3, TODAY)!;
+    expect(v).toMatchObject({ now: 68, percent: 32, reached: false, late: false, from: '2026-07-06', to: '2027-07-05' });
+    expect(v.change).toEqual({ value: 8, since: '2026-07-06' });
+    expect(v.points).toEqual([
+      { date: '2026-07-06', value: 60 },
+      { date: '2026-08-01', value: 62 },
+      { date: '2026-12-20', value: 68 },
+    ]);
+  });
+
+  it('without dates: the chosen period back from today', () => {
+    const v = goalView(goal({ startDate: null, endDate: null }), series(['2026-07-06', 60], ['2026-10-15', 65], ['2026-12-20', 68]), 3, TODAY)!;
+    expect(v).toMatchObject({ from: '2026-09-29', to: TODAY, change: { value: 8, since: '2026-09-29' } });
+    expect(v.points).toHaveLength(2);
+  });
+
+  it('nothing to show until there is a target and a start; the first measurement can be the start', () => {
+    expect(goalView(goal({ target: null }), series(['2026-12-20', 68]), 3, TODAY)).toBeNull();
+    expect(goalView(goal({ start: null }), [], 3, TODAY)).toBeNull();
+    expect(goalView(goal({ start: null, startDate: null }), series(['2026-12-01', 60], ['2026-12-20', 70]), 3, TODAY)).toMatchObject({ start: 60, percent: 40 });
+    expect(goalView(goal(), [], 3, TODAY)).toMatchObject({ now: null, percent: 0, change: null });
+  });
+
+  it('late from the day after the end date, unless reached; each question once', () => {
+    const at = (today: string, now = 80, over: Partial<BodyGoal> = {}) => {
+      const g = goal({ endDate: '2026-12-29', ...over });
+      return goalQuestion(g, goalView(g, series(['2026-12-20', now]), 3, today));
+    };
+    expect(at('2026-12-29')).toBeNull();
+    expect(at('2026-12-30')).toBe('late');
+    expect(at('2026-12-30', 80, { lateSeen: true })).toBeNull();
+    expect(at('2026-12-30', 85)).toBe('reached');
+    expect(at('2026-12-30', 85, { reachedSeen: true })).toBeNull();
+  });
+
+  it('a finished goal does not change with later measurements; "Dziś" tells about it for 3 days', () => {
+    const done: FinishedBodyGoal = { ...goal(), finishedOn: '2026-12-29', reached: true };
+    expect(finishedView(done, series(['2026-12-20', 85], ['2027-01-10', 70]), 3)).toMatchObject({ now: 85, percent: 100, reached: true });
+    expect(['2026-12-29', '2026-12-31', '2027-01-01'].map((d) => isGoalNews(done, d))).toEqual([true, true, false]);
+    expect(isGoalNews({ ...done, reached: false }, '2026-12-29')).toBe(false);
+  });
+});
+
+it('change since a day: from the value then, or the first one after', () => {
+  const s = series(['2026-10-01', 74], ['2026-11-01', 73.1], ['2026-12-20', 71.3]);
+  expect(changeSince(s, '2026-10-15')).toEqual({ value: -2.7, since: '2026-10-15' });
+  expect(changeSince(s, '2026-09-01')).toEqual({ value: -2.7, since: '2026-10-01' });
+  expect(changeSince(s, '2026-12-25')).toBeNull();
+  expect(changeSince(s.slice(0, 1), '2026-09-01')).toBeNull();
+  expect(changeSince([], '2026-09-01')).toBeNull();
+});
+
+describe('reminders', () => {
+  it('counted from the last entry', () => {
+    expect(reminderState(2, '2026-12-21', TODAY)).toEqual({ weeks: 2, next: '2027-01-04', daysLeft: 6, due: false });
+    expect(reminderState(1, '2026-12-22', TODAY)).toMatchObject({ daysLeft: 0, due: true });
+    expect(reminderState(1, '2026-12-01', TODAY)).toMatchObject({ daysLeft: -21, due: true });
+  });
+
+  it('not when turned off or before the first entry', () => {
+    for (const r of [reminderState(null, '2026-01-01', TODAY), reminderState(2, null, TODAY)]) expect(r).toMatchObject({ next: null, due: false });
+  });
+
+  it('days also over a change of clocks and a leap day', () => {
+    expect(daysLater('2027-03-20', 14)).toBe('2027-04-03');
+    expect(daysLater('2028-02-28', 1)).toBe('2028-02-29');
+    expect(daysBetween('2027-03-20', '2027-04-03')).toBe(14);
+  });
+});
+
+describe('the goal in the database', () => {
+  let db: GymDB;
+  let n = 0;
+  beforeEach(async () => {
+    db = new GymDB(`goal-${n++}`);
+    await saveMeasurement(db, 'thigh', '2026-12-01', 60);
+  });
+  afterEach(() => db.delete());
+
+  const set = async () => {
+    await store.chooseGoalMetric(db, 'thigh');
+    await store.changeGoal(db, { target: 85 }, TODAY);
+  };
+
+  it('the start is the last measurement and can be corrected; another measurement begins anew', async () => {
+    await set();
+    expect(await store.bodyGoal(db)).toEqual({ metricId: 'thigh', start: 60, target: 85, startDate: null, endDate: null });
+    await store.changeGoal(db, { start: 58, endDate: '2027-07-05' }, TODAY);
+    await store.chooseGoalMetric(db, 'thigh'); // the same: nothing is lost
+    expect(await store.bodyGoal(db)).toMatchObject({ start: 58, target: 85, endDate: '2027-07-05' });
+    await store.chooseGoalMetric(db, 'waist');
+    expect(await store.bodyGoal(db)).toEqual({ metricId: 'waist', start: null, target: null, startDate: null, endDate: null });
+  });
+
+  it('refuses wrong values and dates, and then saves nothing', async () => {
+    await expect(store.changeGoal(db, { target: 85 }, TODAY)).rejects.toThrow('Najpierw wybierz pomiar');
+    await expect(store.chooseGoalMetric(db, 'chest')).rejects.toThrow('Nie ma takiego pomiaru');
+    await set();
+    const before = await store.bodyGoal(db);
+    for (const wrong of [{ target: 60 }, { target: 0 }, { start: 85 }, { start: NaN }, { startDate: '2026-12-30' }, { startDate: 'x' }, { endDate: TODAY }])
+      await expect(store.changeGoal(db, wrong, TODAY), JSON.stringify(wrong)).rejects.toThrow();
+    expect(await store.bodyGoal(db)).toEqual(before);
+    await store.changeGoal(db, { startDate: TODAY }, TODAY);
+    await store.changeGoal(db, { startDate: null }, TODAY); // "Bez daty"
+    expect((await store.bodyGoal(db))?.startDate).toBeNull();
+  });
+
+  it('ended: kept as the last goal until the next one is set', async () => {
+    await expect(store.finishGoal(db, TODAY)).rejects.toThrow('Nie ma celu');
+    await set();
+    await store.finishGoal(db, TODAY);
+    expect(await store.bodyGoal(db)).toBeNull();
+    expect(await store.lastBodyGoal(db)).toMatchObject({ target: 85, finishedOn: TODAY, reached: false });
+    await store.chooseGoalMetric(db, 'thigh');
+    expect(await store.lastBodyGoal(db)).not.toBeNull(); // not set yet
+    await store.changeGoal(db, { target: 70 }, TODAY);
+    expect(await store.lastBodyGoal(db)).toBeNull();
+  });
+
+  it('deleted: no goal, the measurements stay', async () => {
+    await set();
+    await store.deleteGoal(db);
+    expect([await store.bodyGoal(db), await store.lastBodyGoal(db), await db.measurements.count()]).toEqual([null, null, 1]);
+  });
+
+  it('"Jeszcze nie" after a mistake: once it is corrected, reaching the goal asks again', async () => {
+    await set();
+    await saveMeasurement(db, 'thigh', TODAY, 860);
+    await store.putOffGoalQuestion(db, 'reached');
+    await saveMeasurement(db, 'waist', TODAY, 70);
+    expect((await store.bodyGoal(db))?.reachedSeen).toBe(true);
+    await saveMeasurement(db, 'thigh', TODAY, 68);
+    expect((await store.bodyGoal(db))?.reachedSeen).toBeUndefined();
+    await saveMeasurement(db, 'thigh', TODAY, 85);
+    await store.putOffGoalQuestion(db, 'reached');
+    await deleteMeasurement(db, `thigh|${TODAY}`);
+    expect((await store.bodyGoal(db))?.reachedSeen).toBeUndefined();
+  });
+
+  it('a new end date asks again when it passes', async () => {
+    await set();
+    await store.putOffGoalQuestion(db, 'late');
+    await store.changeGoal(db, { endDate: '2027-07-05' }, TODAY);
+    expect((await store.bodyGoal(db))?.lateSeen).toBeUndefined();
+  });
+
+  it('the measurement of the goal cannot be taken off the list', async () => {
+    const own = await createMetric(db, 'Łydka');
+    await store.chooseGoalMetric(db, own.id);
+    await expect(archiveMetric(db, own.id)).rejects.toThrow('jest Twoim celem');
+    await store.deleteGoal(db);
+    await archiveMetric(db, own.id);
+  });
+
+  it('reminders and the period: defaults, then what was chosen', async () => {
+    expect(await store.bodyReminders(db)).toEqual({ measurements: 2, photos: 4 });
+    await store.chooseReminders(db, { photos: null });
+    expect(await store.bodyReminders(db)).toEqual({ measurements: 2, photos: null });
+    expect(await store.bodyMonths(db)).toBe(3);
+    await store.chooseBodyMonths(db, 12);
+    expect(await store.bodyMonths(db)).toBe(12);
+  });
+
+  it('everything is in a backup', async () => {
+    await set();
+    await store.finishGoal(db, TODAY);
+    await store.chooseGoalMetric(db, 'thigh');
+    await store.chooseBodyMonths(db, 6);
+    await store.chooseReminders(db, { measurements: 1 });
+    const all = async (d: GymDB) => [await store.bodyGoal(d), await store.lastBodyGoal(d), await store.bodyMonths(d), await store.bodyReminders(d)];
+    const other = new GymDB(`goal-restored-${n}`);
+    await restoreBackup(other, parseBackup(await createBackup(db), db.verno));
+    expect(await all(other)).toEqual(await all(db));
+    await other.delete();
+  });
+});

@@ -261,6 +261,24 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     }
   });
 
+  it('the goal of the body and the reminders come back; damaged ones are left out', () => {
+    const restored = (key: string, value: unknown) => {
+      json.tables.settings = [{ key, value }];
+      return parse().tables.settings.length;
+    };
+    const goal = { metricId: 'thigh', start: 60, target: 85, startDate: '2026-07-06', endDate: null, reachedSeen: true };
+    expect(restored('bodyGoal', goal)).toBe(1);
+    expect(restored('bodyGoal', { ...goal, start: null, target: null })).toBe(1);
+    for (const wrong of [{ target: -1 }, { target: '85' }, { startDate: 'x' }, { metricId: '' }, { endDate: undefined }])
+      expect(restored('bodyGoal', { ...goal, ...wrong })).toBe(0);
+    expect(restored('lastBodyGoal', { ...goal, finishedOn: '2027-01-01', reached: false })).toBe(1);
+    expect(restored('lastBodyGoal', goal)).toBe(0);
+    expect(restored('bodyMonths', 6)).toBe(1);
+    expect(restored('bodyMonths', 5)).toBe(0);
+    expect(restored('bodyReminders', { measurements: 2, photos: null })).toBe(1);
+    expect(restored('bodyReminders', { measurements: 3, photos: 4 })).toBe(0);
+  });
+
   it('unknown settings are left out', () => {
     json.tables.settings!.push({ key: 'other', value: { a: 1 } }, { key: 'theme', value: '<script>' });
     expect(parse().tables.settings).toEqual([{ key: 'theme', value: 'dark' }]);

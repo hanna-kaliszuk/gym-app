@@ -119,6 +119,26 @@ export {
   type BodyData,
 } from './api/progress';
 
+// Postępy: the goal of the body and the reminders, both set in Ustawienia
+export {
+  useBodyGoal,
+  chooseGoalMetric,
+  saveGoalStart,
+  saveGoalTarget,
+  saveGoalStartDate,
+  saveGoalEndDate,
+  finishGoal,
+  deleteGoal,
+  putOffGoalQuestion,
+  saveBodyMonths,
+  useBodyReminders,
+  saveBodyReminders,
+  type BodyGoalData,
+  type BodyRemindersData,
+} from './api/bodyGoal';
+export type { BodyChange, BodyGoal, BodyGoalView, BodyMonths, FinishedBodyGoal, GoalQuestion } from './domain/bodyGoal';
+export type { BodyReminders, ReminderState, ReminderWeeks } from './domain/bodyReminders';
+
 // Archiwum: archived plans, exercises and activities
 export { useArchive, usePlanWorkouts, useActivityDone, searchMatch, type Archive } from './api/archive';
 

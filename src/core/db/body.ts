@@ -1,5 +1,6 @@
 import type { GymDB } from './db';
 import { newId } from './db';
+import { bodyGoal, recheckGoal } from './bodyGoal';
 import type { Metric, Photo, PhotoPose } from './types';
 import { measurementId } from '../domain/progress';
 import { nameKey } from '../import/planMarkdown';
@@ -11,11 +12,17 @@ export async function saveMeasurement(db: GymDB, metricId: string, date: string,
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Zła data');
   if (!Number.isFinite(value) || value <= 0) throw new Error('Wartość musi być większa od 0');
   if (!(await db.metrics.get(metricId))) throw new Error('Nie ma takiego pomiaru');
-  await db.measurements.put({ id: measurementId(metricId, date), metricId, date, value });
+  await db.transaction('rw', [db.measurements, db.settings], async () => {
+    await db.measurements.put({ id: measurementId(metricId, date), metricId, date, value });
+    await recheckGoal(db);
+  });
 }
 
 export async function deleteMeasurement(db: GymDB, id: string): Promise<void> {
-  await db.measurements.delete(id);
+  await db.transaction('rw', [db.measurements, db.settings], async () => {
+    await db.measurements.delete(id);
+    await recheckGoal(db);
+  });
 }
 
 /** A user-defined circumference or other measurement. */
@@ -38,9 +45,12 @@ export async function createMetric(db: GymDB, name: string, unit: Metric['unit']
   });
 }
 
-/** Hides a metric; its past values are kept (and come back if restored). */
+/** Hides a metric; its past values are kept (and come back if restored). Not the one of the goal. */
 export async function archiveMetric(db: GymDB, id: string): Promise<void> {
-  await db.metrics.update(id, { archived: true });
+  await db.transaction('rw', [db.metrics, db.settings], async () => {
+    if ((await bodyGoal(db))?.metricId === id) throw new Error('Ten pomiar jest Twoim celem. Najpierw zakończ albo usuń cel.');
+    await db.metrics.update(id, { archived: true });
+  });
 }
 
 export type PhotoInput = Omit<Photo, 'id'>;

@@ -1,0 +1,132 @@
+import type { Measurement } from '../db/types';
+import { daysBetween, monthsBefore } from './dates';
+
+/* The one goal for a body measurement (up or down): start, target, optional dates. */
+
+/** How far back a chart and a change go when the goal has no start date. */
+export type BodyMonths = 1 | 3 | 6 | 12;
+
+export interface BodyGoal {
+  metricId: string;
+  /** Null when there was no measurement to take it from: then the first one that comes. */
+  start: number | null;
+  /** Null until typed in: the goal is not set yet. */
+  target: number | null;
+  /** 'YYYY-MM-DD' */
+  startDate: string | null;
+  endDate: string | null;
+  /** "Cel osiągnięty" was answered with "Jeszcze nie". */
+  reachedSeen?: boolean;
+  /** "Termin celu minął" was closed without a decision. */
+  lateSeen?: boolean;
+}
+
+/** The last goal, ended by the user. Its chart stays until the next goal is set. */
+export interface FinishedBodyGoal extends BodyGoal {
+  finishedOn: string;
+  reached: boolean;
+}
+
+export interface BodyGoalView {
+  start: number;
+  target: number;
+  /** The latest measurement; null without any. */
+  now: number | null;
+  /** 0–100, whole; 100 only when the target is really reached. */
+  percent: number;
+  reached: boolean;
+  /** The end date has passed and the target is not reached. */
+  late: boolean;
+  startDate: string | null;
+  endDate: string | null;
+  change: BodyChange | null;
+  /** The chart: its first day, and its last one (the end date, if there is one). */
+  from: string;
+  to: string;
+  points: { date: string; value: number }[];
+}
+
+export interface BodyChange {
+  /** Negative when the value went down. */
+  value: number;
+  since: string;
+}
+
+/** Without errors like 60.1 + 0.2 = 60.300000000000004. */
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/** First day that counts: the start date of the goal, or `months` back. */
+export const countedFrom = (startDate: string | null | undefined, months: BodyMonths, today: string): string =>
+  startDate ?? monthsBefore(today, months);
+
+/**
+ * Change of a measurement (`series` oldest first) since `from`: from the value it had then, or
+ * from the first one after. Null when there is nothing to compare.
+ */
+export function changeSince(series: Measurement[], from: string): BodyChange | null {
+  const latest = series.at(-1);
+  const base = series.filter((m) => m.date <= from).at(-1) ?? series[0];
+  if (!latest || !base || base === latest) return null;
+  return { value: round(latest.value - base.value), since: base.date > from ? base.date : from };
+}
+
+export function isReached(start: number, target: number, now: number): boolean {
+  return target > start ? now >= target : now <= target;
+}
+
+export function goalPercent(start: number, target: number, now: number): number {
+  if (isReached(start, target, now)) return 100;
+  const part = (now - start) / (target - start);
+  // Moving away from the target is 0, never less. The rounding drops errors like 28.999999999999996.
+  return Math.max(0, Math.floor(Math.round(part * 1e8) / 1e6));
+}
+
+/** What the goal looks like on `today`. Null until it has a target and a start. `series`: its measurement, oldest first. */
+export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMonths, today: string): BodyGoalView | null {
+  const { target, startDate, endDate } = goal;
+  const start = goal.start ?? series[0]?.value;
+  if (target === null || start === undefined || start === target) return null;
+  const latest = series.at(-1) ?? null;
+  const now = latest?.value ?? null;
+  const reached = now !== null && isReached(start, target, now);
+  const from = countedFrom(startDate, months, today);
+  const points = series.filter((m) => m.date >= from).map(({ date, value }) => ({ date, value }));
+  if (startDate && points[0]?.date !== startDate) points.unshift({ date: startDate, value: start });
+  return {
+    start,
+    target,
+    now,
+    percent: now === null ? 0 : goalPercent(start, target, now),
+    reached,
+    late: endDate !== null && today > endDate && !reached,
+    startDate,
+    endDate,
+    change: startDate ? (now === null ? null : { value: round(now - start), since: startDate }) : changeSince(series, from),
+    from,
+    to: endDate && endDate > today ? endDate : today,
+    points,
+  };
+}
+
+/** The finished goal as it was on its last day: later measurements do not change it. */
+export function finishedView(goal: FinishedBodyGoal, series: Measurement[], months: BodyMonths): BodyGoalView | null {
+  const then = series.filter((m) => m.date <= goal.finishedOn);
+  const view = goalView(goal, then, months, goal.finishedOn);
+  return view && { ...view, reached: goal.reached, late: false };
+}
+
+/** What the app has to ask about the goal; each question is asked once. */
+export type GoalQuestion = 'reached' | 'late';
+
+export function goalQuestion(goal: BodyGoal, view: BodyGoalView | null): GoalQuestion | null {
+  if (view?.reached) return goal.reachedSeen ? null : 'reached';
+  return view?.late && !goal.lateSeen ? 'late' : null;
+}
+
+/** Days on which "Dziś" says that the goal was reached: the day it was ended and the two after. */
+export const GOAL_NEWS_DAYS = 3;
+
+export function isGoalNews(goal: FinishedBodyGoal, today: string): boolean {
+  const days = daysBetween(goal.finishedOn, today);
+  return goal.reached && days >= 0 && days < GOAL_NEWS_DAYS;
+}

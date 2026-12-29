@@ -1,7 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as body from '../db/body';
+import { bodyGoal, bodyMonths } from '../db/bodyGoal';
 import { db } from '../db/db';
 import type { Exercise, Measurement, Metric, Photo, PhotoPose, SetLog } from '../db/types';
+import { changeSince, countedFrom, type BodyChange } from '../domain/bodyGoal';
+import { dateKey } from '../domain/dates';
 import { parseNumber } from '../domain/numbers';
 import { exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/exerciseChart';
 import { exerciseHistory, metricSeries, metricSummary, type MetricSummary } from '../domain/progress';
@@ -64,7 +67,13 @@ export interface BodyData {
   /** Measurements in use (not removed), in their order. */
   metrics: Metric[];
   /** Those with values: all entries (oldest first) and the latest value with changes. */
-  withValues: { metric: Metric; series: Measurement[]; summary: MetricSummary }[];
+  withValues: {
+    metric: Metric;
+    series: Measurement[];
+    summary: MetricSummary;
+    /** Since the start date of the goal, or over the chosen period; null with nothing to compare. */
+    change: BodyChange | null;
+  }[];
   /** Those without any value yet. */
   empty: Metric[];
 }
@@ -73,12 +82,16 @@ export function useBody(): BodyData | undefined {
   const data = useLiveQuery(async () => ({
     metrics: (await db.metrics.toArray()).filter((m) => !m.archived).sort((a, b) => a.order - b.order),
     measurements: await db.measurements.toArray(),
+    goal: await bodyGoal(db),
+    months: await bodyMonths(db),
   }));
   if (!data) return undefined;
+  // A goal still being set does not count yet.
+  const from = countedFrom(data.goal?.target == null ? null : data.goal.startDate, data.months, dateKey(new Date()));
   const withValues = data.metrics
     .map((metric) => ({ metric, series: metricSeries(metric.id, data.measurements) }))
     .filter((x) => x.series.length > 0)
-    .map((x) => ({ ...x, summary: metricSummary(x.series) }));
+    .map((x) => ({ ...x, summary: metricSummary(x.series), change: changeSince(x.series, from) }));
   const has = new Set(withValues.map((x) => x.metric.id));
   return { metrics: data.metrics, withValues, empty: data.metrics.filter((m) => !has.has(m.id)) };
 }

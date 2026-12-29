@@ -44,7 +44,7 @@ run and in CI, so a slip cannot go unnoticed.
 What the UI gets from the core:
 
 - **Live data**: `useTrainingHome()`, `useWorkoutScreen(session, now)`, `useWorkoutSummary(id)`,
-  `useWeekPlans(date)`, `usePlanEditor(id)`, `usePeriodWorkouts(choice)`, `useExerciseHistory(id, months)`, `useBody()`, `usePhotos()`…
+  `useWeekPlans(date)`, `usePlanEditor(id)`, `usePeriodWorkouts(choice)`, `useExerciseHistory(id, months)`, `useBody()`, `useBodyGoal()`, `usePhotos()`…
   Each returns plain data ready to show and updates by itself when the data changes
   (`undefined` while loading; `null` when the thing does not exist).
 - **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,

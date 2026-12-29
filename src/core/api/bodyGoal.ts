@@ -1,0 +1,105 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import * as store from '../db/bodyGoal';
+import { db } from '../db/db';
+import type { Metric } from '../db/types';
+import {
+  finishedView,
+  goalQuestion,
+  goalView,
+  isGoalNews,
+  type BodyGoal,
+  type BodyGoalView,
+  type BodyMonths,
+  type FinishedBodyGoal,
+  type GoalQuestion,
+} from '../domain/bodyGoal';
+import { reminderState, type BodyReminders, type ReminderState } from '../domain/bodyReminders';
+import { dateKey } from '../domain/dates';
+import { parseNumber } from '../domain/numbers';
+
+export interface BodyGoalData {
+  /** The goal being set or followed; `view` is null until it has a target and a start. */
+  goal: { metric: Metric; settings: BodyGoal; view: BodyGoalView | null } | null;
+  /** The last goal, already ended: for its paler chart. Null once a new goal is set. */
+  finished: { metric: Metric; goal: FinishedBodyGoal; view: BodyGoalView } | null;
+  /** What to ask in a window now, if anything. */
+  question: GoalQuestion | null;
+  /** The finished goal was reached in the last three days: say so in "Dziś". */
+  news: boolean;
+  /** The chosen period; it counts only without a start date. */
+  months: BodyMonths;
+}
+
+/** Everything about the goal of the body. `undefined` while loading. */
+export function useBodyGoal(): BodyGoalData | undefined {
+  const data = useLiveQuery(async () => {
+    const [goal, last, months] = await Promise.all([store.bodyGoal(db), store.lastBodyGoal(db), store.bodyMonths(db)]);
+    const load = async (metricId: string | undefined) => {
+      const metric = metricId === undefined ? undefined : await db.metrics.get(metricId);
+      return metric && { metric, series: await store.seriesOf(db, metric.id) };
+    };
+    return { goal, last, months, own: await load(goal?.metricId), lastOwn: await load(last?.metricId) };
+  });
+  if (!data) return undefined;
+  const { goal, last, months, own, lastOwn } = data;
+  const today = dateKey(new Date());
+  const view = goal && own ? goalView(goal, own.series, months, today) : null;
+  const lastView = last && lastOwn ? finishedView(last, lastOwn.series, months) : null;
+  return {
+    goal: goal && own ? { metric: own.metric, settings: goal, view } : null,
+    finished: last && lastOwn && lastView ? { metric: lastOwn.metric, goal: last, view: lastView } : null,
+    question: goal && goalQuestion(goal, view),
+    news: last !== null && lastView !== null && isGoalNews(last, today),
+    months,
+  };
+}
+
+const today = () => dateKey(new Date());
+
+function typedValue(typed: string): number {
+  const value = parseNumber(typed);
+  if (value === null || value <= 0) throw new Error('Wpisz liczbę większą od 0');
+  return value;
+}
+
+// Every action below throws with a Polish message when something is wrong; then nothing is saved.
+
+/** The start is taken from the last measurement. Another measurement than before begins a new goal. */
+export const chooseGoalMetric = (metricId: string) => store.chooseGoalMetric(db, metricId);
+/** As typed, e.g. "62,5". */
+export const saveGoalStart = async (typed: string) => store.changeGoal(db, { start: typedValue(typed) }, today());
+export const saveGoalTarget = async (typed: string) => store.changeGoal(db, { target: typedValue(typed) }, today());
+/** 'YYYY-MM-DD'; null = "Bez daty". */
+export const saveGoalStartDate = (date: string | null) => store.changeGoal(db, { startDate: date }, today());
+export const saveGoalEndDate = (date: string | null) => store.changeGoal(db, { endDate: date }, today());
+/** "Zakończ": measurements and the chart stay. */
+export const finishGoal = () => store.finishGoal(db, today());
+/** "Usuń cel": only the measurements stay. */
+export const deleteGoal = () => store.deleteGoal(db);
+/** The question was closed without a decision; it does not come back. */
+export const putOffGoalQuestion = (question: GoalQuestion) => store.putOffGoalQuestion(db, question);
+export const saveBodyMonths = (months: BodyMonths) => store.chooseBodyMonths(db, months);
+
+export interface BodyRemindersData {
+  measurements: ReminderState;
+  photos: ReminderState;
+}
+
+/** When to measure and take photos next. `undefined` while loading. */
+export function useBodyReminders(): BodyRemindersData | undefined {
+  const data = useLiveQuery(async () => ({
+    chosen: await store.bodyReminders(db),
+    measured: (await db.measurements.toArray()).reduce<string | null>((max, m) => (max === null || m.date > max ? m.date : max), null),
+    // Only the date from the index: the pictures are large.
+    photographed: ((await db.photos.orderBy('date').reverse().limit(1).keys())[0] as string | undefined) ?? null,
+  }));
+  if (!data) return undefined;
+  const now = today();
+  return {
+    measurements: reminderState(data.chosen.measurements, data.measured, now),
+    photos: reminderState(data.chosen.photos, data.photographed, now),
+  };
+}
+
+/** One of them or both; what is not given stays. */
+export const saveBodyReminders = (change: Partial<BodyReminders>) => store.chooseReminders(db, change);
