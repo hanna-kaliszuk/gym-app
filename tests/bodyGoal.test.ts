@@ -130,8 +130,17 @@ describe('the goal in the database', () => {
     await expect(store.chooseGoalMetric(db, 'chest')).rejects.toThrow('Nie ma takiego pomiaru');
     await set();
     const before = await store.bodyGoal(db);
-    for (const wrong of [{ target: 60 }, { target: 0 }, { start: 85 }, { start: NaN }, { startDate: '2026-12-30' }, { startDate: 'x' }, { endDate: TODAY }])
-      await expect(store.changeGoal(db, wrong, TODAY), JSON.stringify(wrong)).rejects.toThrow();
+    const same = 'Wartość docelowa musi różnić się od początkowej';
+    for (const [wrong, message] of [
+      [{ target: 60 }, same],
+      [{ start: 85 }, same],
+      [{ target: 0 }, 'Wartość musi być większa od 0'],
+      [{ start: NaN }, 'Wartość musi być większa od 0'],
+      [{ startDate: '2026-12-30' }, 'Data startu nie może być z przyszłości'],
+      [{ startDate: 'x' }, 'Zła data'],
+      [{ endDate: TODAY }, 'Data realizacji celu musi dotyczyć przyszłości'],
+    ] as const)
+      await expect(store.changeGoal(db, wrong, TODAY), JSON.stringify(wrong)).rejects.toThrow(message);
     expect(await store.bodyGoal(db)).toEqual(before);
     await store.changeGoal(db, { startDate: TODAY }, TODAY);
     await store.changeGoal(db, { startDate: null }, TODAY); // "Bez daty"

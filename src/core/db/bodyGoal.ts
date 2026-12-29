@@ -56,9 +56,9 @@ export async function changeGoal(db: GymDB, change: GoalChange, today: string): 
       if (v !== undefined && (v === null || !Number.isFinite(v) || v <= 0)) throw new Error('Wartość musi być większa od 0');
     for (const d of [change.startDate, change.endDate]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Zła data');
     const start = goal.start ?? (await seriesOf(db, goal.metricId))[0]?.value;
-    if (goal.target !== null && goal.target === start) throw new Error('Cel musi być inny niż start');
+    if (goal.target !== null && goal.target === start) throw new Error('Wartość docelowa musi różnić się od początkowej');
     if (change.startDate && change.startDate > today) throw new Error('Data startu nie może być z przyszłości');
-    if (change.endDate && change.endDate <= today) throw new Error('Data celu musi być w przyszłości');
+    if (change.endDate && change.endDate <= today) throw new Error('Data realizacji celu musi dotyczyć przyszłości');
     if (goal.startDate && goal.endDate && goal.endDate <= goal.startDate) throw new Error('Data celu musi być po dacie startu');
     // A changed goal may be reached, or late, once more.
     if ('start' in change || 'target' in change) delete goal.reachedSeen;
