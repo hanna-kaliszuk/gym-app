@@ -73,8 +73,8 @@ export {
 } from './api/plans';
 
 // Postępy: the calendar of workouts and activities
-export { useDaysDone } from './api/calendar';
-export { calendarMonth, recentWeeks, type CalendarDay, type CalendarMonth, type DayKind, type DaysDone } from './domain/calendar';
+export { useDaysDone, useCalendarMonths, saveCalendarMonths } from './api/calendar';
+export { calendarMonth, recentWeeks, type CalendarDay, type CalendarMonth, type CalendarMonths, type DayKind, type DaysDone } from './domain/calendar';
 
 // The history of one day
 export { useDayHistory, addDoneActivity, removeDoneActivity } from './api/day';

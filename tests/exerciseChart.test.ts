@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import type { ExerciseType } from '../src/core';
 import { createBackup, parseBackup, restoreBackup } from '../src/core/backup/backup';
-import { chartChoice, chooseChart } from '../src/core/db/chartChoice';
+import { calendarMonths, chartChoice, chooseCalendarMonths, chooseChart } from '../src/core/db/chartChoice';
 import { GymDB } from '../src/core/db/db';
 import { chartExercise, exerciseChart, type ChartMonths } from '../src/core/domain/exerciseChart';
 
@@ -64,6 +64,7 @@ describe('period', () => {
     [new Date(2026, 11, 28, 17), [55, 8]],
   ];
   it.each<[ChartMonths, number[]]>([
+    [1, [55]],
     [3, [50, 55]],
     [6, [40, 45, 50, 55]],
     [12, [35, 40, 45, 50, 55]],
@@ -144,6 +145,8 @@ describe('which exercise', () => {
   it('is saved with the period, each on its own, and is part of a backup', async () => {
     const db = new GymDB('chart-choice');
     expect(await chartChoice(db)).toEqual({ months: 3, exerciseId: null });
+    expect(await calendarMonths(db)).toBe(3);
+    await chooseCalendarMonths(db, 1);
     await chooseChart(db, { months: 6 });
     await chooseChart(db, { exerciseId: 'e1' });
     const saved = { months: 6, exerciseId: 'e1' };
@@ -152,6 +155,7 @@ describe('which exercise', () => {
     await db.settings.clear();
     await restoreBackup(db, copy);
     expect(await chartChoice(db)).toEqual(saved);
+    expect(await calendarMonths(db)).toBe(1);
     await db.delete();
   });
 });

@@ -5,7 +5,7 @@ import { bestSet, type ChartMetric } from './records';
 
 /** The chart of one exercise in Postępy › „Trening”: a point for each workout of the last months. */
 
-export type ChartMonths = 3 | 6 | 12;
+export type ChartMonths = 1 | 3 | 6 | 12;
 
 /** Longer than this between two workouts is a break, and the line says so. */
 const BREAK_DAYS = 21;

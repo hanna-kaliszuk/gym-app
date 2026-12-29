@@ -47,8 +47,15 @@ const calendarDay = (days: DaysDone, date: Date, today: string): CalendarDay => 
   return { key, date, kind: days.get(key)?.kind ?? null, today: key === today, ahead: key > today };
 };
 
-/** The last `count` weeks, oldest first, each from Monday to Sunday; the last one is the present week. */
-export function recentWeeks(days: DaysDone, now: Date, count = 17): CalendarDay[][] {
+/** How much the calendar shows at a glance. */
+export type CalendarMonths = 1 | 3 | 6;
+
+/** Whole weeks, enough for that many months back from any day. */
+const WEEKS: Record<CalendarMonths, number> = { 1: 5, 3: 14, 6: 27 };
+
+/** The last weeks, oldest first, each from Monday to Sunday; the last one is the present week. */
+export function recentWeeks(days: DaysDone, now: Date, months: CalendarMonths): CalendarDay[][] {
+  const count = WEEKS[months];
   const first = addDays(startOfWeek(now), -7 * (count - 1));
   const today = dateKey(now);
   return Array.from({ length: count }, (_, w) =>

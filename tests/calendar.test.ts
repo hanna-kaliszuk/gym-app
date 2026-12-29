@@ -42,22 +42,24 @@ describe('days of the calendar', () => {
     expect(days.get('2026-12-25')).toEqual({ kind: 'both', workouts: 2, activities: 2 });
   });
 
-  it('17 weeks from Monday, up to the present one; days after today are ahead', () => {
-    const weeks = recentWeeks(days, now);
-    expect(weeks).toHaveLength(17);
+  it('whole weeks from Monday, up to the present one; days after today are ahead', () => {
+    const weeks = recentWeeks(days, now, 3);
+    expect(weeks).toHaveLength(14);
+    expect(recentWeeks(days, now, 1)).toEqual(weeks.slice(-5));
+    expect(recentWeeks(days, now, 6)).toHaveLength(27);
     expect(weeks.every((w) => w.length === 7)).toBe(true);
-    expect(weeks[0]![0]!.key).toBe('2026-09-07');
-    const last = weeks[16]!;
+    expect(weeks[0]![0]!.key).toBe('2026-09-28');
+    const last = weeks[13]!;
     expect(last.map((d) => d.key)).toEqual(['28', '29', '30', '31'].map((d) => `2026-12-${d}`).concat(['01', '02', '03'].map((d) => `2027-01-${d}`)));
     expect(last.map((d) => d.ahead)).toEqual([false, true, true, true, true, true, true]);
     expect(last[0]!.today).toBe(true);
     expect(weeks.flat().filter((d) => d.today)).toHaveLength(1);
-    expect(weeks[15]!.map((d) => d.kind)).toEqual([null, 'activity', null, null, 'both', null, null]);
+    expect(weeks[12]!.map((d) => d.kind)).toEqual([null, 'activity', null, null, 'both', null, null]);
   });
 
   it('keeps every day once when the clocks change', () => {
-    const keys = recentWeeks(new Map(), new Date(2026, 10, 2)).flat().map((d) => d.key);
-    expect(new Set(keys).size).toBe(17 * 7);
+    const keys = recentWeeks(new Map(), new Date(2026, 10, 2), 3).flat().map((d) => d.key);
+    expect(new Set(keys).size).toBe(14 * 7);
   });
 
   it('a month: laid out by weekday, with its counts', () => {
@@ -74,4 +76,13 @@ describe('days of the calendar', () => {
     expect(calendarMonth(days, 12, now)).toMatchObject({ start: new Date(2025, 11, 1), workouts: 0, activities: 0 });
     expect(calendarMonth(new Map(), 0, now).weeks.flat().every((d) => d === null || d.kind === null)).toBe(true);
   });
+});
+
+it('the weeks always reach back over the whole period, from any day', () => {
+  for (const months of [1, 3, 6] as const)
+    for (let d = 0; d < 366; d++) {
+      const day = new Date(2027, 0, 1 + d);
+      const first = recentWeeks(new Map(), day, months)[0]![0]!.date;
+      expect(first <= new Date(day.getFullYear(), day.getMonth() - months, day.getDate() + 3)).toBe(true);
+    }
 });

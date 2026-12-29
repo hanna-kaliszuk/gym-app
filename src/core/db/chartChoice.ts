@@ -1,7 +1,9 @@
 import type { GymDB } from './db';
+import type { CalendarMonths } from '../domain/calendar';
 import type { ChartMonths } from '../domain/exerciseChart';
 
 export const CHART_KEY = 'exerciseChart';
+export const CALENDAR_KEY = 'calendarMonths';
 
 export interface ChartChoice {
   months: ChartMonths;
@@ -18,4 +20,12 @@ export async function chooseChart(db: GymDB, change: Partial<ChartChoice>): Prom
   await db.transaction('rw', db.settings, async () => {
     await db.settings.put({ key: CHART_KEY, value: { ...(await chartChoice(db)), ...change } });
   });
+}
+
+export async function calendarMonths(db: GymDB): Promise<CalendarMonths> {
+  return ((await db.settings.get(CALENDAR_KEY))?.value as CalendarMonths | undefined) ?? 3;
+}
+
+export async function chooseCalendarMonths(db: GymDB, months: CalendarMonths): Promise<void> {
+  await db.settings.put({ key: CALENDAR_KEY, value: months });
 }

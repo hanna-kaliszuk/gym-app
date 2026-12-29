@@ -32,7 +32,7 @@ export function CalendarCard({
           <h2>Treningi</h2>
           <ChevronIcon />
         </div>
-        <Squares weeks={recentWeeks(days, new Date())} />
+        <Squares weeks={recentWeeks(days, new Date(), 3)} />
         <div className="legend">
           {LEGEND.map(({ kind, name }) => (
             <span key={kind}>

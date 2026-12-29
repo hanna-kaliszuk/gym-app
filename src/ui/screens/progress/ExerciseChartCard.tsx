@@ -62,7 +62,7 @@ function sinceMonth(date: number): string {
   return `od ${month}${sameName ? ` ${day.getFullYear()}` : ''}`;
 }
 
-const PERIOD: Record<ChartMonths, string> = { 3: 'ostatnich 3 miesięcy', 6: 'ostatnich 6 miesięcy', 12: 'ostatniego roku' };
+const PERIOD: Record<ChartMonths, string> = { 1: 'ostatniego miesiąca', 3: 'ostatnich 3 miesięcy', 6: 'ostatnich 6 miesięcy', 12: 'ostatniego roku' };
 
 function tooLittle({ workouts }: ExerciseChart, months: ChartMonths): string {
   return workouts < 2 ? 'Wykres pojawi się po dwóch treningach.' : `Za mało treningów z ${PERIOD[months]}, żeby pokazać wykres.`;
