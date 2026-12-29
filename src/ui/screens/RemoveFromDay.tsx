@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { WEEKDAY_NAMES, type Activity, type Weekday } from '../../core';
 import { Dialog } from '../components';
 
@@ -24,7 +25,7 @@ export function RemoveActivity({ activity, day, onRemove, onClose }: { activity:
 }
 
 /** The question before taking something off this day; the text says what stays. */
-export function RemoveFromDay({ title, onRemove, onClose, children }: { title: string; onRemove: () => void; onClose: () => void; children: string }) {
+export function RemoveFromDay({ title, onRemove, onClose, children }: { title: string; onRemove: () => void; onClose: () => void; children: ReactNode }) {
   return (
     <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
       <h2>{title}</h2>

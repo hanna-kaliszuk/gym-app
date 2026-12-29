@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { changeSets, checkSetEntry, dateKey, deleteWorkout, formatDuration, useWorkoutSummary, type SetResult, type WorkoutSummaryView } from '../../../core';
+import { changeSets, checkSetEntry, dateKey, deleteSet, deleteWorkout, formatDuration, sideOfSet, useWorkoutSummary, type SetResult, type WorkoutSummaryView } from '../../../core';
 import { BackLink, ChevronIcon, CrossIcon, Dialog, PencilIcon, PlusIcon } from '../../components';
 import { DOT_DATE, formatResult, formatSets } from '../../format';
 import { SwipeCards } from '../../SwipeCards';
 import { useTitle } from '../../title';
 import { DeleteWorkout } from '../DayEditWindows';
 import { RoundButton } from '../DayHistory';
+import { RemoveFromDay } from '../RemoveFromDay';
 import { asRow, SetRow, type Row } from './SetRow';
 
 type Done = WorkoutSummaryView['exercises'][number];
@@ -170,7 +171,7 @@ function SetsWindow({
         )}
       </div>
       {editing ? (
-        <Correct sessionId={sessionId} done={done} onSaved={() => setPencil(false)} onCancel={none ? onClose : () => setPencil(false)} />
+        <Correct sessionId={sessionId} done={done} onSaved={() => setPencil(false)} onEmpty={onClose} onCancel={none ? onClose : () => setPencil(false)} />
       ) : (
         <>
           <ul className="workout-rows sets">
@@ -213,19 +214,40 @@ function Correct({
   sessionId,
   done: { exercise, sets },
   onSaved,
+  onEmpty,
   onCancel,
 }: {
   sessionId: string;
   done: Done;
   onSaved: () => void;
+  /** The last set was deleted. */
+  onEmpty: () => void;
   onCancel: () => void;
 }) {
-  // The saved sets, in their order, and after them the new ones; only those can be taken off again.
-  const [saved] = useState(sets);
+  // The saved sets, in their order, and after them the new ones. A new one is taken off at once, a saved one after a question.
+  const [saved, setSaved] = useState(sets);
   const [rows, setRows] = useState<Row[]>(() => (saved.length > 0 ? saved.map(({ set }, i) => asRow(set, i)) : [asRow(null, 0)]));
-  const more = rows.length > Math.max(1, saved.length);
+  const removable = saved.length > 0 || rows.length > 1;
+  /** Place of the saved set to delete, from 0. */
+  const [asking, setAsking] = useState<number | null>(null);
+  // As the core will count it: a deleted set does not move the sides of the others.
+  const newFrom = Math.max(-1, ...saved.map(({ set }) => set.idx)) + 1;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  async function remove(i: number) {
+    setAsking(null);
+    setError(null);
+    try {
+      await deleteSet(saved[i]!.set.id);
+    } catch {
+      return setError('Nie udało się usunąć. Spróbuj jeszcze raz.');
+    }
+    if (rows.length === 1) return onEmpty();
+    // What is typed in the other rows stays.
+    setSaved(saved.filter((_, n) => n !== i));
+    setRows(rows.filter((_, n) => n !== i));
+  }
 
   async function save() {
     const corrected: { setId: string; result: SetResult }[] = [];
@@ -249,19 +271,23 @@ function Correct({
 
   return (
     <>
-      <div className={`past-sets ${more ? '' : 'fixed'} ${exercise.unilateral ? 'sides' : ''}`}>
+      <div className={`past-sets ${removable ? '' : 'fixed'} ${exercise.unilateral ? 'sides' : ''}`}>
         {rows.map((r, i) => (
           <SetRow
             key={r.key}
             exercise={exercise}
             index={i}
+            side={saved[i] ? (saved[i].set.side ?? sideOfSet(exercise, saved[i].set.idx)) : sideOfSet(exercise, newFrom + i - saved.length)}
             row={r}
+            saved={i < saved.length}
             onChange={(part) => {
               setError(null);
               setRows(rows.map((x) => (x.key === r.key ? { ...x, ...part } : x)));
             }}
             onRemove={
-              i < Math.max(1, saved.length)
+              i < saved.length
+                ? () => setAsking(i)
+                : rows.length === 1
                 ? undefined
                 : () => {
                     setError(null);
@@ -294,6 +320,13 @@ function Correct({
           Zapisz
         </button>
       </div>
+      {asking !== null && (
+        <RemoveFromDay title={`Usunąć serię ${asking + 1}?`} onRemove={() => void remove(asking)} onClose={() => setAsking(null)}>
+          {`Seria ${formatResult(exercise.type, saved[asking]!.set)} zniknie z\u00a0tego treningu${rows.length === 1 ? ', a\u00a0ćwiczenie będzie pominięte' : ''}.`}
+          <br />
+          <strong>Tej operacji nie da się cofnąć!</strong>
+        </RemoveFromDay>
+      )}
     </>
   );
 }

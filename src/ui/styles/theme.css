@@ -4642,7 +4642,7 @@ button.progress-card {
   color: var(--muted);
 }
 
-.workout-history h2 {
+.workout-history > section > h2 {
   margin: 18px 0 10px;
   font-size: var(--text-lg);
   line-height: 24px;
@@ -4955,7 +4955,7 @@ button.progress-card {
   border-radius: 28px;
 }
 
-/* One set in a line: its number, load, result, and a cross that removes it. */
+/* One set in a line: its number, result, load, and a cross or a bin that removes it. */
 .past-set {
   display: grid;
   grid-template-columns: 14px 1fr 1fr 24px;
@@ -5011,6 +5011,11 @@ button.progress-card {
 .remove-set svg {
   width: 16px;
   height: 16px;
+}
+
+.remove-set.bin svg {
+  width: 20px;
+  height: 20px;
 }
 
 .add-set {
@@ -5391,7 +5396,7 @@ button.day-row:active {
 
   /* The side takes room, so the load gets more of what is left. */
   .past-sets.sides .past-set {
-    grid-template-columns: 24px 1.15fr 1fr 24px;
+    grid-template-columns: 24px 1fr 1.15fr 24px;
     gap: 6px;
   }
 
