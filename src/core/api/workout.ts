@@ -123,11 +123,12 @@ export const discardWorkout = (sessionId: string) => w.discardWorkout(db, sessio
 export const deleteWorkout = (sessionId: string) => w.deleteWorkout(db, sessionId);
 /** Corrects a saved set (during or after the workout). */
 export const correctSet = (setId: string, result: SetResult) => w.updateSet(db, setId, result);
-/** Corrects several saved sets at once: all of them or none. */
-export const correctSets = (results: { setId: string; result: SetResult }[]): Promise<void> =>
-  db.transaction('rw', db.sets, async () => {
-    for (const { setId, result } of results) await w.updateSet(db, setId, result);
-  });
+/** Corrects and adds sets of one exercise in a finished workout: all of it or nothing. Throws with a Polish message. */
+export const changeSets = (
+  sessionId: string,
+  exerciseId: string,
+  changes: { corrected: { setId: string; result: SetResult }[]; added: SetResult[] },
+): Promise<void> => w.changeSets(db, sessionId, exerciseId, changes);
 
 // --- Entering a set ------------------------------------------------------------------------------
 
@@ -181,7 +182,7 @@ export interface WorkoutSummaryView {
     exercise: Exercise;
     skipped: boolean;
     durationSec: number | null;
-    sets: { set: SetLog; isRecord: boolean; durationSec: number; extra: boolean }[];
+    sets: { set: SetLog; isRecord: boolean; /** Null for a set added later. */ durationSec: number | null; extra: boolean }[];
   }[];
 }
 
@@ -191,7 +192,7 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
   const exerciseSec = (se: Session['exercises'][number]) => {
     const visits: SetLog[][] = [];
     let previous: string | undefined;
-    for (const s of [...sets].sort((a, b) => a.startedAt - b.startedAt)) {
+    for (const s of sets.filter((x) => !x.addedLater).sort((a, b) => a.startedAt - b.startedAt)) {
       if (s.exerciseId === se.exerciseId) {
         if (previous === s.exerciseId) visits.at(-1)!.push(s);
         else visits.push([s]);
@@ -221,7 +222,7 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
           sets: own.map((set, i) => ({
             set,
             isRecord: records.has(set.id),
-            durationSec: secs(set.startedAt, set.endedAt)!,
+            durationSec: set.addedLater ? null : secs(set.startedAt, set.endedAt),
             extra: i >= se.plannedSets,
           })),
         },

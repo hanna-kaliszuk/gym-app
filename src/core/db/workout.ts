@@ -1,4 +1,4 @@
-import type { GymDB } from './db';
+import { newId, type GymDB } from './db';
 import { logSet } from './repo';
 import type { LiveState, Session, SetLog } from './types';
 import { isPaused } from '../domain/pauses';
@@ -201,6 +201,56 @@ export function goToExercise(db: GymDB, sessionId: string, exIdx: number) {
 /** Corrects a saved set (spec §7: "Mogę poprawić zapisaną serię"). Works after the workout too. */
 export async function updateSet(db: GymDB, setId: string, result: { load: number | null; value: number }) {
   await db.sets.update(setId, { load: result.load, value: result.value });
+}
+
+/** At most this many sets of one exercise in a workout. */
+const MAX_SETS = 50;
+
+/**
+ * Changes one exercise of a finished workout: corrects its sets and adds new ones after them. An
+ * exercise that was left out is then done. All of it or nothing.
+ */
+export async function changeSets(
+  db: GymDB,
+  sessionId: string,
+  exerciseId: string,
+  changes: { corrected: { setId: string; result: { load: number | null; value: number } }[]; added: { load: number | null; value: number }[] },
+): Promise<void> {
+  await db.transaction('rw', [db.sessions, db.sets, db.exercises], async () => {
+    const session = await db.sessions.get(sessionId);
+    const exercise = await db.exercises.get(exerciseId);
+    const place = session?.exercises.findIndex((e) => e.exerciseId === exerciseId) ?? -1;
+    if (!session || session.status !== 'done' || !exercise || place < 0) throw new Error('Nie ma takiego ćwiczenia w treningu');
+    const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+    const own = sets.filter((s) => s.exerciseId === exerciseId);
+    if (own.length + changes.added.length > MAX_SETS) throw new Error('Za dużo serii');
+
+    for (const { setId, result } of changes.corrected) {
+      if (!own.some((s) => s.id === setId)) throw new Error('Nie ma takiej serii');
+      await updateSet(db, setId, result);
+    }
+    if (changes.added.length === 0) return;
+    // Right after its last set, or after the exercises before it; not a time, only the order.
+    const before = new Set(session.exercises.slice(0, place).map((e) => e.exerciseId));
+    const earlier = own.length > 0 ? own : sets.filter((s) => before.has(s.exerciseId));
+    const from = Math.max(session.startedAt, ...earlier.map((s) => s.endedAt));
+    const first = Math.max(-1, ...own.map((s) => s.idx)) + 1;
+    await db.sets.bulkAdd(
+      changes.added.map(({ load, value }, i) => {
+        const side = sideOfSet(exercise, first + i);
+        const at = from + 1 + i;
+        return { id: newId(), sessionId, exerciseId, idx: first + i, startedAt: at, endedAt: at, load, value, restBeforeSec: null, addedLater: true, ...(side ? { side } : {}) };
+      }),
+    );
+    if (session.exercises[place]!.skipped)
+      await db.sessions.update(sessionId, {
+        exercises: session.exercises.map((e, i) => {
+          if (i !== place) return e;
+          const { skipped: _skipped, ...done } = e;
+          return done;
+        }),
+      });
+  });
 }
 
 /**

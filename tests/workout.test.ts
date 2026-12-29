@@ -6,6 +6,7 @@ import { GymDB } from '../src/core/db/db';
 import { getActiveSession, proposeTarget, startSession } from '../src/core/db/repo';
 import {
   addRest,
+  changeSets,
   chooseLoad,
   deleteWorkout,
   discardWorkout,
@@ -349,6 +350,29 @@ describe('active workout (spec §7)', () => {
     const [set] = await db.sets.where('sessionId').equals(s.id).toArray();
     await updateSet(db, set!.id, { load: 42.5, value: 8 });
     expect(await db.sets.get(set!.id)).toMatchObject({ load: 42.5, value: 8 });
+  });
+
+  it('sets corrected and added to a finished workout, also to an exercise that was left out', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await doSet(s.id, 10, 30, 40, 9);
+    await expect(changeSets(db, s.id, s.exercises[0]!.exerciseId, { corrected: [], added: [{ load: 40, value: 8 }] })).rejects.toThrow(); // still running
+    await finishWorkout(db, s.id, at(100));
+    const [lat, dip] = s.exercises.map((e) => e.exerciseId) as [string, string];
+    const of = async (id: string) => (await db.sets.where('sessionId').equals(s.id).toArray()).filter((x) => x.exerciseId === id).sort((a, b) => a.idx - b.idx);
+    const [first] = await of(lat);
+
+    await changeSets(db, s.id, lat, { corrected: [{ setId: first!.id, result: { load: 42.5, value: 7 } }], added: [{ load: 45, value: 6 }, { load: 45, value: 5 }] });
+    expect(await of(lat)).toMatchObject([{ load: 42.5, value: 7 }, { idx: 1, load: 45, value: 6, addedLater: true, restBeforeSec: null }, { idx: 2, value: 5 }]);
+    expect((await of(lat)).map((x) => x.endedAt)).toEqual([at(40), at(40) + 1, at(40) + 2]);
+
+    expect((await session(s.id)).exercises[1]).toMatchObject({ skipped: true });
+    await changeSets(db, s.id, dip, { corrected: [], added: [{ load: 20, value: 8 }] });
+    expect((await session(s.id)).exercises[1]!.skipped).toBeUndefined();
+    expect((await session(s.id)).exercises[2]).toMatchObject({ skipped: true });
+
+    // A wrong set: nothing is saved, neither the added one
+    await expect(changeSets(db, s.id, dip, { corrected: [{ setId: first!.id, result: { load: 1, value: 1 } }], added: [{ load: 1, value: 1 }] })).rejects.toThrow('Nie ma takiej serii');
+    expect(await of(dip)).toHaveLength(1);
   });
 
   it('finishing early discards a running set and marks the workout', async () => {

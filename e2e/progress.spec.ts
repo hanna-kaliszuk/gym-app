@@ -202,11 +202,28 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await sets.getByLabel('Powtórzenia').fill('9');
   await sets.getByRole('button', { name: 'Zapisz' }).click();
   await expect(sets.locator('.sets li')).toContainText('40 kg × 9');
+  // One set more, and another one taken off before saving; the new one has no time
+  await sets.getByRole('button', { name: 'Popraw serie' }).click();
+  await sets.getByRole('button', { name: '+ Seria' }).click();
+  await sets.getByRole('button', { name: '+ Seria' }).click();
+  await sets.getByRole('button', { name: 'Usuń serię 3' }).click();
+  await expect(sets.getByRole('button', { name: 'Usuń serię 1' })).toHaveCount(0);
+  await sets.getByRole('group', { name: 'Seria 2' }).getByLabel('Powtórzenia').fill('7');
+  await sets.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(sets.locator('.sets li')).toHaveText([/40 kg × 9/, '240 kg × 7']);
   // On to the history of the exercise and back: the window is still open
   await sets.getByRole('button', { name: 'Historia ćwiczenia' }).click();
   await expect(page.locator('.topbar h1')).toHaveText('Historia ćwiczenia');
   await page.getByRole('button', { name: '‹ Historia treningu' }).click();
   await sets.getByRole('button', { name: 'Zamknij' }).click();
+  // An exercise that was left out
+  await page.getByRole('button', { name: 'Assisted dip, pominięte: dodaj serie' }).click();
+  const dip = page.getByRole('dialog', { name: 'Assisted dip' });
+  await dip.getByLabel('Wspomaganie (kg)').fill('20');
+  await dip.getByLabel('Powtórzenia').fill('8');
+  await dip.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dip.locator('.sets li')).toHaveText(['1wsp. 20 kg × 8']);
+  await dip.getByRole('button', { name: 'Zamknij' }).click();
   await page.getByRole('button', { name: '‹ Postępy' }).click();
   await day.getByRole('button', { name: 'Styczeń' }).click();
   await expect(month.getByRole('button', { name: 'wtorek, 12 stycznia' })).toHaveCount(0); // still to come
@@ -241,7 +258,7 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await month.getByRole('button', { name: 'poniedziałek, 4 stycznia, trening' }).click();
   await day.getByRole('button', { name: 'Edytuj dzień' }).click();
   await day.getByRole('button', { name: 'Usuń: Góra' }).click();
-  await expect(page.getByRole('alertdialog')).toContainText('(1 seria)');
+  await expect(page.getByRole('alertdialog')).toContainText('(3 serie)');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Anuluj' }).click();
   await expect(day.locator('.day-rows li')).toHaveCount(1);
   await day.getByRole('button', { name: 'Gotowe' }).click();

@@ -56,7 +56,7 @@ export function WorkoutSummary({
                     {isRecord ? <span className="record" title="Rekord">rekord</span> : null}
                     <br />
                     <span className="muted small">
-                      seria {formatDuration(durationSec)}
+                      {durationSec !== null && `seria ${formatDuration(durationSec)}`}
                       {s.restBeforeSec !== null ? ` · przerwa przed ${formatDuration(s.restBeforeSec)}` : ''}
                       {extra ? ' · dodatkowa' : ''}
                     </span>

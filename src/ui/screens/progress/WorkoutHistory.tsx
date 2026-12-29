@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { correctSets, checkSetEntry, dateKey, deleteWorkout, formatDuration, useWorkoutSummary, type SetResult, type WorkoutSummaryView } from '../../../core';
-import { BackLink, ChevronIcon, CrossIcon, Dialog, PencilIcon } from '../../components';
+import { changeSets, checkSetEntry, dateKey, deleteWorkout, formatDuration, useWorkoutSummary, type SetResult, type WorkoutSummaryView } from '../../../core';
+import { BackLink, ChevronIcon, CrossIcon, Dialog, PencilIcon, PlusIcon } from '../../components';
 import { formatResult, formatSets } from '../../format';
 import { SwipeCards } from '../../SwipeCards';
 import { useTitle } from '../../title';
@@ -50,7 +50,7 @@ export function WorkoutHistory({
     );
   const { session, timesKnown, totalSec, setCount, exercises } = data;
   const time = timesKnown && totalSec !== null ? `${Math.round(totalSec / 60)} min` : null;
-  const open = exercises.find((e) => e.exercise.id === openId && e.sets.length > 0);
+  const open = exercises.find((e) => e.exercise.id === openId);
 
   function remove() {
     setAsking(false);
@@ -96,7 +96,7 @@ export function WorkoutHistory({
         Usuń trening
       </button>
 
-      {open && <SetsWindow key={open.exercise.id} done={open} timesKnown={timesKnown} onHistory={() => onOpenExercise(open.exercise.id)} onClose={() => onOpen(null)} />}
+      {open && <SetsWindow key={open.exercise.id} sessionId={session.id} done={open} timesKnown={timesKnown} onHistory={() => onOpenExercise(open.exercise.id)} onClose={() => onOpen(null)} />}
       {asking && (
         <DeleteWorkout workout={{ planName: session.planName, setCount }} date={dateKey(new Date(session.startedAt))} onDelete={remove} onClose={() => setAsking(false)} />
       )}
@@ -108,10 +108,13 @@ function ExerciseRow({ done: { exercise, skipped, sets }, onOpen }: { done: Done
   if (sets.length === 0)
     return (
       <li className="left-out">
-        <span className="what">
-          <b>{exercise.name}</b>
-          <span>{skipped ? 'pominięte' : 'bez serii'}</span>
-        </span>
+        <button aria-label={`${exercise.name}, ${skipped ? 'pominięte' : 'bez serii'}: dodaj serie`} onClick={onOpen}>
+          <span className="what">
+            <b>{exercise.name}</b>
+            <span>{skipped ? 'pominięte' : 'bez serii'}</span>
+          </span>
+          <PlusIcon />
+        </button>
       </li>
     );
   return (
@@ -130,21 +133,36 @@ function ExerciseRow({ done: { exercise, skipped, sets }, onOpen }: { done: Done
   );
 }
 
-/** The sets of one exercise with their times; the pencil corrects them all at once. */
-function SetsWindow({ done, timesKnown, onHistory, onClose }: { done: Done; timesKnown: boolean; onHistory: () => void; onClose: () => void }) {
-  const [editing, setEditing] = useState(false);
+/** The sets of one exercise with their times; the pencil corrects them all at once and adds new ones. */
+function SetsWindow({
+  sessionId,
+  done,
+  timesKnown,
+  onHistory,
+  onClose,
+}: {
+  sessionId: string;
+  done: Done;
+  timesKnown: boolean;
+  onHistory: () => void;
+  onClose: () => void;
+}) {
   const { exercise, durationSec, sets } = done;
+  const [pencil, setPencil] = useState(false);
+  // Left out: there is nothing to show, only something to add.
+  const none = sets.length === 0;
+  const editing = pencil || none;
   return (
     // While typing, a tap outside does not close it: nothing typed is lost.
     <Dialog label={exercise.name} className="window workouts" tapOutside={!editing} onClose={onClose}>
       <div className="workouts-title">
         <div>
           <h2>{exercise.name}</h2>
-          {editing ? <span>Popraw serie</span> : timesKnown && durationSec !== null && <span>{formatDuration(durationSec)}</span>}
+          {editing ? <span>{none ? 'Dodaj serie' : 'Popraw serie'}</span> : timesKnown && durationSec !== null && <span>{formatDuration(durationSec)}</span>}
         </div>
         {!editing && (
           <div className="round-buttons">
-            <RoundButton label="Popraw serie" onClick={() => setEditing(true)}>
+            <RoundButton label="Popraw serie" onClick={() => setPencil(true)}>
               <PencilIcon />
             </RoundButton>
             <RoundButton label="Zamknij" onClick={onClose}>
@@ -154,14 +172,14 @@ function SetsWindow({ done, timesKnown, onHistory, onClose }: { done: Done; time
         )}
       </div>
       {editing ? (
-        <Correct done={done} onDone={() => setEditing(false)} />
+        <Correct sessionId={sessionId} done={done} onSaved={() => setPencil(false)} onCancel={none ? onClose : () => setPencil(false)} />
       ) : (
         <>
           <ul className="workout-rows sets">
             {sets.map(({ set, isRecord, durationSec: length, extra }, i) => {
               const facts = [
                 ...(timesKnown && set.restBeforeSec !== null ? [`przerwa ${formatDuration(set.restBeforeSec)}`] : []),
-                ...(timesKnown ? [`seria ${formatDuration(length)}`] : []),
+                ...(timesKnown && length !== null ? [`seria ${formatDuration(length)}`] : []),
                 ...(extra ? ['dodatkowa'] : []),
               ];
               return (
@@ -193,23 +211,38 @@ function SetsWindow({ done, timesKnown, onHistory, onClose }: { done: Done; time
   );
 }
 
-function Correct({ done: { exercise, sets }, onDone }: { done: Done; onDone: () => void }) {
-  const [rows, setRows] = useState<Row[]>(() => sets.map(({ set }, i) => asRow(set, i)));
+function Correct({
+  sessionId,
+  done: { exercise, sets },
+  onSaved,
+  onCancel,
+}: {
+  sessionId: string;
+  done: Done;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  // The saved sets, in their order, and after them the new ones; only those can be taken off again.
+  const [saved] = useState(sets);
+  const [rows, setRows] = useState<Row[]>(() => (saved.length > 0 ? saved.map(({ set }, i) => asRow(set, i)) : [asRow(null, 0)]));
+  const more = rows.length > Math.max(1, saved.length);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function save() {
-    const results: { setId: string; result: SetResult }[] = [];
+    const corrected: { setId: string; result: SetResult }[] = [];
+    const added: SetResult[] = [];
     for (const [i, r] of rows.entries()) {
       const checked = checkSetEntry(exercise, r.load, r.value);
       if (!checked.ok) return setError(`Seria ${i + 1}: ${checked.error}`);
-      const { set } = sets[i]!;
-      if (checked.result.load !== set.load || checked.result.value !== set.value) results.push({ setId: set.id, result: checked.result });
+      const set = saved[i]?.set;
+      if (!set) added.push(checked.result);
+      else if (checked.result.load !== set.load || checked.result.value !== set.value) corrected.push({ setId: set.id, result: checked.result });
     }
     setSaving(true);
     try {
-      await correctSets(results);
-      onDone();
+      await changeSets(sessionId, exercise.id, { corrected, added });
+      onSaved();
     } catch {
       setError('Nie udało się zapisać. Spróbuj jeszcze raz.');
       setSaving(false);
@@ -218,7 +251,7 @@ function Correct({ done: { exercise, sets }, onDone }: { done: Done; onDone: () 
 
   return (
     <>
-      <div className={`past-sets fixed ${exercise.unilateral ? 'sides' : ''}`}>
+      <div className={`past-sets ${more ? '' : 'fixed'} ${exercise.unilateral ? 'sides' : ''}`}>
         {rows.map((r, i) => (
           <SetRow
             key={r.key}
@@ -229,16 +262,34 @@ function Correct({ done: { exercise, sets }, onDone }: { done: Done; onDone: () 
               setError(null);
               setRows(rows.map((x) => (x.key === r.key ? { ...x, ...part } : x)));
             }}
+            onRemove={
+              i < Math.max(1, saved.length)
+                ? undefined
+                : () => {
+                    setError(null);
+                    setRows(rows.filter((x) => x.key !== r.key));
+                  }
+            }
           />
         ))}
       </div>
+      <button
+        className="add-set"
+        onClick={() => {
+          // The same as the last one: most often only little differs.
+          const last = rows.at(-1)!;
+          setRows([...rows, { ...last, key: last.key + 1 }]);
+        }}
+      >
+        + Seria
+      </button>
       {error && (
         <p className="error small hint" role="alert">
           {error}
         </p>
       )}
       <div className="row even">
-        <button className="btn secondary cancel" onClick={onDone}>
+        <button className="btn secondary cancel" onClick={onCancel}>
           Anuluj
         </button>
         <button className="btn" disabled={saving} onClick={() => void save()}>

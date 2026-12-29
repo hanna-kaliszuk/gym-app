@@ -125,7 +125,7 @@ One finished workout, opened from the calendar or from the history of an exercis
 | --- | --- | --- |
 | Top card | Only three rows: "DATA 28.12.2026", "PLAN Góra", "CZAS 47 min" ("nieznany" for a workout added later). The hour, the number of sets, warm-up, pauses and records were dropped: too much at once | agreed |
 | "Ćwiczenia" | A row for each: its name, a mark of a record, the results. No times in the list. A left out one is dimmed | agreed |
-| A tap on an exercise | A window with its sets, the times of sets and rests, and a row to "Historia ćwiczenia". The pencil turns the sets into fields, all at once, as when a past workout is added | agreed |
+| A tap on an exercise | A window with its sets, the times of sets and rests, and a row to "Historia ćwiczenia". The pencil turns the sets into fields, all at once, as when a past workout is added; "+ Seria" adds one like the last, without times. A left out exercise has a muted plus in the place of the arrow and opens at adding. Only a set not saved yet can be taken off | agreed; the details are proposed |
 | "Usuń trening" | Flat and neutral, always in view under the cards; asks first | agreed |
 | Going back | Always to the page it was opened from, as it was: the same card, period and window | agreed |
 

@@ -4458,7 +4458,6 @@ button.progress-card {
   line-height: 18px;
 }
 
-.workout-rows .left-out,
 .workout-rows.sets li {
   display: flex;
   min-height: 62px;
@@ -4510,6 +4509,10 @@ button.progress-card {
   margin: 0;
   font-size: 1.25rem;
   line-height: 25px;
+}
+
+.past-sets:not(.fixed) .past-set {
+  min-height: 48px;
 }
 
 .workouts-title div:first-child > span {

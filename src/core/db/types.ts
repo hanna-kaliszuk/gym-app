@@ -147,6 +147,8 @@ export interface SetLog {
   side?: Side;
   /** Actual rest before this set, seconds (null for the first set). */
   restBeforeSec: number | null;
+  /** Added to a finished workout: its times only keep the order, so none may be shown. */
+  addedLater?: boolean;
 }
 
 export interface Activity {
