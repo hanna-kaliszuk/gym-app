@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-29.5',
+    date: '2026-12-29',
+    changes: [
+      'Sets are now written with repetitions first: „10 × 50 kg” instead of „50 kg × 10”, in the whole app.',
+      'An exercise in „Ustawienia” › „Ćwiczenia” has two tabs: „Szczegóły”, where a tap on a row changes it, and „Wyniki” with its chart, record and workouts.',
+      '„Historia ćwiczenia” looks the same as „Wyniki”: a clearer chart with your record marked, and the workouts in a small table.',
+      'The chart shows the load you used in most sets of a workout, not the heaviest one.',
+    ],
+  },
+  {
     version: '2026-12-29.4',
     date: '2026-12-29',
     changes: ['„Postępy” › „Trening” fits on one screen: the calendar and the chart adapt to the height of your phone.'],
