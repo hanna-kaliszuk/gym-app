@@ -63,7 +63,7 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   await expect(history).toHaveCount(2);
   await expect(history.first()).toContainText('42,5 kg × 8');
   await expect(history.first().locator('.record')).toHaveText('rekord');
-  await expect(page.getByRole('button', { name: /^Wszystkie/ })).toHaveCount(0); // both are here
+  await expect(page.locator('.dots')).toHaveCount(0); // both are here
 
   // A tap on the chart shows that workout above it, a tap elsewhere the last one again
   const hit = (await card.locator('.hit').boundingBox())!;
@@ -84,8 +84,9 @@ test('exercise progress: chart, record and history', async ({ page }) => {
 
   // A workout opens from the list, and closing it comes back here, to the same period
   await history.last().getByRole('button').click();
-  await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
-  await page.getByRole('button', { name: '‹ Wróć' }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Historia treningu');
+  await expect(page.locator('.workout-facts')).toContainText('04.01.2027');
+  await page.getByRole('button', { name: '‹ Historia ćwiczenia' }).click();
   await expect(history).toHaveCount(2);
   await expect(page.getByRole('radio', { name: 'Miesiąc' })).toBeChecked();
 
@@ -96,8 +97,9 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('many workouts of an exercise: what fits on the screen, all in a window with pages', async ({ page }) => {
+test('many workouts of an exercise: what fits on the screen, the others on cards swiped sideways', async ({ page }) => {
   const errors = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 }); // the installed app: no bars of the browser
   await page.clock.setFixedTime(new Date(2027, 0, 4, 18, 0, 0));
   await page.goto('/');
   await page.locator('input[type=file]').setInputFiles(fixture);
@@ -120,37 +122,30 @@ test('many workouts of an exercise: what fits on the screen, all in a window wit
   await tab(page, 'Postępy');
   await page.getByRole('button', { name: /^Lat pulldown: ostatnio/ }).click();
 
-  // Every row ends above the bar at the bottom, unless there are only two
-  const rows = page.locator('.exercise-history > section .workout-rows').first().locator('li');
-  await expect(rows.first()).toBeVisible();
-  expect(await rows.count()).toBeLessThan(6);
-  expect(await rows.count()).toBeGreaterThanOrEqual(2);
-  if ((await rows.count()) > 2) {
-    const end = (await rows.last().boundingBox())!;
-    expect(end.y + end.height).toBeLessThan((await page.locator('.tabbar').boundingBox())!.y);
-  }
+  // Everything ends above the bar at the bottom
+  const cards = page.locator('.swipe-cards');
+  const rows = cards.locator('ul').first().locator('li');
+  const dots = page.locator('.dots');
+  await expect(rows).toHaveCount(3);
+  await expect(dots).toHaveText('1 z 17'); // too many for dots
+  const bar = (await page.locator('.tabbar').boundingBox())!.y;
+  const end = (await dots.boundingBox())!;
+  expect(end.y + end.height).toBeLessThan(bar);
+  await expect(rows.first()).toContainText('3 stycznia');
 
-  await page.getByRole('button', { name: 'Wszystkie (50)' }).click();
-  const all = page.getByRole('dialog', { name: 'Wszystkie treningi' });
-  const numbers = all.getByRole('navigation', { name: 'Strony' });
-  await expect(numbers).toHaveText('12…9');
-  await expect(all.locator('li')).toHaveCount(6);
-  await expect(all.locator('li').first()).toContainText('3 stycznia');
-  const top = (await numbers.boundingBox())!.y;
-  const two = (await numbers.getByRole('button', { name: 'Strona 2' }).boundingBox())!;
-  expect(Math.min(two.width, two.height)).toBeGreaterThanOrEqual(42); // easy to hit
-  await numbers.getByRole('button', { name: 'Strona 9' }).click();
-  await expect(numbers).toHaveText('1…89');
-  await expect(all.locator('li')).toHaveCount(2);
-  await expect(all.locator('li').last()).toContainText('2026'); // another year is written out
-  expect((await numbers.boundingBox())!.y).toBeCloseTo(top, 0); // does not move under the finger
+  // To the last card: another year is written out
+  await cards.evaluate((e) => (e.scrollLeft = e.scrollWidth));
+  await expect(dots).toHaveText('17 z 17');
+  const last = cards.locator('ul').last().locator('li').last();
+  await expect(last).toBeInViewport();
+  await expect(last).toContainText('2026');
 
-  // A workout opens, and closing it shows the same page of the window
-  await all.locator('li').last().getByRole('button').click();
-  await page.getByRole('button', { name: '‹ Wróć' }).click();
-  await expect(numbers.locator('[aria-current]')).toHaveText('9');
-  await all.getByRole('button', { name: 'Zamknij' }).click();
-  await expect(all).toHaveCount(0);
+  // A workout opens, and closing it shows the same card
+  await last.getByRole('button').click();
+  await expect(page.locator('.topbar h1')).toHaveText('Historia treningu');
+  await page.getByRole('button', { name: '‹ Historia ćwiczenia' }).click();
+  await expect(dots).toHaveText('17 z 17');
+  await expect(last).toBeInViewport();
   expect(errors).toEqual([]);
 });
 
@@ -195,8 +190,24 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await expect(day.getByRole('heading', { level: 3 })).toHaveText(['Trening']);
   await expect(day.locator('.day-rows')).toContainText('Góra10:00 · 1 min · 1 seria');
   await day.getByRole('button', { name: /Góra/ }).click();
-  await expect(page.getByRole('heading', { name: /4 stycznia 2027/ })).toBeVisible();
-  await page.getByRole('button', { name: '‹ Wróć' }).click();
+  await expect(page.locator('.workout-facts')).toHaveText('Data04.01.2027PlanGóraCzas1 min');
+  // Its exercise: the sets with their times; the pencil corrects them
+  await page.locator('.workout-rows button', { hasText: 'Lat pulldown' }).click();
+  const sets = page.getByRole('dialog', { name: 'Lat pulldown' });
+  await expect(sets.locator('.sets li')).toHaveText([/^140 kg × 10seria 0:3\d$/]);
+  await sets.getByRole('button', { name: 'Popraw serie' }).click();
+  await sets.getByLabel('Powtórzenia').fill('');
+  await sets.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(sets.getByRole('alert')).toContainText('Seria 1: Wpisz powtórzenia');
+  await sets.getByLabel('Powtórzenia').fill('9');
+  await sets.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(sets.locator('.sets li')).toContainText('40 kg × 9');
+  // On to the history of the exercise and back: the window is still open
+  await sets.getByRole('button', { name: 'Historia ćwiczenia' }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Historia ćwiczenia');
+  await page.getByRole('button', { name: '‹ Historia treningu' }).click();
+  await sets.getByRole('button', { name: 'Zamknij' }).click();
+  await page.getByRole('button', { name: '‹ Postępy' }).click();
   await day.getByRole('button', { name: 'Styczeń' }).click();
   await expect(month.getByRole('button', { name: 'wtorek, 12 stycznia' })).toHaveCount(0); // still to come
 
@@ -294,10 +305,9 @@ test('a workout of a past day is written down: results from the time before, one
   await page.getByRole('button', { name: 'Zapisz trening' }).click();
   await expect(day.locator('.day-rows li')).toHaveText(['Góra2 serie']);
   await day.getByRole('button', { name: /Góra/ }).click();
-  await expect(page.getByText('Dodany później, więc bez czasów.')).toBeVisible();
-  await expect(page.getByText('Czas treningu')).toHaveCount(0);
+  await expect(page.locator('.workout-facts')).toContainText('Czasnieznany');
   await expect(page.getByText(/^seria \d/)).toHaveCount(0);
-  await page.getByRole('button', { name: '‹ Wróć' }).click();
+  await page.getByRole('button', { name: '‹ Postępy' }).click();
 
   // A second one, from the pencil, with its hour
   await day.getByRole('button', { name: 'Edytuj dzień' }).click();

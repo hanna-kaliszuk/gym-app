@@ -27,7 +27,6 @@ export function App() {
   const [newPlan, setNewPlan] = useState<string | null>(null);
   // Just after „Wyzeruj dane”: a window over „Dziś” says that it is done.
   const [wiped, setWiped] = useState(false);
-  const [progressExercise, setProgressExercise] = useState<string | null>(null);
   // Name of a page opened inside a tab (see useTitle).
   const [pageTitle, setPageTitle] = useState<PageTitle | null>(null);
   const theme = useTheme();
@@ -56,10 +55,7 @@ export function App() {
     setWiped(false);
     setNewPlan(null);
     setSettings('list');
-    if (next === 'progress') {
-      setProgressExercise(null);
-      setProgressKey((k) => k + 1);
-    }
+    if (next === 'progress') setProgressKey((k) => k + 1);
   }
 
   const tabButton = (id: Tab, icon: ReactNode, mark = false) => (
@@ -133,11 +129,7 @@ export function App() {
         ) : tab === 'plans' ? (
           <PlanTab openPlan={newPlan} />
         ) : (
-          <ProgressScreen
-            key={progressKey}
-            exerciseId={progressExercise}
-            onExerciseChange={setProgressExercise}
-          />
+          <ProgressScreen key={progressKey} />
         )}
       </main>
       {/* Not in a workout: only its own buttons there, and no way out before it ends. */}

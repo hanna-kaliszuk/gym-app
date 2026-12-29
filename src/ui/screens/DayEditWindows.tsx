@@ -49,7 +49,7 @@ export function DeleteWorkout({
   onDelete,
   onClose,
 }: {
-  workout: DayWorkout;
+  workout: Pick<DayWorkout, 'planName' | 'setCount'>;
   date: string;
   onDelete: () => void;
   onClose: () => void;

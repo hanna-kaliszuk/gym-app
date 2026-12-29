@@ -1,19 +1,20 @@
 import { useState } from 'react';
-import { formatNumber, useExerciseHistory, type ChartMonths, type ExerciseHistoryData } from '../../../core';
+import { formatNumber, useExerciseHistory, type ChartMonths, type Exercise, type ExerciseHistoryData } from '../../../core';
 import { SmallChart } from '../../charts/SmallChart';
-import { BackLink, Choice } from '../../components';
+import { BackLink, ChevronIcon, Choice } from '../../components';
 import { dayOf, formatResult, formatSets, monthOptions } from '../../format';
+import { SwipeCards } from '../../SwipeCards';
 import { useTitle } from '../../title';
 import { changeWords, since, tooLittle, UNIT } from './ExerciseChartCard';
-import { ExerciseWorkouts } from './ExerciseWorkouts';
 
 /** The history of one exercise: how it changed in a period, its record, and its last workouts. */
 export function ExerciseProgress({
   exerciseId,
   months,
   onMonths,
-  allPage,
-  onAllPage,
+  card,
+  onCard,
+  backLabel,
   onBack,
   onOpenSession,
 }: {
@@ -21,9 +22,10 @@ export function ExerciseProgress({
   /** Period of the chart; the record and the workouts are of all time. */
   months: ChartMonths;
   onMonths: (months: ChartMonths) => void;
-  /** Open page of the window with all workouts; null = closed. */
-  allPage: number | null;
-  onAllPage: (page: number | null) => void;
+  /** The card of workouts in view. */
+  card: number;
+  onCard: (card: number) => void;
+  backLabel: string;
   onBack: () => void;
   onOpenSession: (sessionId: string) => void;
 }) {
@@ -32,18 +34,46 @@ export function ExerciseProgress({
 
   if (data === undefined) return null;
   if (data === null) return <BackLink onClick={onBack} />;
-  const { exercise, history, best } = data;
+  const { exercise, history } = data;
 
   return (
-    <div className="exercise-history">
-      <BackLink onClick={onBack} label="Postępy" />
+    <div className="exercise-history" data-fit>
+      <BackLink onClick={onBack} label={backLabel} />
       <Choice label="Okres" options={monthOptions([1, 3, 6, 12])} value={months} onChange={onMonths} />
       {/* Another period starts again from the last workout. */}
       <ChartCard key={months} data={data} months={months} />
-      {best && history.length > 0 && (
-        <ExerciseWorkouts key={`${months} ${history.length}`} exercise={exercise} history={history} page={allPage} onPage={onAllPage} onOpen={onOpenSession} />
+      {history.length > 0 && (
+        <section aria-label="Treningi">
+          <h2>Treningi</h2>
+          <SwipeCards
+            className="workout-rows"
+            items={history}
+            least={2}
+            card={card}
+            onCard={onCard}
+            row={(h) => <WorkoutRow key={h.sessionId} exercise={exercise} entry={h} onOpen={() => onOpenSession(h.sessionId)} />}
+          />
+        </section>
       )}
     </div>
+  );
+}
+
+function WorkoutRow({ exercise, entry: { date, planName, sets }, onOpen }: { exercise: Exercise; entry: ExerciseHistoryData['history'][number]; onOpen: () => void }) {
+  return (
+    <li>
+      <button onClick={onOpen}>
+        <span className="what">
+          <span>
+            {dayOf(date)}
+            {sets.some((s) => s.isRecord) && <span className="record">rekord</span>}
+          </span>
+          <b>{formatSets(exercise.type, sets.map((s) => s.set))}</b>
+        </span>
+        <span className="caps">{planName}</span>
+        <ChevronIcon />
+      </button>
+    </li>
   );
 }
 

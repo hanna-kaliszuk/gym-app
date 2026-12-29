@@ -527,9 +527,10 @@ test('a workout finished by mistake can be deleted (right away or later from the
   // Also reachable from the exercise's history
   await page.getByRole('button', { name: /^Lat pulldown: ostatnio/ }).click();
   await page.locator('.workout-rows').getByRole('button', { name: /4 stycznia/ }).click();
-  await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();
+  await expect(page.locator('.workout-facts')).toContainText('04.01.2027');
   await page.getByRole('button', { name: 'Usuń trening' }).click();
-  await page.getByRole('button', { name: 'Tak, usuń' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('(1 seria)');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Usuń' }).click();
 
   // Gone everywhere; queue and counts are back
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
@@ -640,7 +641,7 @@ test('deleting an exercise deletes all its data; the workout stays and still cou
   await page.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
   await page.getByRole('button', { name: 'poniedziałek, 4 stycznia, trening' }).click();
   await page.locator('.day-rows li', { hasText: 'Góra' }).getByRole('button').click();
-  await expect(page.getByRole('heading', { name: /poniedziałek, 4 stycznia 2027/ })).toBeVisible();
+  await expect(page.locator('.workout-facts')).toContainText('04.01.2027');
   await expect(page.getByText('Lat pulldown')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

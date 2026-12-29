@@ -4263,37 +4263,10 @@ button.progress-card {
   text-transform: uppercase;
 }
 
-.workouts-head {
-  display: flex;
-  height: var(--tap-min);
-  align-items: center;
-  justify-content: space-between;
-  margin: 8px 0 2px;
-}
-
-.workouts-head h2 {
-  margin: 0;
+.exercise-history section > h2 {
+  margin: 18px 0 10px;
   font-size: var(--text-lg);
-}
-
-.workouts-head button {
-  display: flex;
-  height: var(--tap-min);
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.workouts-head svg {
-  width: 16px;
-  height: 16px;
-  margin-right: -3px;
+  line-height: 24px;
 }
 
 .workout-rows {
@@ -4366,12 +4339,164 @@ button.progress-card {
   color: var(--muted);
 }
 
-.window.workouts > .dialog-body {
-  padding: 20px 18px 4px;
+/* „Historia treningu”: one workout, all on one screen. */
+.workout-facts {
+  margin: 0;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  list-style: none;
 }
 
-.window.workouts > .dialog-body:not(:has(.page-numbers)) {
-  padding-bottom: 18px;
+.workout-facts li {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.workout-facts li + li {
+  border-top: 1px solid var(--surface-line);
+}
+
+.workout-facts b {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.workout-history h2 {
+  margin: 18px 0 10px;
+  font-size: var(--text-lg);
+  line-height: 24px;
+}
+
+.workout-history .btn.flat {
+  margin-top: 14px;
+}
+
+/* Its height is exactly that of the card and the dots (see SwipeCards). */
+.cards {
+  display: flow-root;
+}
+
+/* From edge to edge of the screen, so that the shadows are not cut and a card leaves at the edge. */
+.swipe-cards {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px; /* more than the gutter: the next card does not show at the edge */
+  margin: 0 -16px -16px;
+  padding: 0 16px 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.swipe-cards::-webkit-scrollbar {
+  display: none;
+}
+
+.swipe-cards > ul {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+/* The larger shadow would be cut at the edge of what scrolls. */
+.cards .surface-list {
+  box-shadow: var(--shadow-low);
+}
+
+.dots {
+  display: flex;
+  height: 8px;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 8px;
+}
+
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.dots .on {
+  background: var(--text);
+}
+
+/* A name with a mark next to it, the results under it. */
+.workout-rows .name {
+  display: flex;
+  align-items: center;
+}
+
+.workout-rows .name b,
+.swipe-cards .what > :last-child,
+.swipe-cards .activity-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workout-rows .name .record {
+  flex: none;
+  line-height: 18px;
+}
+
+.workout-rows .left-out,
+.workout-rows.sets li {
+  display: flex;
+  min-height: 62px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+}
+
+.workout-rows .left-out b {
+  color: var(--muted);
+}
+
+.workout-rows .no {
+  min-width: 14px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.window.workouts .add-flat {
+  margin-top: 12px;
+}
+
+.round-buttons {
+  display: flex;
+}
+
+.past-sets.fixed .past-set {
+  grid-template-columns: 14px 1fr 1fr;
+}
+
+.past-sets.fixed.sides .past-set {
+  grid-template-columns: 26px 1fr 1fr;
+}
+
+.window.workouts > .dialog-body {
+  padding: 20px 18px 18px;
 }
 
 .workouts-title {
@@ -4387,58 +4512,10 @@ button.progress-card {
   line-height: 25px;
 }
 
-.workouts-title div > span {
+.workouts-title div:first-child > span {
   color: var(--muted);
   font-size: var(--text-label);
   line-height: 20px;
-}
-
-/* Six rows with the lines between them. */
-.window.workouts .pages {
-  min-height: calc(6 * 62px + 5px);
-}
-
-/*
- * Quiet: the workouts are what matters here. The open page is only bold. The area to tap is much
- * larger than the number, up to the workouts and to the edge of the window; pressed, nothing moves.
- */
-.page-numbers {
-  display: flex;
-  justify-content: center;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-variant-numeric: tabular-nums;
-}
-
-.page-numbers > * {
-  display: grid;
-  width: 42px;
-  height: 58px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-.page-numbers > span {
-  width: 20px;
-}
-
-.page-numbers button {
-  cursor: pointer;
-  touch-action: manipulation; /* quick taps do not zoom in */
-  -webkit-tap-highlight-color: transparent;
-}
-
-.page-numbers button:active {
-  transform: none;
-}
-
-.page-numbers [aria-current] {
-  color: var(--text);
-  font-weight: 800;
 }
 
 .kinds.even {
