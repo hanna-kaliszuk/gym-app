@@ -1327,7 +1327,45 @@ h2 .muted {
 /* --- Postępy: summary ------------------------------------------------------ */
 
 .progress .kinds {
-  margin: 8px 0 16px;
+  margin: 0 0 12px;
+  padding: 3px;
+}
+
+.progress .kinds button {
+  min-height: var(--tap-min);
+}
+
+/*
+ * „Trening” fits on one screen: the days of the calendar and the chart share what is left of its
+ * height. The days take theirs first, up to squares; the chart gets at least enough to be read.
+ */
+.progress {
+  --rows: 7;
+  --day-gap: 4px;
+  --day-max: calc((100vw - 116px) / 14);
+  --tile: 114px;
+  --chart-least: 92px;
+  /* All that has its own height: the title, the tabs, the texts of the cards, the gaps. */
+  --taken: calc(323px + var(--tile));
+  --left: calc(100dvh - env(safe-area-inset-top) - var(--tab-bottom) - var(--tab-h) - 10px - var(--taken));
+  --day-h: clamp(10px, calc((var(--left) - var(--chart-least)) / var(--rows) - var(--day-gap)), var(--day-max));
+  --chart-h: clamp(56px, calc(var(--left) - var(--rows) * (var(--day-h) + var(--day-gap))), 122px);
+}
+
+.progress:has(.months-1) {
+  --rows: 5;
+  --day-max: 25px;
+}
+
+.progress:has(.months-6) {
+  --day-gap: 3px;
+  --day-max: calc((100vw - 142px) / 27);
+}
+
+@media (max-height: 700px) {
+  .progress {
+    --tile: 100px;
+  }
 }
 
 /* A row that opens something: the whole row is the button. */
@@ -3843,8 +3881,8 @@ button.progress-card:active,
 .progress-card {
   display: block;
   width: 100%;
-  margin: 0 0 var(--gap);
-  padding: 12px 16px 16px;
+  margin: 0 0 10px;
+  padding: 10px 16px 12px;
   border: 0;
   border-radius: var(--radius);
   background: var(--surface);
@@ -3858,7 +3896,7 @@ button.progress-card:active,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 36px;
+  height: 30px;
 }
 
 button.progress-card {
@@ -3887,13 +3925,7 @@ button.progress-card {
 }
 
 .glance.months-1 .square {
-  height: 25px;
-  border-radius: 8px;
-  aspect-ratio: auto;
-}
-
-.glance.months-6 .heat {
-  gap: 3px;
+  border-radius: min(8px, calc(var(--day-h) / 3));
 }
 
 .glance.months-6 .square {
@@ -3906,8 +3938,8 @@ button.progress-card {
   grid-auto-flow: column;
   grid-template-rows: 14px repeat(7, auto);
   grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
-  margin: 8px 0 2px;
+  gap: var(--day-gap);
+  margin: 4px 0 2px;
 }
 
 /* The name of a month is longer than its narrow column. */
@@ -3932,7 +3964,7 @@ button.progress-card {
 }
 
 .heat .square {
-  aspect-ratio: 1;
+  height: var(--day-h);
   border-radius: 4px;
   background: var(--surface-well);
 }
@@ -3960,7 +3992,7 @@ button.progress-card {
 .legend {
   display: flex;
   gap: 16px;
-  margin-top: 14px;
+  margin-top: 10px;
   color: var(--muted);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -3993,13 +4025,15 @@ button.progress-card {
 .goal-tiles {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--gap);
-  margin-bottom: var(--gap);
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .goal-tiles .progress-card {
+  height: var(--tile);
+  box-sizing: border-box;
   margin: 0;
-  padding: 12px 16px 13px;
+  padding: 10px 16px;
 }
 
 .goal-tiles h2 {
@@ -4013,9 +4047,9 @@ button.progress-card {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 13px;
-  height: 74px;
-  margin-top: 5px;
+  gap: 9px;
+  height: calc(var(--tile) - 44px);
+  margin-top: 2px;
 }
 
 .goal-now p {
@@ -4033,6 +4067,14 @@ button.progress-card {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 26px;
+}
+
+@media (max-height: 700px) {
+  .goal-now b,
+  .streak-ring b {
+    font-size: 1.25rem;
+    line-height: 20px;
+  }
 }
 
 .goal-parts {
@@ -4064,9 +4106,9 @@ button.progress-card {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 74px;
-  height: 74px;
-  margin-top: 5px;
+  width: calc(var(--tile) - 44px);
+  height: calc(var(--tile) - 44px);
+  margin-top: 2px;
 }
 
 .streak-ring svg {
@@ -4095,7 +4137,7 @@ button.progress-card {
 
 /* The chart of one exercise. */
 .ex-chart {
-  padding: 16px 16px 12px;
+  padding: 12px 16px 10px;
 }
 
 .ex-chart .head {
@@ -4147,6 +4189,11 @@ button.progress-card {
 
 .small-chart {
   margin-top: 14px;
+}
+
+.progress .small-chart {
+  height: var(--chart-h);
+  margin-top: 8px;
 }
 
 .small-chart svg {

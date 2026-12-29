@@ -1,6 +1,5 @@
-import { useEffect, useId, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { formatNumber, type ExerciseChartPoint } from '../../core';
-import { useWidth } from './LineChart';
 import { linear, nearestIndex, roomyTicks } from './scale';
 
 const TOP = 6;
@@ -47,22 +46,35 @@ export function SmallChart({
   points,
   start,
   whole,
-  height = 122,
+  height: given,
   pick,
 }: {
   points: ExerciseChartPoint[];
   start: Date;
   whole: boolean;
+  /** Without it the height comes from the styles. */
   height?: number;
   pick?: { label: string; chosen: number | null; onChoose: (index: number | null) => void };
 }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const ref = useRef<HTMLDivElement>(null);
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setSize({ width: Math.round(el.clientWidth), height: el.clientHeight });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const fill = useId();
   const bottom = height - NAMES;
   const now = Date.now();
   const values = points.map((p) => p.value);
   const ticks = roomyTicks(Math.min(...values), Math.max(...values), whole);
   const labels = ticks.map((t) => formatNumber(t));
+  // In a low chart only every other line has its number.
+  const crowded = (bottom - TOP) / (ticks.length - 1) < 14;
   // Room for the longest number; most have two digits.
   const left = Math.max(26, 12 + 7 * Math.max(...labels.map((l) => l.length)));
   // The last dot stays whole at the edge.
@@ -104,7 +116,7 @@ export function SmallChart({
   };
 
   return (
-    <div className="small-chart" ref={ref} style={{ height }}>
+    <div className="small-chart" ref={ref} style={{ height: given }}>
       {width > 0 && (
         <svg width={width} height={height} aria-hidden={pick ? undefined : true}>
           <defs>
@@ -116,9 +128,11 @@ export function SmallChart({
           {ticks.map((t, i) => (
             <g key={t}>
               <path className="grid" d={`M${left} ${y(t)}H${width}`} />
-              <text x="0" y={y(t) + 4}>
-                {labels[i]}
-              </text>
+              {(!crowded || i % 2 === 0) && (
+                <text x="0" y={y(t) + 4}>
+                  {labels[i]}
+                </text>
+              )}
             </g>
           ))}
           {names.map((n) => (

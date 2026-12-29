@@ -49,6 +49,10 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   await expect(page.locator('.heat .square:not(.ahead)')).toHaveCount(13 * 7 + 1); // Monday today
   await expect(page.locator('.heat .cal-workout')).toHaveCount(2);
   await expect(page.locator('.goal-now')).toHaveText('1 z 2');
+  // All of it is on one screen, also on a low one
+  await expect(page.locator('.ex-chart .small-chart svg')).toBeVisible();
+  const end = await page.locator('.ex-chart').evaluate((e) => e.getBoundingClientRect().bottom - document.querySelector('.tabbar')!.getBoundingClientRect().top);
+  expect(end).toBeLessThanOrEqual(0);
   // The chart of the exercise done most often opens that exercise
   const chart = page.getByRole('button', { name: 'Lat pulldown: ostatnio 42,5 kg, +6% od stycznia' });
   await expect(chart.locator('.line')).toHaveCount(1);
