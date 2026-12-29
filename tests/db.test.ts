@@ -38,7 +38,7 @@ describe('database', () => {
     expect(await db.plans.count()).toBe(0);
     expect(await db.exercises.count()).toBe(0);
     expect((await db.metrics.orderBy('id').toArray()).sort((a, b) => a.order - b.order).map((m) => m.name)).toEqual([
-      'Waga ciała', 'Talia', 'Biodra', 'Udo', 'Ramię', 'Klatka',
+      'Waga ciała', 'Talia', 'Biodra', 'Udo', 'Biceps',
     ]);
   });
 

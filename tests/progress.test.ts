@@ -156,7 +156,7 @@ describe('body data in the database', () => {
 
   it('custom metrics: unique names, archive keeps values', async () => {
     const m = await createMetric(db, 'Łydka');
-    expect(m).toMatchObject({ unit: 'cm', builtin: false, order: 6 });
+    expect(m).toMatchObject({ unit: 'cm', builtin: false, order: 5 });
     await expect(createMetric(db, 'lydka')).rejects.toThrow(/już istnieje/);
     await expect(createMetric(db, 'talia')).rejects.toThrow(/już istnieje/);
     await saveMeasurement(db, m.id, '2027-01-04', 36);

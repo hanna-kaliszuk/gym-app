@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { planToV2 } from './migrations';
+import { bodyToV3, planToV2 } from './migrations';
 import type {
   Activity,
   ActivityCheck,
@@ -21,8 +21,8 @@ export const BUILTIN_METRICS: Omit<Metric, 'archived'>[] = [
   { id: 'waist', name: 'Talia', unit: 'cm', builtin: true, order: 1 },
   { id: 'hips', name: 'Biodra', unit: 'cm', builtin: true, order: 2 },
   { id: 'thigh', name: 'Udo', unit: 'cm', builtin: true, order: 3 },
-  { id: 'arm', name: 'Ramię', unit: 'cm', builtin: true, order: 4 },
-  { id: 'chest', name: 'Klatka', unit: 'cm', builtin: true, order: 5 },
+  // Was „Ramię” before version 3; the id stayed, so its values did too.
+  { id: 'arm', name: 'Biceps', unit: 'cm', builtin: true, order: 4 },
 ];
 
 export class GymDB extends Dexie {
@@ -62,6 +62,18 @@ export class GymDB extends Dexie {
     this.version(2)
       .stores({ plans: 'id' })
       .upgrade((tx) => tx.table('plans').toCollection().modify(planToV2));
+
+    // „Ramię” became „Biceps”; „Klatka” is gone, with its values.
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        const [metrics, measurements] = [tx.table('metrics'), tx.table('measurements')];
+        const body = bodyToV3(await metrics.toArray(), await measurements.toArray());
+        await metrics.clear();
+        await metrics.bulkAdd(body.metrics);
+        await measurements.clear();
+        await measurements.bulkAdd(body.measurements);
+      });
 
     this.on('populate', (tx) => {
       tx.table('metrics').bulkAdd(BUILTIN_METRICS.map((m) => ({ ...m, archived: false })));

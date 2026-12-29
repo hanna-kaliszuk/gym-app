@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, zipSync, type Zippable } from 'fflate';
 import type { GymDB } from '../db/db';
-import { planToV2 } from '../db/migrations';
-import type { Photo } from '../db/types';
+import { bodyToV3, planToV2 } from '../db/migrations';
+import type { Measurement, Metric, Photo } from '../db/types';
 import { findWrongField, isJpeg, isKnownSetting, isTime, type TableName } from './checkRows';
 import { openZip, ZipTooBig } from './readZip';
 
@@ -149,6 +149,10 @@ export function parseBackup(bytes: Uint8Array, appSchemaVersion: number): Parsed
       if (field) throw new BackupError(`Plik kopii jest uszkodzony (${name}, wiersz ${i + 1}, pole ${field}).`);
     });
   }
+
+  // Made when there still were „Ramię” and „Klatka”.
+  if (json.schemaVersion < 3)
+    Object.assign(json.tables, bodyToV3(json.tables.metrics as unknown as Metric[], json.tables.measurements as unknown as Measurement[]));
 
   // Only settings the app knows, with a proper value; a backup without some of them is fine.
   json.tables.settings = json.tables.settings.filter(isKnownSetting);
