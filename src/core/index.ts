@@ -29,6 +29,7 @@ export {
   discardWorkout,
   deleteWorkout,
   correctSet,
+  correctSets,
   setEntryRules,
   checkSetEntry,
   useWorkoutSummary,

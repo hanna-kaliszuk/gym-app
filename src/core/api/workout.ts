@@ -123,6 +123,11 @@ export const discardWorkout = (sessionId: string) => w.discardWorkout(db, sessio
 export const deleteWorkout = (sessionId: string) => w.deleteWorkout(db, sessionId);
 /** Corrects a saved set (during or after the workout). */
 export const correctSet = (setId: string, result: SetResult) => w.updateSet(db, setId, result);
+/** Corrects several saved sets at once: all of them or none. */
+export const correctSets = (results: { setId: string; result: SetResult }[]): Promise<void> =>
+  db.transaction('rw', db.sets, async () => {
+    for (const { setId, result } of results) await w.updateSet(db, setId, result);
+  });
 
 // --- Entering a set ------------------------------------------------------------------------------
 
