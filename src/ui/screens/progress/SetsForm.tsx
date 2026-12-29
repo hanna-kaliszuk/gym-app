@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { checkSetEntry, formatNumber, setEntryRules, sideOfSet, type Exercise, type PastResult, type SetLog, type Side } from '../../../core';
-import { CrossIcon } from '../../components';
+import { CrossIcon, SkipIcon } from '../../components';
 import { formatResult } from '../../format';
 import { LeaveUnsaved, RemoveFromDay } from '../RemoveFromDay';
 
@@ -76,6 +76,16 @@ function SetRow({
   );
 }
 
+/** In the corner of the window with the sets: the whole exercise at once. */
+export function SkipExercise({ addedLater = false, onClick }: { addedLater?: boolean; onClick: () => void }) {
+  return (
+    <button className="skip-exercise" aria-label={addedLater ? 'Usuń z treningu' : 'Pomiń ćwiczenie'} onClick={onClick}>
+      {addedLater ? 'Usuń' : 'Pomiń'}
+      {!addedLater && <SkipIcon />}
+    </button>
+  );
+}
+
 /** A set as typed in; `set` = the saved one it corrects. */
 export interface TypedSet {
   set?: SetLog;
@@ -91,7 +101,6 @@ export function SetsForm({
   sets,
   saved = false,
   mustHaveOne = false,
-  skip,
   cancelRef,
   onSave,
   onCancel,
@@ -103,8 +112,6 @@ export function SetsForm({
   saved?: boolean;
   /** The last row cannot be taken off. */
   mustHaveOne?: boolean;
-  /** Under the sets: the whole exercise at once. */
-  skip?: { label: string; onClick: () => void };
   /** For closing the window in another way: the same as "Anuluj". */
   cancelRef: RefObject<() => void>;
   /** Throws when it did not work. */
@@ -181,23 +188,16 @@ export function SetsForm({
         ))}
         {rows.length === 0 && <p className="muted small">Bez serii ćwiczenie będzie pominięte.</p>}
       </div>
-      <div className="sets-more">
-        <button
-          className="add-set"
-          onClick={() => {
-            // The same as the last one: most often only little differs.
-            const last = rows.at(-1);
-            setRows([...rows, { load: last?.load ?? '', value: last?.value ?? '', key: Math.max(start.length - 1, ...rows.map((r) => r.key)) + 1 }]);
-          }}
-        >
-          + Seria
-        </button>
-        {skip && (
-          <button className="add-set" onClick={skip.onClick}>
-            {skip.label}
-          </button>
-        )}
-      </div>
+      <button
+        className="add-set"
+        onClick={() => {
+          // The same as the last one: most often only little differs.
+          const last = rows.at(-1);
+          setRows([...rows, { load: last?.load ?? '', value: last?.value ?? '', key: Math.max(start.length - 1, ...rows.map((r) => r.key)) + 1 }]);
+        }}
+      >
+        + Seria
+      </button>
       <div className="window-end">
         {error && (
           <p className="error small" role="alert">

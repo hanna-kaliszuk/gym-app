@@ -18,7 +18,7 @@ import { DeleteWorkout } from '../DayEditWindows';
 import { RoundButton } from '../DayHistory';
 import { ChooseExercise } from '../exercises/ChooseExercise';
 import { RemoveFromDay } from '../RemoveFromDay';
-import { SetsForm, type TypedSet } from './SetsForm';
+import { SetsForm, SkipExercise, type TypedSet } from './SetsForm';
 import { WorkoutTimesWindow } from './WorkoutTimesWindow';
 
 type Done = WorkoutSummaryView['exercises'][number];
@@ -200,7 +200,6 @@ function SetsWindow({
   const cancel = useRef(onClose);
   const [skipping, setSkipping] = useState(false);
   const [failed, setFailed] = useState(false);
-  const leaveOut = addedLater ? 'Usuń z treningu' : 'Pomiń ćwiczenie';
 
   async function save(typed: TypedSet[]) {
     await changeSets(sessionId, exercise.id, {
@@ -224,6 +223,7 @@ function SetsWindow({
           <h2>{exercise.name}</h2>
           {editing ? <span>{none ? 'Dodaj serie' : 'Popraw serie'}</span> : timesKnown && durationSec !== null && <span>czas {formatDuration(durationSec)}</span>}
         </div>
+        {editing && !none && <SkipExercise addedLater={addedLater} onClick={() => setSkipping(true)} />}
         {!editing && (
           <div className="round-buttons">
             <RoundButton label="Szczegóły ćwiczenia" onClick={onDetails}>
@@ -241,7 +241,6 @@ function SetsWindow({
           sets={none ? Array.from({ length: Math.max(1, plannedSets) }, () => null) : sets.map(({ set }) => set)}
           saved={!none}
           mustHaveOne={none}
-          skip={none ? undefined : { label: leaveOut, onClick: () => setSkipping(true) }}
           cancelRef={cancel}
           onSave={save}
           onCancel={onClose}

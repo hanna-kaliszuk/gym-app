@@ -277,6 +277,15 @@ export function ChevronIcon({ back = false }: { back?: boolean }) {
   );
 }
 
+/** Two arrows: leaves something out and goes on. */
+export function SkipIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 6l6 6-6 6M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
 export function SearchIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

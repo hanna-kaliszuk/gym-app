@@ -12,7 +12,7 @@ import { formatSets } from '../../format';
 import { useTitle } from '../../title';
 import { dayAndMonth } from '../DayHistory';
 import { LeaveUnsaved } from '../RemoveFromDay';
-import { SetsForm } from './SetsForm';
+import { SetsForm, SkipExercise } from './SetsForm';
 
 type Results = Record<string, PastResult[]>;
 
@@ -136,12 +136,12 @@ function SetsWindow({
     <Dialog label={exercise.name} className="window workouts" tapOutside={false} onClose={() => cancel.current()}>
       <div className="workouts-title">
         <h2>{exercise.name}</h2>
+        <SkipExercise onClick={() => onSave([])} />
       </div>
       <SetsForm
         exercise={exercise}
         // Without any results yet: as many empty rows as the plan has sets.
         sets={results.length > 0 ? results : Array.from({ length: plannedSets }, () => null)}
-        skip={{ label: 'Pomiń ćwiczenie', onClick: () => onSave([]) }}
         cancelRef={cancel}
         onSave={(sets) => onSave(sets.map((s) => s.result))}
         onCancel={onClose}
