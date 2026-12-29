@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
-  checkSetEntry,
   savePastWorkout,
   sideOfSet,
   usePastWorkoutDraft,
@@ -12,7 +11,8 @@ import { BackLink, ChevronIcon, Dialog } from '../../components';
 import { formatSets } from '../../format';
 import { useTitle } from '../../title';
 import { dayAndMonth } from '../DayHistory';
-import { asRow, SetRow, type Row } from './SetRow';
+import { LeaveUnsaved } from '../RemoveFromDay';
+import { SetsForm } from './SetsForm';
 
 type Results = Record<string, PastResult[]>;
 
@@ -114,18 +114,9 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
         />
       )}
       {leaving && (
-        <Dialog label="Wyjść bez zapisywania?" className="window" role="alertdialog" onClose={() => setLeaving(false)}>
-          <h2>Wyjść bez zapisywania?</h2>
-          <p className="muted">Tego, co tu wpisano, nie będzie w&nbsp;historii.</p>
-          <div className="row even">
-            <button className="btn" onClick={() => setLeaving(false)}>
-              Zostań
-            </button>
-            <button className="btn secondary neutral" onClick={onDone}>
-              Wyjdź
-            </button>
-          </div>
-        </Dialog>
+        <LeaveUnsaved onLeave={onDone} onClose={() => setLeaving(false)}>
+          Tego, co tu wpisano, nie będzie w&nbsp;historii.
+        </LeaveUnsaved>
       )}
     </div>
   );
@@ -143,71 +134,22 @@ function SetsWindow({
   onSave: (sets: PastResult[]) => void;
   onClose: () => void;
 }) {
-  // Without any results yet: as many empty rows as the plan has sets.
-  const [rows, setRows] = useState<Row[]>(() =>
-    (results.length > 0 ? results : Array.from({ length: plannedSets }, () => null)).map(asRow),
-  );
-  const [error, setError] = useState<string | null>(null);
-
-  function change(key: number, part: Partial<Row>) {
-    setError(null);
-    setRows(rows.map((r) => (r.key === key ? { ...r, ...part } : r)));
-  }
-
-  /** The same as the last one: most often only little differs. */
-  function add() {
-    const last = rows.at(-1);
-    setRows([...rows, { load: last?.load ?? '', value: last?.value ?? '', key: Math.max(-1, ...rows.map((r) => r.key)) + 1 }]);
-  }
-
-  function save() {
-    const sets: PastResult[] = [];
-    for (const [i, r] of rows.entries()) {
-      const checked = checkSetEntry(exercise, r.load, r.value);
-      if (!checked.ok) return setError(`Seria ${i + 1}: ${checked.error}`);
-      sets.push(checked.result);
-    }
-    onSave(sets);
-  }
-
+  const cancel = useRef(onClose);
   return (
     // A tap outside does not close it: nothing typed is lost.
-    <Dialog label={exercise.name} className="window" tapOutside={false} onClose={onClose}>
-      <h2>{exercise.name}</h2>
-      <div className={`past-sets ${exercise.unilateral ? 'sides' : ''}`}>
-        {rows.map((r, i) => (
-          <SetRow
-            key={r.key}
-            exercise={exercise}
-            index={i}
-            row={r}
-            onChange={(part) => change(r.key, part)}
-            onRemove={() => {
-              setError(null);
-              setRows(rows.filter((x) => x.key !== r.key));
-            }}
-          />
-        ))}
+    <Dialog label={exercise.name} className="window workouts" tapOutside={false} onClose={() => cancel.current()}>
+      <div className="workouts-title">
+        <h2>{exercise.name}</h2>
       </div>
-      <button className="add-set" onClick={add}>
-        + Seria
-      </button>
-      {error && (
-        <p className="error small hint" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="row even">
-        <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
-        </button>
-        <button className="btn" onClick={save}>
-          Zapisz
-        </button>
-      </div>
-      <button className="btn quiet" onClick={() => onSave([])}>
-        Pomiń ćwiczenie
-      </button>
+      <SetsForm
+        exercise={exercise}
+        // Without any results yet: as many empty rows as the plan has sets.
+        sets={results.length > 0 ? results : Array.from({ length: plannedSets }, () => null)}
+        skip={{ label: 'Pomiń ćwiczenie', onClick: () => onSave([]) }}
+        cancelRef={cancel}
+        onSave={(sets) => onSave(sets.map((s) => s.result))}
+        onCancel={onClose}
+      />
     </Dialog>
   );
 }

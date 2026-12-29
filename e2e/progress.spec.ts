@@ -193,6 +193,14 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await expect(page.getByRole('img', { name: 'Cel osiągnięty 1 tydzień z rzędu, w tym roku w 1 tygodniu' })).toBeVisible();
   await expect(page.locator('.streak-ring .met')).toHaveCount(1);
 
+  // It all fits: the page does not move, also on a low phone
+  const size = page.viewportSize()!;
+  for (const height of [812, 763, 664]) {
+    await page.setViewportSize({ width: 390, height });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
+  }
+  await page.setViewportSize(size);
+
   // The card opens the month: only days with something are filled, no arrow beyond this month
   await page.getByRole('button', { name: 'Treningi: otwórz kalendarz' }).click();
   const month = page.getByRole('dialog', { name: 'Kalendarz' });
@@ -217,7 +225,7 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await page.locator('.workout-rows button', { hasText: 'Lat pulldown' }).click();
   const sets = page.getByRole('dialog', { name: 'Lat pulldown' });
   await expect(sets.locator('.sets li')).toHaveText([/^110 × 40 kgseria 0:3\d$/]);
-  await sets.getByRole('button', { name: 'Popraw serie' }).click();
+  await sets.getByRole('button', { name: 'Edytuj' }).click();
   await sets.getByLabel('Powtórzenia').fill('');
   await sets.getByRole('button', { name: 'Zapisz' }).click();
   await expect(sets.getByRole('alert')).toContainText('Seria 1: Wpisz powtórzenia');
@@ -225,49 +233,86 @@ test('calendar: a day opens with its workouts and activities, and can be edited'
   await sets.getByRole('button', { name: 'Zapisz' }).click();
   await expect(sets.locator('.sets li')).toContainText('9 × 40 kg');
   // One set more, and another one taken off before saving; the new one has no time
-  await sets.getByRole('button', { name: 'Popraw serie' }).click();
+  await sets.getByRole('button', { name: 'Edytuj' }).click();
   await sets.getByRole('button', { name: '+ Seria' }).click();
   await sets.getByRole('button', { name: '+ Seria' }).click();
   await sets.getByRole('button', { name: 'Usuń serię 3' }).click();
   await sets.getByRole('group', { name: 'Seria 2' }).getByLabel('Powtórzenia').fill('7');
   await sets.getByRole('button', { name: 'Zapisz' }).click();
   await expect(sets.locator('.sets li')).toHaveText([/9 × 40 kg/, '27 × 40 kg']);
-  // A saved one is deleted after a question; what is typed in the others stays
-  await sets.getByRole('button', { name: 'Popraw serie' }).click();
+  // A saved one is taken off after a question, but only "Zapisz" deletes it: "Anuluj" asks and brings it back
+  await sets.getByRole('button', { name: 'Edytuj' }).click();
   await sets.getByRole('group', { name: 'Seria 1' }).getByLabel('Powtórzenia').fill('10');
   const sure = page.getByRole('alertdialog', { name: 'Usunąć serię 2?' });
+  const leave = page.getByRole('alertdialog', { name: 'Wyjść bez zapisywania?' });
   await sets.getByRole('button', { name: 'Usuń serię 2' }).click();
-  await expect(sure).toContainText('Seria 7 × 40 kg zniknie z tego treningu.Tej operacji nie da się cofnąć!');
-  await sure.getByRole('button', { name: 'Anuluj' }).click();
-  await expect(sets.getByRole('group')).toHaveCount(2);
-  await sets.getByRole('button', { name: 'Usuń serię 2' }).click();
+  await expect(sure).toContainText('Seria 7 × 40 kg zniknie z tego treningu, gdy zapiszesz zmiany.');
   await sure.getByRole('button', { name: 'Usuń' }).click();
   await expect(sets.getByRole('group')).toHaveCount(1);
   await expect(sets.getByLabel('Powtórzenia')).toHaveValue('10');
   await sets.getByRole('button', { name: 'Anuluj' }).click();
+  await leave.getByRole('button', { name: 'Zostań' }).click();
+  await expect(sets.getByRole('group')).toHaveCount(1);
+  await sets.getByRole('button', { name: 'Anuluj' }).click();
+  await leave.getByRole('button', { name: 'Wyjdź' }).click();
+  await expect(sets.locator('.sets li')).toHaveText([/^19 × 40 kg/, '27 × 40 kg']);
+  await sets.getByRole('button', { name: 'Edytuj' }).click();
+  await sets.getByRole('button', { name: 'Usuń serię 2' }).click();
+  await sure.getByRole('button', { name: 'Usuń' }).click();
+  await sets.getByRole('button', { name: 'Zapisz' }).click();
   await expect(sets.locator('.sets li')).toHaveText([/^19 × 40 kg/]);
-  // On to the history of the exercise and back: the window is still open
-  await sets.getByRole('button', { name: 'Historia ćwiczenia' }).click();
-  await expect(page.locator('.topbar h1')).toHaveText('Historia ćwiczenia');
+  // Nothing changed: "Anuluj" does not ask
+  await sets.getByRole('button', { name: 'Edytuj' }).click();
+  await sets.getByRole('button', { name: 'Anuluj' }).click();
+  // On to the page of the exercise, the same as in „Ustawienia”, and back: the window is still open
+  await sets.getByRole('button', { name: 'Szczegóły ćwiczenia' }).click();
+  await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
+  await expect(page.getByRole('tab')).toHaveText(['Szczegóły', 'Wyniki']);
+  await expect(page.locator('.exercise-facts li')).toHaveCount(6);
   await page.getByRole('button', { name: '‹ Historia treningu' }).click();
   await sets.getByRole('button', { name: 'Zamknij' }).click();
-  // An exercise that was left out
+  // An exercise that was left out: as many rows as planned, those not done are taken off
   await page.getByRole('button', { name: 'Assisted dip, pominięte: dodaj serie' }).click();
   const dip = page.getByRole('dialog', { name: 'Assisted dip' });
+  await expect(dip.getByRole('group')).toHaveCount(3);
+  await dip.getByRole('button', { name: 'Usuń serię 3' }).click();
+  await dip.getByRole('button', { name: 'Usuń serię 2' }).click();
+  await dip.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dip.getByLabel('Wspomaganie (kg)')).toHaveAttribute('aria-invalid', 'true');
+  await expect(dip.getByLabel('Wspomaganie (kg)')).toBeFocused();
   await dip.getByLabel('Wspomaganie (kg)').fill('20');
   await dip.getByLabel('Powtórzenia').fill('8');
   await dip.getByRole('button', { name: 'Zapisz' }).click();
   await expect(dip.locator('.sets li')).toHaveText(['18 × wsp. 20 kg']);
-  // Its only set deleted: left out again
-  await dip.getByRole('button', { name: 'Popraw serie' }).click();
-  await dip.getByRole('button', { name: 'Usuń serię 1' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Usuń' }).click();
+  // Left out again, all at once
+  await dip.getByRole('button', { name: 'Edytuj' }).click();
+  await dip.getByRole('button', { name: 'Pomiń ćwiczenie' }).click();
+  await page.getByRole('alertdialog', { name: 'Pominąć ćwiczenie?' }).getByRole('button', { name: 'Pomiń' }).click();
   await expect(dip).toHaveCount(0);
-  await page.getByRole('button', { name: 'Assisted dip, pominięte: dodaj serie' }).click();
-  await dip.getByLabel('Wspomaganie (kg)').fill('20');
-  await dip.getByLabel('Powtórzenia').fill('8');
-  await dip.getByRole('button', { name: 'Zapisz' }).click();
-  await dip.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(page.getByRole('button', { name: 'Assisted dip, pominięte: dodaj serie' })).toBeVisible();
+  // One from outside the plan
+  await page.getByRole('button', { name: '+ Ćwiczenie' }).click();
+  const choose = page.getByRole('dialog', { name: 'Dodaj ćwiczenie' });
+  await expect(choose.getByText('Lat pulldown')).toHaveCount(0); // already in it
+  await choose.getByRole('radio').first().click();
+  const extra = page.getByRole('dialog');
+  await extra.getByRole('group').locator('input').first().fill('12');
+  await extra.getByRole('group').locator('input').last().fill('10');
+  await extra.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(extra.locator('.sets li')).toHaveCount(1);
+  await extra.getByRole('button', { name: 'Zamknij' }).click();
+  // Its length and day
+  await page.getByRole('button', { name: 'Popraw datę i czas' }).click();
+  const times = page.getByRole('dialog', { name: 'Data i czas' });
+  await expect(times.getByLabel('Godzina')).toHaveValue('10:00');
+  await times.getByLabel('Data').fill('2027-01-03');
+  await times.getByLabel('Czas (min)').fill('47');
+  await times.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.locator('.workout-facts')).toHaveText('Data03.01.2027PlanGóraCzas47 min');
+  await page.getByRole('button', { name: 'Popraw datę i czas' }).click();
+  await times.getByLabel('Data').fill('2027-01-04');
+  await times.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(times).toHaveCount(0);
   await page.getByRole('button', { name: '‹ Postępy' }).click();
   await day.getByRole('button', { name: 'Styczeń' }).click();
   await expect(month.getByRole('button', { name: 'wtorek, 12 stycznia' })).toHaveCount(0); // still to come

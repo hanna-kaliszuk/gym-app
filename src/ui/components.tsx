@@ -259,6 +259,15 @@ export function CrossIcon() {
   );
 }
 
+/** More about something. */
+export function QuestionIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 8.6a4 4 0 1 1 6 3.4c-1.3.8-2 1.5-2 2.9M12 19.2v.1" />
+    </svg>
+  );
+}
+
 /** The arrow of what opens something, or (`back`) goes to the one before. */
 export function ChevronIcon({ back = false }: { back?: boolean }) {
   return (

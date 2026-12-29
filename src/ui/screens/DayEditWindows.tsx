@@ -57,7 +57,9 @@ export function DeleteWorkout({
   const results = setCount > 0 ? ` razem z\u00a0wynikami (${setCount}\u00a0${plural(setCount, 'seria', 'serie', 'serii')})` : '';
   return (
     <RemoveFromDay title={`Usunąć trening „${planName}”?`} onRemove={onDelete} onClose={onClose}>
-      {`Trening z\u00a0${dayAndMonth(date)} zniknie${results}. Kolejka planów, propozycje ciężaru i\u00a0rekordy wrócą do stanu sprzed niego. Tego nie da się cofnąć.`}
+      {`Trening z\u00a0${dayAndMonth(date)} zniknie${results}. Kolejka planów, propozycje ciężaru i\u00a0rekordy wrócą do stanu sprzed niego.`}
+      <br />
+      <strong>Tej operacji nie da się cofnąć!</strong>
     </RemoveFromDay>
   );
 }

@@ -1,13 +1,25 @@
-import { useState } from 'react';
-import { changeSets, checkSetEntry, dateKey, deleteSet, deleteWorkout, formatDuration, sideOfSet, useWorkoutSummary, type SetResult, type WorkoutSummaryView } from '../../../core';
-import { BackLink, ChevronIcon, CrossIcon, Dialog, PencilIcon, PlusIcon } from '../../components';
+import { useRef, useState } from 'react';
+import {
+  changeSets,
+  dateKey,
+  deleteWorkout,
+  formatDuration,
+  plural,
+  useChartExercises,
+  useWorkoutSummary,
+  type Exercise,
+  type WorkoutSummaryView,
+} from '../../../core';
+import { BackLink, ChevronIcon, CrossIcon, Dialog, PencilIcon, PlusIcon, QuestionIcon } from '../../components';
 import { DOT_DATE, formatResult, formatSets } from '../../format';
 import { SwipeCards } from '../../SwipeCards';
 import { useTitle } from '../../title';
 import { DeleteWorkout } from '../DayEditWindows';
 import { RoundButton } from '../DayHistory';
+import { ChooseExercise } from '../exercises/ChooseExercise';
 import { RemoveFromDay } from '../RemoveFromDay';
-import { asRow, SetRow, type Row } from './SetRow';
+import { SetsForm, type TypedSet } from './SetsForm';
+import { WorkoutTimesWindow } from './WorkoutTimesWindow';
 
 type Done = WorkoutSummaryView['exercises'][number];
 
@@ -31,12 +43,17 @@ export function WorkoutHistory({
   /** The card of exercises in view. */
   card: number;
   onCard: (card: number) => void;
-  /** Goes to the history of an exercise. */
+  /** Goes to the page of an exercise. */
   onOpenExercise: (exerciseId: string) => void;
 }) {
   const data = useWorkoutSummary(sessionId);
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  /** Chosen to be added; it is in the workout once its sets are saved. */
+  const [added, setAdded] = useState<Done | null>(null);
+  const library = useChartExercises();
   useTitle('Historia treningu');
 
   if (data === undefined) return null;
@@ -49,7 +66,8 @@ export function WorkoutHistory({
     );
   const { session, timesKnown, totalSec, setCount, exercises } = data;
   const time = timesKnown && totalSec !== null ? `${Math.round(totalSec / 60)} min` : null;
-  const open = exercises.find((e) => e.exercise.id === openId);
+  const open = exercises.find((e) => e.exercise.id === openId) ?? (added?.exercise.id === openId ? added : undefined);
+  const others = library?.filter((x) => !exercises.some((e) => e.exercise.id === x.exercise.id)) ?? [];
 
   function remove() {
     setAsking(false);
@@ -58,7 +76,12 @@ export function WorkoutHistory({
 
   return (
     <div className="workout-history" data-fit>
-      <BackLink onClick={onBack} label={backLabel} />
+      <div className="back-row">
+        <BackLink onClick={onBack} label={backLabel} />
+        <RoundButton label="Popraw datę i czas" onClick={() => setCorrecting(true)}>
+          <PencilIcon />
+        </RoundButton>
+      </div>
       <ul className="workout-facts">
         <li>
           <span className="caps">Data</span>
@@ -73,9 +96,16 @@ export function WorkoutHistory({
           {time ? <b>{time}</b> : <span className="muted">nieznany</span>}
         </li>
       </ul>
-      {exercises.length > 0 && (
-        <section aria-label="Ćwiczenia">
+      <section aria-label="Ćwiczenia">
+        <div className="exercises-head">
           <h2>Ćwiczenia</h2>
+          {others.length > 0 && (
+            <button className="add-exercise" onClick={() => setChoosing(true)}>
+              + Ćwiczenie
+            </button>
+          )}
+        </div>
+        {exercises.length > 0 && (
           <SwipeCards
             className="workout-rows"
             items={exercises}
@@ -84,8 +114,8 @@ export function WorkoutHistory({
             onCard={onCard}
             row={(done) => <ExerciseRow key={done.exercise.id} done={done} onOpen={() => onOpen(done.exercise.id)} />}
           />
-        </section>
-      )}
+        )}
+      </section>
       {failed && (
         <p className="error small" role="alert">
           Nie udało się usunąć. Spróbuj jeszcze raz.
@@ -95,13 +125,29 @@ export function WorkoutHistory({
         Usuń trening
       </button>
 
-      {open && <SetsWindow key={open.exercise.id} sessionId={session.id} done={open} timesKnown={timesKnown} onHistory={() => onOpenExercise(open.exercise.id)} onClose={() => onOpen(null)} />}
+      {open && <SetsWindow key={open.exercise.id} sessionId={session.id} done={open} timesKnown={timesKnown} onDetails={() => onOpenExercise(open.exercise.id)} onClose={() => onOpen(null)} />}
+      {correcting && <WorkoutTimesWindow session={session} minutes={timesKnown && totalSec !== null ? Math.round(totalSec / 60) : null} onClose={() => setCorrecting(false)} />}
+      {choosing && (
+        <ChooseExercise
+          title="Dodaj ćwiczenie"
+          exercises={others}
+          onChoose={(id) => {
+            setChoosing(false);
+            setAdded(asAdded(others.find((x) => x.exercise.id === id)!.exercise));
+            onOpen(id);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       {asking && (
         <DeleteWorkout workout={{ planName: session.planName, setCount }} date={dateKey(new Date(session.startedAt))} onDelete={remove} onClose={() => setAsking(false)} />
       )}
     </div>
   );
 }
+
+/** Not in the workout yet: one empty row to fill in. */
+const asAdded = (exercise: Exercise): Done => ({ exercise, skipped: true, addedLater: true, plannedSets: 1, durationSec: null, sets: [] });
 
 function ExerciseRow({ done: { exercise, skipped, sets }, onOpen }: { done: Done; onOpen: () => void }) {
   if (sets.length === 0)
@@ -132,37 +178,56 @@ function ExerciseRow({ done: { exercise, skipped, sets }, onOpen }: { done: Done
   );
 }
 
-/** The sets of one exercise with their times; the pencil corrects them all at once and adds new ones. */
+/** The sets of one exercise with their times; „Edytuj” corrects them all at once and adds new ones. */
 function SetsWindow({
   sessionId,
   done,
   timesKnown,
-  onHistory,
+  onDetails,
   onClose,
 }: {
   sessionId: string;
   done: Done;
   timesKnown: boolean;
-  onHistory: () => void;
+  onDetails: () => void;
   onClose: () => void;
 }) {
-  const { exercise, durationSec, sets } = done;
-  const [pencil, setPencil] = useState(false);
+  const { exercise, durationSec, sets, addedLater, plannedSets } = done;
+  const [changing, setChanging] = useState(false);
   // Left out: there is nothing to show, only something to add.
   const none = sets.length === 0;
-  const editing = pencil || none;
+  const editing = changing || none;
+  const cancel = useRef(onClose);
+  const [skipping, setSkipping] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const leaveOut = addedLater ? 'Usuń z treningu' : 'Pomiń ćwiczenie';
+
+  async function save(typed: TypedSet[]) {
+    await changeSets(sessionId, exercise.id, {
+      removed: sets.filter(({ set }) => !typed.some((t) => t.set?.id === set.id)).map(({ set }) => set.id),
+      corrected: typed.flatMap(({ set, result }) => (set && (set.load !== result.load || set.value !== result.value) ? { setId: set.id, result } : [])),
+      added: typed.flatMap(({ set, result }) => (set ? [] : result)),
+    });
+    if (typed.length === 0) onClose();
+    else setChanging(false);
+  }
+
+  function skip() {
+    setSkipping(false);
+    save([]).catch(() => setFailed(true));
+  }
   return (
     // While typing, a tap outside does not close it: nothing typed is lost.
-    <Dialog label={exercise.name} className="window workouts" tapOutside={!editing} onClose={onClose}>
+    <Dialog label={exercise.name} className="window workouts" tapOutside={!editing} onClose={() => (editing ? cancel.current() : onClose())}>
       <div className="workouts-title">
         <div>
           <h2>{exercise.name}</h2>
-          {editing ? <span>{none ? 'Dodaj serie' : 'Popraw serie'}</span> : timesKnown && durationSec !== null && <span>{formatDuration(durationSec)}</span>}
+          {editing ? <span>{none ? 'Dodaj serie' : 'Popraw serie'}</span> : timesKnown && durationSec !== null && <span>czas {formatDuration(durationSec)}</span>}
         </div>
         {!editing && (
           <div className="round-buttons">
-            <RoundButton label="Popraw serie" onClick={() => setPencil(true)}>
-              <PencilIcon />
+            <RoundButton label="Szczegóły ćwiczenia" onClick={onDetails}>
+              <QuestionIcon />
             </RoundButton>
             <RoundButton label="Zamknij" onClick={onClose}>
               <CrossIcon />
@@ -171,7 +236,16 @@ function SetsWindow({
         )}
       </div>
       {editing ? (
-        <Correct sessionId={sessionId} done={done} onSaved={() => setPencil(false)} onEmpty={onClose} onCancel={none ? onClose : () => setPencil(false)} />
+        <SetsForm
+          exercise={exercise}
+          sets={none ? Array.from({ length: Math.max(1, plannedSets) }, () => null) : sets.map(({ set }) => set)}
+          saved={!none}
+          mustHaveOne={none}
+          skip={none ? undefined : { label: leaveOut, onClick: () => setSkipping(true) }}
+          cancelRef={cancel}
+          onSave={save}
+          onCancel={none ? onClose : () => setChanging(false)}
+        />
       ) : (
         <>
           <ul className="workout-rows sets">
@@ -198,135 +272,23 @@ function SetsWindow({
               );
             })}
           </ul>
-          <button className="add-flat" onClick={onHistory}>
-            Historia ćwiczenia
-            <span className="row-plus">
-              <ChevronIcon />
-            </span>
+          <button className="btn secondary edit-sets" onClick={() => setChanging(true)}>
+            Edytuj
           </button>
         </>
       )}
-    </Dialog>
-  );
-}
-
-function Correct({
-  sessionId,
-  done: { exercise, sets },
-  onSaved,
-  onEmpty,
-  onCancel,
-}: {
-  sessionId: string;
-  done: Done;
-  onSaved: () => void;
-  /** The last set was deleted. */
-  onEmpty: () => void;
-  onCancel: () => void;
-}) {
-  // The saved sets, in their order, and after them the new ones. A new one is taken off at once, a saved one after a question.
-  const [saved, setSaved] = useState(sets);
-  const [rows, setRows] = useState<Row[]>(() => (saved.length > 0 ? saved.map(({ set }, i) => asRow(set, i)) : [asRow(null, 0)]));
-  const removable = saved.length > 0 || rows.length > 1;
-  /** Place of the saved set to delete, from 0. */
-  const [asking, setAsking] = useState<number | null>(null);
-  // As the core will count it: a deleted set does not move the sides of the others.
-  const newFrom = Math.max(-1, ...saved.map(({ set }) => set.idx)) + 1;
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function remove(i: number) {
-    setAsking(null);
-    setError(null);
-    try {
-      await deleteSet(saved[i]!.set.id);
-    } catch {
-      return setError('Nie udało się usunąć. Spróbuj jeszcze raz.');
-    }
-    if (rows.length === 1) return onEmpty();
-    // What is typed in the other rows stays.
-    setSaved(saved.filter((_, n) => n !== i));
-    setRows(rows.filter((_, n) => n !== i));
-  }
-
-  async function save() {
-    const corrected: { setId: string; result: SetResult }[] = [];
-    const added: SetResult[] = [];
-    for (const [i, r] of rows.entries()) {
-      const checked = checkSetEntry(exercise, r.load, r.value);
-      if (!checked.ok) return setError(`Seria ${i + 1}: ${checked.error}`);
-      const set = saved[i]?.set;
-      if (!set) added.push(checked.result);
-      else if (checked.result.load !== set.load || checked.result.value !== set.value) corrected.push({ setId: set.id, result: checked.result });
-    }
-    setSaving(true);
-    try {
-      await changeSets(sessionId, exercise.id, { corrected, added });
-      onSaved();
-    } catch {
-      setError('Nie udało się zapisać. Spróbuj jeszcze raz.');
-      setSaving(false);
-    }
-  }
-
-  return (
-    <>
-      <div className={`past-sets ${removable ? '' : 'fixed'} ${exercise.unilateral ? 'sides' : ''}`}>
-        {rows.map((r, i) => (
-          <SetRow
-            key={r.key}
-            exercise={exercise}
-            index={i}
-            side={saved[i] ? (saved[i].set.side ?? sideOfSet(exercise, saved[i].set.idx)) : sideOfSet(exercise, newFrom + i - saved.length)}
-            row={r}
-            saved={i < saved.length}
-            onChange={(part) => {
-              setError(null);
-              setRows(rows.map((x) => (x.key === r.key ? { ...x, ...part } : x)));
-            }}
-            onRemove={
-              i < saved.length
-                ? () => setAsking(i)
-                : rows.length === 1
-                ? undefined
-                : () => {
-                    setError(null);
-                    setRows(rows.filter((x) => x.key !== r.key));
-                  }
-            }
-          />
-        ))}
-      </div>
-      <button
-        className="add-set"
-        onClick={() => {
-          // The same as the last one: most often only little differs.
-          const last = rows.at(-1)!;
-          setRows([...rows, { ...last, key: last.key + 1 }]);
-        }}
-      >
-        + Seria
-      </button>
-      {error && (
-        <p className="error small hint" role="alert">
-          {error}
+      {failed && (
+        <p className="error small" role="alert">
+          Nie udało się zapisać. Spróbuj jeszcze raz.
         </p>
       )}
-      <div className="row even">
-        <button className="btn secondary cancel" onClick={onCancel}>
-          Anuluj
-        </button>
-        <button className="btn" disabled={saving} onClick={() => void save()}>
-          Zapisz
-        </button>
-      </div>
-      {asking !== null && (
-        <RemoveFromDay title={`Usunąć serię ${asking + 1}?`} onRemove={() => void remove(asking)} onClose={() => setAsking(null)}>
-          {`Seria ${formatResult(exercise.type, saved[asking]!.set)} zniknie z\u00a0tego treningu${rows.length === 1 ? ', a\u00a0ćwiczenie będzie pominięte' : ''}.`}
+      {skipping && (
+        <RemoveFromDay title={addedLater ? 'Usunąć ćwiczenie z\u00a0treningu?' : 'Pominąć ćwiczenie?'} confirm={addedLater ? 'Usuń' : 'Pomiń'} onRemove={skip} onClose={() => setSkipping(false)}>
+          {`Z\u00a0tego treningu ${plural(sets.length, 'zniknie', 'znikną', 'zniknie')} ${sets.length}\u00a0${plural(sets.length, 'seria', 'serie', 'serii')}.`}
           <br />
           <strong>Tej operacji nie da się cofnąć!</strong>
         </RemoveFromDay>
       )}
-    </>
+    </Dialog>
   );
 }

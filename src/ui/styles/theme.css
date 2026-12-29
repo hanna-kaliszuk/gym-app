@@ -1349,7 +1349,12 @@ h2 .muted {
   --taken: calc(323px + var(--tile));
   --left: calc(100dvh - env(safe-area-inset-top) - var(--tab-bottom) - var(--tab-h) - 10px - var(--taken));
   --day-h: clamp(10px, calc((var(--left) - var(--chart-least)) / var(--rows) - var(--day-gap)), var(--day-max));
-  --chart-h: clamp(56px, calc(var(--left) - var(--rows) * (var(--day-h) + var(--day-gap))), 122px);
+  --chart-h: clamp(48px, calc(var(--left) - var(--rows) * (var(--day-h) + var(--day-gap))), 122px);
+}
+
+/* Ends 10px above the bar, as counted in --left, so that the page does not move at all. */
+.progress > .ex-chart:last-child {
+  margin-bottom: -6px;
 }
 
 .progress:has(.months-1) {
@@ -4642,8 +4647,33 @@ button.progress-card {
   color: var(--muted);
 }
 
-.workout-history > section > h2 {
+.back-row,
+.exercises-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* „Ćwiczenia” with what adds one, which is higher to tap than it looks. */
+.exercises-head {
+  height: 24px;
   margin: 18px 0 10px;
+}
+
+.add-exercise {
+  height: var(--tap-min);
+  margin-right: -8px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.exercises-head h2 {
+  margin: 0;
   font-size: var(--text-lg);
   line-height: 24px;
 }
@@ -4738,6 +4768,7 @@ button.progress-card {
   box-sizing: border-box;
   align-items: center;
   gap: 12px;
+  padding-block: 9px;
 }
 
 .workout-rows .left-out b {
@@ -4752,8 +4783,50 @@ button.progress-card {
   font-weight: 600;
 }
 
-.window.workouts .add-flat {
-  margin-top: 12px;
+/* Always in view: with many sets only they scroll. */
+.window-end {
+  position: sticky;
+  z-index: 1;
+  bottom: 1px; /* the edge of the window stays in view, here and at the sides */
+  margin: 0 -17px -17px;
+  padding: 6px 17px 17px;
+  border-radius: 0 0 27px 27px;
+  background: var(--bg);
+}
+
+.window .window-end .error {
+  margin: 0 0 12px;
+}
+
+.window .window-end .row {
+  margin-top: 0;
+}
+
+.sets-more {
+  display: flex;
+  white-space: nowrap;
+}
+
+.past-set .well-field input[aria-invalid] {
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.times-form .two {
+  margin-top: 16px;
+}
+
+.times-form .well-field {
+  min-width: 0;
+  margin: 0;
+}
+
+.times-form .hour.empty input + .unknown {
+  line-height: 52px;
+}
+
+.window .edit-sets {
+  margin-top: 16px;
 }
 
 .round-buttons {
@@ -4860,14 +4933,14 @@ button.progress-card {
   color: var(--muted);
 }
 
-/* Five rows with the lines between them, and the dots. */
+/* Up to five rows with the lines between them, and the dots. */
 .choose-list {
-  min-height: min(calc(5 * 62px + 4px), 60dvh);
+  min-height: min(calc(var(--rows) * 62px + 4px), 60dvh);
   margin-top: 12px;
 }
 
 .choose-list.dotted {
-  min-height: min(calc(5 * 62px + 28px), 60dvh);
+  min-height: min(calc(var(--rows) * 62px + 28px), 60dvh);
 }
 
 .choose-list > p {
@@ -5031,14 +5104,6 @@ button.progress-card {
   cursor: pointer;
 }
 
-.window .add-set ~ .row {
-  margin-top: 14px;
-}
-
-.window .add-set ~ .btn.quiet {
-  color: var(--muted);
-}
-
 /* The month. Its top edge stays where it is, so that the arrows do not move under the finger
    when a month has one week more. */
 .window.calendar {
@@ -5088,7 +5153,7 @@ button.progress-card {
 }
 
 /* A small circle in line with the edge of the card, with a full-size area to tap. */
-.window .small-round {
+:is(.window, .back-row) .small-round {
   display: grid;
   flex: none;
   place-items: center;
@@ -5110,7 +5175,7 @@ button.progress-card {
   box-shadow: var(--shadow-raised);
 }
 
-.window .small-round svg {
+:is(.window, .back-row) .small-round svg {
   width: 18px;
   height: 18px;
 }

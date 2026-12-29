@@ -25,7 +25,7 @@ export function RemoveActivity({ activity, day, onRemove, onClose }: { activity:
 }
 
 /** The question before taking something off this day; the text says what stays. */
-export function RemoveFromDay({ title, onRemove, onClose, children }: { title: string; onRemove: () => void; onClose: () => void; children: ReactNode }) {
+export function RemoveFromDay({ title, confirm = 'Usuń', onRemove, onClose, children }: { title: string; confirm?: string; onRemove: () => void; onClose: () => void; children: ReactNode }) {
   return (
     <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
       <h2>{title}</h2>
@@ -35,7 +35,26 @@ export function RemoveFromDay({ title, onRemove, onClose, children }: { title: s
           Anuluj
         </button>
         <button className="btn secondary neutral" onClick={onRemove}>
-          Usuń
+          {confirm}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Going back with something typed in and not saved; the text says what would be lost. */
+export function LeaveUnsaved({ onLeave, onClose, children }: { onLeave: () => void; onClose: () => void; children: ReactNode }) {
+  const title = 'Wyjść bez zapisywania?';
+  return (
+    <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
+      <h2>{title}</h2>
+      <p className="muted">{children}</p>
+      <div className="row even">
+        <button className="btn" onClick={onClose}>
+          Zostań
+        </button>
+        <button className="btn secondary neutral" onClick={onLeave}>
+          Wyjdź
         </button>
       </div>
     </Dialog>
