@@ -20,7 +20,8 @@ const MOST_DOTS = 6;
 export function SwipeCards<T>({
   items,
   row,
-  least,
+  least = 1,
+  fixed,
   className,
   card,
   onCard,
@@ -29,7 +30,9 @@ export function SwipeCards<T>({
   /** One <li>, with its key. */
   row: (item: T) => ReactNode;
   /** On a card at least this many, also on a small phone, where the page then scrolls. */
-  least: number;
+  least?: number;
+  /** In a window: always this many on a card, whatever the screen. */
+  fixed?: number;
   /** The look of a card. */
   className: string;
   /** The card in view, from 0. Kept by the page, to be the same after coming back to it. */
@@ -46,7 +49,7 @@ export function SwipeCards<T>({
   useLayoutEffect(() => {
     const el = cards.current;
     const first = el?.querySelector('li');
-    if (!el || !first || fits?.measured === measured) return;
+    if (fixed || !el || !first || fits?.measured === measured) return;
     const list = el.firstElementChild!.getBoundingClientRect();
     const step = first.getBoundingClientRect().height + 1; // the line between rows
     const under = el.closest('[data-fit]')!.getBoundingClientRect().bottom - list.bottom;
@@ -56,10 +59,10 @@ export function SwipeCards<T>({
     const room = bar - 12 - under - (list.top + window.scrollY);
     const all = items.length * step - 1 <= room;
     setFits({ measured, count: all ? items.length : Math.max(least, Math.floor((room - DOTS + 1) / step)) });
-  }, [fits, measured, items.length, least]);
+  }, [fits, measured, items.length, least, fixed]);
 
-  const known = fits?.measured === measured;
-  const count = known ? fits.count : items.length;
+  const known = fixed !== undefined || fits?.measured === measured;
+  const count = fixed ?? (known ? fits!.count : items.length);
   const parts = Array.from({ length: Math.ceil(items.length / count) }, (_, i) => items.slice(i * count, (i + 1) * count));
   const shown = Math.min(card, parts.length - 1);
 

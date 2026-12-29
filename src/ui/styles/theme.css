@@ -4331,7 +4331,7 @@ button.progress-card {
   white-space: nowrap;
 }
 
-.workout-rows svg {
+.workout-rows svg:not(.chosen-mark svg) {
   flex: none;
   width: 18px;
   height: 18px;
@@ -4527,36 +4527,78 @@ button.progress-card {
   grid-auto-flow: column;
 }
 
-/* Ustawienia › „Wykresy”. */
-.chart-page h2 {
-  margin: 28px 0 8px;
-  font-size: var(--text-lg);
+/* Ustawienia › „Wykresy”: a card for each thing that can be set. */
+.setting-card {
+  margin: 0 0 var(--gap);
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
 }
 
-.chart-page h2:has(+ h3) {
-  margin-bottom: 0;
-}
-
-.chart-page h3 {
-  margin: 12px 0 8px;
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: 15px;
-  text-transform: uppercase;
-}
-
-.chart-page > h2:first-child {
-  margin-top: 6px;
-}
-
-.chart-page .kinds {
+.setting-card h2 {
   margin: 0;
+  font-size: var(--text-lg);
+  line-height: 24px;
 }
 
-.chart-page .find-row {
-  margin: 0 0 12px;
+.setting-card .kinds {
+  margin-top: 12px;
+}
+
+.setting-row {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 -7px; /* the name is as far from the title as from the tabs */
+}
+
+.setting-row button {
+  display: flex;
+  min-width: 96px;
+  min-height: 52px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.setting-row button > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setting-row svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  color: var(--muted);
+}
+
+/* Five rows with the lines between them, and the dots. */
+.choose-list {
+  min-height: min(calc(5 * 62px + 4px), 60dvh);
+  margin-top: 12px;
+}
+
+.choose-list.dotted {
+  min-height: min(calc(5 * 62px + 28px), 60dvh);
+}
+
+.choose-list > p {
+  margin: 16px 0;
+  text-align: center;
 }
 
 .chosen-mark {

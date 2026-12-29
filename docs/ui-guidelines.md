@@ -103,7 +103,7 @@ The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and
 | — history of the other exercises | From "Ustawienia" › "Ćwiczenia" › the exercise, a row "Historia i rekordy" opens the page with its chart, record and history | later, not part of "Postępy"; the row is proposed |
 | — every chart, also a small one | Has a scale of values with thin lines, and dates under it. The scale fits the results and does not start at zero | agreed |
 | — which exercise and period | Both chosen in "Ustawienia", not on the tab | agreed |
-| — the setting | "Ustawienia" › "Trening" › "Wykresy": "Kalendarz treningów" with its own period, and "Wykres ćwiczenia": "Okres" (a month, 3 months, 6 months, a year) and one exercise from the list, with the same search and filter of types as in "Ćwiczenia", without sorting. The chosen exercise is always the first on the list. Until something is chosen: 3 months and the exercise done most often | agreed |
+| — the setting | "Ustawienia" › "Trening" › "Wykresy": two raised cards on one screen. "Kalendarz treningów": its period. "Wykres ćwiczenia": a row "ĆWICZENIE Lat pulldown ›" and the period (a month, 3 months, 6 months, a year). The name with its arrow (not the whole row) is the button, and only it moves when pressed; it opens the window "Wybierz ćwiczenie": search, five exercises on a swiped card, done most often first with the number of workouts, those without any dimmed at the end. A tap chooses and closes. The list on the page itself, with a filter of types, was dropped: it took half of the page and hid what was chosen. Until something is chosen: 3 months and the exercise done most often | agreed |
 
 ### "Historia ćwiczenia"
 
@@ -133,7 +133,7 @@ One finished workout, opened from the calendar or from the history of an exercis
 
 | What | Rule | Status |
 | --- | --- | --- |
-| Swiped cards (`SwipeCards`) | As many rows as end above the bottom bar, the others on the next cards, swiped sideways. Used for the exercises of a workout, the workouts of an exercise, all plans in "Plany" and the exercises in "Wykresy" | agreed |
+| Swiped cards (`SwipeCards`) | As many rows as end above the bottom bar, the others on the next cards, swiped sideways. Used for the exercises of a workout, the workouts of an exercise, all plans in "Plany" and, five on a card, the exercises to choose from in "Wykresy" | agreed |
 | — the look | Every card as wide as the others on the page; the next one does not show at the edge, or the first would have to be narrower. Under them a dot for each card; with more than 6 cards "3 z 17" | agreed; the number is proposed |
 | — small phones | At least 2 rows on a card (3 exercises of a workout), then the page scrolls | proposed |
 | — sorting and search | Start again from the first card | proposed |

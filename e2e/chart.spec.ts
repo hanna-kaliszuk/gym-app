@@ -20,27 +20,31 @@ test('Ustawienia › Wykresy: periods and exercise are kept and shown in Postęp
   await expect(calendar.getByRole('radio', { name: '3 mies.' })).toBeChecked();
   await calendar.getByRole('radio', { name: 'Miesiąc' }).click();
   await expect(period.getByRole('radio', { name: '3 mies.' })).toBeChecked();
-  await expect(list.and(page.locator('[aria-checked=true]'))).toHaveCount(0);
   await period.getByRole('radio', { name: '6 mies.' }).click();
   await expect(period.getByRole('radio', { name: '6 mies.' })).toBeChecked();
 
-  // The list goes on on the next cards; a search starts from the first one
+  // The exercise is chosen in a window: the list goes on on the next cards, a search starts from the first one
+  const chosen = page.locator('.setting-row button');
+  await expect(chosen).toHaveText('nie wybrano');
+  await page.locator('.setting-row .caps').click(); // only the value and its arrow open the list
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await chosen.click();
   const cards = page.locator('.swipe-cards');
-  expect(await cards.locator('ul').count()).toBeGreaterThan(1);
+  await expect(cards.locator('ul').first().locator('li')).toHaveCount(5);
+  await expect(list.first()).toContainText('jeszcze bez treningów');
   await cards.evaluate((e) => (e.scrollLeft = e.scrollWidth));
   await expect(page.locator('.dots')).toHaveAccessibleName(/^Karta ([2-9]) z \1$/);
-
-  // Search and the filter of types work together
+  await page.getByLabel('Szukaj ćwiczenia').fill('zzz');
+  await expect(page.getByText('Nie ma takich ćwiczeń.')).toBeVisible();
   await page.getByLabel('Szukaj ćwiczenia').fill('plank');
   await expect(list).toHaveCount(1);
-  await page.getByLabel('Typ ćwiczeń').selectOption({ label: 'Ciężar i powtórzenia' });
-  await expect(page.getByText('Nie ma takich ćwiczeń.')).toBeVisible();
-  await page.getByLabel('Typ ćwiczeń').selectOption('');
   await list.click();
-  await expect(list).toBeChecked();
-  await page.getByLabel('Szukaj ćwiczenia').fill('');
-  await expect(list.first()).toBeChecked(); // the chosen one goes first
-  await expect(list.first()).toContainText('Plank');
+  await expect(page.getByRole('dialog')).toHaveCount(0); // chosen and closed
+  await expect(chosen).toHaveText('Plank');
+  await chosen.click();
+  await expect(list.and(page.locator('[aria-checked=true]'))).toContainText('Plank');
+  await expect(list.and(page.locator('[aria-checked=true]'))).toBeInViewport(); // opens on its card
+  await page.getByRole('button', { name: 'Zamknij' }).click();
 
   await page.getByRole('button', { name: '‹ Ustawienia' }).click();
   await page.reload();
