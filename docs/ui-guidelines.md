@@ -35,6 +35,7 @@ data yet, and several items at once.
 | List to choose from in a form | Looks like the text fields next to it, with an arrow (unit of a new measurement) | proposed |
 | Main action not possible yet | Dimmed until what is required is filled in | agreed for "Nowy plan" |
 | Hint for one state | Shown only in that state, but its place is always kept, so that the window does not jump; in line with the left edge of the headings | agreed |
+| Error of a field in a window | A red edge inside the field, the message in the place of the hint under it, and the cursor in the field. There is always room for two lines, so the buttons do not move | agreed for "Cel i przypomnienia" |
 | Nothing chosen for the user | A day is selected at the start only if the window was opened from that day | agreed |
 | "Anuluj" | A full button, raised like the cards, still calmer than the main action. 48 px high on its own; next to another button as high as that one. A flat, quiet fill was tried and dropped: it looked as if it could not be tapped | agreed |
 | — values | Class `cancel`, `--surface` with `--shadow-low`. The sheets from the bottom (choosing a workout, saving a set) keep their own | agreed |
@@ -144,11 +145,30 @@ One finished workout, opened from the calendar or from the history of an exercis
 | "Usuń trening" | Flat and neutral, always in view under the cards; asks first | agreed |
 | Going back | Always to the page it was opened from, as it was: the same card, period and window | agreed |
 
+## "Ustawienia" › "Cel i przypomnienia"
+
+The goal of the body and the reminders. A row of "Trening" in "Ustawienia", before "Archiwum". Mockups: the private canvas, page "Postępy: Ciało", boards 4–37.
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Two tabs | "Cel" (opens on it) and "Przypomnienia" | agreed |
+| One goal at a time | A card of rows, in this order: "POMIAR", "START", "CEL", "DATA STARTU", "DATA CELU". The value with its arrow is the button, as in "Wykresy". What is not set is muted ("bez daty", "pierwszy pomiar") | agreed |
+| — step by step | Without a goal only "POMIAR" can be tapped, the others show "–", over them "Zacznij od wybrania pomiaru."; then "Teraz wpisz cel." | agreed |
+| — another measurement | Deletes the goal, so it asks first ("Zmienić pomiar?") and says how to keep the chart. Without a target and dates there is nothing to lose and it does not ask | agreed |
+| — its windows | One field each. "Bez daty" is a small raised button next to the name of the field; it only empties the field, "Zapisz" saves it | agreed |
+| — a start date from the past | After it is saved the window "Start" opens with the measurement from that day, if it differs from the start | agreed |
+| — an end date that has passed | "minęła 5 lip 2027" in its row | agreed |
+| "Wyświetlanie pomiarów" | The period of the charts of the body: a month, 3 months, 6 months, a year. Also without a goal; hidden with a start date, as everything counts from it. A card; where it does not fit, one more row, which opens the phone's own list | agreed |
+| "Usuń cel" and "Zakończ cel" | Side by side at the bottom: deleting flat, ending raised. Both ask. Ending takes nothing away, so "Zakończ" is orange there. No "Zakończ cel" before there is a target | agreed |
+| One screen | The rows are 56 px high and get lower, down to 44 px, before the page scrolls. Only the smallest phones (568 px) scroll | agreed |
+| Reminders | Two cards, "Następny pomiar" and "Następne zdjęcia": the day in large text, "za 6 dni" on the right, and how often (every week, 2 weeks, 4 weeks, never). Overdue: "teraz", "8 dni po terminie". Before the first entry: "jeszcze bez pomiarów", "jeszcze bez zdjęć" | agreed |
+| — on the day, and turned off | "dziś"; "bez przypomnień" | proposed |
+
 ### Lists that fit on the screen
 
 | What | Rule | Status |
 | --- | --- | --- |
-| Swiped cards (`SwipeCards`) | As many rows as end above the bottom bar, the others on the next cards, swiped sideways. Used for the exercises of a workout, the workouts of an exercise, all plans in "Plany" and, five on a card, the exercises to choose from in "Wykresy" | agreed |
+| Swiped cards (`SwipeCards`) | As many rows as end above the bottom bar, the others on the next cards, swiped sideways. Used for the exercises of a workout, the workouts of an exercise, all plans in "Plany" and, five on a card, the exercises to choose from in "Wykresy" and the measurements of a goal | agreed |
 | — the look | Every card as wide as the others on the page; the next one does not show at the edge, or the first would have to be narrower. Under them a dot for each card; with more than 6 cards "3 z 17" | agreed |
 | — small phones | At least 2 rows on a card (3 exercises of a workout), then the page scrolls | agreed |
 | — sorting and search | Start again from the first card | agreed |
