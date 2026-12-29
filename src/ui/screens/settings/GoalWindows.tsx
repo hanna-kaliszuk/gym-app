@@ -92,7 +92,7 @@ export function GoalDateWindow({
       onClose={onClose}
     >
       {({ value, invalid, onChange }) => (
-        <div className={value ? 'date-field' : 'date-field none'}>
+        <div className={value ? 'date-field' : 'date-field undated'}>
           <TextField
             label="Dzień"
             type="date"

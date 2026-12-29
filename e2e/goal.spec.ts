@@ -14,6 +14,7 @@ async function measure(page: Page, date: string, values: Record<string, string>)
   const form = page.locator('.card', { hasText: 'Dodaj pomiary' });
   await form.locator('input[type=date]').fill(date);
   for (const [name, value] of Object.entries(values)) await form.getByLabel(name).fill(value);
+  await expect(form.locator('input[type=date]')).toHaveValue(date);
   await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
   await expect(form.getByText('Zapisano')).toBeVisible();
 }
@@ -202,4 +203,58 @@ test('a goal can be ended or deleted, both ask first', async ({ page }) => {
   await tab(page, 'Postępy');
   await page.getByRole('tab', { name: 'Ciało' }).click();
   await expect(page.locator('.metric-value')).toHaveText('68 cm'); // the measurements stay
+});
+
+test('the period of the chart: without a start date only, as a card or, on a low screen, as a row', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page);
+  await measure(page, '2026-12-21', { Udo: '68' });
+  await openPage(page);
+  /** Nothing is hidden and the page does not scroll. */
+  const oneScreen = () => expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  const period = page.getByRole('radiogroup', { name: 'Wyświetlanie pomiarów' });
+  await expect(period.getByRole('radio', { name: '3 mies.' })).toBeChecked(); // also without a goal
+  await period.getByRole('radio', { name: '6 mies.' }).click();
+  await expect(period.getByRole('radio', { name: '6 mies.' })).toBeChecked();
+  await oneScreen();
+  await chooseMetric(page, 'Udo');
+  await expect(page.getByRole('button', { name: 'Usuń cel' })).toBeVisible();
+  await oneScreen();
+
+  await page.setViewportSize({ width: 390, height: 664 });
+  await expect(period).toHaveCount(0);
+  await oneScreen();
+  const list = page.getByRole('combobox', { name: 'Wyświetlanie pomiarów' });
+  await expect(list).toHaveValue('6');
+  await list.selectOption({ label: 'Rok' });
+  await expect(page.locator('.setting-row', { hasText: 'Wyświetlanie pomiarów' }).locator('b')).toHaveText('Rok');
+
+  await row(page, 'Data startu').click();
+  await page.getByLabel('Dzień').fill('2026-12-21');
+  await save(page);
+  await expect(list).toHaveCount(0); // counted from the start date
+  await oneScreen();
+  await page.reload();
+  await openPage(page);
+  await expect(row(page, 'Data startu')).toHaveText('21 gru 2026');
+  await row(page, 'Data startu').click();
+  await page.getByRole('button', { name: 'Bez daty', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Zmiana i wykres: z ostatniego roku.');
+});
+
+test('more than five measurements: the others on the next card, with the chosen one in view', async ({ page }) => {
+  await start(page);
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('button', { name: '+ Własny pomiar' }).click();
+  await page.getByLabel('Nazwa pomiaru').fill('Łydka');
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await openPage(page);
+  await row(page, 'Pomiar').click();
+  await expect(page.locator('.swipe-cards ul').first().getByRole('radio')).toHaveCount(5);
+  await page.locator('.swipe-cards').evaluate((e) => (e.scrollLeft = e.scrollWidth));
+  await page.getByRole('radio', { name: 'Łydka' }).click();
+  await expect(row(page, 'Pomiar')).toHaveText('Łydka');
+  await row(page, 'Pomiar').click();
+  await expect(page.getByRole('radio', { name: 'Łydka' })).toBeInViewport();
 });

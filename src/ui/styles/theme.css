@@ -5001,6 +5001,14 @@ button.progress-card {
   font-size: var(--text-sm);
 }
 
+@media (max-width: 350px) {
+  .reminder .kinds button {
+    padding: 0;
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+}
+
 /* A low phone: both cards in view. */
 @media (max-height: 700px) {
   .reminder {
@@ -5037,7 +5045,55 @@ button.progress-card {
 }
 
 .goal-rows .setting-row button {
-  min-height: var(--row-h);
+  min-height: calc(var(--row-h) - 1px); /* without the line */
+}
+
+@media (max-height: 700px) {
+  .goal-rows > p {
+    padding: 8px 0 2px;
+  }
+}
+
+.setting-card > h2 + p {
+  margin: 6px 0 14px;
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+/* Looks like the other values; the phone's own list opens over it. */
+.setting-row .picked {
+  position: relative;
+  display: flex;
+  min-width: 96px;
+  align-self: stretch;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.setting-row .picked b {
+  font-weight: 600;
+}
+
+.setting-row .picked svg {
+  transform: rotate(90deg);
+}
+
+.setting-row .picked select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  opacity: 0;
+  appearance: none;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.setting-row .picked:has(:focus-visible) {
+  border-radius: 6px;
+  outline: 2px solid var(--text);
 }
 
 /* In line with the values that have an arrow. */
@@ -5129,11 +5185,11 @@ button.progress-card {
 }
 
 /* The phone shows nothing in an empty date, a computer its own pattern. */
-.date-field.none:not(:focus-within) input {
+.date-field.undated:not(:focus-within) input {
   color: transparent;
 }
 
-.date-field.none:focus-within .none-text {
+.date-field.undated:focus-within .none-text {
   display: none;
 }
 
@@ -5146,11 +5202,8 @@ button.progress-card {
 /* What happens; what can be done about it is quieter, under it. */
 .window .main-text {
   display: block;
-  color: var(--text);
-}
-
-.window .main-text:not(:last-child) {
   margin-bottom: 8px;
+  color: var(--text);
 }
 
 /* The edge inside the field, which stays in line with the texts. */

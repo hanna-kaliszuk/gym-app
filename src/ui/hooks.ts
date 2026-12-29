@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 /**
  * Current time, refreshed a few times per second and immediately when the app becomes visible.
@@ -72,6 +72,25 @@ export function useKeyboardHeight(): number {
     };
   }, []);
   return height;
+}
+
+/**
+ * Height from the top of an element to the bar at the bottom; null before it is measured. For a page
+ * that chooses its layout by what fits.
+ */
+export function useRoom(element: RefObject<HTMLElement | null>): number | null {
+  const [room, setRoom] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const bar = document.querySelector('.tabbar')?.getBoundingClientRect();
+      // Not there while the keyboard is open: then the page stays as it was.
+      if (element.current && bar?.height) setRoom(Math.floor(bar.top - element.current.getBoundingClientRect().top - window.scrollY));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [element]);
+  return room;
 }
 
 /**

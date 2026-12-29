@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { chooseGoalMetric, dateKey, deleteGoal, finishGoal, useBody, useBodyGoal, type Measurement } from '../../../core';
-import { dateOf, SHORT_DATE } from '../../format';
+import { useState, type CSSProperties } from 'react';
+import { chooseGoalMetric, dateKey, deleteGoal, finishGoal, saveBodyMonths, useBody, useBodyGoal, type Measurement } from '../../../core';
+import { Choice } from '../../components';
+import { dateOf, monthOptions, SHORT_DATE } from '../../format';
 import { RemoveFromDay } from '../RemoveFromDay';
 import { ChooseMetric } from './ChooseMetric';
 import { FinishGoal, GoalDateWindow, GoalValueWindow, withUnit } from './GoalWindows';
@@ -10,19 +11,39 @@ type Open = { kind: 'metric' } | { kind: 'start' | 'target'; proposed?: Measurem
 
 const day = (date: string | null) => (date ? SHORT_DATE.format(dateOf(date)) : 'bez daty');
 
+/** Height of what is on the page besides the rows, with the gaps. */
+const TABS = 66;
+const CARD_EDGES = 12;
+const FIRST_STEP = 42;
+const BOTTOM = 12 + 16;
+const BUTTONS = BOTTOM + 52;
+const PERIOD_CARD = 184;
+
+/** All on one screen: rows up to 56 px; where the card with the period does not fit, it is one more row. */
+function layout(room: number, { goal, step, period }: { goal: boolean; step: boolean; period: boolean }): { row: number; periodCard: boolean } {
+  const left = room - TABS - CARD_EDGES - (step ? FIRST_STEP : 0) - (goal ? BUTTONS : BOTTOM);
+  const withCard = Math.floor((left - PERIOD_CARD) / 5);
+  const periodCard = period && withCard >= 48;
+  const row = periodCard ? withCard : Math.floor(left / (period ? 6 : 5));
+  return { row: Math.max(44, Math.min(56, row)), periodCard };
+}
+
 /** The one goal of the body: what is measured, from what and to what. Each row opens its own window. */
-export function GoalTab() {
+export function GoalTab({ room }: { room: number | null }) {
   const body = useBody();
   const data = useBodyGoal();
   const [open, setOpen] = useState<Open | null>(null);
   const [failed, setFailed] = useState(false);
-  if (!body || !data) return null;
+  if (!body || !data || room === null) return null;
 
   const { goal } = data;
   const settings = goal?.settings;
   const series = body.withValues.find((x) => x.metric.id === goal?.metric.id)?.series ?? [];
   // Without its own, the first measurement that comes is the start.
   const start = settings?.start ?? series[0]?.value ?? null;
+  // With a start date everything counts from it.
+  const period = !settings?.startDate;
+  const fit = layout(room, { goal: goal !== null, step: settings?.target == null, period });
   const close = () => setOpen(null);
 
   const run = (action: Promise<void>) => {
@@ -33,6 +54,10 @@ export function GoalTab() {
     );
   };
 
+  // Two looks of one setting, saved at once.
+  const periods = monthOptions([1, 3, 6, 12]);
+  const savePeriod = (months: typeof data.months) => run(saveBodyMonths(months));
+
   const choose = (metricId: string) => {
     const lost = settings && (settings.target !== null || settings.startDate !== null || settings.endDate !== null);
     if (lost && metricId !== settings.metricId) setOpen({ kind: 'change', metricId });
@@ -41,7 +66,7 @@ export function GoalTab() {
 
   return (
     <div role="tabpanel" aria-label="Cel">
-      <section className="setting-card goal-rows" aria-label="Twój cel">
+      <section className="setting-card goal-rows" aria-label="Twój cel" style={{ '--row-h': `${fit.row}px` } as CSSProperties}>
         {!goal && <p className="muted">Zacznij od wybrania pomiaru.</p>}
         {settings && settings.target === null && <p className="muted">Teraz wpisz cel.</p>}
         <SettingRow name="Pomiar" value={goal?.metric.name ?? 'wybierz'} onClick={() => setOpen({ kind: 'metric' })} />
@@ -60,7 +85,25 @@ export function GoalTab() {
         ) : (
           ['Start', 'Cel', 'Data startu', 'Data celu'].map((name) => <SettingRow key={name} name={name} value="–" />)
         )}
+        {period && !fit.periodCard && (
+          <SettingRow name="Wyświetlanie pomiarów" value={periods.find((p) => p.value === data.months)!.label}>
+            <select aria-label="Wyświetlanie pomiarów" value={data.months} onChange={(e) => savePeriod(Number(e.target.value) as typeof data.months)}>
+              {periods.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+        )}
       </section>
+      {period && fit.periodCard && (
+        <section className="setting-card">
+          <h2>Wyświetlanie pomiarów</h2>
+          <p className="muted">Wybierz, z&nbsp;jakiego okresu dane mają być brane pod uwagę przy rysowaniu wykresu.</p>
+          <Choice label="Wyświetlanie pomiarów" options={periods} value={data.months} onChange={savePeriod} />
+        </section>
+      )}
       {failed && (
         <p className="error" role="alert">
           Nie udało się zapisać. Spróbuj jeszcze raz.
@@ -103,7 +146,7 @@ export function GoalTab() {
         <RemoveFromDay title="Zmienić pomiar?" confirm="Zmień" onRemove={() => run(chooseGoalMetric(open.metricId))} onClose={close}>
           {goal.view ? (
             <>
-              <span className="main-text">Cel „{goal.metric.name}” zniknie razem z&nbsp;wykresem i&nbsp;datami. Pomiary zostaną.</span>
+              <span className="main-text">Cel „{goal.metric.name}” zniknie razem z&nbsp;wykresem{(settings.startDate || settings.endDate) && <> i&nbsp;datami</>}. Pomiary zostaną.</span>
               Chcesz zachować wykres? Najpierw zakończ ten cel.
             </>
           ) : (
