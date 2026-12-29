@@ -30,7 +30,7 @@ export {
   deleteWorkout,
   correctSet,
   changeSets,
-  deleteSet,
+  changeWorkoutTimes,
   setEntryRules,
   checkSetEntry,
   useWorkoutSummary,

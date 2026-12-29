@@ -32,11 +32,11 @@ describe('entering a set', () => {
 
   it('accepts Polish decimals; empty load only where optional; whole reps/seconds', () => {
     expect(checkSetEntry(ex(), '42,5', '10')).toEqual({ ok: true, result: { load: 42.5, value: 10 } });
-    expect(checkSetEntry(ex(), '', '10')).toEqual({ ok: false, error: 'Wpisz ciężar' });
+    expect(checkSetEntry(ex(), '', '10')).toEqual({ ok: false, error: 'Wpisz ciężar', field: 'load' });
     expect(checkSetEntry(ex({ type: 'bodyweight' }), '', '12')).toEqual({ ok: true, result: { load: 0, value: 12 } });
-    expect(checkSetEntry(ex(), '40', '8,5')).toEqual({ ok: false, error: 'Wpisz powtórzenia (liczba całkowita)' });
-    expect(checkSetEntry(ex({ type: 'time' }), '', 'x')).toEqual({ ok: false, error: 'Wpisz sekundy (liczba całkowita)' });
-    expect(checkSetEntry(ex(), '-5', '8')).toEqual({ ok: false, error: 'Wpisz ciężar' });
+    expect(checkSetEntry(ex(), '40', '8,5')).toEqual({ ok: false, error: 'Wpisz powtórzenia (liczba całkowita)', field: 'value' });
+    expect(checkSetEntry(ex({ type: 'time' }), '', 'x')).toEqual({ ok: false, error: 'Wpisz sekundy (liczba całkowita)', field: 'value' });
+    expect(checkSetEntry(ex(), '-5', '8')).toEqual({ ok: false, error: 'Wpisz ciężar', field: 'load' });
   });
 });
 

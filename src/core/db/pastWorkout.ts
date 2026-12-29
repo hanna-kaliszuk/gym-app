@@ -48,6 +48,22 @@ const startOf = (date: string, hour = '00:00'): Date => {
   return new Date(y, m - 1, d, h, min);
 };
 
+export function checkHour(hour: string | null): void {
+  if (hour !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hour)) throw new Error('Nieprawidłowa godzina');
+}
+
+/** Without the hour it is noon, only to have a place in the order among `sessions`; the screen does not show it. */
+export function pastStart(date: string, hour: string | null, sessions: Pick<Session, 'startedAt'>[], now: number): number {
+  if (hour !== null) {
+    const at = startOf(date, hour).getTime();
+    if (at > now) throw new Error('Ta godzina jeszcze nie minęła');
+    return at;
+  }
+  let at = Math.min(startOf(date, '12:00').getTime(), now);
+  while (sessions.some((s) => s.startedAt === at)) at -= 1000;
+  return at;
+}
+
 /** The exercises of a plan with the results from the time before. Null if there is no such plan. */
 export async function pastWorkoutDraft(db: GymDB, planId: string, date: string): Promise<PastWorkoutDraft | null> {
   const plan = await db.plans.get(planId);
@@ -82,7 +98,7 @@ async function resultsBefore(db: GymDB, exerciseId: string, time: number): Promi
 export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: number): Promise<Session> {
   const { planId, date, hour, results } = input;
   checkPastDay(date, now);
-  if (hour !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hour)) throw new Error('Nieprawidłowa godzina');
+  checkHour(hour);
   for (const sets of Object.values(results)) {
     const good = ({ load, value }: PastResult) =>
       (load === null || (Number.isFinite(load) && load >= 0)) && Number.isInteger(value) && value >= 0;
@@ -94,10 +110,7 @@ export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: n
     if (!plan) throw new Error('Nie ma takiego planu');
     const sessions = await db.sessions.toArray();
 
-    // Without the hour it is noon, only to have a place in the order; the screen does not show it.
-    let startedAt = hour === null ? Math.min(startOf(date, '12:00').getTime(), now) : startOf(date, hour).getTime();
-    if (startedAt > now) throw new Error('Ta godzina jeszcze nie minęła');
-    if (hour === null) while (sessions.some((s) => s.startedAt === startedAt)) startedAt -= 1000;
+    const startedAt = pastStart(date, hour, sessions, now);
 
     const next = nextInQueue(await activePlans(db), sessions.filter((s) => s.startedAt < startedAt));
     const inQueue = next?.plan.id === plan.id;

@@ -8,7 +8,6 @@ import {
   addRest,
   changeSets,
   chooseLoad,
-  deleteSet,
   deleteWorkout,
   discardWorkout,
   endSet,
@@ -376,28 +375,47 @@ describe('active workout (spec §7)', () => {
     expect(await of(dip)).toHaveLength(1);
   });
 
-  it('a set taken off a finished workout: the time follows, and without any set the exercise is left out', async () => {
+  it('sets taken off a finished workout: the time follows, and without any set the exercise is left out', async () => {
     const s = await startSession(db, await plan('Góra'), at(0));
     await doSet(s.id, 10, 30, 40, 9);
     await doSet(s.id, 100, 30, 40, 8);
     await doSet(s.id, 200, 30, 40, 7);
     const own = async () => (await db.sets.where('sessionId').equals(s.id).toArray()).sort((a, b) => a.idx - b.idx);
-    const [first, second, third] = await own();
-    await expect(deleteSet(db, first!.id)).rejects.toThrow(); // still running
+    const [first, second, third] = (await own()).map((x) => x.id) as [string, string, string];
+    const lat = s.exercises[0]!.exerciseId;
     await finishWorkout(db, s.id, at(300));
 
-    await deleteSet(db, first!.id);
-    expect((await own()).map((x) => [x.idx, x.value])).toEqual([[1, 8], [2, 7]]);
-    expect((await session(s.id)).exercises[0]).toMatchObject({ startedAt: at(100), endedAt: at(230) });
-    await deleteSet(db, third!.id);
-    await deleteSet(db, second!.id);
-    const lat = (await session(s.id)).exercises[0]!;
-    expect([lat.skipped, lat.startedAt, lat.endedAt]).toEqual([true, undefined, undefined]);
+    // All in one go; the new one comes after the last that stays
+    await changeSets(db, s.id, lat, { removed: [first, third], corrected: [{ setId: second, result: { load: 42.5, value: 8 } }], added: [{ load: 45, value: 6 }] });
+    expect((await own()).map((x) => [x.idx, x.load, x.value])).toEqual([[1, 42.5, 8], [2, 45, 6]]);
+    expect((await session(s.id)).exercises[0]).toMatchObject({ startedAt: at(100), endedAt: at(130) });
+
+    await changeSets(db, s.id, lat, { removed: (await own()).map((x) => x.id) });
+    const left = (await session(s.id)).exercises[0]!;
+    expect([left.skipped, left.startedAt, left.endedAt]).toEqual([true, undefined, undefined]);
+    await expect(changeSets(db, s.id, lat, { removed: [first] })).rejects.toThrow('Nie ma takiej serii');
 
     // It can be done again
-    await changeSets(db, s.id, lat.exerciseId, { corrected: [], added: [{ load: 45, value: 6 }] });
+    await changeSets(db, s.id, lat, { added: [{ load: 45, value: 6 }] });
     expect((await own()).map((x) => [x.idx, x.load])).toEqual([[0, 45]]);
     expect((await session(s.id)).exercises[0]!.skipped).toBeUndefined();
+  });
+
+  it('an exercise from outside the plan put into a finished workout, and taken out again', async () => {
+    const s = await startSession(db, await plan('Góra'), at(0));
+    await doSet(s.id, 10, 30, 40, 9);
+    await finishWorkout(db, s.id, at(100));
+    const other = (await db.exercises.toArray()).find((e) => !s.exercises.some((x) => x.exerciseId === e.id))!;
+    await changeSets(db, s.id, other.id, { added: [{ load: 20, value: 8 }, { load: 20, value: 7 }] });
+    const after = await session(s.id);
+    expect(after.exercises).toHaveLength(s.exercises.length + 1);
+    expect(after.exercises.at(-1)).toMatchObject({ exerciseId: other.id, plannedSets: 2, addedLater: true });
+    // The next target comes from it as from any other workout
+    expect((await proposeTarget(db, other)).firstTime).toBe(false);
+
+    const ids = (await db.sets.toArray()).filter((x) => x.exerciseId === other.id).map((x) => x.id);
+    await changeSets(db, s.id, other.id, { removed: ids });
+    expect((await session(s.id)).exercises.map((e) => e.exerciseId)).toEqual(s.exercises.map((e) => e.exerciseId));
   });
 
   it('finishing early discards a running set and marks the workout', async () => {
