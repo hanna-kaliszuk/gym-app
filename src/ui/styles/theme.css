@@ -3667,15 +3667,16 @@ button.progress-card:active,
   }
 }
 
-/* Nothing here yet: a flat, quiet row that adds the first thing. */
-.add-flat {
+/* Nothing here yet: a flat, quiet row that adds the first thing, or only says so (.empty-row). */
+.add-flat,
+.empty-row {
   display: flex;
   width: 100%;
   min-height: 56px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 6px;
+  margin: 6px 0 0;
   padding: 4px 16px;
   border: 0;
   border-radius: var(--radius);
@@ -3684,7 +3685,14 @@ button.progress-card:active,
   font-size: 1.0625rem;
   font-weight: 500;
   text-align: left;
+}
+
+.add-flat {
   cursor: pointer;
+}
+
+.empty-row {
+  margin-top: 0;
 }
 
 .add-flat .row-plus svg {

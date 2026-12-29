@@ -986,6 +986,6 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await dialog.getByRole('button', { name: 'Usuń' }).click();
   await expect(yogaRow).toHaveCount(0);
   await tab(page, 'Dziś').click();
-  await expect(page.getByText('Brak aktywności.')).toBeVisible();
+  await expect(page.getByText('Brak aktywności', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });

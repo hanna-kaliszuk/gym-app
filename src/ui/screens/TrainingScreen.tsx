@@ -111,7 +111,7 @@ function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHom
               ))}
             </ul>
           ) : (
-            <p className="muted small">Brak aktywności.</p>
+            <p className="empty-row">Brak aktywności</p>
           )}
           {error}
         </section>
