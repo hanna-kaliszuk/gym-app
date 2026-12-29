@@ -73,9 +73,10 @@ The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and
 | What | Rule | Status |
 | --- | --- | --- |
 | Tabs | "Trening" and "Ciało" (the look of `.kinds`) | agreed |
-| Calendar, at first glance | A card "Treningi" with small squares only: one column per week, one row per day of the week, about 17 weeks. No numbers, no frames, no count of workouts per week. The whole card opens the month | agreed |
+| Calendar, at first glance | A card "Treningi" with small squares only: one column per week, one row per day of the week, 3 months (14 weeks) at first; the period is chosen in "Ustawienia". No numbers, no frames, no count of workouts per week. The whole card opens the month | agreed |
 | — colours | Three shades of green, for an activity, a workout and both. Light: `#6d9f4b`, `#307209`, `#163f03`, darker with more done. Dark: `#608748`, `#76c246`, `#9bf961`, each one brighter **and** more vivid: a pale green for "both" looked washed out, not like the most. In the month all numbers on filled days have one colour: white in the light theme, `#0a1004` in the dark one. No colours from outside the palette (violet and brown were dropped) | agreed |
 | — under the squares | Only the legend of the colours, in small muted capitals like "SERIA" in a workout: "AKTYWNOŚĆ", "TRENING", "OBA" | agreed |
+| — periods | A month, 3 or 6 months (a year does not fit: squares of 5 px). A month is the last five weeks, a week under a week as in a calendar, over the whole width, so its days are wider than high; counted back from today, so that it is not empty on the first of the month. Tried and dropped: small squares on the left with the legend next to them (looked small and not aligned) | agreed, the look of the month may still change |
 | — the month | A window with the days laid out by weekday. Only days with something are filled, the rest are plain numbers; a ring on today. Under it only the counts, in the same small capitals: "13 TRENINGÓW", "4 AKTYWNOŚCI". They start exactly at the left edge of the card with the days. A day with both counts in both | agreed |
 | — its place | The top edge stays where it is for every month: with a window centred each time, the arrows would move under the finger whenever a month has one week more | proposed |
 | — what is counted | Every activity on its own: a day with two counts as 2 | proposed |
@@ -102,7 +103,20 @@ The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and
 | — history of the other exercises | From "Ustawienia" › "Ćwiczenia" › the exercise, a row "Historia i rekordy" opens the page with its chart, record and history | later, not part of "Postępy"; the row is proposed |
 | — every chart, also a small one | Has a scale of values with thin lines, and dates under it. The scale fits the results and does not start at zero | agreed |
 | — which exercise and period | Both chosen in "Ustawienia", not on the tab | agreed |
-| — the setting | "Ustawienia" › "Trening" › "Wykres ćwiczenia": "Okres" (3 months, 6 months, a year) and one exercise from the list, with the same search and filter of types as in "Ćwiczenia", without sorting. The chosen exercise is always the first on the list. Until something is chosen: 3 months and the exercise done most often | agreed |
+| — the setting | "Ustawienia" › "Trening" › "Wykresy": "Kalendarz treningów" with its own period, and "Wykres ćwiczenia": "Okres" (a month, 3 months, 6 months, a year) and one exercise from the list, with the same search and filter of types as in "Ćwiczenia", without sorting. The chosen exercise is always the first on the list. Until something is chosen: 3 months and the exercise done most often | agreed |
+
+### "Historia ćwiczenia"
+
+The page behind the chart of an exercise. Mockups: the private canvas "Historia ćwiczenia".
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Title | "Historia ćwiczenia" says what is being looked at; the name of the exercise is in the card, where a long one has room | agreed |
+| Period | Four tabs: "Miesiąc", "3 mies.", "6 mies.", "Rok", no arrows. Opens with the period from "Ustawienia"; a change here is only for this visit. A month has the dates of Mondays under the chart | agreed |
+| Head of the card | The change in percent and the last load, as on the card in "Postępy". A tap on the chart puts that workout there (load, repetitions, date) with a thin line on the chart, so nothing covers the line; a tap elsewhere goes back | agreed |
+| Record | One row under the chart: "REKORD 50 kg × 11", its date. No marks of records on the chart, only in the list | agreed |
+| "Treningi" | As many of the last workouts as end above the bottom bar, at least 2: "50 kg × 11, 10, 9", the name of the plan in small capitals. "Wszystkie (54)" at the heading, only when some are left out | agreed; at least 2 is proposed |
+| All workouts | A window with 6 rows on a page and the same height on every page. Under them small numbers "1 2 … 9", the open one only bold: arrows, a circle around the number and wide spacing were dropped, they drew the eye away from the workouts. All workouts ever, whatever the period. Coming back from a workout shows the same page | agreed |
 
 ## Buttons
 
