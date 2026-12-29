@@ -3291,6 +3291,21 @@ button.progress-card:active,
   padding-right: 64px;
 }
 
+/* iOS gives these a look and a width of their own: wider than the window, the text in the middle. */
+.well-field input:is([type='date'], [type='time']) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  appearance: none;
+  text-align: left;
+}
+
+.well-field input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
+
 .well-field .unit {
   position: absolute;
   right: 16px;
@@ -4991,12 +5006,6 @@ button.progress-card {
 .past-page .hour input {
   height: 48px;
   border-radius: 14px;
-  appearance: none;
-  text-align: left;
-}
-
-.hour input::-webkit-date-and-time-value {
-  text-align: left;
 }
 
 /* The phone shows an empty field, or dashes, in place of an hour. */
