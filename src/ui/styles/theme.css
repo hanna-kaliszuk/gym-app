@@ -1326,12 +1326,14 @@ h2 .muted {
 
 /* --- Postępy: summary ------------------------------------------------------ */
 
-.progress .kinds {
+.progress .kinds,
+.goal-page > .kinds {
   margin: 0 0 12px;
   padding: 3px;
 }
 
-.progress .kinds button {
+.progress .kinds button,
+.goal-page > .kinds button {
   min-height: var(--tap-min);
 }
 
@@ -4956,6 +4958,59 @@ button.progress-card {
   height: 18px;
   margin-right: -4px;
   color: var(--muted);
+}
+
+/* Ustawienia › „Cel i przypomnienia”. */
+.goal-page > .kinds {
+  margin-top: 4px;
+}
+
+.reminder {
+  padding-top: 20px;
+}
+
+.reminder .next {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.reminder .next b {
+  font-size: 1.625rem;
+  letter-spacing: -0.01em;
+  line-height: 32px;
+}
+
+.reminder .next span {
+  color: var(--muted);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.reminder .kinds {
+  margin-top: 24px;
+}
+
+.reminder .kinds button {
+  min-height: var(--tap-min);
+  font-size: var(--text-sm);
+}
+
+/* A low phone: both cards in view. */
+@media (max-height: 700px) {
+  .reminder {
+    padding-top: 16px;
+  }
+
+  .reminder .next {
+    margin-top: 10px;
+  }
+
+  .reminder .kinds {
+    margin-top: 16px;
+  }
 }
 
 /* Up to five rows with the lines between them, and the dots. */
