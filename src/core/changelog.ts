@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-30.1',
+    date: '2026-12-30',
+    changes: [
+      'New page „Ustawienia” › „Cel i przypomnienia”: set one goal for a body measurement, with its start, target and optional dates. Its chart in „Postępy” › „Ciało” will come in a later version.',
+      'There you also choose how often to measure and take photos, and see when the next time is.',
+      'The measurement „Ramię” is now called „Biceps”; its values stay. „Klatka” is removed together with its values.',
+    ],
+  },
+  {
     version: '2026-12-29.6',
     date: '2026-12-29',
     changes: [
