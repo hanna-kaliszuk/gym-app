@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, OneLineTitle, PencilIcon, PlayIcon } from './components';
+import { GoalQuestions } from './screens/GoalQuestions';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -133,7 +134,13 @@ export function App() {
         ) : tab === 'plans' ? (
           <PlanTab openPlan={newPlan} />
         ) : (
-          <ProgressScreen key={progressKey} />
+          <ProgressScreen
+            key={progressKey}
+            onSetGoal={() => {
+              open('settings');
+              setSettings('goal');
+            }}
+          />
         )}
       </main>
       {/* Not in a workout: only its own buttons there, and no way out before it ends. */}
@@ -155,8 +162,8 @@ export function App() {
       {starting && home && (
         <StartSheet home={home} onStarted={() => open('workout')} onOpenPlans={() => open('plans')} onClose={() => setStarting(false)} />
       )}
-      {/* Never during a workout, nor before it is known if one is waiting. */}
-      {updateReady && !updateLater && !onUpdatesPage && home && !inWorkout && <UpdateWindow onLater={() => setUpdateLater(true)} />}
+      {/* Never during a workout, nor before it is known if one is waiting; one window at a time. */}
+      {home && !inWorkout && (updateReady && !updateLater && !onUpdatesPage ? <UpdateWindow onLater={() => setUpdateLater(true)} /> : !starting && !wiped && <GoalQuestions />)}
     </TitleContext>
   );
 }

@@ -74,6 +74,21 @@ export function useKeyboardHeight(): number {
   return height;
 }
 
+/** Width (whole px) and height of an element, kept up to date; 0 before it is measured. */
+export function useSize(element: RefObject<HTMLElement | null>): { width: number; height: number } {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = element.current;
+    if (!el) return;
+    const measure = () => setSize({ width: Math.round(el.clientWidth), height: el.clientHeight });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  }, [element]);
+  return size;
+}
+
 /**
  * Height from the top of an element to the bar at the bottom; null before it is measured. For a page
  * that chooses its layout by what fits.

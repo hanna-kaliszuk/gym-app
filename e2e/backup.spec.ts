@@ -52,7 +52,7 @@ test('export → wiped app → import restores workouts, measurements and photos
 
   // A measurement and a photo
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
   await page.getByLabel('Waga ciała (kg)').fill('62,4');
   await page.getByRole('button', { name: 'Zapisz pomiary' }).click();
   await page.locator('input[type=file]').setInputFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, '#a55') });
@@ -114,7 +114,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await expect(p2.locator('.day-rows li', { hasText: 'Góra' })).toContainText('1 seria'); // workout history
   await p2.getByRole('button', { name: 'Zamknij' }).click();
   await expect(p2.getByRole('button', { name: 'Lat pulldown: ostatnio 40 kg' })).toBeVisible();
-  await p2.getByRole('tab', { name: 'Ciało' }).click();
+  await p2.getByRole('tab', { name: 'Pomiary' }).click();
   await expect(p2.locator('.metric-value').first()).toHaveText('62,4 kg');
   const thumb = p2.locator('.thumb img');
   await expect(thumb).toHaveCount(1);
@@ -213,7 +213,7 @@ test('all data can be deleted, only after typing the phrase', async ({ page }) =
   await page.getByRole('button', { name: 'Ćwiczenia', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Brak ćwiczeń' })).toBeVisible();
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
   await expect(page.getByLabel('Waga ciała (kg)')).toBeVisible(); // built in, not user data
 
   expect(errors).toEqual([]);

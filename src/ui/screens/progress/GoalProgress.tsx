@@ -1,0 +1,167 @@
+import type { ReactNode } from 'react';
+import { formatNumber, plural, useBodyGoal, type BodyGoalView, type Metric } from '../../../core';
+import { GoalChart } from '../../charts/GoalChart';
+import { dateOf, LONG_DATE } from '../../format';
+import { withUnit } from '../settings/GoalWindows';
+
+/** Postępy › „Cel”: the way to the one goal of the body, what is left and the pace. */
+export function GoalProgress({ onMeasure, onSetGoal }: { onMeasure: () => void; onSetGoal: () => void }) {
+  const data = useBodyGoal();
+  if (!data) return null;
+  const { goal, finished } = data;
+  const setGoal = goal ? 'Dokończ ustawianie' : 'Ustaw cel';
+
+  return (
+    <div className="goal-tab">
+      {goal?.view ? (
+        <>
+          <GoalCard metric={goal.metric} view={goal.view} />
+          <div className="goal-facts">
+            <Left view={goal.view} unit={goal.metric.unit} />
+            <Pace view={goal.view} unit={goal.metric.unit} />
+          </div>
+        </>
+      ) : finished ? (
+        <>
+          <GoalCard metric={finished.metric} view={finished.view} ended={finished.goal.reached ? 'Zrealizowany' : 'Zakończony'} />
+          <button className="btn action" onClick={onSetGoal}>
+            {goal ? setGoal : 'Ustaw nowy cel'}
+          </button>
+        </>
+      ) : goal?.missing === 'measurement' ? (
+        <Empty title="Dodaj pierwszy pomiar">Od niego zacznie się Twój cel: {goal.metric.name.toLowerCase()}.</Empty>
+      ) : (
+        <Empty
+          title={goal ? 'Cel nie jest gotowy' : 'Nie masz teraz celu'}
+          action={
+            <button className="btn action" onClick={onSetGoal}>
+              {setGoal}
+            </button>
+          }
+        >
+          {goal ? `${goal.metric.name}: brakuje wartości docelowej.` : 'Wybierz pomiar i\u00a0wartość, do której dążysz.'}
+        </Empty>
+      )}
+      <button className="btn raised measure" onClick={onMeasure}>
+        <RulerIcon />
+        Dodaj pomiary
+      </button>
+    </div>
+  );
+}
+
+/** `ended`: a goal of the past, paler. */
+function GoalCard({ metric, view, ended }: { metric: Metric; view: BodyGoalView; ended?: string }) {
+  const { start, target, now, percent, level, endDate } = view;
+  const label = [
+    `Wykres celu: ${metric.name.toLowerCase()}`,
+    now === null ? 'jeszcze bez pomiarów' : `teraz ${withUnit(now, metric)}`,
+    `start ${withUnit(start, metric)}`,
+    `cel ${withUnit(target, metric)}${endDate ? ` do ${LONG_DATE.format(dateOf(endDate))}` : ''}`,
+  ].join(', ');
+  return (
+    <section className={ended ? 'goal-card ended' : 'goal-card'} data-level={level} aria-label={`Cel: ${metric.name.toLowerCase()}`}>
+      {/* Another goal: the line draws itself again. */}
+      <GoalChart key={`${metric.id} ${start} ${target}`} view={view} unit={metric.unit} label={`${label}. Dotknij, aby zobaczyć pomiar.`} />
+      <h2>{metric.name}</h2>
+      <p className="percent">{percent}%</p>
+      {ended && <p className="ended-note">{ended}</p>}
+    </section>
+  );
+}
+
+const Amount = ({ children, unit }: { children: ReactNode; unit: string }) => (
+  <b>
+    {children}
+    <span>{unit}</span>
+  </b>
+);
+
+/** One for every 4% of the way. */
+const BARS = 25;
+
+function Left({ view: { left, late, level, percent }, unit }: { view: BodyGoalView; unit: string }) {
+  const title = late ? 'Po terminie' : 'Zostało';
+  const value = formatNumber(left.value);
+  const long = `${left.days ?? ''}${value}`.length > 5;
+  return (
+    <section className="goal-fact" data-level={level} aria-label={title}>
+      <h2>{title}</h2>
+      <p className={long ? 'amounts long' : 'amounts'}>
+        {left.days !== null && <Amount unit={plural(left.days, 'dzień', 'dni', 'dni')}>{left.days}</Amount>} <Amount unit={unit}>{value}</Amount>
+      </p>
+      <div className="goal-bars" aria-hidden="true">
+        {Array.from({ length: BARS }, (_, i) => (
+          <i key={i} className={i < Math.floor((percent * BARS) / 100) ? 'full' : ''} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Pace({ view: { pace, endDate }, unit }: { view: BodyGoalView; unit: string }) {
+  const value = pace.value === null ? null : `${pace.value < 0 ? '−' : ''}${formatNumber(Math.abs(pace.value))}`;
+  return (
+    <section className="goal-fact" data-level={pace.level ?? undefined} aria-label="Tempo na miesiąc">
+      <h2>Tempo na miesiąc</h2>
+      <div className="pace">
+        <p className={value && value.length > 3 ? 'long' : undefined}>
+          {value === null ? (
+            <>
+              <b aria-hidden="true">–</b>
+              <span className="visually-hidden">za mało pomiarów</span>
+            </>
+          ) : (
+            <Amount unit={unit}>{value}</Amount>
+          )}
+        </p>
+        {pace.part === null && endDate === null ? <p className="undated">bez daty celu</p> : <Dial part={pace.part} />}
+      </div>
+    </section>
+  );
+}
+
+const onArc = (part: number, r: number) => `${(38 - r * Math.cos(part * Math.PI)).toFixed(1)} ${(38 - r * Math.sin(part * Math.PI)).toFixed(1)}`;
+
+/** The right end is the pace that is needed. Without `part` there is nothing to show: no needle. */
+function Dial({ part }: { part: number | null }) {
+  return (
+    <svg
+      className="dial"
+      viewBox="0 0 76 44"
+      {...(part === null ? { 'aria-hidden': true } : { role: 'img', 'aria-label': part === 1 ? 'Tempo wystarcza' : `${Math.round(part * 100)}% potrzebnego tempa` })}
+    >
+      <path className="scale" d="M6 38A32 32 0 0 1 70 38" />
+      {part !== null && (
+        <>
+          {part > 0 && <path className="part" d={`M6 38A32 32 0 0 1 ${onArc(part, 32)}`} />}
+          <path className="needle" d={`M38 38L${onArc(part, 21)}`} />
+          <circle cx="38" cy="38" r="4.5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function Empty({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="goal-card no-goal">
+      <svg viewBox="0 0 88 88" aria-hidden="true">
+        <circle cx="44" cy="44" r="40" />
+        <circle cx="44" cy="44" r="25" />
+        <circle cx="44" cy="44" r="10" />
+      </svg>
+      <h2>{title}</h2>
+      <p>{children}</p>
+      {action}
+    </section>
+  );
+}
+
+function RulerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15.5 3.2l5.3 5.3L8.5 20.8l-5.3-5.3zM12.7 6l2 2M9.7 9l2.7 2.7M6.7 12l2 2" />
+    </svg>
+  );
+}

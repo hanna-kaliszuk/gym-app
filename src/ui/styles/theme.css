@@ -4963,6 +4963,550 @@ button.progress-card {
   color: var(--muted);
 }
 
+/* Postępy › „Cel”. */
+.progress > .kinds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* One screen: only the chart gives way, down to a height where it can still be read. */
+.goal-tab {
+  --fact: 104px;
+  --around: calc(222px + var(--fact)); /* the title, the tabs, the button, the gaps */
+  --goal-card: clamp(
+    var(--least, 250px),
+    calc(100dvh - env(safe-area-inset-top) - var(--top-edge) - var(--tab-bottom) - var(--tab-h) - var(--around)),
+    406px
+  );
+  font-variant-numeric: tabular-nums;
+}
+
+[data-level='1'] {
+  --level: var(--goal-1);
+}
+
+[data-level='2'] {
+  --level: var(--goal-2);
+}
+
+[data-level='3'] {
+  --level: var(--goal-3);
+}
+
+[data-level='4'] {
+  --level: var(--goal-4);
+}
+
+.goal-card,
+.goal-fact {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+
+.goal-card {
+  height: var(--goal-card);
+}
+
+.goal-card :is(h2, p) {
+  margin: 0;
+}
+
+.goal-card > :is(h2, .percent, .ended-note) {
+  position: absolute;
+  left: 16px;
+  pointer-events: none;
+}
+
+.goal-card > h2 {
+  top: 13px;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  letter-spacing: 0.05em;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.goal-card .percent {
+  top: 42px;
+  color: var(--level);
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 60px;
+}
+
+.goal-chart {
+  position: absolute;
+  inset: 0;
+}
+
+.goal-chart svg {
+  display: block;
+}
+
+.goal-chart .grid {
+  stroke: var(--surface-line);
+}
+
+.goal-chart .grid.base {
+  stroke: var(--border);
+}
+
+.goal-chart text {
+  fill: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.goal-chart .line {
+  fill: none;
+  stroke: var(--level);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5;
+  animation: goal-draw 0.7s 0.25s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+
+.goal-chart .fill {
+  animation: goal-show 0.5s 0.6s ease-out backwards;
+}
+
+.goal-chart .way {
+  fill: none;
+  stroke: var(--level);
+  stroke-dasharray: 0.1 9;
+  stroke-linecap: round;
+  stroke-width: 3;
+  animation: goal-show 0.4s 1s ease-out backwards;
+}
+
+.goal-chart .now {
+  fill: var(--level);
+  stroke: var(--goal-gap);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: goal-pop 0.3s 0.85s ease-out backwards;
+}
+
+.goal-chart .target {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: goal-beat 0.5s 1.3s ease-in-out;
+}
+
+.goal-chart .ring {
+  fill: var(--level);
+}
+
+.goal-chart .gap {
+  fill: var(--goal-gap);
+}
+
+.goal-chart .arrow {
+  animation: goal-show 0.3s 0.85s ease-out backwards;
+}
+
+.goal-chart .arrow path {
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-width: 2.8;
+}
+
+.goal-chart .arrow .edge {
+  stroke: var(--goal-gap);
+  stroke-width: 7;
+}
+
+.goal-chart b > span {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.goal-chart .target-value {
+  position: absolute;
+  font-size: 1.25rem;
+  line-height: 24px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.goal-chart .hit {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  outline: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.goal-chart .hit:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.goal-chart :is(.stem, .picked, .bubble) {
+  position: absolute;
+  z-index: 1; /* over the name and the percent */
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.goal-chart .stem {
+  width: 2px;
+  background: var(--muted);
+  opacity: 0.55;
+}
+
+.goal-chart .picked {
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--level);
+  border-radius: 50%;
+  background: var(--goal-gap);
+}
+
+.goal-chart .bubble {
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: var(--day);
+  box-shadow: var(--shadow-bubble);
+  white-space: nowrap;
+}
+
+.goal-chart .bubble > b {
+  display: block;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+  line-height: 28px;
+}
+
+.goal-chart .bubble > span {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+@keyframes goal-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes goal-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes goal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes goal-beat {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-chart svg * {
+    animation: none;
+  }
+}
+
+/* A goal of the past: paler, but its texts can still be read. */
+.goal-card.ended .goal-chart svg {
+  opacity: 0.5;
+}
+
+.goal-card.ended .percent {
+  color: var(--muted);
+}
+
+.goal-card .ended-note {
+  right: 16px;
+  left: auto;
+  top: 13px;
+  color: var(--text);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.goal-card.ended > h2 {
+  max-width: calc(100% - 140px);
+}
+
+/* No goal to show. */
+.goal-card.no-goal {
+  display: grid;
+  height: auto;
+  justify-items: center;
+  padding: 32px 16px 20px;
+  text-align: center;
+}
+
+.goal-card.no-goal svg {
+  width: 88px;
+  height: 88px;
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 3;
+}
+
+.goal-card.no-goal > h2 {
+  position: static;
+  max-width: none;
+  margin-top: 18px;
+  color: var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+
+.goal-card.no-goal p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.goal-card.no-goal .btn {
+  margin-top: 20px;
+}
+
+.goal-tab > .btn {
+  margin: 12px 0 0;
+}
+
+.goal-tab > .btn.measure {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  font-size: 1rem;
+}
+
+.measure svg {
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+
+.goal-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.goal-fact {
+  display: flex;
+  height: var(--fact);
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 16px 13px;
+}
+
+.goal-fact :is(h2, p) {
+  margin: 0;
+}
+
+.goal-fact h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.goal-fact b {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+.goal-fact b > span {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.goal-fact .amounts {
+  display: flex;
+  justify-content: space-between;
+}
+
+.goal-fact .long b {
+  font-size: 1.1875rem;
+}
+
+.goal-fact .long b > span {
+  margin-left: 3px;
+  font-size: 0.8125rem;
+}
+
+.goal-bars {
+  display: flex;
+  height: 16px;
+  justify-content: space-between;
+}
+
+.goal-bars i {
+  width: 3.6px;
+  flex: none;
+  border-radius: 1.8px;
+  box-shadow: inset 0 0 0 1.2px var(--level);
+}
+
+.goal-bars .full {
+  background: var(--level);
+}
+
+.goal-fact .pace {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.goal-fact .undated {
+  max-width: 70px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  text-align: right;
+}
+
+.dial {
+  flex: none;
+  width: 76px;
+  height: 44px;
+  margin-right: -4px;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.dial .scale {
+  stroke: var(--surface-line);
+  stroke-width: 9;
+}
+
+.dial .part {
+  stroke: var(--level);
+  stroke-width: 9;
+}
+
+.dial .needle {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.dial circle {
+  fill: var(--text);
+}
+
+/* Narrow phones: both amounts, and the longest title, in one line. */
+@media (max-width: 374px) {
+  .goal-fact {
+    padding-inline: 12px;
+  }
+
+  .goal-fact h2 {
+    font-size: var(--text-sm);
+  }
+
+  .goal-fact b {
+    font-size: 1.1875rem;
+  }
+
+  .goal-fact .long b {
+    font-size: 1rem;
+  }
+
+  .goal-bars i {
+    width: 3px;
+    box-shadow: inset 0 0 0 1px var(--level);
+  }
+
+  .goal-fact .dial {
+    width: 52px;
+    height: 30px;
+  }
+}
+
+@media (max-height: 700px) {
+  .goal-tab {
+    --fact: 92px;
+  }
+
+  .goal-fact {
+    padding-block: 9px 10px;
+  }
+
+  .goal-fact .dial {
+    width: 66px;
+    height: 38px;
+  }
+}
+
+/* It scrolls there anyway, so the chart keeps a height that can be read. */
+@media (max-height: 600px) {
+  .goal-tab {
+    --least: 270px;
+  }
+}
+
+/* Only for a screen reader. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* „Cel osiągnięty” */
+.goal-reached {
+  display: grid;
+  justify-items: center;
+}
+
+.window .goal-said {
+  margin: 4px 0 0;
+}
+
+.window .goal-reached + .goal-said {
+  text-align: center;
+}
+
+.window .goal-reached h2 {
+  margin: 14px 0 4px;
+}
+
 /* Ustawienia › „Cel i przypomnienia”. */
 .goal-page > .kinds {
   margin-top: 4px;

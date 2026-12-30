@@ -7,10 +7,10 @@ async function start(page: Page, day = new Date(2026, 11, 29, 12)) {
   await page.goto('/');
 }
 
-/** Written down in „Postępy” › „Ciało”. */
+/** Written down in „Postępy” › „Pomiary”. */
 async function measure(page: Page, date: string, values: Record<string, string>) {
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
   const form = page.locator('.card', { hasText: 'Dodaj pomiary' });
   await form.locator('input[type=date]').fill(date);
   for (const [name, value] of Object.entries(values)) await form.getByLabel(name).fill(value);
@@ -166,6 +166,7 @@ test('dates of a goal: errors, the start proposed from that day, „Bez daty”,
 
   await page.clock.setFixedTime(new Date(2027, 0, 6, 12));
   await page.reload();
+  await page.getByRole('button', { name: 'Zdecyduję później' }).click();
   await openPage(page);
   await expect(row(page, 'Data celu')).toHaveText('minęła 5 sty 2027');
 });
@@ -186,7 +187,7 @@ test('a goal can be ended or deleted, both ask first', async ({ page }) => {
   await page.getByRole('button', { name: 'Zakończ cel' }).click();
   const end = page.getByRole('alertdialog', { name: 'Zakończyć cel?' });
   await expect(end).toContainText('Udo: 68 cm, cel 85 cm. To 0% drogi.');
-  await expect(end).toContainText('Wykres zostanie w „Ciele” do następnego celu.');
+  await expect(end).toContainText('Wykres zostanie w „Postępy” › „Cel” do następnego celu.');
   await end.getByRole('button', { name: 'Anuluj' }).click();
   await expect(row(page, 'Cel')).toHaveText('85 cm');
   await page.getByRole('button', { name: 'Zakończ cel' }).click();
@@ -201,7 +202,7 @@ test('a goal can be ended or deleted, both ask first', async ({ page }) => {
   await expect(page.getByText('Zacznij od wybrania pomiaru.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Usuń cel' })).toHaveCount(0);
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
   await expect(page.locator('.metric-value')).toHaveText('68 cm'); // the measurements stay
 });
 
@@ -257,7 +258,7 @@ test('a wide font of the phone: the title stays on one line, so the page still f
 test('more than five measurements: the others on the next card, with the chosen one in view', async ({ page }) => {
   await start(page);
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
   await page.getByRole('button', { name: '+ Własny pomiar' }).click();
   await page.getByLabel('Nazwa pomiaru').fill('Łydka');
   await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
@@ -269,4 +270,178 @@ test('more than five measurements: the others on the next card, with the chosen 
   await expect(row(page, 'Pomiar')).toHaveText('Łydka');
   await row(page, 'Pomiar').click();
   await expect(page.getByRole('radio', { name: 'Łydka' })).toBeInViewport();
+});
+
+/** Puts a goal and its measurements straight into the database. */
+async function seed(page: Page, goal: object, values: Record<string, number>) {
+  await page.locator('.tabbar').waitFor();
+  await page.evaluate(
+    async ([goal, values]) => {
+      const open = indexedDB.open('gym-app');
+      const db: IDBDatabase = await new Promise((r) => (open.onsuccess = () => r(open.result)));
+      const tx = db.transaction(['settings', 'measurements'], 'readwrite');
+      const { metricId } = goal as { metricId: string };
+      for (const [date, value] of Object.entries(values)) tx.objectStore('measurements').put({ id: `${metricId}|${date}`, metricId, date, value });
+      tx.objectStore('settings').put({ key: 'bodyGoal', value: goal });
+      await new Promise((r) => (tx.oncomplete = r));
+      db.close();
+    },
+    [goal, values] as const,
+  );
+  await page.reload();
+}
+
+const GOAL = { metricId: 'thigh', start: 60, target: 85, startDate: '2026-07-06', endDate: '2027-07-05' };
+const VALUES = { '2026-07-06': 60, '2026-10-04': 66, '2026-12-18': 71, '2027-03-18': 77 };
+const MARCH = new Date(2027, 2, 18, 12);
+const openGoal = async (page: Page) => {
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Cel', exact: true }).click();
+};
+const chart = (page: Page) => page.getByRole('img', { name: /^Wykres celu/ });
+const fact = (page: Page, name: string) => page.getByRole('region', { name });
+
+test('„Cel”: percent, what is left, the pace; a touch on the chart', async ({ page }) => {
+  await start(page, MARCH);
+  await seed(page, GOAL, VALUES);
+  await openGoal(page);
+  const card = page.getByRole('region', { name: 'Cel: udo' });
+  await expect(card.locator('.percent')).toHaveText('68%');
+  await expect(card).toHaveAttribute('data-level', '3');
+  await expect(chart(page)).toHaveAccessibleName('Wykres celu: udo, teraz 77 cm, start 60 cm, cel 85 cm do 5 lipca 2027. Dotknij, aby zobaczyć pomiar.');
+  await expect(card.locator('.target-value')).toHaveText('85cm');
+  await expect(fact(page, 'Zostało').locator('b')).toHaveText(['109dni', '8cm']);
+  await expect(page.locator('.goal-bars .full')).toHaveCount(17);
+  await expect(fact(page, 'Tempo na miesiąc').locator('b')).toHaveText('2cm');
+  await expect(page.getByRole('img', { name: '91% potrzebnego tempa' })).toBeVisible();
+
+  // Nothing by itself; the same point again hides it, a finger moved sideways goes on
+  const bubble = page.locator('.goal-chart .bubble');
+  await expect(bubble).toHaveCount(0);
+  const box = (await chart(page).boundingBox())!;
+  const at = (x: number) => [box.x + x, box.y + box.height - 70] as const;
+  await page.mouse.click(...at(85));
+  await expect(bubble).toHaveText('66cm 4 paź 2026');
+  await page.mouse.click(...at(85));
+  await expect(bubble).toHaveCount(0);
+  await page.mouse.move(...at(20));
+  await page.mouse.down();
+  await expect(bubble).toHaveText('60cm 6 lip 2026');
+  await page.mouse.move(...at(205));
+  await expect(bubble).toHaveText('77cm 18 mar 2027');
+  await page.mouse.up();
+  const target = (await page.locator('.goal-chart .target').boundingBox())!;
+  await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
+  await expect(bubble).toHaveText('85cm 5 lip 2027');
+  await expect(card.locator('.target-value')).toHaveCount(0); // it is in the bubble
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(bubble).toHaveCount(0);
+  await chart(page).press('ArrowLeft');
+  await expect(bubble).toContainText('77cm');
+
+  await page.getByRole('button', { name: 'Dodaj pomiary' }).click();
+  await expect(page.getByRole('tab', { name: 'Pomiary' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Zapisz pomiary' })).toBeVisible();
+});
+
+test('„Cel” going down; it fits on one screen, also on a low one', async ({ page }) => {
+  await start(page, MARCH);
+  await seed(page, { ...GOAL, metricId: 'weight', start: 65, target: 58 }, { '2026-07-06': 65, '2026-12-18': 63, '2027-03-18': 64 });
+  await openGoal(page);
+  await expect(page.locator('.percent')).toHaveText('14%');
+  // Away from the target: below 0
+  await expect(fact(page, 'Tempo na miesiąc').locator('b')).toHaveText('−0,3kg');
+  await expect(fact(page, 'Tempo na miesiąc')).toHaveAttribute('data-level', '1');
+  for (const size of [{ width: 390, height: 844 }, { width: 390, height: 664 }, { width: 375, height: 667 }]) {
+    await page.setViewportSize(size);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    const button = (await page.getByRole('button', { name: 'Dodaj pomiary' }).boundingBox())!;
+    expect(button.y + button.height).toBeLessThan((await page.locator('.tabbar').boundingBox())!.y);
+  }
+});
+
+test('„Cel” without a goal, half set, without dates, and ended', async ({ page }) => {
+  await start(page);
+  await openGoal(page);
+  await expect(page.getByText('Nie masz teraz celu')).toBeVisible();
+  await page.getByRole('button', { name: 'Ustaw cel' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cel i przypomnienia');
+  await chooseMetric(page, 'Udo');
+  await openGoal(page);
+  await page.getByRole('button', { name: 'Dokończ ustawianie' }).click();
+  await row(page, 'Cel').click();
+  await page.getByLabel('Wpisz docelowy obwód (cm)').fill('85');
+  await save(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await openGoal(page);
+  await expect(page.getByText('Dodaj pierwszy pomiar')).toBeVisible();
+
+  await measure(page, '2026-12-21', { Udo: '68' });
+  await openGoal(page);
+  await expect(page.locator('.percent')).toHaveText('0%');
+  await expect(fact(page, 'Zostało').locator('b')).toHaveText(['17cm']);
+  await expect(fact(page, 'Tempo na miesiąc')).toContainText('bez daty celu');
+  await expect(fact(page, 'Tempo na miesiąc')).toContainText('za mało pomiarów');
+
+  await openPage(page);
+  await page.getByRole('button', { name: 'Zakończ cel' }).click();
+  await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
+  await openGoal(page);
+  await expect(page.getByRole('region', { name: 'Cel: udo' })).toContainText('Zakończony');
+  await expect(fact(page, 'Zostało')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ustaw nowy cel' }).click();
+  await expect(page.getByText('Zacznij od wybrania pomiaru.')).toBeVisible();
+});
+
+test('the goal is reached: asked once, after saving the measurement', async ({ page }) => {
+  await start(page, MARCH);
+  await seed(page, GOAL, VALUES);
+  await measure(page, '2027-03-18', { Udo: '85,5' });
+  const dialog = page.getByRole('alertdialog', { name: 'Cel osiągnięty' });
+  await expect(dialog).toContainText('Udo: 85,5 cm, cel 85 cm.');
+  await dialog.getByRole('button', { name: 'Jeszcze nie' }).click();
+  await expect(dialog).toHaveCount(0);
+  await openGoal(page);
+  await expect(page.locator('.percent')).toHaveText('100%');
+  await expect(page.locator('.goal-chart .arrow')).toHaveCount(1);
+  await expect(page.getByRole('img', { name: 'Tempo wystarcza' })).toBeVisible();
+  await page.reload();
+  await page.locator('.tabbar').waitFor();
+  await expect(dialog).toHaveCount(0);
+
+  // A corrected value, then reached once more: asked again
+  await measure(page, '2027-03-18', { Udo: '80' });
+  await measure(page, '2027-03-18', { Udo: '86' });
+  await dialog.getByRole('button', { name: 'Zakończ' }).click();
+  await expect(dialog).toHaveCount(0);
+  await openGoal(page);
+  await expect(page.getByRole('region', { name: 'Cel: udo' })).toContainText('Zrealizowany');
+});
+
+test('the date of the goal has passed: extend it, or decide later', async ({ page }) => {
+  await start(page, MARCH);
+  await seed(page, { ...GOAL, endDate: '2027-03-06' }, VALUES);
+  const dialog = page.getByRole('alertdialog', { name: 'Termin celu minął' });
+  await expect(dialog).toContainText('Udo: 77 cm, cel 85 cm do 6 mar 2027. To 68% drogi.');
+  await dialog.getByRole('button', { name: 'Przedłuż' }).click();
+  const date = page.getByRole('dialog', { name: 'Data celu' });
+  await save(page); // still the old one
+  await expect(date.getByRole('alert')).toHaveText('Data realizacji celu musi dotyczyć przyszłości');
+  await date.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(dialog).toBeVisible(); // nothing decided yet
+  await dialog.getByRole('button', { name: 'Przedłuż' }).click();
+  await date.getByLabel('Dzień').fill('2027-07-05');
+  await save(page);
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await openGoal(page);
+  await expect(fact(page, 'Zostało')).toContainText('109');
+
+  await seed(page, { ...GOAL, endDate: '2027-03-06' }, VALUES);
+  await dialog.getByRole('button', { name: 'Zdecyduję później' }).click();
+  await expect(dialog).toHaveCount(0);
+  await openGoal(page);
+  await expect(fact(page, 'Po terminie').locator('b')).toHaveText(['12dni', '8cm']);
+  await page.reload();
+  await page.locator('.tabbar').waitFor();
+  await expect(dialog).toHaveCount(0);
 });

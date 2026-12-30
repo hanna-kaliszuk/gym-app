@@ -5,23 +5,25 @@ import { BodyProgress } from './progress/BodyProgress';
 import { CalendarCard } from './progress/CalendarCard';
 import type { CalendarView } from './progress/CalendarWindow';
 import { ExerciseChartCard } from './progress/ExerciseChartCard';
+import { GoalProgress } from './progress/GoalProgress';
 import { GoalTiles } from './progress/GoalTiles';
 import { HistoryPages, historyPageName, type HistoryPage } from './progress/HistoryPages';
 import { PastWorkout } from './progress/PastWorkout';
 import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
 
-type Section = 'training' | 'body';
+type Section = 'training' | 'goal' | 'measurements';
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'training', label: 'Trening' },
-  { id: 'body', label: 'Ciało' },
+  { id: 'goal', label: 'Cel' },
+  { id: 'measurements', label: 'Pomiary' },
 ];
 
-/** Opened from a day or from „Ciało”; from them there is only a way back. */
+/** Opened from a day or from „Pomiary”; from them there is only a way back. */
 type OtherPage = { kind: 'past'; planId: string; date: string } | { kind: 'photo'; id: string };
 
-/** Postępy: workouts and exercises in one tab, body measurements and photos in the other. */
-export function ProgressScreen() {
+/** Postępy: workouts and exercises, the goal of the body, and its measurements with photos. */
+export function ProgressScreen({ onSetGoal }: { onSetGoal: () => void }) {
   const [section, setSection] = useState<Section>('training');
   // Kept here so that coming back from a workout shows the same view.
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
@@ -53,6 +55,14 @@ export function ProgressScreen() {
           <GoalTiles />
           <ExerciseChartCard onOpen={openExercise} />
         </>
+      ) : section === 'goal' ? (
+        <GoalProgress
+          onSetGoal={onSetGoal}
+          onMeasure={() => {
+            setSection('measurements');
+            window.scrollTo(0, 0);
+          }}
+        />
       ) : (
         <>
           <BodyProgress />

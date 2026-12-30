@@ -450,7 +450,7 @@ test('body measurements: add, replace on same day, chart, custom metric', async 
   await page.clock.install({ time: new Date(2027, 0, 4, 9, 0, 0) });
   await page.goto('/');
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
 
   const form = page.locator('.card', { hasText: 'Dodaj pomiary' });
   const date = form.locator('input[type=date]');
@@ -484,7 +484,7 @@ test('body measurements: add, replace on same day, chart, custom metric', async 
 
   await page.reload();
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
   await expect(weight.locator('.metric-value')).toHaveText('61,8 kg');
   expect(errors).toEqual([]);
 });
@@ -511,7 +511,7 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
   await page.clock.install({ time: new Date(2027, 4, 1, 9, 0, 0) }); // 1 May 2027
   await page.goto('/');
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Ciało' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
 
   const add = page.locator('.card', { hasText: 'Dodaj zdjęcie' });
   const file = add.locator('input[type=file]');

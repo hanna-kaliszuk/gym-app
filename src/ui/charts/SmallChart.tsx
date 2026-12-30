@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { formatNumber, type ExerciseChartPoint } from '../../core';
+import { useSize } from '../hooks';
 import { linear, nearestIndex, roomyTicks } from './scale';
 
 const TOP = 8;
@@ -74,16 +75,7 @@ export function SmallChart({
   record?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setSize({ width: Math.round(el.clientWidth), height: el.clientHeight });
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    measure();
-    return () => observer.disconnect();
-  }, []);
+  const { width, height } = useSize(ref);
   const fill = useId();
   const bottom = height - NAMES;
   const now = Date.now();

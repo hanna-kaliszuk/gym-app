@@ -128,7 +128,7 @@ export function FinishGoal({ metric, view: { now, target, percent }, onFinish, o
             ? `${metric.name}: cel ${withUnit(target, metric)}, jeszcze bez pomiarów.`
             : `${metric.name}: ${withUnit(now, metric)}, cel ${withUnit(target, metric)}. To ${percent}% drogi.`}
         </span>
-        Wykres zostanie w&nbsp;„Ciele” do następnego celu. Pomiary się nie zmienią.
+        Wykres zostanie w&nbsp;„Postępy” › „Cel” do następnego celu. Pomiary się nie zmienią.
       </p>
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
