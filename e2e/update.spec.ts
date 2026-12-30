@@ -208,7 +208,9 @@ test('a half-published update (old start page) is refused — the app keeps work
   site.stale = oldStart.replace(`assets/${entry}`, 'assets/index-next.js');
   await page.getByRole('button', { name: 'Ustawienia' }).click();
   await page.getByRole('button', { name: /^Aktualizacje/ }).click();
-  await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click();
+  // After the reload the browser also looks for a new version by itself. When it is first, the
+  // page already offers it and this button is gone.
+  await card.getByRole('button', { name: 'Sprawdź aktualizacje' }).click({ timeout: 5000 }).catch(() => {});
   await expect(card.getByText('Dostępna nowa wersja')).toBeVisible();
   await Promise.all([page.waitForEvent('load'), card.getByRole('button', { name: 'Zaktualizuj' }).click()]);
   await expect.poll(() => cacheNames(page), { timeout: 15_000 }).toBe('gym-app-test-new');
