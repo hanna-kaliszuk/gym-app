@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-30.2',
+    date: '2026-12-30',
+    changes: [
+      '„Postępy” has three tabs: „Trening”, „Cel” and „Pomiary”. „Pomiary” is the former „Ciało”.',
+      'New tab „Cel”: how much of the goal is done, a chart of the way to the target, what is left, and the pace of the last three months against the one that is needed.',
+      'Tap the chart to see a measurement with its date; move your finger sideways to go through them. Tap the target to see its value and date.',
+      'The app tells you when the goal is reached and when its date has passed: end the goal, extend it, or decide later.',
+    ],
+  },
+  {
     version: '2026-12-30.1',
     date: '2026-12-30',
     changes: [

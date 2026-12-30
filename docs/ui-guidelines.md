@@ -73,7 +73,7 @@ The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and
 
 | What | Rule | Status |
 | --- | --- | --- |
-| Tabs | "Trening" and "Ciało" (the look of `.kinds`) | agreed |
+| Tabs | "Trening", "Cel" and "Pomiary" (the look of `.kinds`) | agreed |
 | Calendar, at first glance | A card "Treningi" with small squares only: one column per week, one row per day of the week, 3 months (14 weeks) at first; the period is chosen in "Ustawienia". No numbers, no frames, no count of workouts per week. The whole card opens the month | agreed |
 | — colours | Three shades of green, for an activity, a workout and both. Light: `#6d9f4b`, `#307209`, `#163f03`, darker with more done. Dark: `#5c8829`, `#7ebd30`, `#b4ff61`: one hue (OKLCH 131°), brighter with more done, with even steps (contrast 1.84 and 1.89 between neighbours). Dropped: `#608748`, `#76c246`, `#9bf961` (minty, a workout hard to tell from "both"), and olive, green and lime (easy to tell apart, but not one colour). In the month all numbers on filled days have one colour: white in the light theme, `#0a1004` in the dark one. No colours from outside the palette (violet and brown were dropped) | agreed |
 | — under the squares | Only the legend of the colours, in small muted capitals like "SERIA" in a workout: "AKTYWNOŚĆ", "TRENING", "OBA" | agreed |
@@ -144,6 +144,28 @@ One finished workout, opened from the calendar or from the history of an exercis
 | The pencil over the top card | A window "Data i czas" with two small fields next to their names: "Data" and "Czas trwania" in minutes. At every workout, also one added later without a time. "Anuluj" with something changed asks, as at the sets | agreed |
 | "Usuń trening" | Flat and neutral, always in view under the cards; asks first | agreed |
 | Going back | Always to the page it was opened from, as it was: the same card, period and window | agreed |
+
+## "Postępy": tab "Cel"
+
+The way to the one goal of the body, set in "Ustawienia". Mockup: the private canvas, page "Postępy: Ciało", boards 1 and 3. "Pomiary" still has the old look of "Ciało".
+
+| What | Rule | Status |
+| --- | --- | --- |
+| The goal card | Neutral like the other cards; colour only in the percent, the line with its fill, and the target. The name in muted capitals, under it the percent (56 px). No present value, no table of start and goal, no plus, no arrow | agreed |
+| — colour by what is done | `--goal-1` brick under 25%, `--goal-2` ochre from 25%, `--goal-3` olive from 50%, `--goal-4` green from 75% | agreed |
+| — the chart | From the line of the texts to the target: a line of 5 px with a fill between it and the start, a full dot at the latest measurement, then only dots. The target (rings) stands at its value and date, its value over it. Round values on the right, months under it, the year where it changes. At 100% an arrow in the target | agreed |
+| — on opening | The line draws itself, then the fill, the dot, the dots and the target. Nothing moves with reduced motion | agreed |
+| — a touch | A bubble with the value and the date of the nearest measurement, a vertical line and a ringed dot; a finger moved sideways goes through them; the same point again, or a tap elsewhere, hides it. On the target: its value and date, in place of the label. Never on the line, nothing by itself on opening | agreed |
+| — without an end date | The measured part takes two thirds, the target stands at the right; its bubble says "bez daty" | agreed |
+| — after the end date | The target stays at its date, without the dots | proposed |
+| "Zostało" | Days on the left, cm or kg on the right, under them always 25 bars, one for every 4% of the way, in the colour of the goal. After the date the title is "Po terminie", with the days since then. Without a date only the cm or kg | agreed |
+| "Tempo na miesiąc" | The change in a month, from the last 3 months, and a dial whose right end is the pace that is needed; that figure is not shown. Brick under 50% of it, ochre from 50%, olive from 80%, green from 95%. Towards the goal without a sign, away from it with a minus, brick and the needle at the left end | agreed |
+| — too little to tell | "–" and an empty dial, when the values are less than 14 days apart. After the date the dial is empty; without a date "bez daty celu" in its place; a goal that is reached has it full and green | agreed |
+| "Dodaj pomiary" | Over the whole width; for now it leads to "Pomiary" | agreed |
+| No goal | A hollow target, "Nie masz teraz celu", "Ustaw cel" (orange), which opens the page in "Ustawienia". Only the measurement chosen: "Dokończ ustawianie". No start and nothing measured: "Dodaj pierwszy pomiar" | agreed |
+| An ended goal | The chart paler, the percent muted, "Zrealizowany" or "Zakończony" in the corner, and "Ustaw nowy cel" in place of the tiles | agreed |
+| Windows | "Cel osiągnięty" right after the measurement is saved ("Jeszcze nie", "Zakończ" orange); "Termin celu minął" when the app is opened ("Zakończ", "Przedłuż" orange, the cross = decide later). Each asks once, never during a workout or together with the window about a new version | agreed |
+| One screen | Only the chart gives way (406 px, down to 250); on low phones the tiles are 92 px. Only the smallest phones (568 px) scroll | agreed |
 
 ## "Ustawienia" › "Cel i przypomnienia"
 
