@@ -5,7 +5,7 @@ import { archiveMetric, createMetric, deleteMeasurement, saveMeasurement } from 
 import * as store from '../src/core/db/bodyGoal';
 import { GymDB } from '../src/core/db/db';
 import type { Measurement } from '../src/core/db/types';
-import { changeSince, finishedView, goalPercent, goalQuestion, goalView, isGoalNews, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
+import { changeSince, finishedView, goalLevel, goalPercent, goalQuestion, goalView, isGoalNews, paceLevel, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
 import { reminderState } from '../src/core/domain/bodyReminders';
 import { daysBetween, daysLater } from '../src/core/domain/dates';
 
@@ -71,6 +71,52 @@ describe('progress of a goal', () => {
     expect(finishedView(done, series(['2026-12-20', 85], ['2027-01-10', 70]), 3)).toMatchObject({ now: 85, percent: 100, reached: true });
     expect(['2026-12-29', '2026-12-31', '2027-01-01'].map((d) => isGoalNews(done, d))).toEqual([true, true, false]);
     expect(isGoalNews({ ...done, reached: false }, '2026-12-29')).toBe(false);
+  });
+});
+
+describe('what is left, and the pace', () => {
+  const at = (today: string, over: Partial<BodyGoal>, ...values: [string, number][]) => goalView(goal(over), series(...values), 3, today)!;
+
+  it('levels of the goal and of the pace', () => {
+    expect([0, 24, 25, 49, 50, 74, 75, 100].map(goalLevel)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+    expect([0, 0.49, 0.5, 0.79, 0.8, 0.94, 0.95, 1].map(paceLevel)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+  });
+
+  it('as in the mockup: 109 days and 8 cm left, 2 cm a month is 91% of what is needed', () => {
+    const v = at('2027-03-18', {}, ['2026-10-04', 66], ['2026-12-18', 71], ['2027-03-18', 77]);
+    expect(v).toMatchObject({ percent: 68, level: 3, left: { days: 109, value: 8 }, pace: { value: 2, part: 0.91, level: 3 } });
+  });
+
+  it('down: towards the target is above 0, away from it below', () => {
+    const down = { start: 65, target: 60 };
+    expect(at(TODAY, down, ['2026-09-29', 65], [TODAY, 62])).toMatchObject({ left: { value: 2 }, pace: { value: 1, part: 1, level: 4 } });
+    expect(at(TODAY, down, ['2026-09-29', 64], [TODAY, 67])).toMatchObject({ percent: 0, level: 1, left: { value: 7 }, pace: { value: -1, part: 0, level: 1 } });
+    expect(Object.is(at(TODAY, down, ['2026-09-29', 64], [TODAY, 64]).pace.value, 0)).toBe(true); // not -0
+  });
+
+  it('the pace by the real time between values, from 14 days on, and only a fresh one', () => {
+    const pace = (over: Partial<BodyGoal>, ...values: [string, number][]) => at(TODAY, over, ...values).pace.value;
+    const undated = { startDate: null };
+    expect(pace(undated, ['2026-11-29', 60], [TODAY, 62])).toBe(2); // a month
+    expect(pace(undated, ['2026-06-29', 60], [TODAY, 66])).toBe(1); // half a year without a value between
+    expect(pace(undated, ['2026-12-16', 60], [TODAY, 62])).toBeNull(); // 13 days
+    expect(pace(undated, ['2026-12-15', 60], [TODAY, 62])).not.toBeNull();
+    expect(pace(undated, [TODAY, 62])).toBeNull();
+    expect(pace(undated)).toBeNull();
+    expect(pace(undated, ['2026-06-01', 60], ['2026-08-01', 66])).toBeNull(); // nothing in the last 3 months
+    // From before the start date nothing counts; the start itself does.
+    expect(pace({ startDate: '2026-11-29' }, ['2026-10-01', 40], [TODAY, 62])).toBe(2);
+    expect(pace({ startDate: '2026-12-20' }, ['2026-10-01', 40], [TODAY, 62])).toBeNull();
+  });
+
+  it('reached, late, without an end date, on the last day', () => {
+    const values: [string, number][] = [['2026-09-29', 70], [TODAY, 76]];
+    expect(at(TODAY, { target: 75 }, ...values)).toMatchObject({ left: { days: 188, value: 0 }, pace: { part: 1, level: 4 } });
+    expect(at(TODAY, { target: 75, endDate: '2026-12-01' }, ...values)).toMatchObject({ late: false, left: { days: null, value: 0 } });
+    expect(at(TODAY, { endDate: '2026-12-17' }, ...values)).toMatchObject({ late: true, left: { days: 12, value: 9 }, pace: { value: 2, part: null, level: null } });
+    expect(at(TODAY, { endDate: null }, ...values)).toMatchObject({ left: { days: null, value: 9 }, pace: { value: 2, part: null, level: null } });
+    expect(at(TODAY, { endDate: TODAY }, ...values)).toMatchObject({ late: false, left: { days: 0 }, pace: { level: 1 } });
+    expect(at(TODAY, {})).toMatchObject({ left: { value: 25 }, pace: { value: null, part: null } }); // not measured yet
   });
 });
 

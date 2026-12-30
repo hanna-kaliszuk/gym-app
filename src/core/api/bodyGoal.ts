@@ -18,8 +18,8 @@ import { dateKey } from '../domain/dates';
 import { parseNumber } from '../domain/numbers';
 
 export interface BodyGoalData {
-  /** The goal being set or followed; `view` is null until it has a target and a start. */
-  goal: { metric: Metric; settings: BodyGoal; view: BodyGoalView | null } | null;
+  /** The goal being set or followed; `view` is null until it has a target and a start, and `missing` says which one has to come. */
+  goal: { metric: Metric; settings: BodyGoal; view: BodyGoalView | null; missing: 'target' | 'measurement' | null } | null;
   /** The last goal, already ended: for its paler chart. Null once a new goal is set. */
   finished: { metric: Metric; goal: FinishedBodyGoal; view: BodyGoalView } | null;
   /** What to ask in a window now, if anything. */
@@ -46,7 +46,7 @@ export function useBodyGoal(): BodyGoalData | undefined {
   const view = goal && own ? goalView(goal, own.series, months, today) : null;
   const lastView = last && lastOwn ? finishedView(last, lastOwn.series, months) : null;
   return {
-    goal: goal && own ? { metric: own.metric, settings: goal, view } : null,
+    goal: goal && own ? { metric: own.metric, settings: goal, view, missing: view ? null : goal.target !== null && goal.start === null && own.series.length === 0 ? 'measurement' : 'target' } : null,
     finished: last && lastOwn && lastView ? { metric: lastOwn.metric, goal: last, view: lastView } : null,
     question: goal && goalQuestion(goal, view),
     news: last !== null && lastView !== null && isGoalNews(last, today),
