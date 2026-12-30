@@ -242,6 +242,18 @@ test('the period of the chart: without a start date only, as a card or, on a low
   await expect(page.getByRole('dialog')).toContainText('Zmiana i wykres: z ostatniego roku.');
 });
 
+test('a wide font of the phone: the title stays on one line, so the page still fits', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await start(page);
+  await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
+  await openPage(page);
+  await chooseMetric(page, 'Udo');
+  await expect(page.getByRole('button', { name: 'Usuń cel' })).toBeVisible();
+  const title = page.getByRole('heading', { level: 1 });
+  expect((await title.boundingBox())!.height).toBeLessThan(45);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+});
+
 test('more than five measurements: the others on the next card, with the chosen one in view', async ({ page }) => {
   await start(page);
   await tab(page, 'Postępy');

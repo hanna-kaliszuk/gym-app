@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, PencilIcon, PlayIcon } from './components';
+import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, OneLineTitle, PencilIcon, PlayIcon } from './components';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -81,7 +81,11 @@ export function App() {
       <main className="app">
         <header className="topbar">
           <div className="title-line">
-            <h1>{inWorkout ? 'Trening' : (pageTitle?.title ?? (tab === 'settings' ? settingsTitle(settings) : TITLES[tab]))}</h1>
+            {inWorkout || pageTitle ? (
+              <h1>{inWorkout ? 'Trening' : pageTitle?.title}</h1>
+            ) : (
+              <OneLineTitle>{tab === 'settings' ? settingsTitle(settings) : TITLES[tab]}</OneLineTitle>
+            )}
             {!inWorkout && pageTitle?.onRename && (
               <button className="icon-btn" aria-label="Zmień nazwę" onClick={pageTitle.onRename}>
                 <PencilIcon />

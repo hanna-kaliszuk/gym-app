@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type InputHTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type InputHTMLAttributes } from 'react';
 import { WEEKDAY_NAMES, type Weekday } from '../core';
 import { useKeyboardHeight } from './hooks';
 
@@ -433,4 +433,29 @@ export function Dialog({
       <div className="dialog-body">{children}</div>
     </dialog>
   );
+}
+
+/**
+ * A title of the app itself (not a name typed by the user) stays on one line: with a wide font of
+ * the phone it gets smaller instead of taking the height that the page has counted on.
+ */
+export function OneLineTitle({ children }: { children: string }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const h1 = title.current;
+      if (!h1) return;
+      h1.style.fontSize = '';
+      h1.style.whiteSpace = 'nowrap';
+      const size = parseFloat(getComputedStyle(h1).fontSize);
+      // Rounded widths: without the 1 px the last letter could still go to the next line.
+      const smaller = h1.scrollWidth > h1.clientWidth ? Math.floor((size * (h1.clientWidth - 1)) / h1.scrollWidth) : size;
+      if (smaller < size) h1.style.fontSize = `${Math.max(20, smaller)}px`;
+      if (smaller < 20) h1.style.whiteSpace = '';
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [children]);
+  return <h1 ref={title}>{children}</h1>;
 }
