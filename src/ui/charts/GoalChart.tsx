@@ -67,8 +67,8 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
   const marks = timeMarks(dateOf(view.from), dateOf(view.to), today - LEFT);
 
   const path = `M${line.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}`;
-  const highest = Math.min(y(start), ...line.map((p) => p.y));
-  const lowest = Math.max(y(start), ...line.map((p) => p.y));
+  // Up or down, the line stands on the bottom of the chart: a fill hanging from the start looked upside down.
+  const highest = Math.min(...line.map((p) => p.y), bottom - 1);
   // From the edge of the dot to the edge of the target.
   const far = Math.hypot(goal.x - now.x, goal.y - now.y);
   const between = (px: number) => `${(now.x + ((goal.x - now.x) * px) / far).toFixed(1)} ${(now.y + ((goal.y - now.y) * px) / far).toFixed(1)}`;
@@ -119,23 +119,23 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
         <>
           <svg width={width} height={height} aria-hidden="true">
             <defs>
-              <linearGradient id={`${id}fill`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={highest} y2={Math.max(lowest, highest + 1)}>
-                <stop offset="0" stopColor="var(--level)" stopOpacity={up ? 0.5 : 0.12} />
-                <stop offset="1" stopColor="var(--level)" stopOpacity={up ? 0.1 : 0.5} />
+              <linearGradient id={`${id}fill`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={highest} y2={bottom}>
+                <stop offset="0" stopColor="var(--level)" stopOpacity="0.5" />
+                <stop offset="1" stopColor="var(--level)" stopOpacity="0.1" />
               </linearGradient>
               <filter id={`${id}shadow`} x="-40%" y="-40%" width="180%" height="190%">
                 <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#28140a" floodOpacity="0.28" />
               </filter>
             </defs>
-            <path className="grid" d={`M${LEFT} ${bottom}H${gridEnd}`} />
             {scale.map((t) => (
               <g key={t}>
-                <path className={t === start ? 'grid base' : 'grid'} d={`M${LEFT} ${y(t).toFixed(1)}H${gridEnd}`} />
+                <path className="grid" d={`M${LEFT} ${y(t).toFixed(1)}H${gridEnd}`} />
                 <text x={right} y={y(t) + 4.5} textAnchor="end">
                   {formatNumber(t)}
                 </text>
               </g>
             ))}
+            <path className="grid base" d={`M${LEFT} ${bottom}H${gridEnd}`} />
             {marks.map((m) => {
               const place = m.first ? LEFT : time(m.date.getTime());
               return (
@@ -147,7 +147,7 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
                 </g>
               );
             })}
-            {line.length > 1 && <path className="fill" d={`${path}V${y(start)}H${line[0]!.x}Z`} fill={`url(#${id}fill)`} />}
+            {line.length > 1 && <path className="fill" d={`${path}V${bottom}H${line[0]!.x}Z`} fill={`url(#${id}fill)`} />}
             {way && <path className="way" d={way} />}
             {line.length > 1 && <path className="line" pathLength="1" d={path} />}
             <circle className="now" cx={now.x} cy={now.y} r="9" />

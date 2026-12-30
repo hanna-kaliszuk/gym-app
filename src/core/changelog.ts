@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-30.3',
+    date: '2026-12-30',
+    changes: ['The chart of a goal to lose no longer looks upside down: its fill is under the line, as with a goal to gain.'],
+  },
+  {
     version: '2026-12-30.2',
     date: '2026-12-30',
     changes: [
