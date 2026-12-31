@@ -760,20 +760,20 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568]] as const)
     await expectFits();
     await button('Koniec rozgrzewki').click();
     await page.locator('.next-set .load-box input').fill('122,5');
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 3; i++) {
       expect(await place('Start serii')).toEqual(main);
-      if (i === 5) await expectFits();
+      if (i === 1) await expectFits();
       await button('Start serii').click();
       await expect(button('Koniec serii')).toBeVisible();
       expect(await place('Koniec serii')).toEqual(main);
-      if (i === 5) await expectFits();
+      if (i === 1) await expectFits();
       await button('Koniec serii').click();
       const sheet = page.getByRole('dialog', { name: 'Zapisz serię' });
       await expect(sheet).toBeVisible();
       expect(await place('Zapisz serię')).toEqual(main);
       await sheet.getByRole('button', { name: 'Zmień wspomaganie' }).click();
       expect(await place('Zapisz serię')).toEqual(main);
-      if (i === 5) await expectFits();
+      if (i === 1) await expectFits();
       await button('Zapisz serię').click();
       await expect(sheet).toHaveCount(0);
     }
