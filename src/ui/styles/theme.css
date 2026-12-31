@@ -437,7 +437,7 @@ h2 .muted {
   margin: 0;
   overflow: hidden;
   font-size: 1rem;
-  line-height: 28px;
+  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -445,6 +445,7 @@ h2 .muted {
 .next-line .caps {
   margin-right: 4px;
   font-size: var(--text-xs);
+  line-height: 1;
 }
 
 .main-row,
@@ -654,68 +655,9 @@ h2 .muted {
   margin-bottom: 6px;
 }
 
-/* A set just done: the load and the result are two boxes in the window. */
-.entry .box {
-  margin-bottom: 8px;
-  padding: 10px 16px;
-  border-radius: var(--radius-control);
-  background: var(--bg);
-}
-
-.entry .box .field {
-  margin-bottom: 0;
-}
-
-.entry .box strong {
-  font-weight: 700;
-}
-
-.entry .box .entry-line {
-  min-height: 28px;
-}
-
-.entry .main-row {
-  margin-top: 12px;
-}
-
-.entry .main-row .btn {
-  flex: 1;
-}
-
-.entry .main-row .btn:first-child {
-  flex: 2;
-}
-
 /* Locked only for a moment: no flicker. */
 .entry .btn:disabled {
   opacity: 1;
-}
-
-/* The tap area of the pencil is bigger than the line: it reaches into the edges of the box. */
-.load-line .link {
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  min-height: var(--tap-min);
-  margin: -8px -12px -8px 0;
-  padding: 0;
-}
-
-.load-line .pencil {
-  width: 22px;
-  height: 22px;
-  color: var(--text);
-}
-
-.entry .last-time {
-  font-size: var(--text-label);
-  font-weight: 400;
-  color: var(--muted);
-}
-
-.entry .last-time strong {
-  font-weight: 600;
-  color: var(--text);
 }
 
 .entry .entry-line .muted {
@@ -818,14 +760,16 @@ h2 .muted {
   color: var(--muted);
 }
 
+/* Windows of a workout and the one for starting it: from the bottom, near the thumb, with the look of the other windows. */
 .sheet {
   width: 100%;
   max-width: none;
   margin: auto 0 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius) var(--radius) 0 0;
-  background: var(--card);
+  border-radius: 28px 28px 0 0;
+  background: var(--bg);
+  box-shadow: var(--window-edge);
   color: var(--text);
 }
 
@@ -868,17 +812,156 @@ h2 .muted {
 }
 
 .sheet .dialog-body {
-  padding: 20px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 16px)
-    calc(env(safe-area-inset-left) + 16px);
+  padding: 20px calc(env(safe-area-inset-right) + 16px) max(16px, env(safe-area-inset-bottom)) calc(env(safe-area-inset-left) + 16px);
+}
+
+.workout > .sheet {
+  max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+}
+
+/* With a lot in it, the middle scrolls: the title and the buttons stay. */
+.workout > .sheet[open] {
+  display: flex;
+}
+
+.workout > .sheet > .dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: var(--dock-bottom);
+}
+
+/* As wide as the window, and 20 px lower than its last card: room for the shadows. */
+.sheet-scroll {
+  min-height: 0;
+  margin: 0 -16px -4px;
+  padding: 0 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet-scroll ~ * {
+  position: relative; /* over the room for the shadows */
+}
+
+.workout > .sheet .btn {
+  flex: none;
+}
+
+.workout > .sheet .btn.low {
+  margin-top: 12px;
 }
 
 .sheet h2 {
-  margin: 0 0 12px;
-  font-size: var(--text-lg);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-size: var(--text-xl);
+  line-height: 27px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
-.sheet h2:has(+ p.muted) {
-  margin-bottom: 0;
+.sheet h2 > .caps {
+  flex: none;
+  font-size: var(--text-sm);
+  letter-spacing: 0.06em;
+  line-height: 19px;
+}
+
+.sheet-card {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+
+/* A set: its load over its result. */
+.set-window > div {
+  padding: 13px 16px 16px;
+}
+
+.set-window > div:first-child {
+  padding-bottom: 14px;
+  border-bottom: 1.5px solid var(--surface-line);
+}
+
+.set-window > div:first-child:has(.load-line) {
+  padding-bottom: 13px;
+}
+
+.set-window .entry-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 24px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.set-window .entry-line strong {
+  margin-left: 4px;
+  font-weight: 700;
+}
+
+.set-window .entry-line .error {
+  font-size: var(--text-label);
+}
+
+.set-window :is(.load-field, .value-row) {
+  margin-top: 8px;
+}
+
+.set-window .load-field {
+  gap: 10px;
+}
+
+.load-box:has([aria-invalid='true']) {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+/* The tap area of the pencil is bigger than the line: it reaches into the edges of the card. */
+.load-line .link {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  min-height: var(--tap-min);
+  margin: -10px -14px -10px 0;
+  padding: 0;
+}
+
+.load-line .pencil {
+  width: 20px;
+  height: 20px;
+  color: var(--text);
+}
+
+.set-window .value-row > * {
+  height: 46px;
+  border: 0;
+  background: var(--surface-button);
+  box-shadow: 0 1px 4px rgba(88, 54, 30, 0.22);
+}
+
+.set-window .value-row input {
+  /* The line says that it can be typed into, for a number outside the row. */
+  background: linear-gradient(currentcolor, currentcolor) center bottom 6px / 20px 2px no-repeat, var(--action);
+  box-shadow: none;
+}
+
+.set-window .value-row input[aria-invalid='true'] {
+  background: var(--field);
+  box-shadow: inset 0 0 0 2px var(--danger);
+  color: var(--text);
+}
+
+.set-window .value-row.swipe {
+  margin-top: 2px;
 }
 
 .dialog-body p {
@@ -944,13 +1027,17 @@ h2 .muted {
 }
 
 .set-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 8px;
   margin: 2px 0 0;
   padding-bottom: 4px;
-  line-height: 30px;
 }
 
 .set-goal strong {
-  margin: 0 4px;
+  line-height: 30px;
   font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -958,6 +1045,7 @@ h2 .muted {
 
 .set-goal .caps {
   font-size: var(--text-label);
+  line-height: 20px;
 }
 
 .btn-sub {
@@ -1148,10 +1236,6 @@ h2 .muted {
      Safari cuts it off in a field this low.) */
   background: linear-gradient(currentcolor, currentcolor) center bottom 6px / 20px 2px no-repeat var(--primary-bg);
   color: var(--primary-text);
-}
-
-.workout .card .field:last-child {
-  margin-bottom: 0;
 }
 
 /* --- Forms ----------------------------------------------------------------- */
@@ -1866,22 +1950,13 @@ section + section > .list-title,
   height: 14px;
 }
 
-/* Choosing a workout, in the window of the round button: from the bottom, near the thumb, with the look of the other windows. */
-.sheet.start-sheet {
-  border-radius: 28px 28px 0 0;
-  background: var(--bg);
-  box-shadow: var(--window-edge);
-}
-
+/* Choosing a workout, in the window of the round button. */
 .start-sheet .dialog-body {
-  padding: 24px 16px max(16px, env(safe-area-inset-bottom));
+  padding-top: 24px;
 }
 
 .start-sheet h2 {
-  margin: 0 0 16px;
-  font-size: var(--text-xl);
-  line-height: 1.23;
-  letter-spacing: -0.01em;
+  margin-bottom: 16px;
 }
 
 .start-sheet h2 + p.muted {
@@ -2027,8 +2102,6 @@ section + section > .list-title,
 
 .start-actions .btn.cancel {
   flex: 0 0 118px;
-  background: var(--surface);
-  box-shadow: var(--shadow-low);
 }
 
 .start-actions .btn > span {

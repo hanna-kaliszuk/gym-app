@@ -43,7 +43,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
-  await page.locator('.stepper input').last().fill('40');
+  await page.locator('dialog .load-box input').fill('40');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();

@@ -31,7 +31,8 @@ import { CheckIcon, Dialog, PencilIcon, useSettled } from '../../components';
 import { formatResult, formatTarget } from '../../format';
 import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
 import { LoadField } from './LoadField';
-import { loadText, SetEntry } from './SetEntry';
+import { loadText } from './SetEntry';
+import { SetWindow } from './SetWindow';
 
 /**
  * The workout in progress. What happens now is at the top; the main button is always in the same
@@ -198,52 +199,45 @@ export function ActiveWorkout({
       </section>
 
       {entryOpen && (
-        <Dialog label="Zapisz serię" className="sheet solo" tapOutside={false} onClose={() => { setEntryLoad(null); setLater(setKey); }}>
-          <h2>{ex.name}</h2>
-          <p className="muted">
-            {capital(setTitle(ex, v.setNumber, v.plannedSets))} · cel: {formatTarget(ex.type, entryTarget)}
-          </p>
-          <SetEntry
-            key={setKey}
-            exercise={ex}
-            initial={screen.entryInitial}
-            suggested={entryTarget.value}
-            onLoadChange={(load) => setEntryLoad({ set: `${id}-${setKey}`, load })}
-            measured={screen.measured}
-            last={last[v.setNumber - 1] && formatResult(ex.type, last[v.setNumber - 1]!)}
-            boxes
-            submitLabel="Zapisz serię"
-            onSubmit={async (r) => {
-              await saveSet(id, r);
-              setTyped(null);
-            }}
-            cancelLabel="Później"
-            onCancel={() => {
-              // Opened again, the window starts from the saved load.
-              setEntryLoad(null);
-              setLater(setKey);
-            }}
-          />
-        </Dialog>
+        <SetWindow
+          key={setKey}
+          label="Zapisz serię"
+          note={setTitle(ex, v.setNumber, v.plannedSets)}
+          exercise={ex}
+          initial={screen.entryInitial}
+          goal={entryTarget.value}
+          measured={screen.measured}
+          onLoadChange={(load) => setEntryLoad({ set: `${id}-${setKey}`, load })}
+          submitLabel="Zapisz serię"
+          onSubmit={async (r) => {
+            await saveSet(id, r);
+            setTyped(null);
+          }}
+          cancelLabel="Później"
+          onCancel={() => {
+            // Opened again, the window starts from the saved load.
+            setEntryLoad(null);
+            setLater(setKey);
+          }}
+        />
       )}
 
       {edited && (
-        <Dialog label="Popraw serię" className="sheet" onClose={() => setEditing(null)}>
-          <h2>
-            Popraw serię {editedSets.indexOf(edited) + 1}
-            {edited.side ? ` · ${edited.side}` : ''}
-          </h2>
-          <SetEntry
-            exercise={editedExercise}
-            initial={{ load: edited.load, value: edited.value }}
-            submitLabel="Zapisz poprawkę"
-            onSubmit={async (r) => {
-              await correctSet(edited.id, r);
-              setEditing(null);
-            }}
-            onCancel={() => setEditing(null)}
-          />
-        </Dialog>
+        <SetWindow
+          key={edited.id}
+          label="Popraw serię"
+          note={`Popraw serię ${editedSets.indexOf(edited) + 1}${edited.side ? ` · ${edited.side}` : ''}`}
+          exercise={editedExercise}
+          initial={{ load: edited.load, value: edited.value }}
+          loadOpen
+          submitLabel="Zapisz"
+          onSubmit={async (r) => {
+            await correctSet(edited.id, r);
+            setEditing(null);
+          }}
+          cancelLabel="Anuluj"
+          onCancel={() => setEditing(null)}
+        />
       )}
 
       {more && (

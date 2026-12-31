@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { checkSetEntry, formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise, type SetResult } from '../../../core';
-import { Dialog, PencilIcon, useSettled } from '../../components';
+import { Dialog, useSettled } from '../../components';
 import { valueChoices } from '../../valueChoices';
 
 export function loadLabel(ex: Exercise): string {
@@ -16,7 +16,7 @@ export const onEnter = (action?: () => void) => (e: KeyboardEvent) => {
 };
 
 /** Load with big − / + buttons, one exercise increment each; tapping the number opens the keyboard. */
-export function LoadStepper({
+function LoadStepper({
   exercise,
   label,
   aside,
@@ -72,10 +72,10 @@ export function LoadStepper({
  * with the target in the middle; the row never moves by itself later, so a number cannot slide
  * away from under the finger.
  */
-function ValueRow({
+export function ValueRow({
   label,
   aside,
-  unilateral,
+  unilateral = false,
   numbers,
   start,
   value,
@@ -86,7 +86,7 @@ function ValueRow({
   label: string;
   /** At the other end of the label's line. */
   aside?: ReactNode;
-  unilateral: boolean;
+  unilateral?: boolean;
   numbers: number[];
   /** The one picked until another is tapped (the target). */
   start: number;
@@ -158,43 +158,23 @@ function ValueRow({
   );
 }
 
-/**
- * Entry of one set: load + reps/seconds. `boxes`: for a set just done. Load and result are two
- * boxes; the load was set before the set, so it is only text with a pencil.
- */
+/** Entry of one set, load + reps/seconds, on the summary of a workout. In a workout: SetWindow. */
 export function SetEntry({
   exercise,
   initial,
-  suggested = initial.value,
-  onLoadChange,
-  measured,
-  last,
-  boxes = false,
   submitLabel,
   onSubmit,
-  cancelLabel = 'Anuluj',
   onCancel,
 }: {
   exercise: Exercise;
   initial: SetResult;
-  /** Result picked until the user picks one: the target, which follows the load. */
-  suggested?: number;
-  onLoadChange?: (load: number | null) => void;
-  /** `initial.value` is already the result (from the clock): shown, not entered. */
-  measured?: boolean;
-  /** The result of the same set last time, as text. */
-  last?: string;
-  boxes?: boolean;
   submitLabel: string;
   onSubmit: (r: SetResult) => void;
-  cancelLabel?: string;
   onCancel: () => void;
 }) {
   const rules = setEntryRules(exercise);
   const [load, setLoad] = useState(loadText(initial.load));
-  const [loadOpen, setLoadOpen] = useState(!boxes || initial.load === null);
-  const [entered, setEntered] = useState<string | null>(null);
-  const value = entered ?? String(measured ? initial.value : suggested);
+  const [value, setValue] = useState(String(initial.value));
   // Fixed for this set: the row must not change while a result is being entered.
   const [numbers] = useState(() => valueChoices(exercise, initial.value, rules.valueStep));
   // What is wrong and in which field; the popup says it once, the field stays marked until changed.
@@ -206,9 +186,7 @@ export function SetEntry({
   function submit() {
     const checked = checkSetEntry(exercise, load, value);
     if (!checked.ok) {
-      const loadOk = checkSetEntry(exercise, load, '1').ok;
-      setError({ field: loadOk ? 'value' : 'load', text: checked.error });
-      if (!loadOk) setLoadOpen(true);
+      setError({ field: checked.field, text: checked.error });
       setPopup(true);
       return;
     }
@@ -224,74 +202,37 @@ export function SetEntry({
     box.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
   }
 
-  const part = boxes ? 'box' : undefined;
-  const lastTime = last && (
-    <span className="last-time">
-      Ostatnio: <strong>{last}</strong>
-    </span>
-  );
   // In the label's line, so that nothing moves.
   const problem = (field: 'load' | 'value') => error?.field === field && <span className="error small">{error.text}</span>;
-  const noLoad = rules.loadOptional && !parseNumber(load);
 
   return (
     <div className="entry" ref={box}>
-      <div className={part}>
-        {loadOpen ? (
-          <LoadStepper
-            exercise={exercise}
-            label={loadLabel(exercise)}
-            aside={problem('load')}
-            value={load}
-            onChange={(text) => {
-              setLoad(text);
-              onLoadChange?.(parseNumber(text));
-              setError(null);
-            }}
-            onSubmit={submit}
-            invalid={error?.field === 'load'}
-          />
-        ) : (
-          <div className="entry-line load-line">
-            <span>
-              {loadLabel(exercise)}: {noLoad ? <span className="muted">brak</span> : <strong>{load} kg</strong>}
-            </span>
-            <button
-              type="button"
-              className="link"
-              aria-label={`${noLoad ? 'Dodaj' : 'Zmień'} ${loadLabel(exercise).toLowerCase()}`}
-              onClick={() => setLoadOpen(true)}
-            >
-              <PencilIcon />
-            </button>
-          </div>
-        )}
-      </div>
-      <div className={part}>
-        {measured ? (
-          <div className="entry-line">
-            <span>
-              Czas serii: <strong>{initial.value} s</strong>
-            </span>
-            {lastTime}
-          </div>
-        ) : (
-          <ValueRow
-            label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
-            aside={problem('value') || lastTime}
-            unilateral={exercise.unilateral && !boxes}
-            numbers={numbers}
-            start={suggested}
-            value={value}
-            onChange={(text) => {
-              setEntered(text);
-              setError(null);
-            }}
-            onSubmit={submit}
-            invalid={error?.field === 'value'}
-          />
-        )}
-      </div>
+      <LoadStepper
+        exercise={exercise}
+        label={loadLabel(exercise)}
+        aside={problem('load')}
+        value={load}
+        onChange={(text) => {
+          setLoad(text);
+          setError(null);
+        }}
+        onSubmit={submit}
+        invalid={error?.field === 'load'}
+      />
+      <ValueRow
+        label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
+        aside={problem('value')}
+        unilateral={exercise.unilateral}
+        numbers={numbers}
+        start={initial.value}
+        value={value}
+        onChange={(text) => {
+          setValue(text);
+          setError(null);
+        }}
+        onSubmit={submit}
+        invalid={error?.field === 'value'}
+      />
       {error && popup && (
         <Dialog label={error.text} className="popup" role="alertdialog" onClose={closePopup}>
           <h2>{error.text}</h2>
@@ -301,14 +242,12 @@ export function SetEntry({
           </button>
         </Dialog>
       )}
-      <div className={boxes ? 'main-row' : undefined}>
-        <button className="btn" disabled={!settled} onClick={submit}>
-          {submitLabel}
-        </button>
-        <button className="btn secondary" onClick={onCancel}>
-          {cancelLabel}
-        </button>
-      </div>
+      <button className="btn" disabled={!settled} onClick={submit}>
+        {submitLabel}
+      </button>
+      <button className="btn secondary" onClick={onCancel}>
+        Anuluj
+      </button>
     </div>
   );
 }
