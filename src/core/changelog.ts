@@ -18,6 +18,10 @@ export const CHANGELOG: Release[] = [
     changes: [
       '„Dziś” says when it is the last day of the goal, when its date has passed and when the goal is reached; a tap opens „Cel”.',
       'Activities on „Dziś” are easier to read: the name first, its time next to it, the circle on the right. „Dodaj aktywność” is now the last row of the list.',
+      '„Postępy” › „Cel”: when the goal is reached or its date has passed, a card in place of the chart says so, and there the goal is ended or extended. No more windows about it.',
+      'The last day of the goal says what is still missing. An ended goal is easier to read, and „Dodaj pomiary” stays in one place.',
+      'With a goal to lose, its value stands under the target and no longer on the line.',
+      'With reduced motion turned on in the phone, the chart of the goal no longer moves.',
     ],
   },
   {
