@@ -22,11 +22,12 @@ data yet, and several items at once.
 | What | Rule | Status |
 | --- | --- | --- |
 | Place | In the middle of the screen, 16 px from the sides, corners 28 px | agreed |
+| — starting a workout, and in a workout | At the bottom of the screen, over its whole width: easy to tap with the thumb, without moving the hand across the screen. They stay there; the middle was considered and dropped. Only their look is that of the other windows (the ones in a workout are still to be changed) | agreed |
 | Darkening of the page behind | `rgba(0, 0, 0, 0.6)`, the same under every window in the app. Not more: the workout clock has to stay readable | agreed |
 | Colour | The window is darker (`--bg`), what can be chosen or filled in on it is lighter (`--surface`), as in "Dodaj kolejną aktywność" on "Dziś". The same in every window; a window all in one light brown was tried and dropped | agreed |
 | Two equal choices | Next to each other, as two buttons with an icon, never one under the other | agreed |
 | Main action | One orange button; "Anuluj" next to it or under it | agreed |
-| Choosing from a list | No "Anuluj": a small round cross at the title closes the window ("Dodaj plan" on the page of a day) | agreed |
+| Choosing from a list | No "Anuluj": a small round cross at the title closes the window ("Dodaj plan" on the page of a day). Not where a tap only chooses and a button confirms, as in the window for starting a workout | agreed |
 | Only information | A green tick in a circle, one sentence in the middle, and the round cross in the top right corner; no other button ("Dane zostały usunięte pomyślnie") | agreed |
 | Text field | Always sunken and a little darker than what is around it (`.well-field`: `--field`, `--shadow-well`), never raised like a button; its name above it, like other small headings. While typing: a thin 2 px ring. **In the whole app, on pages as well as in windows.** In the code: `TextField`, or the classes next to `.well-field` in `theme.css`. The number picked in a row of results in a workout is a choice, not a field, and stays orange | agreed |
 | Unit of a field | Inside it, on the right, in small muted capitals ("KG", "MIN") | proposed |
@@ -38,8 +39,24 @@ data yet, and several items at once.
 | Error of a field in a window | A red edge inside the field, the message in the place of the hint under it, and the cursor in the field. There is always room for two lines, so the buttons do not move | agreed for "Cel" |
 | Nothing chosen for the user | A day is selected at the start only if the window was opened from that day | agreed |
 | "Anuluj" | A full button, raised like the cards, still calmer than the main action. 48 px high on its own; next to another button as high as that one. A flat, quiet fill was tried and dropped: it looked as if it could not be tapped | agreed |
-| — values | Class `cancel`, `--surface` with `--shadow-low`. The sheets from the bottom (choosing a workout, saving a set) keep their own | agreed |
+| — values | Class `cancel`, `--surface` with `--shadow-low`. The same in the window for starting a workout; the windows in a workout still have their own | agreed |
 | Days to choose | Two chosen days next to each other never touch: a circle of at most 38 px (narrower on small screens) with at least 4 px between them, while the whole cell stays tappable. In every window with days | agreed |
+
+## The window for starting a workout
+
+Opened with the round button at the bottom. Mockup: the private canvas, page `mock-a`, boards 1–5, accepted on 2026-12-31. Light theme only there; the dark one comes from the tokens. In the code: `StartSheet`, class `start-sheet`.
+
+| What | Rule | Status |
+| --- | --- | --- |
+| The window | At the bottom, `--bg`, top corners 28 px, 24 px over the title and 16 px at the sides, the title "Jaki trening?" 22 px | agreed |
+| The plans | One raised card (`--surface`, `--shadow-low`, corners 20 px), rows of 68 px with a line of 1.5 px between them: the name 18 px bold, on one line, cut with "…"; under it "5 ćwiczeń · ok. 47 min", 15 px, muted. No time at all before the first finished workout | agreed |
+| — the choice | A circle of 28 px on the right, orange with a tick when chosen. The row has no background of its own | agreed |
+| — the next one in the queue | An orange dot of 7 px and "NASTĘPNY" in small muted capitals after its name, never cut: the name gives way | agreed |
+| — their order | The same plan as on "Dziś" first, and chosen; then the others in the order of their nearest turns, each once; plans without a day last, by name. Only plans with exercises. Replaces "always in the same order" | agreed |
+| — more than 3 | On swiped cards with dots (`SwipeCards`, `fixed={3}`). The height is the same on every card, so the buttons never move | agreed |
+| The buttons | "Anuluj" (118 px, 96 px on the narrowest phones) on the left, the orange one on the right, both 60 px high. On the orange one "Zacznij trening" and under it the chosen plan, cut with "…", as its card may be out of view | agreed |
+| An error | Between the plans and the buttons, which stay in their place | proposed |
+| Without plans | "Nie ma jeszcze czego zacząć", "Dodaj plan i jego ćwiczenia w zakładce Plany.", "Anuluj" and the orange "Przejdź do planów" | agreed |
 
 ## Lists and cards
 
@@ -257,7 +274,7 @@ A group of the list in "Ustawienia", between "Trening" and "Aplikacja", with two
 
 | What | Rule | Status |
 | --- | --- | --- |
-| Swiped cards (`SwipeCards`) | As many rows as end above the bottom bar, the others on the next cards, swiped sideways. Used for the exercises of a workout, the workouts of an exercise, all plans in "Plany" and, five on a card, the exercises to choose from in "Wykresy" and the measurements of a goal | agreed |
+| Swiped cards (`SwipeCards`) | As many rows as end above the bottom bar, the others on the next cards, swiped sideways. Used for the exercises of a workout, the workouts of an exercise, all plans in "Plany" and, five on a card, the exercises to choose from in "Wykresy" and the measurements of a goal, and, three on a card, the plans in the window for starting a workout | agreed |
 | — the look | Every card as wide as the others on the page; the next one does not show at the edge, or the first would have to be narrower. Under them a dot for each card; with more than 6 cards "3 z 17" | agreed |
 | — small phones | At least 2 rows on a card (3 exercises of a workout), then the page scrolls | agreed |
 | — sorting and search | Start again from the first card | agreed |

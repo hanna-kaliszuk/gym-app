@@ -223,9 +223,9 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.goal-head')).toContainText('1 z 2');
   await expect(page.locator('.start-card')).toHaveText('Trening zrobionyNastępny: Plan Dół, piątek');
   await expect(page.getByRole('button', { name: 'Zacznij trening' })).toHaveCount(0);
-  // Another one can still be started; the plans are always in the same order
+  // Another one can still be started: the next one first, then as their turns come, without a day last
   await page.getByRole('button', { name: 'Wybierz trening' }).click();
-  await expect(page.getByRole('radio')).toHaveText([/^Plan Dół.*następny/, /^Plan Extra/, /^Plan Góra/]);
+  await expect(page.getByRole('radio')).toHaveText([/^Plan Dół.*następny/, /^Plan Góra/, /^Plan Extra/]);
   await expect(page.getByRole('radio', { checked: true })).toHaveText(/^Plan Dół/);
   await page.getByRole('dialog').getByRole('button', { name: 'Anuluj' }).click();
   expect(errors).toEqual([]);
