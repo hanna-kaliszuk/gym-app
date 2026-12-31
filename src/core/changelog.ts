@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.7',
+    date: '2026-12-31',
+    changes: ['Saving a set: the chosen number is only orange, without a line under it.'],
+  },
+  {
     version: '2026-12-31.6',
     date: '2026-12-31',
     changes: [

@@ -1095,8 +1095,7 @@ h2 .muted {
 }
 
 .set-window .value-row input {
-  /* The line says that it can be typed into, for a number outside the row. */
-  background: linear-gradient(currentcolor, currentcolor) center bottom 6px / 20px 2px no-repeat, var(--action);
+  background: var(--action);
   box-shadow: none;
 }
 

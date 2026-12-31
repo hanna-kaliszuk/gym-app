@@ -73,7 +73,7 @@ Mockup: the private canvas, page `mock-b`, boards 1–21, accepted on 2026-12-31
 | "Następna seria" | One card in a rest: "10 × [40 kg] − +", 24 px, all in one size. A new load changes the target at once. No word "Ciężar"; only "WSPOMAGANIE", "OBCIĄŻENIE" or "NA STRONĘ" on the right | agreed |
 | — before the next exercise | Only the load, without the number of repetitions | agreed |
 | The table of sets | "SERIA", "OSTATNIO", "DZIŚ", in view during a set too. Only the results of today are bold; the current row has a fill (`--row-current`) | agreed |
-| Saving a set | One card: the load as text with a pencil, the numbers to pick with "CEL 11" on the right. The picked number has a short line under it: it can be typed over | agreed; the line is proposed |
+| Saving a set | One card: the load as text with a pencil, the numbers to pick with "CEL 11" on the right. The picked number is only orange; a tap on it still opens the keyboard. A short line under it was dropped | agreed |
 | — without a load | No other window: a red edge and "Wpisz ciężar" in the line of the field's name, and the cursor in the field | agreed |
 | "Popraw serię" | The same window with the load open; "POPRAW SERIĘ 3" next to the name of the exercise | agreed |
 | "Więcej" | The list of exercises on a card of its own, under it skipping, an extra set and correcting the last one; what is not possible now is not shown. "Odrzuć trening" flat, "Zakończ trening" raised | agreed |
