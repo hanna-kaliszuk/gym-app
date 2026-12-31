@@ -1,5 +1,7 @@
 import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
+  formatNumber,
+  newExerciseValues,
   parseNumber,
   saveExercise,
   useExerciseUsage,
@@ -20,8 +22,11 @@ export const TYPES = Object.keys(TYPE_LABEL) as ExerciseType[];
 
 type Field = keyof ExerciseInput;
 
-/** Limits a new exercise starts with: repetitions, or seconds. */
-const startLimits = (type: ExerciseType): [string, string] => (type === 'time' ? ['30', '45'] : ['8', '12']);
+/** What the fields of a new exercise start with, as text. */
+function startTexts(type: ExerciseType) {
+  const { lower, upper, increment } = newExerciseValues(type);
+  return { lower: formatNumber(lower), upper: formatNumber(upper), increment: formatNumber(increment) };
+}
 
 /** A new exercise; it can be added to any plans right away (spec §4). An existing one has its own page (ExercisePage). */
 export function ExerciseForm({
@@ -42,9 +47,9 @@ export function ExerciseForm({
   const [name, setName] = useState(firstName);
   const [type, setType] = useState<ExerciseType>('weight');
   const [unilateral, setUnilateral] = useState(false);
-  const [lower, setLower] = useState(startLimits('weight')[0]);
-  const [upper, setUpper] = useState(startLimits('weight')[1]);
-  const [increment, setIncrement] = useState('2,5');
+  const [lower, setLower] = useState(startTexts('weight').lower);
+  const [upper, setUpper] = useState(startTexts('weight').upper);
+  const [increment, setIncrement] = useState(startTexts('weight').increment);
   const [startLoad, setStartLoad] = useState('');
   const [planIds, setPlanIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -60,10 +65,10 @@ export function ExerciseForm({
   function chooseType(next: ExerciseType) {
     setType(next);
     // Limits not touched yet follow the type: 8–12 seconds would make no sense.
-    const [low, high] = startLimits(type);
-    if (lower === low && upper === high) {
-      setLower(startLimits(next)[0]);
-      setUpper(startLimits(next)[1]);
+    const before = startTexts(type);
+    if (lower === before.lower && upper === before.upper) {
+      setLower(startTexts(next).lower);
+      setUpper(startTexts(next).upper);
     }
   }
 

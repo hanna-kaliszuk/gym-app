@@ -72,6 +72,7 @@ export {
   type WeekPlans,
   type PlanEditorData,
 } from './api/plans';
+export { newExerciseValues } from './domain/newExercise';
 // A plan not saved yet
 export {
   draftOf,
