@@ -131,14 +131,13 @@ export {
   saveGoalEndDate,
   finishGoal,
   deleteGoal,
-  putOffGoalQuestion,
   saveBodyMonths,
   useBodyReminders,
   saveBodyReminders,
   type BodyGoalData,
   type BodyRemindersData,
 } from './api/bodyGoal';
-export type { BodyChange, BodyGoal, BodyGoalView, BodyMonths, DayValue, FinishedBodyGoal, GoalLeft, GoalLevel, GoalNews, GoalPace, GoalQuestion } from './domain/bodyGoal';
+export type { BodyChange, BodyGoal, BodyGoalView, BodyMonths, DayValue, FinishedBodyGoal, GoalLeft, GoalLevel, GoalNews, GoalPace } from './domain/bodyGoal';
 export type { BodyReminders, ReminderState, ReminderWeeks } from './domain/bodyReminders';
 
 // Archiwum: archived plans, exercises and activities

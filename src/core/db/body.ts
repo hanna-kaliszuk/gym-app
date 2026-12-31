@@ -1,6 +1,5 @@
 import type { GymDB } from './db';
 import { newId } from './db';
-import { recheckGoal } from './bodyGoal';
 import type { Photo, PhotoPose } from './types';
 import { measurementId } from '../domain/progress';
 
@@ -9,7 +8,7 @@ import { measurementId } from '../domain/progress';
 /** Saves values of one day by metric id, together: a number replaces the one from that day, null takes it away. */
 export async function saveDay(db: GymDB, date: string, values: Record<string, number | null>): Promise<void> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Zła data');
-  await db.transaction('rw', [db.measurements, db.metrics, db.settings], async () => {
+  await db.transaction('rw', [db.measurements, db.metrics], async () => {
     for (const [metricId, value] of Object.entries(values)) {
       const id = measurementId(metricId, date);
       if (value === null) {
@@ -20,7 +19,6 @@ export async function saveDay(db: GymDB, date: string, values: Record<string, nu
       if (!(await db.metrics.get(metricId))) throw new Error('Nie ma takiego pomiaru');
       await db.measurements.put({ id, metricId, date, value });
     }
-    await recheckGoal(db);
   });
 }
 

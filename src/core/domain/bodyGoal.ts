@@ -15,10 +15,6 @@ export interface BodyGoal {
   /** 'YYYY-MM-DD' */
   startDate: string | null;
   endDate: string | null;
-  /** "Cel osiągnięty" was answered with "Jeszcze nie". */
-  reachedSeen?: boolean;
-  /** "Termin celu minął" was closed without a decision. */
-  lateSeen?: boolean;
 }
 
 /** The last goal, ended by the user. Its chart stays until the next goal is set. */
@@ -203,14 +199,6 @@ export function finishedView(goal: FinishedBodyGoal, series: Measurement[], mont
   const then = series.filter((m) => m.date <= goal.finishedOn);
   const view = goalView(goal, then, months, goal.finishedOn);
   return view && { ...view, reached: goal.reached, late: false, lastDay: false };
-}
-
-/** What the app has to ask about the goal; each question is asked once. */
-export type GoalQuestion = 'reached' | 'late';
-
-export function goalQuestion(goal: BodyGoal, view: BodyGoalView | null): GoalQuestion | null {
-  if (view?.reached) return goal.reachedSeen ? null : 'reached';
-  return view?.late && !goal.lateSeen ? 'late' : null;
 }
 
 /** What "Dziś" says about the goal: today is its last day, the end date has passed, or it is reached. */

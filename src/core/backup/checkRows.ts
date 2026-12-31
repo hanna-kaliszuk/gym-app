@@ -162,6 +162,7 @@ const BODY_GOAL: Fields = {
   target: nullable(positive),
   startDate: nullable(day),
   endDate: nullable(day),
+  // Only in data from before 2026-12-31.2, when the app asked about the goal in windows; no longer used.
   reachedSeen: optional(bool),
   lateSeen: optional(bool),
 };

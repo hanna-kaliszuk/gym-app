@@ -5,14 +5,12 @@ import type { Measurement, Metric } from '../db/types';
 import {
   finishedView,
   goalNews,
-  goalQuestion,
   goalView,
   type BodyGoal,
   type BodyGoalView,
   type BodyMonths,
   type FinishedBodyGoal,
   type GoalNews,
-  type GoalQuestion,
 } from '../domain/bodyGoal';
 import { reminderState, type BodyReminders, type ReminderState } from '../domain/bodyReminders';
 import { dateKey } from '../domain/dates';
@@ -23,8 +21,6 @@ export interface BodyGoalData {
   goal: { metric: Metric; settings: BodyGoal; view: BodyGoalView | null; missing: 'target' | 'measurement' | null } | null;
   /** The last goal, already ended: for its paler chart. Null once a new goal is set. */
   finished: { metric: Metric; goal: FinishedBodyGoal; view: BodyGoalView } | null;
-  /** What to ask in a window now, if anything. */
-  question: GoalQuestion | null;
   /** What to say about the goal in "Dziś" today, if anything: about the one followed now, or the last one, already ended. */
   news: { kind: GoalNews; metric: Metric; view: BodyGoalView } | null;
   /** The chosen period; it counts only without a start date. */
@@ -53,7 +49,6 @@ export function useBodyGoal(): BodyGoalData | undefined {
   return {
     goal: goal && own ? { metric: own.metric, settings: goal, view, missing: view ? null : goal.target !== null && goal.start === null && own.series.length === 0 ? 'measurement' : 'target' } : null,
     finished: last && lastOwn && lastView ? { metric: lastOwn.metric, goal: last, view: lastView } : null,
-    question: goal && goalQuestion(goal, view),
     news: view ? newsOf(goal, own, view) : newsOf(last, lastOwn, lastView),
     months,
   };
@@ -84,8 +79,6 @@ export const saveGoalEndDate = (date: string | null) => store.changeGoal(db, { e
 export const finishGoal = () => store.finishGoal(db, today());
 /** "Usuń cel": only the measurements stay. */
 export const deleteGoal = () => store.deleteGoal(db);
-/** The question was closed without a decision; it does not come back. */
-export const putOffGoalQuestion = (question: GoalQuestion) => store.putOffGoalQuestion(db, question);
 export const saveBodyMonths = (months: BodyMonths) => store.chooseBodyMonths(db, months);
 
 export interface BodyRemindersData {

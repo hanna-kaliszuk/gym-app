@@ -5,7 +5,7 @@ import { saveDay } from '../src/core/db/body';
 import * as store from '../src/core/db/bodyGoal';
 import { GymDB } from '../src/core/db/db';
 import type { Measurement } from '../src/core/db/types';
-import { changeSince, finishedView, goalLevel, goalNews, goalPercent, goalQuestion, goalView, paceLevel, reachedOn, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
+import { changeSince, finishedView, goalLevel, goalNews, goalPercent, goalView, paceLevel, reachedOn, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
 import { reminderState } from '../src/core/domain/bodyReminders';
 import { daysBetween, daysLater } from '../src/core/domain/dates';
 
@@ -54,16 +54,16 @@ describe('progress of a goal', () => {
     expect(goalView(goal(), [], 3, TODAY)).toMatchObject({ now: null, percent: 0, change: null });
   });
 
-  it('late from the day after the end date, unless reached; each question once', () => {
-    const at = (today: string, now = 80, over: Partial<BodyGoal> = {}) => {
-      const g = goal({ endDate: '2026-12-29', ...over });
-      return goalQuestion(g, goalView(g, series(['2026-12-20', now]), 3, today));
+  it('late from the day after the end date, unless reached, also by a measurement after that date', () => {
+    const at = (today: string, now: number, day = '2026-12-20') => {
+      const { late, reached } = goalView(goal({ endDate: TODAY }), series([day, now]), 3, today)!;
+      return { late, reached };
     };
-    expect(at('2026-12-29')).toBeNull();
-    expect(at('2026-12-30')).toBe('late');
-    expect(at('2026-12-30', 80, { lateSeen: true })).toBeNull();
-    expect(at('2026-12-30', 85)).toBe('reached');
-    expect(at('2026-12-30', 85, { reachedSeen: true })).toBeNull();
+    expect(at(TODAY, 80)).toEqual({ late: false, reached: false });
+    expect(at('2026-12-30', 80)).toEqual({ late: true, reached: false });
+    expect(at('2027-03-30', 80)).toEqual({ late: true, reached: false }); // until it is ended or extended
+    for (const now of [85, 90]) expect(at('2026-12-30', now, '2026-12-30')).toEqual({ late: false, reached: true });
+    expect(goalView(goal({ endDate: TODAY }), [], 3, '2026-12-30')).toMatchObject({ late: true, now: null, left: { value: 25 } }); // never measured
   });
 
   it('the last day and the whole way', () => {
@@ -103,8 +103,8 @@ describe('what "Dziś" says about the goal', () => {
     expect(news('2026-12-29', due)).toBe('lastDay'); // nothing measured yet
   });
 
-  it('putting the decision off does not hide it; a new end date or ending the goal does', () => {
-    expect(news('2026-12-31', { ...due, lateSeen: true }, ['2026-12-20', 80])).toBe('late');
+  it('a new end date or ending the goal takes it away', () => {
+    expect(news('2026-12-31', due, ['2026-12-20', 80])).toBe('late');
     expect(news('2026-12-31', { endDate: '2027-03-01' }, ['2026-12-20', 80])).toBeNull();
     expect(ended('2026-12-30', { ...due, finishedOn: '2026-12-30', reached: false }, ['2026-12-20', 80])).toBeNull();
     // Ended on the last day itself
@@ -115,7 +115,6 @@ describe('what "Dziś" says about the goal', () => {
     const expected = ['reached', 'reached', 'reached', null];
     for (const value of [85, 90]) expect(days('2026-12-27', 4).map((d) => news(d, {}, ['2026-12-01', 80], ['2026-12-27', value]))).toEqual(expected);
     for (const value of [60, 58]) expect(days('2026-12-27', 4).map((d) => news(d, down, ['2026-12-01', 62], ['2026-12-27', value]))).toEqual(expected);
-    expect(news('2026-12-28', { reachedSeen: true }, ['2026-12-27', 85])).toBe('reached');
   });
 
   it('without an end date only that it is reached', () => {
@@ -328,25 +327,23 @@ describe('the goal in the database', () => {
     expect([await store.bodyGoal(db), await store.lastBodyGoal(db), await db.measurements.count()]).toEqual([null, null, 1]);
   });
 
-  it('"Jeszcze nie" after a mistake: once it is corrected, reaching the goal asks again', async () => {
-    await set();
-    await saveDay(db, TODAY, { thigh: 860 });
-    await store.putOffGoalQuestion(db, 'reached');
-    await saveDay(db, TODAY, { waist: 70 });
-    expect((await store.bodyGoal(db))?.reachedSeen).toBe(true);
-    await saveDay(db, TODAY, { thigh: 68 });
-    expect((await store.bodyGoal(db))?.reachedSeen).toBeUndefined();
+  it('a goal put off in an older version counts like any other, and ends without those marks', async () => {
+    const old = { ...goal({ target: 85, endDate: '2026-12-20' }), reachedSeen: true, lateSeen: true };
+    await db.settings.put({ key: store.GOAL_KEY, value: old });
+    await saveDay(db, TODAY, { thigh: 80 });
+    const view = async () => goalView((await store.bodyGoal(db))!, await store.seriesOf(db, 'thigh'), 3, TODAY);
+    expect(await view()).toMatchObject({ late: true, reached: false });
     await saveDay(db, TODAY, { thigh: 85 });
-    await store.putOffGoalQuestion(db, 'reached');
-    await saveDay(db, TODAY, { thigh: null });
-    expect((await store.bodyGoal(db))?.reachedSeen).toBeUndefined();
-  });
-
-  it('a new end date asks again when it passes', async () => {
-    await set();
-    await store.putOffGoalQuestion(db, 'late');
-    await store.changeGoal(db, { endDate: '2027-07-05' }, TODAY);
-    expect((await store.bodyGoal(db))?.lateSeen).toBeUndefined();
+    expect(await view()).toMatchObject({ late: false, reached: true });
+    await saveDay(db, TODAY, { thigh: 80 }); // a mistake corrected
+    expect(await view()).toMatchObject({ late: true, reached: false });
+    // An old backup with these marks still comes back whole
+    const other = new GymDB(`goal-old-${n}`);
+    await restoreBackup(other, parseBackup(await createBackup(db), db.verno));
+    expect(await store.bodyGoal(other)).toEqual(old);
+    await other.delete();
+    await store.finishGoal(db, TODAY);
+    expect(await store.lastBodyGoal(db)).toEqual({ ...goal({ target: 85, endDate: '2026-12-20' }), finishedOn: TODAY, reached: false });
   });
 
   it('reminders and the period: defaults, then what was chosen', async () => {

@@ -1,6 +1,6 @@
 import type { GymDB } from './db';
 import type { Measurement } from './types';
-import { goalView, isReached, valueOn, type BodyGoal, type BodyMonths, type FinishedBodyGoal } from '../domain/bodyGoal';
+import { goalView, valueOn, type BodyGoal, type BodyMonths, type FinishedBodyGoal } from '../domain/bodyGoal';
 import { DEFAULT_REMINDERS, type BodyReminders } from '../domain/bodyReminders';
 import { metricSeries } from '../domain/progress';
 
@@ -60,9 +60,6 @@ export async function changeGoal(db: GymDB, change: GoalChange, today: string): 
     if (change.startDate && change.startDate > today) throw new Error('Data startu nie może być z przyszłości');
     if (change.endDate && change.endDate <= today) throw new Error('Data realizacji celu musi dotyczyć przyszłości');
     if (goal.startDate && goal.endDate && goal.endDate <= goal.startDate) throw new Error('Data celu musi być po dacie startu');
-    // A changed goal may be reached, or late, once more.
-    if ('start' in change || 'target' in change) delete goal.reachedSeen;
-    if ('endDate' in change) delete goal.lateSeen;
     await db.settings.put({ key: GOAL_KEY, value: goal });
     // The chart of the last goal stays only until the next one is set.
     if (goal.target !== null) await db.settings.delete(LAST_GOAL_KEY);
@@ -80,14 +77,6 @@ export async function goalStartThen(db: GymDB): Promise<Measurement | null> {
   return then && then.value !== goal.start && then.value !== goal.target ? then : null;
 }
 
-/** "Jeszcze nie", or the window about the date closed: that question does not come back. */
-export async function putOffGoalQuestion(db: GymDB, question: 'reached' | 'late'): Promise<void> {
-  await db.transaction('rw', db.settings, async () => {
-    const goal = await bodyGoal(db);
-    if (goal) await db.settings.put({ key: GOAL_KEY, value: { ...goal, [question === 'reached' ? 'reachedSeen' : 'lateSeen']: true } });
-  });
-}
-
 /** Ends the goal, reached or not. The measurements stay, and so does its chart. */
 export async function finishGoal(db: GymDB, today: string): Promise<void> {
   await db.transaction('rw', [db.settings, db.measurements], async () => {
@@ -96,8 +85,9 @@ export async function finishGoal(db: GymDB, today: string): Promise<void> {
     const series = await seriesOf(db, goal.metricId);
     const view = goalView(goal, series, await bodyMonths(db), today);
     if (!view) throw new Error('Najpierw ustaw cel');
-    const { reachedSeen: _r, lateSeen: _l, ...rest } = goal;
-    const finished: FinishedBodyGoal = { ...rest, start: view.start, finishedOn: today, reached: view.reached };
+    // One by one: a goal from before 2026-12-31.2 may have more fields, which mean nothing now.
+    const { metricId, target, startDate, endDate } = goal;
+    const finished: FinishedBodyGoal = { metricId, start: view.start, target, startDate, endDate, finishedOn: today, reached: view.reached };
     await db.settings.put({ key: LAST_GOAL_KEY, value: finished });
     await db.settings.delete(GOAL_KEY);
   });
@@ -107,19 +97,3 @@ export async function finishGoal(db: GymDB, today: string): Promise<void> {
 export async function deleteGoal(db: GymDB): Promise<void> {
   await db.settings.delete(GOAL_KEY);
 }
-
-/**
- * After a change of measurements: a goal that is no longer reached (a mistake was corrected)
- * will ask again when it is. Call inside a transaction with `settings` and `measurements`.
- */
-export async function recheckGoal(db: GymDB): Promise<void> {
-  const goal = await bodyGoal(db);
-  if (!goal?.reachedSeen || goal.target === null) return;
-  const series = await seriesOf(db, goal.metricId);
-  const start = goal.start ?? series[0]?.value;
-  const now = series.at(-1)?.value;
-  if (start !== undefined && now !== undefined && isReached(start, goal.target, now)) return;
-  const { reachedSeen: _, ...rest } = goal;
-  await db.settings.put({ key: GOAL_KEY, value: rest });
-}
-
