@@ -2,13 +2,12 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GymDB } from '../src/core/db/db';
 import {
-  addPhoto,
   deletePhoto,
   addPhotos,
   saveDay,
   updatePhoto,
 } from '../src/core/db/body';
-import type { Exercise, Session, SetLog } from '../src/core/db/types';
+import type { Exercise, Photo, Session, SetLog } from '../src/core/db/types';
 import {
   exerciseHistory,
   metricSeries,
@@ -151,18 +150,18 @@ describe('body data in the database', () => {
     const image = new Uint8Array([1, 2, 3]).buffer;
     const thumb = new Uint8Array([4]).buffer;
     const input = { pose: 'front' as const, mime: 'image/jpeg', image, thumb, width: 3, height: 1 };
-    const p = await addPhoto(db, { date: '2027-01-04', ...input });
+    const [p] = (await addPhotos(db, [{ date: '2027-01-04', ...input }])) as [Photo];
     const stored = await db.photos.get(p.id);
     expect(new Uint8Array(stored!.image)).toEqual(new Uint8Array([1, 2, 3]));
     expect(new Uint8Array(stored!.thumb)).toEqual(new Uint8Array([4]));
-    await expect(addPhoto(db, { date: 'x', ...input })).rejects.toThrow();
+    await expect(addPhotos(db, [{ date: 'x', ...input }])).rejects.toThrow();
     await deletePhoto(db, p.id);
     expect(await db.photos.count()).toBe(0);
   });
 
   it('a photo can be edited: pose, date, picture (date and pose kept); bad input refused', async () => {
     const buf = (...b: number[]) => new Uint8Array(b).buffer;
-    const p = await addPhoto(db, { date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: buf(1), thumb: buf(2), width: 1, height: 1 });
+    const [p] = (await addPhotos(db, [{ date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: buf(1), thumb: buf(2), width: 1, height: 1 }])) as [Photo];
     await updatePhoto(db, p.id, { pose: 'side' });
     await updatePhoto(db, p.id, { date: '2027-01-10' });
     await updatePhoto(db, p.id, { picture: { mime: 'image/jpeg', image: buf(7, 7), thumb: buf(8), width: 2, height: 1 } });
@@ -179,7 +178,7 @@ describe('body data in the database', () => {
   it('the crop is saved next to the whole picture, kept with a new date, gone with a new picture', async () => {
     const buf = (...b: number[]) => new Uint8Array(b).buffer;
     const picture = { mime: 'image/jpeg', image: buf(1, 2, 3), thumb: buf(2), width: 1500, height: 2000 };
-    const p = await addPhoto(db, { date: '2027-01-04', pose: 'front', ...picture });
+    const [p] = (await addPhotos(db, [{ date: '2027-01-04', pose: 'front', ...picture }])) as [Photo];
     const stored = async () => (await db.photos.get(p.id))!;
     expect(await stored()).not.toHaveProperty('crop');
 

@@ -171,14 +171,4 @@ export async function savePhoto(id: string, changes: body.PhotoChanges): Promise
   await body.updatePhoto(db, id, changes);
 }
 
-/** Scales the picture down (≤ 2000 px), removes location/camera data, saves it. */
-export async function addPhoto(file: Blob, date: string, pose: PhotoPose): Promise<void> {
-  await body.addPhoto(db, { date, pose, ...(await processPhoto(file)) });
-}
-export const updatePhoto = (id: string, changes: { date?: string; pose?: PhotoPose }) => body.updatePhoto(db, id, changes);
-/** Swaps the picture itself; date and pose stay. Processed like a new photo. */
-export async function replacePhoto(id: string, file: Blob): Promise<void> {
-  await body.updatePhoto(db, id, { picture: await processPhoto(file) });
-}
 export const deletePhoto = (id: string) => body.deletePhoto(db, id);
-export { nearestPhoto, nowVsThreeMonths } from '../domain/progress';

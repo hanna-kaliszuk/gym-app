@@ -48,7 +48,7 @@ What the UI gets from the core:
   Each returns plain data ready to show and updates by itself when the data changes
   (`undefined` while loading; `null` when the thing does not exist).
 - **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,
-  `createPlan(name)`, `saveExercise(input)`, `addPhoto(file, date, pose)`, `exportBackup()`,
+  `createPlan(name)`, `saveExercise(input)`, `addPhotos(date, photos)`, `exportBackup()`,
   `resetAllData()`, `checkForUpdates()`… Errors are thrown (or returned) as Polish messages, ready to show.
 - **Helpers** for showing values: `formatNumber`, `formatDuration`, `plural`, `WEEKDAY_NAMES`…
 

@@ -42,8 +42,6 @@ export async function addPhotos(db: GymDB, inputs: PhotoInput[]): Promise<Photo[
   return photos;
 }
 
-export const addPhoto = async (db: GymDB, input: PhotoInput): Promise<Photo> => (await addPhotos(db, [input]))[0]!;
-
 export async function deletePhoto(db: GymDB, id: string): Promise<void> {
   await db.photos.delete(id);
 }

@@ -16,7 +16,7 @@ import {
   restoreBackup,
   TABLES,
 } from '../src/core/backup/backup';
-import { addPhoto, saveDay } from '../src/core/db/body';
+import { addPhotos, saveDay } from '../src/core/db/body';
 import { BUILTIN_METRICS, GymDB } from '../src/core/db/db';
 import { createExercise, createPlan, addPlanItem } from '../src/core/db/plans';
 import { resetAll } from '../src/core/db/reset';
@@ -49,7 +49,7 @@ async function seed(target: GymDB) {
   await saveSet(target, s.id, { load: 16, value: 10 });
   await finishWorkout(target, s.id, 6_000);
   await saveDay(target, '2027-01-04', { weight: 62.4 });
-  await addPhoto(target, { date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: bytes(...JPEG, 1, 2, 3), thumb: bytes(...JPEG, 9), width: 3, height: 1, crop: { x: 0.5, y: 0.5, zoom: 2 } });
+  await addPhotos(target, [{ date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: bytes(...JPEG, 1, 2, 3), thumb: bytes(...JPEG, 9), width: 3, height: 1, crop: { x: 0.5, y: 0.5, zoom: 2 } }]);
   await target.settings.put({ key: 'theme', value: 'dark' });
 }
 
