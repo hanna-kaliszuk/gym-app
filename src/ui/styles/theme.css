@@ -1326,14 +1326,12 @@ h2 .muted {
 
 /* --- Postępy: summary ------------------------------------------------------ */
 
-.progress .kinds,
-.goal-page > .kinds {
+.progress .kinds {
   margin: 0 0 12px;
   padding: 3px;
 }
 
-.progress .kinds button,
-.goal-page > .kinds button {
+.progress .kinds button {
   min-height: var(--tap-min);
 }
 
@@ -4592,8 +4590,7 @@ button.progress-card {
 }
 
 .exercise-page,
-.goal-page,
-.goal-page > [role='tabpanel'] {
+.goal-page {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -5392,6 +5389,14 @@ button.progress-card {
   justify-content: space-between;
 }
 
+/* In place of the number and the dial, as high as they are. */
+.goal-fact .soon {
+  margin: auto 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
 .goal-fact .undated {
   max-width: 70px;
   color: var(--muted);
@@ -5479,16 +5484,6 @@ button.progress-card {
   }
 }
 
-/* Only for a screen reader. */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* „Cel osiągnięty” */
 .goal-reached {
   display: grid;
@@ -5507,11 +5502,7 @@ button.progress-card {
   margin: 14px 0 4px;
 }
 
-/* Ustawienia › „Cel i przypomnienia”. */
-.goal-page > .kinds {
-  margin-top: 4px;
-}
-
+/* Ustawienia › „Progres”: „Cel” and „Przypomnienia”. */
 .reminder {
   padding-top: 20px;
 }

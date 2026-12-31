@@ -77,6 +77,9 @@ export const capital = (text: string): string => text.replace(/^./, (c) => c.toU
 /** "28 grudnia" */
 export const DAY_MONTH = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
 
+/** "28 gru" */
+export const SHORT_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
+
 /** "28 grudnia"; with the year when it is not the present one: "28 grudnia 2025". */
 export const dayOf = (time: number): string =>
   (new Date(time).getFullYear() === new Date().getFullYear() ? DAY_MONTH : LONG_DATE).format(time);

@@ -5,13 +5,14 @@ import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { ArchivePage } from './settings/ArchivePage';
 import { BackupCard } from './settings/BackupCard';
 import { ChartPage } from './settings/ChartPage';
-import { BodyGoalPage } from './settings/BodyGoalPage';
 import { ExercisesPage } from './settings/ExercisesPage';
+import { GoalPage } from './settings/GoalPage';
+import { RemindersPage } from './settings/RemindersPage';
 import { LONG_DATE } from '../format';
 import { ResetData } from './settings/ResetData';
 import { UpdatesCard } from './settings/UpdatesCard';
 
-export type SettingsPage = 'list' | 'exercises' | 'activities' | 'chart' | 'goal' | 'archive' | 'backup' | 'updates' | 'reset';
+export type SettingsPage = 'list' | 'exercises' | 'activities' | 'chart' | 'goal' | 'reminders' | 'archive' | 'backup' | 'updates' | 'reset';
 
 /** Title at the top of the screen, unless the page sets its own (see useTitle). */
 export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 'Ustawienia' : PAGES[page].title);
@@ -23,7 +24,8 @@ const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (go
   exercises: { title: 'Ćwiczenia', content: ({ back }) => <ExercisesPage onBack={back} /> },
   activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
   chart: { title: 'Wykresy', content: () => <ChartPage /> },
-  goal: { title: 'Cel i przypomnienia', content: () => <BodyGoalPage /> },
+  goal: { title: 'Cel', content: () => <GoalPage /> },
+  reminders: { title: 'Przypomnienia', content: () => <RemindersPage /> },
   archive: { title: 'Archiwum', content: ({ back }) => <ArchivePage onBack={back} /> },
   backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
   updates: { title: 'Aktualizacje', content: () => <UpdatesCard /> },
@@ -66,8 +68,11 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
         <Row title={PAGES.exercises.title} onClick={() => onPage('exercises')} />
         <Row title={PAGES.activities.title} onClick={() => onPage('activities')} />
         <Row title={PAGES.chart.title} onClick={() => onPage('chart')} />
-        <Row title={PAGES.goal.title} onClick={() => onPage('goal')} />
         <Row title={PAGES.archive.title} onClick={() => onPage('archive')} />
+      </Group>
+      <Group title="Progres">
+        <Row title={PAGES.goal.title} onClick={() => onPage('goal')} />
+        <Row title={PAGES.reminders.title} onClick={() => onPage('reminders')} />
       </Group>
       <Group title="Aplikacja">
         <Row title="Kopia zapasowa" onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : undefined}>

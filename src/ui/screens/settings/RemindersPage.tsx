@@ -14,7 +14,7 @@ const WEEKS: { value: 0 | 1 | 2 | 4; label: string }[] = [
 const days = (n: number) => `${n} ${plural(n, 'dzień', 'dni', 'dni')}`;
 
 /** Two cards, each with the next day and how often; a tap on a choice saves it. */
-export function BodyRemindersTab() {
+export function RemindersPage() {
   const reminders = useBodyReminders();
   const [failed, setFailed] = useState(false);
   if (!reminders) return null;
@@ -26,7 +26,7 @@ export function BodyRemindersTab() {
     );
 
   return (
-    <div role="tabpanel" aria-label="Przypomnienia">
+    <div>
       <Reminder title="Następny pomiar" none="jeszcze bez pomiarów" label="Pomiary: jak często" state={reminders.measurements} onChange={(measurements) => save({ measurements })} />
       <Reminder title="Następne zdjęcia" none="jeszcze bez zdjęć" label="Zdjęcia: jak często" state={reminders.photos} onChange={(photos) => save({ photos })} />
       {failed && (

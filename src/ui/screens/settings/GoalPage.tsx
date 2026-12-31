@@ -1,6 +1,7 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { chooseGoalMetric, dateKey, deleteGoal, finishGoal, saveBodyMonths, useBody, useBodyGoal, type Measurement } from '../../../core';
 import { Choice } from '../../components';
+import { useRoom } from '../../hooks';
 import { dateOf, monthOptions, SHORT_DATE } from '../../format';
 import { RemoveFromDay } from '../RemoveFromDay';
 import { ChooseMetric } from './ChooseMetric';
@@ -12,7 +13,6 @@ type Open = { kind: 'metric' } | { kind: 'start' | 'target'; proposed?: Measurem
 const day = (date: string | null) => (date ? SHORT_DATE.format(dateOf(date)) : 'bez daty');
 
 /** Height of what is on the page besides the rows, with the gaps. */
-const TABS = 66;
 const CARD_EDGES = 12;
 const FIRST_STEP = 42;
 const BOTTOM = 12 + 16;
@@ -21,7 +21,7 @@ const PERIOD_CARD = 184;
 
 /** All on one screen: rows up to 56 px; where the card with the period does not fit, it is one more row. */
 function layout(room: number, { goal, step, period }: { goal: boolean; step: boolean; period: boolean }): { row: number; periodCard: boolean } {
-  const left = room - TABS - CARD_EDGES - (step ? FIRST_STEP : 0) - (goal ? BUTTONS : BOTTOM);
+  const left = room - CARD_EDGES - (step ? FIRST_STEP : 0) - (goal ? BUTTONS : BOTTOM);
   const withCard = Math.floor((left - PERIOD_CARD) / 5);
   const periodCard = period && withCard >= 48;
   const row = periodCard ? withCard : Math.floor(left / (period ? 6 : 5));
@@ -29,12 +29,23 @@ function layout(room: number, { goal, step, period }: { goal: boolean; step: boo
 }
 
 /** The one goal of the body: what is measured, from what and to what. Each row opens its own window. */
-export function GoalTab({ room }: { room: number | null }) {
+export function GoalPage() {
+  const page = useRef<HTMLDivElement>(null);
+  const room = useRoom(page);
+  // There from the start, to be measured.
+  return (
+    <div className="goal-page" ref={page}>
+      {room !== null && <GoalRows room={room} />}
+    </div>
+  );
+}
+
+function GoalRows({ room }: { room: number }) {
   const body = useBody();
   const data = useBodyGoal();
   const [open, setOpen] = useState<Open | null>(null);
   const [failed, setFailed] = useState(false);
-  if (!body || !data || room === null) return null;
+  if (!body || !data) return null;
 
   const { goal } = data;
   const settings = goal?.settings;
@@ -65,7 +76,7 @@ export function GoalTab({ room }: { room: number | null }) {
   };
 
   return (
-    <div role="tabpanel" aria-label="Cel">
+    <>
       <section className="setting-card goal-rows" aria-label="Twój cel" style={{ '--row-h': `${fit.row}px` } as CSSProperties}>
         {!goal && <p className="muted">Zacznij od wybrania pomiaru.</p>}
         {settings && settings.target === null && <p className="muted">Teraz wpisz cel.</p>}
@@ -154,6 +165,6 @@ export function GoalTab({ room }: { room: number | null }) {
           )}
         </RemoveFromDay>
       )}
-    </div>
+    </>
   );
 }

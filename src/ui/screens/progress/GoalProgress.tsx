@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { formatNumber, plural, useBodyGoal, type BodyGoalView, type Metric } from '../../../core';
+import { dateKey, formatNumber, plural, useBodyGoal, type BodyGoalView, type Metric } from '../../../core';
 import { GoalChart } from '../../charts/GoalChart';
-import { dateOf, LONG_DATE } from '../../format';
+import { dateOf, LONG_DATE, SHORT_DAY } from '../../format';
 import { withUnit } from '../settings/GoalWindows';
 
 /** Postępy › „Cel”: the way to the one goal of the body, what is left and the pace. */
@@ -99,24 +99,28 @@ function Left({ view: { left, late, level, percent }, unit }: { view: BodyGoalVi
   );
 }
 
+/** When the pace will be there: "po pomiarze od 12 sty". */
+function paceSoon(from: string | null): string {
+  if (from === null) return 'po dwóch pomiarach';
+  if (from <= dateKey(new Date())) return 'po nowym pomiarze';
+  return `po pomiarze od\u00a0${SHORT_DAY.format(dateOf(from)).replace(' ', '\u00a0')}`;
+}
+
 function Pace({ view: { pace, endDate }, unit }: { view: BodyGoalView; unit: string }) {
   const value = pace.value === null ? null : `${pace.value < 0 ? '−' : ''}${formatNumber(Math.abs(pace.value))}`;
   return (
     <section className="goal-fact" data-level={pace.level ?? undefined} aria-label="Tempo na miesiąc">
       <h2>Tempo na miesiąc</h2>
-      <div className="pace">
-        <p className={value && value.length > 3 ? 'long' : undefined}>
-          {value === null ? (
-            <>
-              <b aria-hidden="true">–</b>
-              <span className="visually-hidden">za mało pomiarów</span>
-            </>
-          ) : (
+      {value === null ? (
+        <p className="soon">pokaże się {paceSoon(pace.from)}</p>
+      ) : (
+        <div className="pace">
+          <p className={value.length > 3 ? 'long' : undefined}>
             <Amount unit={unit}>{value}</Amount>
-          )}
-        </p>
-        {pace.part === null && endDate === null ? <p className="undated">bez daty celu</p> : <Dial part={pace.part} />}
-      </div>
+          </p>
+          {pace.part === null && endDate === null ? <p className="undated">bez daty celu</p> : <Dial part={pace.part} />}
+        </div>
+      )}
     </section>
   );
 }

@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-30.4',
+    date: '2026-12-30',
+    changes: [
+      '„Ustawienia” has a new group „Progres” with two pages: „Cel” and „Przypomnienia”.',
+      'As long as there is no monthly pace of the goal, „Tempo na miesiąc” says when it will show.',
+    ],
+  },
+  {
     version: '2026-12-30.3',
     date: '2026-12-30',
     changes: ['The chart of a goal to lose no longer looks upside down: its fill is under the line, as with a goal to gain.'],

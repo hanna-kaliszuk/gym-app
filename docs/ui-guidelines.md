@@ -35,7 +35,7 @@ data yet, and several items at once.
 | List to choose from in a form | Looks like the text fields next to it, with an arrow (unit of a new measurement) | proposed |
 | Main action not possible yet | Dimmed until what is required is filled in | agreed for "Nowy plan" |
 | Hint for one state | Shown only in that state, but its place is always kept, so that the window does not jump; in line with the left edge of the headings | agreed |
-| Error of a field in a window | A red edge inside the field, the message in the place of the hint under it, and the cursor in the field. There is always room for two lines, so the buttons do not move | agreed for "Cel i przypomnienia" |
+| Error of a field in a window | A red edge inside the field, the message in the place of the hint under it, and the cursor in the field. There is always room for two lines, so the buttons do not move | agreed for "Cel" |
 | Nothing chosen for the user | A day is selected at the start only if the window was opened from that day | agreed |
 | "Anuluj" | A full button, raised like the cards, still calmer than the main action. 48 px high on its own; next to another button as high as that one. A flat, quiet fill was tried and dropped: it looked as if it could not be tapped | agreed |
 | — values | Class `cancel`, `--surface` with `--shadow-low`. The sheets from the bottom (choosing a workout, saving a set) keep their own | agreed |
@@ -161,20 +161,21 @@ The way to the one goal of the body, set in "Ustawienia". Mockup: the private ca
 | — after the end date | The target stays at its date, without the dots | proposed |
 | "Zostało" | Days on the left, cm or kg on the right, under them always 25 bars, one for every 4% of the way, in the colour of the goal. After the date the title is "Po terminie", with the days since then. Without a date only the cm or kg | agreed |
 | "Tempo na miesiąc" | The change in a month, from the last 3 months, and a dial whose right end is the pace that is needed; that figure is not shown. Brick under 50% of it, ochre from 50%, olive from 80%, green from 95%. Towards the goal without a sign, away from it with a minus, brick and the needle at the left end | agreed |
-| — too little to tell | "–" and an empty dial, when the values are less than 14 days apart. After the date the dial is empty; without a date "bez daty celu" in its place; a goal that is reached has it full and green | agreed |
+| — no pace yet | Words in place of the number and the dial, when the values are less than 14 days apart: "pokaże się po pomiarze od 12 sty"; "po nowym pomiarze" when any new one is enough; "po dwóch pomiarach" with none. The user's idea; "–" with an empty dial was dropped | agreed |
+| — when it cannot be judged | After the date the dial is empty; without a date "bez daty celu" in its place; a goal that is reached has it full and green | agreed |
 | "Dodaj pomiary" | Over the whole width; for now it leads to "Pomiary" | agreed |
 | No goal | A hollow target, "Nie masz teraz celu", "Ustaw cel" (orange), which opens the page in "Ustawienia". Only the measurement chosen: "Dokończ ustawianie". No start and nothing measured: "Dodaj pierwszy pomiar" | agreed |
 | An ended goal | The chart paler, the percent muted, "Zrealizowany" or "Zakończony" in the corner, and "Ustaw nowy cel" in place of the tiles | agreed |
 | Windows | "Cel osiągnięty" right after the measurement is saved ("Jeszcze nie", "Zakończ" orange); "Termin celu minął" when the app is opened ("Zakończ", "Przedłuż" orange, the cross = decide later). Each asks once, never during a workout or together with the window about a new version | agreed |
 | One screen | Only the chart gives way (406 px, down to 250); on low phones the tiles are 92 px. Only the smallest phones (568 px) scroll | agreed |
 
-## "Ustawienia" › "Cel i przypomnienia"
+## "Ustawienia" › "Progres": "Cel" and "Przypomnienia"
 
-The goal of the body and the reminders. A row of "Trening" in "Ustawienia", before "Archiwum". Mockups: the private canvas, page "Postępy: Ciało", boards 4–37.
+A group of the list in "Ustawienia", between "Trening" and "Aplikacja", with two rows; each opens its own page. Mockups: the private canvas, page "Postępy: Ciało", boards 4–37.
 
 | What | Rule | Status |
 | --- | --- | --- |
-| Two tabs | "Cel" (opens on it) and "Przypomnienia" | agreed |
+| Two pages | "Cel" and "Przypomnienia", each a row of "Progres". One page "Cel i przypomnienia" with two tabs, a row of "Trening", was dropped | agreed |
 | One goal at a time | A card of rows, in this order: "POMIAR", "START", "CEL", "DATA STARTU", "DATA CELU". The value with its arrow is the button, as in "Wykresy". What is not set is muted ("bez daty", "pierwszy pomiar") | agreed |
 | — step by step | Without a goal only "POMIAR" can be tapped, the others show "–", over them "Zacznij od wybrania pomiaru."; then "Teraz wpisz cel." | agreed |
 | — another measurement | Deletes the goal, so it asks first ("Zmienić pomiar?") and says how to keep the chart. Without a target and dates there is nothing to lose and it does not ask | agreed |

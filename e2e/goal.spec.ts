@@ -19,16 +19,16 @@ async function measure(page: Page, date: string, values: Record<string, string>)
   await expect(form.getByText('Zapisano')).toBeVisible();
 }
 
-async function openPage(page: Page, part?: 'Przypomnienia') {
+/** Ustawienia, the group „Progres”. */
+async function openPage(page: Page, name: 'Cel' | 'Przypomnienia' = 'Cel') {
   await tab(page, 'Ustawienia');
-  await page.getByRole('button', { name: 'Cel i przypomnienia', exact: true }).click();
-  if (part) await page.getByRole('tab', { name: part }).click();
+  await page.locator('section', { has: page.getByRole('heading', { name: 'Progres' }) }).getByRole('button', { name, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 }
 
 test('reminders: the next day counts from the last measurement, how often is kept', async ({ page }) => {
   await start(page);
   await openPage(page, 'Przypomnienia');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cel i przypomnienia');
   const measurements = page.locator('.reminder', { hasText: 'Następny pomiar' });
   const photos = page.locator('.reminder', { hasText: 'Następne zdjęcia' });
   await expect(measurements).toContainText('jeszcze bez pomiarów');
@@ -365,7 +365,7 @@ test('„Cel” without a goal, half set, without dates, and ended', async ({ pa
   await openGoal(page);
   await expect(page.getByText('Nie masz teraz celu')).toBeVisible();
   await page.getByRole('button', { name: 'Ustaw cel' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cel i przypomnienia');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cel');
   await chooseMetric(page, 'Udo');
   await openGoal(page);
   await page.getByRole('button', { name: 'Dokończ ustawianie' }).click();
@@ -380,8 +380,9 @@ test('„Cel” without a goal, half set, without dates, and ended', async ({ pa
   await openGoal(page);
   await expect(page.locator('.percent')).toHaveText('0%');
   await expect(fact(page, 'Zostało').locator('b')).toHaveText(['17cm']);
-  await expect(fact(page, 'Tempo na miesiąc')).toContainText('bez daty celu');
-  await expect(fact(page, 'Tempo na miesiąc')).toContainText('za mało pomiarów');
+  // Measured on 21 December: two weeks later one more is enough
+  await expect(fact(page, 'Tempo na miesiąc').locator('p')).toHaveText('pokaże się po pomiarze od 4 sty');
+  await expect(page.locator('.dial')).toHaveCount(0);
 
   await openPage(page);
   await page.getByRole('button', { name: 'Zakończ cel' }).click();
