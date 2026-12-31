@@ -28,7 +28,7 @@ export function App() {
   const [wiped, setWiped] = useState(false);
   // Name of a page opened inside a tab (see useTitle).
   const [pageTitle, setPageTitle] = useState<PageTitle | null>(null);
-  const { shell, unsaved, onClose: closePage, ui: shellUi } = useShellState();
+  const { shell, unsaved, whole, ui: shellUi } = useShellState();
   const theme = useTheme();
   const updateReady = useUpdateReady();
   const home = useTrainingHome();
@@ -101,10 +101,12 @@ export function App() {
               )}
             </div>
             <div className="top-actions">
-              {closePage ? (
-                <button className="icon-btn close-page" aria-label="Zamknij" onClick={closePage}>
-                  <CrossIcon />
-                </button>
+              {whole ? (
+                whole.onClose && (
+                  <button className="icon-btn close-page" aria-label="Zamknij" onClick={whole.onClose}>
+                    <CrossIcon />
+                  </button>
+                )
               ) : (
                 <button
                   className="icon-btn"
@@ -159,7 +161,7 @@ export function App() {
           )}
         </main>
         {/* Not in a workout nor on its summary: only their own buttons there. */}
-        {!inWorkout && !closePage && (
+        {!inWorkout && !whole && (
           <nav className="tabbar" aria-label="Zakładki">
             {tabButton('plans', <ListIcon />)}
             {tabButton('progress', <ChartIcon />)}

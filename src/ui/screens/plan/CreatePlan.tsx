@@ -1,7 +1,6 @@
-import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   createPlan,
-  plural,
   usableItems,
   useExerciseLibrary,
   withChange,
@@ -13,15 +12,14 @@ import {
   type PlanItem,
   type Weekday,
 } from '../../../core';
-import { BackLink } from '../../components';
 import { useShell, useUnsaved, useWholeScreen } from '../../shell';
-import { useTitle } from '../../title';
 import { ExerciseForm } from '../exercises/ExerciseForm';
-import { ChooseExercises, LIST_START } from './ChooseExercises';
+import { ChooseExercises, countExercises, LIST_START } from './ChooseExercises';
 import { OrderList } from './OrderList';
 import { Arrow, ItemName, OrderButton, planRows } from './PlanItems';
 import { PlanItemWindow } from './PlanEditWindows';
 import { NewPlan } from './PlanWindows';
+import { StepPage } from './StepPage';
 
 /** `day` = the day it was opened from. */
 export interface NewPlanStart {
@@ -68,10 +66,7 @@ function Steps({ start, onCover, onClose }: { start: NewPlanStart; onCover: (cov
   );
   // Each render of the page around gives another onClose, but it does the same.
   const [close] = useState(() => () => shell.leave(onClose));
-  useWholeScreen(step === 'name' ? null : close);
-  useLayoutEffect(() => {
-    if (step !== 'name') window.scrollTo(0, 0);
-  }, [step]);
+  useWholeScreen(step !== 'name', close);
 
   const library = useMemo(() => exercises?.filter((e) => !e.archived), [exercises]);
 
@@ -103,23 +98,19 @@ function Steps({ start, onCover, onClose }: { start: NewPlanStart; onCover: (cov
   }
   if (step === 'exercises') {
     return (
-      <Page title="Ćwiczenia" back="Nazwa i dni" onBack={() => go('name')}>
-        <div data-fit>
-          <ChooseExercises
-            exercises={library}
-            chosen={items.map((i) => i.exerciseId)}
-            onToggle={(id) => setItems((all) => (all.some((i) => i.exerciseId === id) ? withoutExercise(all, id) : withExercise(all, id)))}
-            onNew={(newExercise) => go({ newExercise })}
-            place={place}
-            onPlace={setPlace}
-          />
-        </div>
-        <div className="summary-end">
-          <button className="btn action" disabled={items.length === 0} onClick={() => go('sets')}>
-            Dalej{items.length > 0 && `: ${items.length} ${plural(items.length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`}
-          </button>
-        </div>
-      </Page>
+      <ChooseExercises
+        title="Ćwiczenia"
+        back="Nazwa i dni"
+        onBack={() => go('name')}
+        exercises={library}
+        chosen={items.map((i) => i.exerciseId)}
+        onToggle={(id) => setItems((all) => (all.some((i) => i.exerciseId === id) ? withoutExercise(all, id) : withExercise(all, id)))}
+        onNew={(newExercise) => go({ newExercise })}
+        place={place}
+        onPlace={setPlace}
+        confirm={items.length > 0 ? `Dalej: ${countExercises(items.length)}` : 'Dalej'}
+        onConfirm={() => go('sets')}
+      />
     );
   }
   return <Sets draft={{ ...draft, items }} library={library} setItems={setItems} onBack={() => go('exercises')} onSaved={onClose} />;
@@ -161,7 +152,7 @@ function Sets({
   }
 
   return (
-    <Page
+    <StepPage
       title="Serie i przerwy"
       back="Ćwiczenia"
       onBack={onBack}
@@ -210,19 +201,6 @@ function Sets({
           onClose={() => setOpenId(null)}
         />
       )}
-    </Page>
-  );
-}
-
-function Page({ title, back, onBack, action, children }: { title: string; back: string; onBack: () => void; action?: ReactNode; children: ReactNode }) {
-  useTitle(title);
-  return (
-    <div className="plan-page create-plan">
-      <div className="back-row">
-        <BackLink onClick={onBack} label={back} />
-        {action}
-      </div>
-      {children}
-    </div>
+    </StepPage>
   );
 }

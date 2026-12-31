@@ -1271,10 +1271,6 @@ h2 .muted {
   background-repeat: no-repeat;
 }
 
-.section-title + .search-field {
-  margin-bottom: 12px;
-}
-
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3872,34 +3868,34 @@ button.progress-card:active,
   margin: 0;
 }
 
-/* A new plan: the whole screen, its button always in view (see .summary-end). */
-.app:has(> .create-plan) {
+/* A step of a new plan, adding to a plan: the whole screen, its button always in view (see .summary-end). */
+.app:has(> .step-page) {
   padding-bottom: 0;
 }
 
-.create-plan .back-row {
+.step-page .back-row {
   min-height: var(--tap-min);
 }
 
-.create-plan .back-row .sort {
+.step-page .back-row .sort {
   margin-right: 4px;
   color: var(--muted);
 }
 
-.create-plan .back-row .sort svg {
+.step-page .back-row .sort svg {
   width: 21px;
   height: 21px;
 }
 
-.create-plan .find-row {
+.step-page .find-row {
   margin-top: 0;
 }
 
-.create-plan .summary-end .btn {
+.step-page .summary-end .btn {
   margin: 0;
 }
 
-.create-plan .summary-end .error {
+.step-page .summary-end .error {
   margin: 0 0 12px;
   text-align: center;
 }
@@ -3941,6 +3937,12 @@ button.progress-card:active,
   font-size: 1.0625rem;
   text-align: left;
   cursor: pointer;
+}
+
+/* Already in the plan. */
+.pick-list button:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 
 /* All rows are as high: a long name ends with dots. */

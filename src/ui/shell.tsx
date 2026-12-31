@@ -2,14 +2,18 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { CheckIcon } from './components';
 import { LeaveUnsaved } from './screens/RemoveFromDay';
 
+interface WholeScreen {
+  onClose?: (() => void) | undefined;
+}
+
 /** What a page can ask of the frame around it: the title row and the bar at the bottom. Provided by App. */
 interface Shell {
   /** Something here is not saved; the text says what would be lost. null = nothing. */
   hold: (text: string | null) => void;
   /** Runs `go`, which leads away; with something not saved it asks first. */
   leave: (go: () => void) => void;
-  /** Takes the whole screen: no bar at the bottom, a cross in the title row. null = the usual frame. */
-  cover: (onClose: (() => void) | null) => void;
+  /** Takes the whole screen: no bar at the bottom, a cross (or nothing) in the title row. null = the usual frame. */
+  cover: (page: WholeScreen | null) => void;
   /** A short note over the bar that goes away by itself. */
   say: (text: string) => void;
 }
@@ -28,13 +32,14 @@ export function useUnsaved(text: string | null): void {
   }, [hold, text]);
 }
 
-/** `onClose` = the cross; null = not now. It must not change with each render. */
-export function useWholeScreen(onClose: (() => void) | null): void {
+/** For as long as `on`. `onClose` = the cross; it must not change with each render. */
+export function useWholeScreen(on: boolean, onClose?: () => void): void {
   const { cover } = useShell();
   useLayoutEffect(() => {
-    cover(onClose);
+    if (!on) return;
+    cover({ onClose });
     return () => cover(null);
-  }, [cover, onClose]);
+  }, [cover, on, onClose]);
 }
 
 const NOTE_MS = 3000;
@@ -42,7 +47,7 @@ const NOTE_MS = 3000;
 /** The state behind it, for App. `ui` = the question and the note. */
 export function useShellState() {
   const [held, setHeld] = useState<string | null>(null);
-  const [onClose, setOnClose] = useState<(() => void) | null>(null);
+  const [whole, setWhole] = useState<WholeScreen | null>(null);
   const [asking, setAsking] = useState<{ text: string; go: () => void } | null>(null);
   const [note, setNote] = useState<{ text: string } | null>(null);
   const now = useRef<string | null>(null);
@@ -55,7 +60,7 @@ export function useShellState() {
     () => ({
       hold,
       leave: (go) => (now.current === null ? go() : setAsking({ text: now.current, go })),
-      cover: (close) => setOnClose(() => close),
+      cover: setWhole,
       say: (text) => setNote({ text }),
     }),
     [hold],
@@ -92,5 +97,5 @@ export function useShellState() {
       </div>
     </>
   );
-  return { shell, unsaved: held !== null, onClose, ui };
+  return { shell, unsaved: held !== null, whole, ui };
 }

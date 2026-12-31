@@ -459,7 +459,9 @@ test('a tap on „Plany” goes back to the week from any page inside', async ({
   await backToWeek();
   await openPlan(page, 'Góra');
   await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
-  await expect(page.getByRole('button', { name: 'Nowe ćwiczenie' })).toBeVisible();
+  await expect(title(page)).toHaveText('Dodaj ćwiczenia');
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await page.getByRole('button', { name: '‹ Plan Góra' }).click();
   await backToWeek();
 
   // On the week itself nothing changes
@@ -524,6 +526,41 @@ test('the page of a plan: an exercise taken off, the plan archived, restored and
   await expect(row).toHaveCount(0);
   await button('Zapisz zmiany').click();
   await expect(page.locator('.plan-end button')).toHaveText(['Usuń plan', 'Archiwizuj']);
+  await expect(items(page)).toHaveCount(count - 1);
+
+  // Several exercises added at once: at the end, in the order of tapping, waiting to be saved
+  const main = page.locator('.summary-end button');
+  const list = page.locator('.pick-list');
+  await button('Dodaj ćwiczenie').click();
+  await expect(list.getByRole('button', { name: 'Assisted dip w planie' })).toBeDisabled();
+  await expect(main).toBeDisabled();
+  await list.getByRole('button', { name: 'Plank' }).click();
+  await expect(list.getByRole('button', { name: `Plank, ${count}. w planie` })).toBeVisible();
+  await button(/^‹ Plan Góra/).click(); // back without adding: still chosen, the plan is as it was
+  await expect(button('Zapisz zmiany')).toHaveCount(0);
+  await button('Dodaj ćwiczenie').click();
+  await page.getByLabel('Szukaj ćwiczenia').fill('Face pull');
+  await page.locator('.pick-nothing').getByRole('button', { name: 'Nowe ćwiczenie' }).click();
+  await expect(page.getByLabel('Nazwa')).toHaveValue('Face pull');
+  await button('Dodaj ćwiczenie').click();
+  await expect(main).toHaveText('Dodaj 2 ćwiczenia');
+  await main.click();
+  await expect(items(page)).toHaveCount(count + 1);
+  await expect(items(page).nth(count - 1)).toHaveText(/Plank3 × /);
+  await expect(items(page).last()).toHaveText(/Face pull3 × /);
+  await button('Zapisz zmiany').click();
+  await expect(button('Zapisz zmiany')).toHaveCount(0);
+  await button('Usuń plan').waitFor();
+  await button('Dodaj ćwiczenie').click();
+  await expect(main).toHaveText('Dodaj');
+  await expect(list.getByRole('button', { name: 'Face pull w planie' })).toBeDisabled();
+  await button(/^‹ Plan Góra/).click();
+  for (const name of ['Plank', 'Face pull']) {
+    await items(page).filter({ hasText: name }).getByRole('button').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Usuń z planu' }).click();
+    await expect(items(page).filter({ hasText: name })).toHaveCount(0);
+  }
+  await button('Zapisz zmiany').click();
   await expect(items(page)).toHaveCount(count - 1);
 
   // Archived: off the week, all plans and „Dziś”; its name stays taken

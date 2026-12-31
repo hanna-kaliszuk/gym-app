@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { matchesSearch, type Exercise, type ExerciseType } from '../../../core';
+import { matchesSearch, plural, type Exercise, type ExerciseType } from '../../../core';
 import { PlusIcon, SearchIcon } from '../../components';
 import { SwipeCards } from '../../SwipeCards';
 import { TypeFilter } from '../exercises/TypeFilter';
+import { StepPage } from './StepPage';
 
 /** What was searched for and where the list was; kept by the page, to be the same after coming back. */
 export interface ListPlace {
@@ -12,17 +13,13 @@ export interface ListPlace {
 }
 export const LIST_START: ListPlace = { query: '', type: '', card: 0 };
 
-/** Exercises to put in a plan, several at once. The number in a circle = its place in the plan. */
-export function ChooseExercises({
-  exercises,
-  chosen,
-  onToggle,
-  onNew,
-  place,
-  onPlace,
-}: {
+export const countExercises = (n: number): string => `${n} ${plural(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`;
+
+interface ListProps {
   /** Without the archived ones, by name. */
   exercises: Exercise[];
+  /** Ids of those already in the plan: shown, not to be tapped. */
+  inPlan?: string[];
   /** Ids, in the order of the plan. */
   chosen: string[];
   onToggle: (id: string) => void;
@@ -30,7 +27,33 @@ export function ChooseExercises({
   onNew: (name: string) => void;
   place: ListPlace;
   onPlace: (place: ListPlace) => void;
-}) {
+}
+
+/** The page with exercises to put in a plan, several at once; `confirm` = the words on its button. */
+export function ChooseExercises({
+  title,
+  back,
+  onBack,
+  confirm,
+  onConfirm,
+  ...list
+}: ListProps & { title: string; back: string; onBack: () => void; confirm: string; onConfirm: () => void }) {
+  return (
+    <StepPage title={title} back={back} onBack={onBack}>
+      <div data-fit>
+        <List {...list} />
+      </div>
+      <div className="summary-end">
+        <button className="btn action" disabled={list.chosen.length === 0} onClick={onConfirm}>
+          {confirm}
+        </button>
+      </div>
+    </StepPage>
+  );
+}
+
+/** The number in a circle = the place in the plan. */
+function List({ exercises, inPlan = [], chosen, onToggle, onNew, place, onPlace }: ListProps) {
   const { query, type, card } = place;
   const searched = query.trim();
   const shown = exercises.filter((e) => (!type || e.type === type) && matchesSearch(e.name, query));
@@ -82,7 +105,17 @@ export function ChooseExercises({
           card={card}
           onCard={(next) => onPlace({ ...place, card: next })}
           row={(e) => {
-            const at = chosen.indexOf(e.id) + 1;
+            if (inPlan.includes(e.id)) {
+              return (
+                <li key={e.id}>
+                  <button disabled>
+                    <span className="pick-name">{e.name}</span> <span className="activity-time">w planie</span>
+                  </button>
+                </li>
+              );
+            }
+            const index = chosen.indexOf(e.id);
+            const at = index < 0 ? 0 : inPlan.length + index + 1;
             return (
               <li key={e.id}>
                 <button aria-pressed={at > 0} aria-label={at > 0 ? `${e.name}, ${at}. w planie` : e.name} onClick={() => onToggle(e.id)}>

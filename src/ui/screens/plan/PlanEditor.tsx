@@ -19,12 +19,12 @@ import {
 } from '../../../core';
 import { BackLink, BoxIcon, PlusIcon, TrashIcon } from '../../components';
 import { formatWeekdays, planTitle } from '../../format';
-import { useShell, useUnsaved } from '../../shell';
+import { useShell, useUnsaved, useWholeScreen } from '../../shell';
 import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { useTitle } from '../../title';
 import { ExerciseForm } from '../exercises/ExerciseForm';
 import { ExercisePage } from '../exercises/ExercisePage';
-import { ExercisePicker } from './ExercisePicker';
+import { ChooseExercises, countExercises, LIST_START } from './ChooseExercises';
 import { OrderList } from './OrderList';
 import { PlanDaysWindow } from './PlanDaysWindow';
 import { ArchivePlan, DeletePlan, PlanItemWindow, RenamePlan } from './PlanEditWindows';
@@ -32,7 +32,7 @@ import { Arrow, ItemName, OrderButton, planRows } from './PlanItems';
 
 type Items = PlanDraft['items'];
 /** A page opened from the plan; what was changed in the plan waits for the way back. */
-type Inside = { kind: 'pick' } | { kind: 'new' } | { kind: 'exercise'; id: string };
+type Inside = { kind: 'pick' } | { kind: 'new'; name: string } | { kind: 'exercise'; id: string };
 
 /** One plan. Every change waits here for „Zapisz zmiany”, which saves them all at once. */
 export function PlanEditor({
@@ -50,6 +50,9 @@ export function PlanEditor({
   // null = as saved.
   const [draft, setDraft] = useState<PlanDraft | null>(null);
   const [inside, setInside] = useState<Inside | null>(null);
+  // Chosen to be added; still there after going back without adding them.
+  const [picked, setPicked] = useState<string[]>([]);
+  const [place, setPlace] = useState(LIST_START);
   const exercises = useMemo(() => library?.filter((e) => !e.archived), [library]);
   const plan = data?.plan;
 
@@ -65,6 +68,8 @@ export function PlanEditor({
   }, [draft, saved, changed]);
   useUnsaved(changed ? `Zmiany w\u00a0planie „${saved.name}” przepadną.` : null);
 
+  useWholeScreen(inside?.kind === 'pick' || inside?.kind === 'new');
+
   if (data === undefined || !exercises) return null;
   if (data === null || !now || !saved) return <BackLink onClick={onBack} label={backLabel} />;
 
@@ -78,28 +83,42 @@ export function PlanEditor({
     case 'new':
       return (
         <ExerciseForm
+          name={inside.name}
           forPlan
+          backLabel="Dodaj ćwiczenia"
           onDone={(id) => {
-            setItems((items) => withExercise(items, id));
-            toPlan();
+            setPicked((ids) => [...ids, id]);
+            setPlace(LIST_START); // the new one is not hidden by the search
+            setInside({ kind: 'pick' });
           }}
           onCancel={() => setInside({ kind: 'pick' })}
         />
       );
-    case 'pick':
+    case 'pick': {
+      const inPlan = now.items.map((i) => i.exerciseId);
+      const chosen = picked.filter((id) => !inPlan.includes(id) && exercises.some((e) => e.id === id));
       return (
-        <ExercisePicker
-          planName={now.name}
+        <ChooseExercises
+          title="Dodaj ćwiczenia"
+          back={planTitle(now.name)}
+          onBack={toPlan}
           exercises={exercises}
-          chosen={now.items.map((i) => i.exerciseId)}
-          onPick={(id) => {
-            setItems((items) => withExercise(items, id));
+          inPlan={inPlan}
+          chosen={chosen}
+          onToggle={(id) => setPicked(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id])}
+          onNew={(name) => setInside({ kind: 'new', name })}
+          place={place}
+          onPlace={setPlace}
+          confirm={chosen.length > 0 ? `Dodaj ${countExercises(chosen.length)}` : 'Dodaj'}
+          onConfirm={() => {
+            setItems((items) => chosen.reduce(withExercise, items));
+            setPicked([]);
+            setPlace(LIST_START);
             toPlan();
           }}
-          onNew={() => setInside({ kind: 'new' })}
-          onBack={toPlan}
         />
       );
+    }
     default:
       return (
         <PlanPage
