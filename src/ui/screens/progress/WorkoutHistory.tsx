@@ -147,7 +147,7 @@ export function WorkoutHistory({
 }
 
 /** Not in the workout yet: one empty row to fill in. */
-const asAdded = (exercise: Exercise): Done => ({ exercise, skipped: true, addedLater: true, plannedSets: 1, durationSec: null, sets: [] });
+const asAdded = (exercise: Exercise): Done => ({ exercise, skipped: true, addedLater: true, plannedSets: 1, durationSec: null, bestRecord: null, sets: [] });
 
 function ExerciseRow({ done: { exercise, skipped, sets }, onOpen }: { done: Done; onOpen: () => void }) {
   if (sets.length === 0)

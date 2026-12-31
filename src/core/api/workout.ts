@@ -7,7 +7,7 @@ import { dateKey } from '../domain/dates';
 import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
 import { inPeriod, periodOf, type Period, type PeriodChoice } from '../domain/periods';
-import { recordSetIds } from '../domain/records';
+import { bestSet, recordSetIds } from '../domain/records';
 import { countedWorkouts } from '../domain/weekSummary';
 import { workoutScreen, type BlockedActions, type MainAction, type SetResult, type WorkoutScreen } from '../domain/workoutScreen';
 
@@ -104,6 +104,8 @@ export interface WorkoutSummaryView {
   warmupSec: number | null;
   pausedSec: number;
   setCount: number;
+  /** Sets of the plan: how many there were, and how many of them were done (without extra ones). */
+  planned: { done: number; all: number };
   newRecordCount: number;
   exercises: {
     exercise: Exercise;
@@ -112,6 +114,8 @@ export interface WorkoutSummaryView {
     addedLater: boolean;
     plannedSets: number;
     durationSec: number | null;
+    /** Its best new record of this workout; null without one. */
+    bestRecord: SetLog | null;
     sets: { set: SetLog; isRecord: boolean; /** Null for a set added later. */ durationSec: number | null; extra: boolean }[];
   }[];
 }
@@ -132,6 +136,8 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
     if (visits.length < 2) return secs(se.startedAt, se.endedAt);
     return visits.reduce((sum, v) => sum + secs(v[0]!.startedAt, v.at(-1)!.endedAt)!, 0);
   };
+  const fromPlan = session.exercises.filter((se) => exercises.has(se.exerciseId) && !se.addedLater);
+  const doneOf = (se: Session['exercises'][number]) => sets.filter((s) => s.exerciseId === se.exerciseId).length;
   return {
     session,
     timesKnown: !session.addedLater,
@@ -139,6 +145,10 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
     warmupSec: secs(session.warmupStartedAt, session.warmupEndedAt),
     pausedSec: session.endedAt !== undefined ? Math.round(pausedMs(session.pauses, session.startedAt, session.endedAt) / 1000) : 0,
     setCount: sets.length,
+    planned: {
+      done: fromPlan.reduce((sum, se) => sum + Math.min(doneOf(se), se.plannedSets), 0),
+      all: fromPlan.reduce((sum, se) => sum + se.plannedSets, 0),
+    },
     newRecordCount: sets.filter((s) => records.has(s.id)).length,
     exercises: session.exercises.flatMap((se) => {
       const exercise = exercises.get(se.exerciseId);
@@ -151,6 +161,7 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
           addedLater: !!se.addedLater,
           plannedSets: se.plannedSets,
           durationSec: session.addedLater ? null : exerciseSec(se),
+          bestRecord: bestSet(exercise.type, own.filter((s) => records.has(s.id))),
           sets: own.map((set, i) => ({
             set,
             isRecord: records.has(set.id),

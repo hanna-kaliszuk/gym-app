@@ -115,6 +115,25 @@ describe('workout summary', () => {
     ]);
     expect(v.exercises[1]).toMatchObject({ skipped: true, durationSec: null, sets: [] });
   });
+
+  it('sets of the plan: extra ones, exercises added later and missing ones do not count', () => {
+    expect(v.planned).toEqual({ done: 1, all: 3 }); // 'b' is an extra set of e1, e2 was skipped
+    const added: Session = { ...session, exercises: [...session.exercises.slice(0, 1), { ...session.exercises[2]!, addedLater: true }] };
+    expect(buildWorkoutSummary(added, [...sets, { ...set('c', 0, t0, t0), exerciseId: 'e2' }], exercises, new Set()).planned).toEqual({ done: 1, all: 1 });
+  });
+
+  it('one record of an exercise: the best of this workout, for assisted with the least assistance', () => {
+    const own = [
+      { ...set('a', 0, t0 + 1, t0 + 2), load: 40, value: 9 },
+      { ...set('b', 1, t0 + 3, t0 + 4), load: 42.5, value: 8 },
+      { ...set('c', 2, t0 + 5, t0 + 6), load: 42.5, value: 7 },
+    ];
+    const best = (type: Exercise['type'], ids: string[]) =>
+      buildWorkoutSummary(session, own, new Map([['e1', ex({ type })], ['e2', ex({ id: 'e2' })]]), new Set(ids)).exercises.map((e) => e.bestRecord?.id ?? null);
+    expect(best('weight', ['a', 'b'])).toEqual(['b', null]);
+    expect(best('assisted', ['a', 'b'])).toEqual(['a', null]);
+    expect(best('weight', [])).toEqual([null, null]); // the best set, but not a record
+  });
 });
 
 describe('training start screen', () => {
