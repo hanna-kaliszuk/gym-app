@@ -58,14 +58,33 @@ data yet, and several items at once.
 | Rows that open something | A small muted arrow on the right, on every day of the week, also one without a plan | agreed |
 | Rows that add something | A small muted plus in the place of the arrow ("Dodaj plan" on the page of a day, a plan in the window it opens; its title is the same, "Dodaj plan", not a question about the day) | agreed |
 | Nothing to show in a row | Leave it blank, no "BRAK PLANU": the quiet row says it. Screen readers still get a full label | agreed |
-| Plus that adds | A small round plus at the heading of the list it adds to, on the right edge ("Dziś", "Plany", the page of a day). In "Plany" it was in the title row before | agreed |
-| Empty section of a page | No "Brak…": one flat row over the full width (`--surface-well`) that adds the first thing, with a plus on the right ("Dodaj plan"). The round plus at the heading appears only when the section has something in it. On "Dziś" the round plus is always there, so its empty list is the same hollow row, with the text on the left ("Brak aktywności", `.empty-row`), but not a button | agreed for the page of a day and "Plany" |
+| Plus that adds | A small round plus at the heading of the list it adds to, on the right edge ("Plany", the page of a day). In "Plany" it was in the title row before. Not on "Dziś": its list has no heading, so the last row adds | agreed |
+| Empty section of a page | No "Brak…": one flat row over the full width (`--surface-well`) that adds the first thing, with a plus on the right ("Dodaj plan"). The round plus at the heading appears only when the section has something in it. On "Dziś" the card then has only its last row, "Dodaj aktywność" | agreed for the page of a day and "Plany" |
 | "Dziś" without any plan | One raised card in the middle of the free space, as large as the workout card: the recommended way ("Wczytaj z pliku .md") orange, without a label "Polecane" (tried and dropped: the colour says it), "Stwórz własny plan" raised and neutral under it | agreed |
 | Short labels on the right | Muted small capitals, as "SERIA" in the workout timer | agreed |
 | All plans ("Plany") | One raised card of rows under the week: name on the left, days on the right ("PN, PT"), "BEZ DNIA" without one. Names start on the same line as the names of the days, 24 px from the edge of the card | agreed |
 | Today in the week | Only a 7 px dot left of the name: orange, green after a workout. The label "DZIŚ", a bold name and an all-orange tile were tried and dropped | agreed |
 | Sorting | A quiet grey icon without a circle, left of the plus, only with more than two plans; it opens the phone's own list. Never orange: nothing is hidden. A tap changes nothing in its look. The filter of the exercises only changes its colour, to orange, while a type is chosen; neither has a ring. The choice is remembered | agreed |
 | Sorted by time | The rows show the time in place of the days; a plan without a finished workout has "BRAK CZASU" and is last | agreed |
+
+## "Dziś"
+
+Mockup: the private canvas, page "Dziś", accepted on 2026-12-31. "Zacznij" stays the one strong point of the screen; the rest is information.
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Order | The week, the workout card, the line about the backup (when due), the activities, the goal. 24 px between them, 12 px over the backup line; 16 px on low phones (up to 700 px) | agreed |
+| Activities | No visible heading and no round plus; the name "Dzisiejsze aktywności" stays for screen readers | agreed |
+| — a row | 56 px: the name at the left edge, 10 px, its time in small muted capitals, the circle at the right edge. Without a time just the name, without a gap or an indent. A long name takes two lines, the time and the circle keep their places. The same in the window "Dodaj kolejną aktywność" (`.activity-list`). The time before the name was dropped | agreed |
+| — between rows | A line of 1.5 px (`--surface-line`), 16 px from both edges of the card | agreed |
+| — the last row | "+ Dodaj aktywność" in the middle, muted, normal weight. Without activities the card has only this row, no "Brak aktywności" | agreed |
+| — the last row of the window | "+ Nowa aktywność" in the same look | proposed |
+| — a swiped row | The name and the time stay in their place, the time fades; the circle gives way to "Usuń" | agreed |
+| The goal | The last card, neutral, 84 px high (72 px on low phones), with an arrow; only the target (56 px, 48 px) has the colour of the goal. A tap opens "Postępy" › "Cel". With many activities it goes partly under the bar | agreed |
+| — on the last day | "Dziś termin celu", "Udo: brakuje 8 cm", and in the text colour "Dodaj dziś pomiar" | agreed |
+| — after the date | "Termin celu minął", "Udo: zabrakło 8 cm", for 3 days, or until the goal is ended or extended. Putting the decision off does not hide it | agreed |
+| — reached | "Cel zrealizowany", "Udo: 85,5 cm", an arrow in the target. For 3 days from the day of the measurement that reached it, also when the goal is ended. More than the target counts too | agreed |
+| — dropped | Windows about the goal over a darkened page, a small row over the activities, a coloured tile at the top | agreed |
 
 ## "Postępy": tab "Trening"
 
