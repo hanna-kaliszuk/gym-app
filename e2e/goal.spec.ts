@@ -353,21 +353,26 @@ test('„Cel” without a goal, half set, without dates, and ended', async ({ pa
   await start(page);
   await openGoal(page);
   await expect(page.getByText('Nie masz teraz celu')).toBeVisible();
+  const before = await place(page);
   await page.getByRole('button', { name: 'Ustaw cel' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cel');
   await chooseMetric(page, 'Udo');
   await openGoal(page);
+  await expect(page.getByRole('heading', { name: 'Cel nie jest gotowy' })).toBeVisible();
+  expect(await place(page)).toBeCloseTo(before, 0);
   await page.getByRole('button', { name: 'Dokończ ustawianie' }).click();
   await row(page, 'Cel').click();
   await page.getByLabel('Wpisz docelowy obwód (cm)').fill('85');
   await save(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await openGoal(page);
-  await expect(page.getByText('Dodaj pierwszy pomiar')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dodaj pierwszy pomiar' })).toBeVisible();
+  expect(await place(page)).toBeCloseTo(before, 0);
 
   await measure(page, '2026-12-21', { Udo: '68' });
   await openGoal(page);
   await expect(page.locator('.percent')).toHaveText('0%');
+  expect(await place(page)).toBeCloseTo(before, 0);
   await expect(fact(page, 'Zostało').locator('b')).toHaveText(['17cm']);
   // Measured on 21 December: two weeks later one more is enough
   await expect(fact(page, 'Tempo na miesiąc').locator('p')).toHaveText('pokaże się po pomiarze od 4 sty');

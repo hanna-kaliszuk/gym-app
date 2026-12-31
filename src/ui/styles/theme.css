@@ -5311,9 +5311,16 @@ button.progress-card {
   flex: 0 1 192px;
 }
 
-.goal-card.whole h3 {
-  margin: 26px 0 0;
+.goal-card.whole .target.hollow {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.goal-card.whole .title {
+  margin-top: 26px;
   font-size: var(--text-2xl);
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
   text-wrap: balance;
@@ -5360,50 +5367,13 @@ button.progress-card {
 }
 
 @media (max-height: 700px) {
-  .goal-card.whole h3 {
+  .goal-card.whole .title {
     margin-top: 12px;
   }
 
   .goal-card.whole :is(.line, .sentence) {
     margin-top: 2px;
   }
-}
-
-/* No goal to show. */
-.goal-card.no-goal {
-  display: grid;
-  height: auto;
-  justify-items: center;
-  padding: 32px 16px 20px;
-  text-align: center;
-}
-
-.goal-card.no-goal svg {
-  width: 88px;
-  height: 88px;
-  fill: none;
-  stroke: var(--border);
-  stroke-width: 3;
-}
-
-.goal-card.no-goal > h2 {
-  position: static;
-  max-width: none;
-  margin-top: 18px;
-  color: var(--text);
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: normal;
-}
-
-.goal-card.no-goal p {
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 1rem;
-}
-
-.goal-card.no-goal .btn {
-  margin-top: 20px;
 }
 
 .goal-tab > .btn {

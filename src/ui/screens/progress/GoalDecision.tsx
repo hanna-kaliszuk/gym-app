@@ -114,10 +114,10 @@ export function GoalState({
   failed = false,
   children,
 }: {
-  /** The measurement, in the corner. */
+  /** The measurement, in the corner; none without a goal. */
   name?: string;
   level?: number;
-  target: 'hit' | 'plain';
+  target: 'hit' | 'plain' | 'hollow';
   title: string;
   /** For a screen reader, when the card comes in place of another one. */
   label: string;
@@ -131,10 +131,20 @@ export function GoalState({
   return (
     <section className="goal-card whole" data-level={level} aria-label={label} aria-describedby={id} tabIndex={-1}>
       {name && <h2>{name}</h2>}
-      <svg className="target" viewBox={target === 'hit' ? '-37 -37 74 62' : '-31 -31 62 62'} aria-hidden="true">
-        <TargetRings hit={target === 'hit'} />
-      </svg>
-      <h3>{title}</h3>
+      {target === 'hollow' ? (
+        <svg className="target hollow" viewBox="-31 -31 62 62" aria-hidden="true">
+          <circle r="21" />
+          <circle r="13.5" />
+          <circle r="6" />
+        </svg>
+      ) : (
+        <svg className="target" viewBox={target === 'hit' ? '-37 -37 74 62' : '-31 -31 62 62'} aria-hidden="true">
+          <TargetRings hit={target === 'hit'} />
+        </svg>
+      )}
+      <p className="title" role="heading" aria-level={name ? 3 : 2}>
+        {title}
+      </p>
       <p id={id} className={line ? 'line' : 'sentence'}>
         {line ?? sentence}
       </p>

@@ -5,7 +5,7 @@ import { RulerIcon } from '../../components';
 import { dateOf, LONG_DATE, SHORT_DAY } from '../../format';
 import { useKeptFocus } from '../../hooks';
 import { withUnit } from '../settings/GoalWindows';
-import { GoalDecision } from './GoalDecision';
+import { GoalDecision, GoalState } from './GoalDecision';
 
 /** Postępy › „Cel”: the way to the one goal of the body, what is left and the pace. */
 export function GoalProgress({ onMeasure, onSetGoal }: { onMeasure: () => void; onSetGoal: () => void }) {
@@ -39,18 +39,23 @@ export function GoalProgress({ onMeasure, onSetGoal }: { onMeasure: () => void; 
           </button>
         </>
       ) : goal?.missing === 'measurement' ? (
-        <Empty title="Dodaj pierwszy pomiar">Od niego zacznie się Twój cel: {goal.metric.name.toLowerCase()}.</Empty>
+        <GoalState
+          target="hollow"
+          title="Dodaj pierwszy pomiar"
+          label="Dodaj pierwszy pomiar"
+          sentence={`Od niego zacznie się Twój cel: ${goal.metric.name.toLowerCase()}.`}
+        />
       ) : (
-        <Empty
+        <GoalState
+          target="hollow"
           title={goal ? 'Cel nie jest gotowy' : 'Nie masz teraz celu'}
-          action={
-            <button className="btn action" onClick={onSetGoal}>
-              {setGoal}
-            </button>
-          }
+          label={goal ? 'Cel nie jest gotowy' : 'Nie masz teraz celu'}
+          sentence={goal ? `${goal.metric.name}: brakuje wartości docelowej.` : 'Wybierz pomiar i\u00a0wartość, do\u00a0której dążysz.'}
         >
-          {goal ? `${goal.metric.name}: brakuje wartości docelowej.` : 'Wybierz pomiar i\u00a0wartość, do której dążysz.'}
-        </Empty>
+          <button className="btn action" onClick={onSetGoal}>
+            {setGoal}
+          </button>
+        </GoalState>
       )}
       <button className="btn raised measure" onClick={onMeasure}>
         <RulerIcon />
@@ -154,20 +159,5 @@ function Dial({ part }: { part: number | null }) {
         </>
       )}
     </svg>
-  );
-}
-
-function Empty({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="goal-card no-goal">
-      <svg viewBox="0 0 88 88" aria-hidden="true">
-        <circle cx="44" cy="44" r="40" />
-        <circle cx="44" cy="44" r="25" />
-        <circle cx="44" cy="44" r="10" />
-      </svg>
-      <h2>{title}</h2>
-      <p>{children}</p>
-      {action}
-    </section>
   );
 }
