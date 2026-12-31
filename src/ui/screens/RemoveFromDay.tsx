@@ -17,9 +17,15 @@ export function RemoveActivity({ activity, day, onRemove, onClose }: { activity:
   const others = otherDays(activity.weekdays, day);
   return (
     <RemoveFromDay title={`Usunąć „${activity.name}” ${FROM_DAY[day]}?`} onRemove={onRemove} onClose={onClose}>
-      {others === ''
-        ? 'To jej jedyny dzień, więc aktywność zniknie całkiem. To, co już odhaczone, zostanie w\u00a0historii.'
-        : `Aktywność zniknie tylko ${FROM_DAY[day]}. Zostaje: ${others}.`}
+      {others === '' ? (
+        <>
+          To jej jedyny dzień, więc aktywność zniknie całkiem. To, co już odhaczone, zostanie w{'\u00a0'}historii.
+          <br />
+          <strong>Tej operacji nie da się cofnąć!</strong>
+        </>
+      ) : (
+        `Aktywność zniknie tylko ${FROM_DAY[day]}. Zostaje: ${others}.`
+      )}
     </RemoveFromDay>
   );
 }

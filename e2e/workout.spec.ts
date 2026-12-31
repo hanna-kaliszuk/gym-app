@@ -462,6 +462,7 @@ test('discarding a workout', async ({ page }) => {
   await startPlan(page, 'Góra');
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Tej operacji nie da się cofnąć!');
   await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
   await expect(page.locator('.start-card')).toBeVisible();
   await expect(page.locator('.goal-head')).toContainText('0 z 2');
@@ -502,6 +503,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await finish();
   await page.getByRole('button', { name: 'Usuń trening' }).click();
   await expect(page.getByText(/Usunąć ten trening \(Góra, 0 serii\)/)).toBeVisible();
+  await expect(page.locator('.confirm')).toContainText('Tej operacji nie da się cofnąć!');
   await page.getByRole('button', { name: 'Tak, usuń' }).click();
   await expect(page.locator('.goal-head')).toContainText('0 z 2');
   await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');

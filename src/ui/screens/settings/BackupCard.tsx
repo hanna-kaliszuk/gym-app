@@ -122,8 +122,10 @@ export function BackupCard() {
             </p>
           </div>
           <p className="small">
-            <strong>Wszystkie obecne dane w aplikacji zostaną zastąpione danymi z kopii.</strong> Tego nie da się cofnąć. Jeśli
-            masz tu coś nowszego, najpierw wyeksportuj kopię.
+            <strong>Wszystkie obecne dane w aplikacji zostaną zastąpione danymi z kopii.</strong> Jeśli masz tu coś nowszego,
+            najpierw wyeksportuj kopię.
+            <br />
+            <strong>Tej operacji nie da się cofnąć!</strong>
           </p>
           <div className="row stack">
             <button className="btn" disabled={busy !== null} onClick={() => setPending(null)}>

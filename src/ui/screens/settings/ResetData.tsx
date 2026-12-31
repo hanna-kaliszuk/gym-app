@@ -40,7 +40,7 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
   return (
     <div style={keyboard > 0 ? { paddingBottom: keyboard + 88 } : undefined}>
       <div className="surface-card reset-card">
-        <h2>Tego nie da się cofnąć</h2>
+        <h2>Tej operacji nie da się cofnąć!</h2>
         <p>
           Znikną wszystkie plany, ćwiczenia, treningi, aktywności, pomiary i{'\u00a0'}zdjęcia. Aplikacja zostanie
           wyzerowana.

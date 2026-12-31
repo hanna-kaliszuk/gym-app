@@ -613,6 +613,7 @@ test('the page of a day: add and delete, only on this day', async ({ page }) => 
   await expect(activities).toHaveText([/^Basen/, /^Bieganie/]);
   await swipe(activities.filter({ hasText: 'Basen' }));
   await expect(question).toContainText('To jej jedyny dzień, więc aktywność zniknie całkiem.');
+  await expect(question).toContainText('Tej operacji nie da się cofnąć!');
   await question.getByRole('button', { name: 'Usuń' }).click();
   await expect(activities).toHaveText([/^Bieganie/]);
 
@@ -959,7 +960,7 @@ test('exercises in settings: find, add, edit, archive with a swipe, restore, del
   // Deleted at once, never done: no word about its data
   await swipe('Push-up', 'Usuń');
   await expect(question.getByRole('heading', { name: 'Usunąć ćwiczenie?' })).toBeVisible();
-  await expect(question).toContainText('Tego nie da się cofnąć.');
+  await expect(question).toContainText('Tej operacji nie da się cofnąć!');
   await question.getByRole('button', { name: 'Usuń' }).click();
   await expect(row('Push-up')).toHaveCount(0);
 
@@ -1026,6 +1027,7 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await tapDelete(yoga);
   await expect(dialog.getByRole('heading', { name: 'Usunąć aktywność?' })).toBeVisible();
   await expect(dialog).toContainText('Yoga zniknie ze wszystkich dni');
+  await expect(dialog).toContainText('Tej operacji nie da się cofnąć!');
   const [question, screen] = [(await dialog.boundingBox())!, page.viewportSize()!];
   expect(Math.abs(question.y + question.height / 2 - screen.height / 2)).toBeLessThan(2); // in the middle
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
@@ -1040,6 +1042,7 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await swipe(rows.filter({ hasText: 'Kajaki' }), 140);
   await tapDelete(rows.filter({ hasText: 'Kajaki' }));
   await expect(dialog).toContainText('Kajaki zniknie z dzisiejszej listy');
+  await expect(dialog).toContainText('Tej operacji nie da się cofnąć!');
   await dialog.getByRole('button', { name: 'Usuń' }).click();
   await expect(rows).toHaveText([/^Yoga/]);
 

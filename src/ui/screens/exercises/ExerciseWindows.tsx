@@ -50,7 +50,8 @@ export function DeleteExercise({ exercise, onDelete, onClose }: { exercise: Exer
       <p className="muted">
         <strong>{exercise.name}</strong> zniknie na zawsze{exercise.archived ? '' : ` z listy${fromPlans(usage.usedIn)}`}.{' '}
         {usage.hasHistory && 'Usunięte zostaną też wszystkie jego dane: serie, historia i\u00a0rekordy. '}
-        <strong>Tego nie da się cofnąć.</strong>
+        <br />
+        <strong>Tej operacji nie da się cofnąć!</strong>
       </p>
       <div className="row even">
         <button className="btn" onClick={onClose}>

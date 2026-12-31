@@ -454,6 +454,8 @@ function MoreSheet({
               <>
                 <p>
                   <strong>Odrzucić cały trening?</strong> <span className="muted">Zapisane serie zostaną usunięte.</span>
+                  <br />
+                  <strong>Tej operacji nie da się cofnąć!</strong>
                 </p>
                 <button className="btn" onClick={() => setConfirm(null)}>Wróć</button>
                 <button className="btn secondary" onClick={pick(onDiscard)}>Tak, odrzuć</button>

@@ -106,6 +106,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await expect(p2.locator('html')).not.toHaveAttribute('data-theme', 'dark');
   await expect(backup2).toContainText('Nie masz jeszcze kopii');
   await backup2.locator('input[type=file]').setInputFiles({ name: 'kopia.zip', mimeType: 'application/zip', buffer: readFileSync(file) });
+  await expect(confirm).toContainText('Tej operacji nie da się cofnąć!');
   await confirm.getByRole('button', { name: 'Zastąp moje dane' }).click();
   await expect(confirm).toHaveCount(0);
   await expect(backup2.getByText('Przywrócono dane z kopii.')).toBeVisible();
@@ -151,7 +152,7 @@ test('all data can be deleted, only after typing the phrase', async ({ page }) =
   // Nothing, a part of it, or something else is not enough; a paste does nothing
   await open();
   await expect(page.locator('.topbar h1')).toHaveText('Wyzeruj dane');
-  await expect(page.locator('.reset-card')).toContainText('Tego nie da się cofnąć');
+  await expect(page.locator('.reset-card')).toContainText('Tej operacji nie da się cofnąć!');
   await expect(confirm).toBeDisabled();
   await field.fill('chcewyzerowac');
   await expect(confirm).toBeDisabled();

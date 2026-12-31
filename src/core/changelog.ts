@@ -15,7 +15,10 @@ export const CHANGELOG: Release[] = [
   {
     version: '2026-12-31.5',
     date: '2026-12-31',
-    changes: ['A tap on „Plany” in the bottom bar goes back to the week from the page of a day, a plan or an exercise.'],
+    changes: [
+      'A tap on „Plany” in the bottom bar goes back to the week from the page of a day, a plan or an exercise.',
+      'Every question before something is lost for good says so in the same words: „Tej operacji nie da się cofnąć!”.',
+    ],
   },
   {
     version: '2026-12-31.4',

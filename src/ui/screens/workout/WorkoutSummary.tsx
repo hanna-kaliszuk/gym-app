@@ -117,7 +117,9 @@ export function WorkoutSummary({
           question={
             <>
               Usunąć ten trening ({session.planName}, {setCount} {plural(setCount, 'seria', 'serie', 'serii')})? Kolejka planów,
-              propozycje ciężaru i rekordy wrócą do stanu sprzed niego. Tego nie da się cofnąć.
+              propozycje ciężaru i rekordy wrócą do stanu sprzed niego.
+              <br />
+              <strong>Tej operacji nie da się cofnąć!</strong>
             </>
           }
           onConfirm={async () => {
