@@ -82,6 +82,7 @@ export {
 export {
   draftOf,
   draftChanged,
+  sortedDays,
   usableItems,
   withExercise,
   withoutExercise,
