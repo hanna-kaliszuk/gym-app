@@ -82,7 +82,7 @@ Mockup: the private canvas, page "Dziś", accepted on 2026-12-31. "Zacznij" stay
 | — a swiped row | The name and the time stay in their place, the time fades; the circle gives way to "Usuń" | agreed |
 | The goal | The last card, neutral, 84 px high (72 px on low phones), with an arrow; only the target (56 px, 48 px) has the colour of the goal. A tap opens "Postępy" › "Cel". With many activities it goes partly under the bar | agreed |
 | — on the last day | "Dziś termin celu", "Udo: brakuje 8 cm", and in the text colour "Dodaj dziś pomiar" | agreed |
-| — after the date | "Termin celu minął", "Udo: zabrakło 8 cm", for 3 days, or until the goal is ended or extended. Putting the decision off does not hide it | agreed |
+| — after the date | "Termin celu minął", "Udo: zabrakło 8 cm", for 3 days, or until the goal is ended or extended. | agreed |
 | — reached | "Cel zrealizowany", "Udo: 85,5 cm", an arrow in the target. For 3 days from the day of the measurement that reached it, also when the goal is ended. More than the target counts too | agreed |
 | — dropped | Windows about the goal over a darkened page, a small row over the activities, a coloured tile at the top | agreed |
 
@@ -166,26 +166,37 @@ One finished workout, opened from the calendar or from the history of an exercis
 
 ## "Postępy": tab "Cel"
 
-The way to the one goal of the body, set in "Ustawienia". Mockup: the private canvas, page "Postępy: Ciało", boards 1 and 3.
+The way to the one goal of the body, set in "Ustawienia". Mockup: the private canvas, page "Postępy: Cel", boards 1–16 and 5b.
 
 | What | Rule | Status |
 | --- | --- | --- |
-| The goal card | Neutral like the other cards; colour only in the percent, the line with its fill, and the target. The name in muted capitals, under it the percent (56 px). No present value, no table of start and goal, no plus, no arrow | agreed |
+| The goal card | Neutral like the other cards; colour only in the percent, the line with its fill, and the target. The name in muted capitals, always whole, under it the percent (56 px). No present value, no table of start and goal, no plus, no arrow | agreed |
 | — colour by what is done | `--goal-1` brick under 25%, `--goal-2` ochre from 25%, `--goal-3` olive from 50%, `--goal-4` green from 75% | agreed |
 | — the chart | From the line of the texts to the target: a line of 5 px with a fill under it, down to the bottom of the chart, a full dot at the latest measurement, then only dots. The target (rings) stands at its value and date, its value over it. Round values on the right, months under it, the year where it changes. At 100% an arrow in the target | agreed |
-| — losing and gaining | A goal to lose goes down: from the start at the top left to the target at the bottom right. A goal to gain goes up. The fill is under the line both ways; one hanging from the start line was dropped, the chart looked upside down | agreed |
-| — on opening | The line draws itself, then the fill, the dot, the dots and the target. Nothing moves with reduced motion | agreed |
+| — losing and gaining | A goal to lose goes down: from the start at the top left to the target at the bottom right, with its value UNDER the target. A goal to gain goes up. The fill is under the line both ways; one hanging from the start line was dropped, the chart looked upside down | agreed |
+| — nothing on top of each other | When the line goes on past the target, across the place of its value, the value moves to the other side or beside the target. The bubble and its vertical line keep off the target and its value; on low phones, where there is no other place, the bubble covers them and the value hides | proposed |
+| — on opening | The line draws itself, then the fill, the dot, the dots and the target. With reduced motion nothing in the chart moves (one rule with `!important`, stronger than every single part) | agreed |
 | — a touch | A bubble with the value and the date of the nearest measurement, a vertical line and a ringed dot; a finger moved sideways goes through them; the same point again, or a tap elsewhere, hides it. On the target: its value and date, in place of the label. Never on the line, nothing by itself on opening | agreed |
 | — without an end date | The measured part takes two thirds, the target stands at the right; its bubble says "bez daty" | agreed |
-| — after the end date | The target stays at its date, without the dots | proposed |
-| "Zostało" | Days on the left, cm or kg on the right, under them always 25 bars, one for every 4% of the way, in the colour of the goal. After the date the title is "Po terminie", with the days since then. Without a date only the cm or kg | agreed |
+| Small texts | Like the name, only smaller: capitals, bold, `--muted`, letter-spacing 0.05em. 18 px: the line under the title of a large card. 15 px: "ZREALIZOWANY" / "ZAKOŃCZONY" in the corner, the unit at the value of the goal and in the bubble. 12.5 px: units in the tiles and "BRAKUJE". On phones under 375 px the ones in the corner and in the tiles are smaller. Only in "Cel": "Dziś" and "Pomiary" keep "cm" | agreed |
+| "Dodaj pomiary" in one place | In every state, on every phone. So a card without tiles is as high as the chart with them (`--goal-whole`, counted from the same variables, never a number), and its buttons are inside: 56 px high, 16 px from the sides and the bottom, two of them equal, 12 px apart | agreed |
+| "Zostało" | Days on the left, cm or kg on the right, under them always 25 bars, one for every 4% of the way, in the colour of the goal. Without a date only the cm or kg | agreed |
 | "Tempo na miesiąc" | The change in a month, from the last 3 months, and a dial whose right end is the pace that is needed; that figure is not shown. Brick under 50% of it, ochre from 50%, olive from 80%, green from 95%. Towards the goal without a sign, away from it with a minus, brick and the needle at the left end | agreed |
 | — no pace yet | Words in place of the number and the dial, when the values are less than 14 days apart: "pokaże się po pomiarze od 12 sty"; "po nowym pomiarze" when any new one is enough; "po dwóch pomiarach" with none. The user's idea; "–" with an empty dial was dropped | agreed |
-| — when it cannot be judged | After the date the dial is empty; without a date "bez daty celu" in its place; a goal that is reached has it full and green | agreed |
+| — when it cannot be judged | Without a date "bez daty celu" in place of the dial; on the last day the dial is empty, without the arc and the needle | agreed |
+| The last day | The usual chart. "Zostało" becomes "Ostatni dzień", under it "BRAKUJE" and "8 CM". "Dodaj pomiary" is orange, on this day only. Dropped: "Zostało: dziś", "0 dni" | agreed |
 | "Dodaj pomiary" | Over the whole width; opens the window right here, so the goal is up to date after saving | agreed |
-| No goal | A hollow target, "Nie masz teraz celu", "Ustaw cel" (orange), which opens the page in "Ustawienia". Only the measurement chosen: "Dokończ ustawianie". No start and nothing measured: "Dodaj pierwszy pomiar" | agreed |
-| An ended goal | The chart paler, the percent muted, "Zrealizowany" or "Zakończony" in the corner, and "Ustaw nowy cel" in place of the tiles | agreed |
-| Windows | "Cel osiągnięty" right after the measurement is saved ("Jeszcze nie", "Zakończ" orange); "Termin celu minął" when the app is opened ("Zakończ", "Przedłuż" orange, the cross = decide later). Each asks once, never during a workout or together with the window about a new version | agreed |
+| Large cards | In place of the chart and the tiles: a target of 192 px, a title of 28 px, one line, the buttons. Only the target gives way on low phones. The state of the goal alone decides which one shows, not what was tapped before | agreed |
+| — reached | An arrow in the target, "Cel zrealizowany", "60 → 85,5 CM" (start and now), one orange "Zakończ cel", which ends at once. It stays until the goal is ended, and goes away by itself when the measurement is corrected | agreed |
+| — the date has passed | The target in the colour of the goal, "Termin celu minął", "ZABRAKŁO 8 Z 25 CM", "Zakończ" (neutral, left) and "Przedłuż" (orange, right; the window "Data celu") | agreed |
+| — its line in rare cases | Never measured: "BEZ POMIARÓW". Further from the target than at the start: "ZABRAKŁO 27 CM", without the whole way | proposed |
+| — before ending | "Zakończ" after the date asks in the same card: "Zakończyć cel?", "Potem nie można go już przedłużyć.", "Anuluj" on the left, where "Zakończ" was, so a double tap never ends the goal, and "Zakończ" orange on the right | agreed |
+| — not saved | "Nie udało się zapisać. Spróbuj jeszcze raz." between the line and the buttons | agreed |
+| — the focus | When the tapped button goes away with its card, the new card takes the focus, so a screen reader says it | agreed |
+| No goal | A large card with a hollow target: "Nie masz teraz celu", "Ustaw cel" (orange), which opens the page in "Ustawienia". Only the measurement chosen: "Cel nie jest gotowy", "Dokończ ustawianie". No start and nothing measured: "Dodaj pierwszy pomiar", without a button of its own | agreed |
+| An ended goal | The chart, the percent in `--muted`, the note in the corner, "Ustaw nowy cel" (orange) in the card. Paler than a goal that goes on, but readable: the fill at half, the scale and the months in full `--muted`, the line, the dots and the target at `--goal-pale` of their colour (at least 3:1 on the card) | agreed |
+| — ended without reaching it | No arrow; dots of 4 px go from the last point right up to the target, so that the target holds on to the line. Dropped: a line across the chart at the value of the goal, no target at all, a hollow dot | agreed |
+| No windows | Nothing about the goal opens over a darkened page. Dropped: the windows "Cel osiągnięty" and "Termin celu minął", "Jeszcze nie", a cross that puts the decision off | agreed |
 | One screen | Only the chart gives way (406 px, down to 250); on low phones the tiles are 92 px. Only the smallest phones (568 px) scroll | agreed |
 
 ## "Postępy": tab "Pomiary"
