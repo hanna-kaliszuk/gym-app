@@ -451,6 +451,26 @@ test('the goal is reached: a card in place of the chart, gone when the measureme
   await expect(card(page, 'Cel: udo')).toBeFocused(); // the button is gone
 });
 
+test('the last day of the goal: what is missing, no pace, „Dodaj pomiary” stands out', async ({ page }) => {
+  await start(page, MARCH);
+  await seed(page, { ...GOAL, endDate: '2027-03-19' }, VALUES);
+  await openGoal(page);
+  const add = page.getByRole('button', { name: 'Dodaj pomiary' });
+  await expect(add).not.toHaveClass(/action/);
+  const before = await place(page);
+  await seed(page, { ...GOAL, endDate: '2027-03-18' }, VALUES);
+  await openGoal(page);
+  await expect(page.locator('.percent')).toHaveText('68%'); // the usual chart
+  await expect(fact(page, 'Zostało')).toHaveCount(0);
+  await expect(fact(page, 'Ostatni dzień').locator('.amounts')).toHaveText('brakuje 8cm');
+  await expect(page.locator('.goal-bars .full')).toHaveCount(17);
+  await expect(fact(page, 'Tempo na miesiąc').locator('b')).toHaveText('2cm');
+  await expect(page.locator('.dial .scale')).toHaveCount(1);
+  await expect(page.locator('.dial').locator('.part, .needle')).toHaveCount(0);
+  await expect(add).toHaveClass(/action/);
+  expect(await place(page)).toBeCloseTo(before, 0);
+});
+
 test('the date of the goal has passed: extend it, or end it after a question', async ({ page }) => {
   await start(page, MARCH);
   // Put off in an older version of the app: the card shows anyway

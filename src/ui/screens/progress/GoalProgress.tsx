@@ -56,7 +56,8 @@ export function GoalProgress({ onMeasure, onSetGoal }: { onMeasure: () => void; 
           </button>
         </GoalState>
       )}
-      <button className="btn raised measure" onClick={onMeasure}>
+      {/* The last day is the last chance to measure: orange, on that day only. */}
+      <button className={view?.lastDay ? 'btn action measure' : 'btn raised measure'} onClick={onMeasure}>
         <RulerIcon />
         Dodaj pomiary
       </button>
@@ -95,15 +96,16 @@ const Amount = ({ children, unit }: { children: ReactNode; unit: string }) => (
 /** One for every 4% of the way. */
 const BARS = 25;
 
-function Left({ view: { left, level, percent }, unit }: { view: BodyGoalView; unit: string }) {
-  const title = 'Zostało';
+function Left({ view: { left, lastDay, level, percent }, unit }: { view: BodyGoalView; unit: string }) {
+  const title = lastDay ? 'Ostatni dzień' : 'Zostało';
   const value = formatNumber(left.value);
-  const long = `${left.days ?? ''}${value}`.length > 5;
+  const long = lastDay ? value.length > 3 : `${left.days ?? ''}${value}`.length > 5;
   return (
     <section className="goal-fact" data-level={level} aria-label={title}>
       <h2>{title}</h2>
       <p className={long ? 'amounts long' : 'amounts'}>
-        {left.days !== null && <Amount unit={plural(left.days, 'dzień', 'dni', 'dni')}>{left.days}</Amount>} <Amount unit={unit}>{value}</Amount>
+        {lastDay ? <span className="missing">brakuje</span> : left.days !== null && <Amount unit={plural(left.days, 'dzień', 'dni', 'dni')}>{left.days}</Amount>}{' '}
+        <Amount unit={unit}>{value}</Amount>
       </p>
       <div className="goal-bars" aria-hidden="true">
         {Array.from({ length: BARS }, (_, i) => (
