@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.4',
+    date: '2026-12-31',
+    changes: ['„Postępy” › „Zdjęcia”: a tap on the empty place of a photo opens „Dodaj zdjęcia”.'],
+  },
+  {
     version: '2026-12-31.3',
     date: '2026-12-31',
     changes: [
