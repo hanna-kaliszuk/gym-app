@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.11',
+    date: '2026-12-31',
+    changes: [
+      'The page of a plan says how long its workout usually takes, and from how many workouts that comes.',
+      'A plan not trained yet no longer shows a made-up 60 minutes.',
+    ],
+  },
+  {
     version: '2026-12-31.10',
     date: '2026-12-31',
     changes: [
