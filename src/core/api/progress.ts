@@ -8,6 +8,7 @@ import type { BodyMonths } from '../domain/bodyGoal';
 import { dateKey } from '../domain/dates';
 import { parseNumber } from '../domain/numbers';
 import { exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/exerciseChart';
+import type { PhotoCrop } from '../domain/photoCrop';
 import { exerciseHistory, metricSeries } from '../domain/progress';
 import { bestSet, chartSeries, recordSetIds, type ChartMetric } from '../domain/records';
 import { processPhoto } from '../photos/processImage';
@@ -144,6 +145,32 @@ export function usePhotos(): Photo[] | undefined {
   return useLiveQuery(() => db.photos.toArray());
 }
 
+export type { Picture } from '../db/body';
+
+/** Makes a chosen file ready to be shown, cropped and saved: scaled down (≤ 2000 px), without location and camera data. */
+export const preparePicture = (file: Blob): Promise<body.Picture> => processPhoto(file);
+
+function checkPhotoDate(date: string): void {
+  if (!date) throw new Error('Wybierz datę');
+  if (date > dateKey(new Date())) throw new Error('Ten dzień jeszcze nie nadszedł');
+}
+
+/** Saves the photos of one day, all of them or none. Throws with a Polish message. */
+export async function addPhotos(date: string, photos: { pose: PhotoPose; picture: body.Picture; crop?: PhotoCrop }[]): Promise<void> {
+  checkPhotoDate(date);
+  if (photos.length === 0) throw new Error('Wybierz zdjęcie');
+  await body.addPhotos(
+    db,
+    photos.map(({ pose, picture, crop }) => ({ date, pose, ...picture, ...(crop && { crop }) })),
+  );
+}
+
+/** Saves what was changed in a photo, everything together. */
+export async function savePhoto(id: string, changes: body.PhotoChanges): Promise<void> {
+  if (changes.date !== undefined) checkPhotoDate(changes.date);
+  await body.updatePhoto(db, id, changes);
+}
+
 /** Scales the picture down (≤ 2000 px), removes location/camera data, saves it. */
 export async function addPhoto(file: Blob, date: string, pose: PhotoPose): Promise<void> {
   await body.addPhoto(db, { date, pose, ...(await processPhoto(file)) });
@@ -151,7 +178,7 @@ export async function addPhoto(file: Blob, date: string, pose: PhotoPose): Promi
 export const updatePhoto = (id: string, changes: { date?: string; pose?: PhotoPose }) => body.updatePhoto(db, id, changes);
 /** Swaps the picture itself; date and pose stay. Processed like a new photo. */
 export async function replacePhoto(id: string, file: Blob): Promise<void> {
-  await body.replacePhotoImage(db, id, await processPhoto(file));
+  await body.updatePhoto(db, id, { picture: await processPhoto(file) });
 }
 export const deletePhoto = (id: string) => body.deletePhoto(db, id);
 export { nearestPhoto, nowVsThreeMonths } from '../domain/progress';

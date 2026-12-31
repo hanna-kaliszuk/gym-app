@@ -1,6 +1,7 @@
 import type { GymDB } from './db';
 import { newId } from './db';
 import type { Photo, PhotoPose } from './types';
+import { fitCrop, type PhotoCrop } from '../domain/photoCrop';
 import { measurementId } from '../domain/progress';
 
 /* Body weight, circumferences and progress photos (spec §4 Postępy). */
@@ -22,38 +23,51 @@ export async function saveDay(db: GymDB, date: string, values: Record<string, nu
   });
 }
 
+/** The picture itself, already processed. */
+export type Picture = Pick<Photo, 'mime' | 'image' | 'thumb' | 'width' | 'height'>;
 export type PhotoInput = Omit<Photo, 'id'>;
 
-export async function addPhoto(db: GymDB, input: PhotoInput): Promise<Photo> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error('Zła data');
-  const photo: Photo = { id: newId(), ...input };
-  await db.photos.add(photo);
-  return photo;
+const POSES: PhotoPose[] = ['front', 'side', 'back'];
+
+function check({ date, pose }: { date?: string; pose?: PhotoPose }): void {
+  if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Zła data');
+  if (pose !== undefined && !POSES.includes(pose)) throw new Error('Złe ujęcie');
 }
+
+/** Several photos at once: all of them or none. */
+export async function addPhotos(db: GymDB, inputs: PhotoInput[]): Promise<Photo[]> {
+  inputs.forEach(check);
+  const photos = inputs.map((input): Photo => ({ id: newId(), ...input, ...(input.crop && { crop: fitCrop(input, input.crop) }) }));
+  await db.photos.bulkAdd(photos);
+  return photos;
+}
+
+export const addPhoto = async (db: GymDB, input: PhotoInput): Promise<Photo> => (await addPhotos(db, [input]))[0]!;
 
 export async function deletePhoto(db: GymDB, id: string): Promise<void> {
   await db.photos.delete(id);
 }
 
-const POSES: PhotoPose[] = ['front', 'side', 'back'];
-
-/** Changes a photo's date and/or pose. */
-export async function updatePhoto(db: GymDB, id: string, changes: { date?: string; pose?: PhotoPose }): Promise<void> {
-  if (changes.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(changes.date)) throw new Error('Zła data');
-  if (changes.pose !== undefined && !POSES.includes(changes.pose)) throw new Error('Złe ujęcie');
-  const n = await db.photos.update(id, changes);
-  if (n === 0 && !(await db.photos.get(id))) throw new Error('Nie ma takiego zdjęcia');
+export interface PhotoChanges {
+  date?: string;
+  pose?: PhotoPose;
+  crop?: PhotoCrop;
+  /** Another picture in its place. The old crop goes with the old one. */
+  picture?: Picture;
 }
 
-/** Swaps the picture itself (e.g. a better shot), keeping the photo's date and pose. */
-export async function replacePhotoImage(
-  db: GymDB,
-  id: string,
-  image: Pick<Photo, 'mime' | 'image' | 'thumb' | 'width' | 'height'>,
-): Promise<void> {
+/** Changes a photo, everything together. */
+export async function updatePhoto(db: GymDB, id: string, { picture, crop, ...changes }: PhotoChanges): Promise<void> {
+  check(changes);
   await db.transaction('rw', db.photos, async () => {
-    const photo = await db.photos.get(id);
-    if (!photo) throw new Error('Nie ma takiego zdjęcia');
-    await db.photos.put({ ...photo, ...image, rev: (photo.rev ?? 0) + 1 });
+    const before = await db.photos.get(id);
+    if (!before) throw new Error('Nie ma takiego zdjęcia');
+    const photo: Photo = { ...before, ...changes };
+    if (picture) {
+      Object.assign(photo, picture, { rev: (before.rev ?? 0) + 1 });
+      delete photo.crop;
+    }
+    if (crop) photo.crop = fitCrop(photo, crop);
+    await db.photos.put(photo);
   });
 }

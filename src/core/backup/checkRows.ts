@@ -137,6 +137,7 @@ const FIELDS = {
     width: num,
     height: num,
     rev: optional(num),
+    crop: optional(object({ x: num, y: num, zoom: num })), // not in older copies
   },
   settings: { key: id },
 } satisfies Record<string, Fields>;

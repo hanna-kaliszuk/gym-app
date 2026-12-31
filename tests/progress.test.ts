@@ -4,7 +4,7 @@ import { GymDB } from '../src/core/db/db';
 import {
   addPhoto,
   deletePhoto,
-  replacePhotoImage,
+  addPhotos,
   saveDay,
   updatePhoto,
 } from '../src/core/db/body';
@@ -165,7 +165,7 @@ describe('body data in the database', () => {
     const p = await addPhoto(db, { date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: buf(1), thumb: buf(2), width: 1, height: 1 });
     await updatePhoto(db, p.id, { pose: 'side' });
     await updatePhoto(db, p.id, { date: '2027-01-10' });
-    await replacePhotoImage(db, p.id, { mime: 'image/jpeg', image: buf(7, 7), thumb: buf(8), width: 2, height: 1 });
+    await updatePhoto(db, p.id, { picture: { mime: 'image/jpeg', image: buf(7, 7), thumb: buf(8), width: 2, height: 1 } });
     const stored = (await db.photos.get(p.id))!;
     expect(stored).toMatchObject({ pose: 'side', date: '2027-01-10', width: 2, height: 1, rev: 1 });
     expect(new Uint8Array(stored.image)).toEqual(new Uint8Array([7, 7]));
@@ -173,8 +173,35 @@ describe('body data in the database', () => {
     await expect(updatePhoto(db, p.id, { date: '10.01.2027' })).rejects.toThrow(/Zła data/);
     await expect(updatePhoto(db, p.id, { pose: 'top' as never })).rejects.toThrow(/Złe ujęcie/);
     await expect(updatePhoto(db, 'nope', { pose: 'back' })).rejects.toThrow(/Nie ma takiego/);
-    await expect(replacePhotoImage(db, 'nope', { mime: 'image/jpeg', image: buf(1), thumb: buf(1), width: 1, height: 1 })).rejects.toThrow();
     expect(await db.photos.count()).toBe(1);
+  });
+
+  it('the crop is saved next to the whole picture, kept with a new date, gone with a new picture', async () => {
+    const buf = (...b: number[]) => new Uint8Array(b).buffer;
+    const picture = { mime: 'image/jpeg', image: buf(1, 2, 3), thumb: buf(2), width: 1500, height: 2000 };
+    const p = await addPhoto(db, { date: '2027-01-04', pose: 'front', ...picture });
+    const stored = async () => (await db.photos.get(p.id))!;
+    expect(await stored()).not.toHaveProperty('crop');
+
+    await updatePhoto(db, p.id, { crop: { x: 0.4, y: 0.5, zoom: 2 } });
+    await updatePhoto(db, p.id, { date: '2027-01-05' });
+    expect((await stored()).crop).toEqual({ x: 0.4, y: 0.5, zoom: 2 });
+    expect(new Uint8Array((await stored()).image)).toEqual(new Uint8Array([1, 2, 3]));
+    await updatePhoto(db, p.id, { crop: { x: 0, y: 0, zoom: 1 } }); // past the edge
+    expect((await stored()).crop!.x).toBeCloseTo(1 / 3);
+
+    await updatePhoto(db, p.id, { picture });
+    expect(await stored()).not.toHaveProperty('crop');
+    await updatePhoto(db, p.id, { picture, crop: { x: 0.5, y: 0.5, zoom: 3 } });
+    expect(await stored()).toMatchObject({ rev: 2, crop: { zoom: 3 } });
+  });
+
+  it('several photos at once: all or none', async () => {
+    const picture = { mime: 'image/jpeg', image: new ArrayBuffer(1), thumb: new ArrayBuffer(1), width: 3, height: 4 };
+    await expect(addPhotos(db, [{ date: '2027-01-04', pose: 'front', ...picture }, { date: 'x', pose: 'side', ...picture }])).rejects.toThrow(/Zła data/);
+    expect(await db.photos.count()).toBe(0);
+    await addPhotos(db, [{ date: '2027-01-04', pose: 'front', ...picture, crop: { x: 0.5, y: 0.5, zoom: 2 } }, { date: '2027-01-04', pose: 'side', ...picture }]);
+    expect((await db.photos.toArray()).map((p) => [p.pose, p.crop?.zoom]).sort()).toEqual([['front', 2], ['side', undefined]]);
   });
 });
 

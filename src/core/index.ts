@@ -108,6 +108,9 @@ export {
   deleteMeasuredDay,
   WrongValues,
   usePhotos,
+  preparePicture,
+  addPhotos,
+  savePhoto,
   addPhoto,
   updatePhoto,
   replacePhoto,
@@ -118,7 +121,9 @@ export {
   type ExerciseHistoryData,
   type BodyData,
   type MeasurementsData,
+  type Picture,
 } from './api/progress';
+export { dragCrop, MIDDLE, shownPart, zoomCrop, type PhotoCrop, type PhotoPart, type PictureSize } from './domain/photoCrop';
 export { measuredDay, valuesBefore, type MeasuredDay, type MeasuredValue } from './domain/bodyDay';
 
 // Postępy: the goal of the body and the reminders, both set in Ustawienia

@@ -49,7 +49,7 @@ async function seed(target: GymDB) {
   await saveSet(target, s.id, { load: 16, value: 10 });
   await finishWorkout(target, s.id, 6_000);
   await saveDay(target, '2027-01-04', { weight: 62.4 });
-  await addPhoto(target, { date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: bytes(...JPEG, 1, 2, 3), thumb: bytes(...JPEG, 9), width: 3, height: 1 });
+  await addPhoto(target, { date: '2027-01-04', pose: 'front', mime: 'image/jpeg', image: bytes(...JPEG, 1, 2, 3), thumb: bytes(...JPEG, 9), width: 3, height: 1, crop: { x: 0.5, y: 0.5, zoom: 2 } });
   await target.settings.put({ key: 'theme', value: 'dark' });
 }
 
@@ -201,9 +201,15 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     ['sets', 'side', 'X'],
     ['measurements', 'date', 'javascript:alert(1)'],
     ['photos', 'pose', 'x'],
+    ['photos', 'crop', { x: 0.5, y: '0', zoom: 1 }],
   ])('%s.%s = %j', (table, field, value) => {
     json.tables[table]![0]![field] = value;
     expect(() => parse()).toThrow(new RegExp(`${table}, wiersz 1, pole`));
+  });
+
+  it('photos from before cropping are accepted', () => {
+    delete json.tables.photos![0]!.crop;
+    expect(() => parse()).not.toThrow();
   });
 
   it('a one-off activity is accepted, but only with a proper date', () => {

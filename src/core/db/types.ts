@@ -1,4 +1,5 @@
 import type { Pause } from '../domain/pauses';
+import type { PhotoCrop } from '../domain/photoCrop';
 
 /** Weekday index, Monday-first: 0 = poniedziałek … 6 = niedziela. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -210,6 +211,8 @@ export interface Photo {
   height: number;
   /** Increases when the picture is replaced (so the screen shows the new one). */
   rev?: number;
+  /** Which part is shown next to another photo; without it the middle. The picture itself stays whole. */
+  crop?: PhotoCrop;
 }
 
 export interface Setting {
