@@ -206,10 +206,34 @@ export function goalQuestion(goal: BodyGoal, view: BodyGoalView | null): GoalQue
   return view?.late && !goal.lateSeen ? 'late' : null;
 }
 
-/** Days on which "Dziś" says that the goal was reached: the day it was ended and the two after. */
+/** What "Dziś" says about the goal: today is its last day, the end date has passed, or it is reached. */
+export type GoalNews = 'lastDay' | 'late' | 'reached';
+
+/** How long "Dziś" says it: the day the goal was reached and the two after, or this many days after the end date. */
 export const GOAL_NEWS_DAYS = 3;
 
-export function isGoalNews(goal: FinishedBodyGoal, today: string): boolean {
-  const days = daysBetween(goal.finishedOn, today);
-  return goal.reached && days >= 0 && days < GOAL_NEWS_DAYS;
+/**
+ * The day the goal was reached: the first of the latest measurements that are all at the target or past it.
+ * Null when the latest one is not. A corrected measurement counts as it is now.
+ */
+export function reachedOn({ start, target, startDate }: Pick<BodyGoalView, 'start' | 'target' | 'startDate'>, series: DayValue[]): string | null {
+  const counted = startDate ? series.filter((m) => m.date >= startDate) : series;
+  const before = counted.map((m) => isReached(start, target, m.value)).lastIndexOf(false);
+  return counted[before + 1]?.date ?? null;
+}
+
+/** `goal`: followed now, or already ended (`finishedOn`). `view` and `series` (oldest first) are of the same goal. */
+export function goalNews(goal: BodyGoal | FinishedBodyGoal, view: BodyGoalView, series: DayValue[], today: string): GoalNews | null {
+  const finishedOn = 'finishedOn' in goal ? goal.finishedOn : null;
+  if (view.reached) {
+    // What was measured after the end does not change a finished goal.
+    const day = reachedOn(view, finishedOn === null ? series : series.filter((m) => m.date <= finishedOn));
+    const days = day === null ? -1 : daysBetween(day, today);
+    return days >= 0 && days < GOAL_NEWS_DAYS ? 'reached' : null;
+  }
+  // Ended without reaching it: that was the decision, nothing more to say.
+  if (finishedOn !== null || view.endDate === null) return null;
+  const over = daysBetween(view.endDate, today);
+  if (over === 0) return 'lastDay';
+  return over > 0 && over <= GOAL_NEWS_DAYS ? 'late' : null;
 }

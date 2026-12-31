@@ -4,13 +4,14 @@ import { db } from '../db/db';
 import type { Measurement, Metric } from '../db/types';
 import {
   finishedView,
+  goalNews,
   goalQuestion,
   goalView,
-  isGoalNews,
   type BodyGoal,
   type BodyGoalView,
   type BodyMonths,
   type FinishedBodyGoal,
+  type GoalNews,
   type GoalQuestion,
 } from '../domain/bodyGoal';
 import { reminderState, type BodyReminders, type ReminderState } from '../domain/bodyReminders';
@@ -24,8 +25,8 @@ export interface BodyGoalData {
   finished: { metric: Metric; goal: FinishedBodyGoal; view: BodyGoalView } | null;
   /** What to ask in a window now, if anything. */
   question: GoalQuestion | null;
-  /** The finished goal was reached in the last three days: say so in "Dziś". */
-  news: boolean;
+  /** What to say about the goal in "Dziś" today, if anything: about the one followed now, or the last one, already ended. */
+  news: { kind: GoalNews; metric: Metric; view: BodyGoalView } | null;
   /** The chosen period; it counts only without a start date. */
   months: BodyMonths;
 }
@@ -45,11 +46,15 @@ export function useBodyGoal(): BodyGoalData | undefined {
   const today = dateKey(new Date());
   const view = goal && own ? goalView(goal, own.series, months, today) : null;
   const lastView = last && lastOwn ? finishedView(last, lastOwn.series, months) : null;
+  const newsOf = (of: BodyGoal | FinishedBodyGoal | null, from: typeof own, shown: BodyGoalView | null) => {
+    const kind = of && from && shown && goalNews(of, shown, from.series, today);
+    return kind ? { kind, metric: from.metric, view: shown } : null;
+  };
   return {
     goal: goal && own ? { metric: own.metric, settings: goal, view, missing: view ? null : goal.target !== null && goal.start === null && own.series.length === 0 ? 'measurement' : 'target' } : null,
     finished: last && lastOwn && lastView ? { metric: lastOwn.metric, goal: last, view: lastView } : null,
     question: goal && goalQuestion(goal, view),
-    news: last !== null && lastView !== null && isGoalNews(last, today),
+    news: view ? newsOf(goal, own, view) : newsOf(last, lastOwn, lastView),
     months,
   };
 }

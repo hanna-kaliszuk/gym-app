@@ -5,7 +5,7 @@ import { saveDay } from '../src/core/db/body';
 import * as store from '../src/core/db/bodyGoal';
 import { GymDB } from '../src/core/db/db';
 import type { Measurement } from '../src/core/db/types';
-import { changeSince, finishedView, goalLevel, goalPercent, goalQuestion, goalView, isGoalNews, paceLevel, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
+import { changeSince, finishedView, goalLevel, goalNews, goalPercent, goalQuestion, goalView, paceLevel, reachedOn, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
 import { reminderState } from '../src/core/domain/bodyReminders';
 import { daysBetween, daysLater } from '../src/core/domain/dates';
 
@@ -66,11 +66,86 @@ describe('progress of a goal', () => {
     expect(at('2026-12-30', 85, { reachedSeen: true })).toBeNull();
   });
 
-  it('a finished goal does not change with later measurements; "Dziś" tells about it for 3 days', () => {
+  it('a finished goal does not change with later measurements', () => {
     const done: FinishedBodyGoal = { ...goal(), finishedOn: '2026-12-29', reached: true };
     expect(finishedView(done, series(['2026-12-20', 85], ['2027-01-10', 70]), 3)).toMatchObject({ now: 85, percent: 100, reached: true });
-    expect(['2026-12-29', '2026-12-31', '2027-01-01'].map((d) => isGoalNews(done, d))).toEqual([true, true, false]);
-    expect(isGoalNews({ ...done, reached: false }, '2026-12-29')).toBe(false);
+  });
+});
+
+describe('what "Dziś" says about the goal', () => {
+  const news = (today: string, over: Partial<BodyGoal>, ...values: [string, number][]) => {
+    const g = goal(over);
+    return goalNews(g, goalView(g, series(...values), 3, today)!, series(...values), today);
+  };
+  const ended = (today: string, over: Partial<FinishedBodyGoal>, ...values: [string, number][]) => {
+    const g: FinishedBodyGoal = { ...goal(), finishedOn: '2026-12-29', reached: true, ...over };
+    return goalNews(g, finishedView(g, series(...values), 3)!, series(...values), today);
+  };
+  const days = (from: string, count: number) => Array.from({ length: count }, (_, i) => daysLater(from, i));
+  const due = { endDate: '2026-12-29' };
+  const down = { start: 65, target: 60 };
+
+  it('the last day, then 3 days after the end date', () => {
+    const expected = [null, 'lastDay', 'late', 'late', 'late', null];
+    expect(days('2026-12-28', 6).map((d) => news(d, due, ['2026-12-20', 80]))).toEqual(expected);
+    expect(days('2026-12-28', 6).map((d) => news(d, { ...due, ...down }, ['2026-12-20', 62]))).toEqual(expected);
+    expect(news('2026-12-29', due)).toBe('lastDay'); // nothing measured yet
+  });
+
+  it('putting the decision off does not hide it; a new end date or ending the goal does', () => {
+    expect(news('2026-12-31', { ...due, lateSeen: true }, ['2026-12-20', 80])).toBe('late');
+    expect(news('2026-12-31', { endDate: '2027-03-01' }, ['2026-12-20', 80])).toBeNull();
+    expect(ended('2026-12-30', { ...due, finishedOn: '2026-12-30', reached: false }, ['2026-12-20', 80])).toBeNull();
+    // Ended on the last day itself
+    expect(ended('2026-12-29', { ...due, reached: false }, ['2026-12-20', 80])).toBeNull();
+  });
+
+  it('reached: that day and the two after, up and down, exactly or past the target', () => {
+    const expected = ['reached', 'reached', 'reached', null];
+    for (const value of [85, 90]) expect(days('2026-12-27', 4).map((d) => news(d, {}, ['2026-12-01', 80], ['2026-12-27', value]))).toEqual(expected);
+    for (const value of [60, 58]) expect(days('2026-12-27', 4).map((d) => news(d, down, ['2026-12-01', 62], ['2026-12-27', value]))).toEqual(expected);
+    expect(news('2026-12-28', { reachedSeen: true }, ['2026-12-27', 85])).toBe('reached');
+  });
+
+  it('without an end date only that it is reached', () => {
+    expect(news(TODAY, { endDate: null }, ['2026-12-20', 80])).toBeNull();
+    expect(news(TODAY, { endDate: null }, ['2026-12-28', 85])).toBe('reached');
+    expect(news(TODAY, { endDate: null, startDate: null }, ['2026-12-28', 85])).toBe('reached');
+  });
+
+  it('reached on the last day or after it: no longer late', () => {
+    expect(news('2026-12-29', due, ['2026-12-29', 85])).toBe('reached');
+    expect(news('2026-12-31', due, ['2026-12-31', 85])).toBe('reached');
+    // Reached long before the end date: nothing to say on that day
+    expect(news('2026-12-29', due, ['2026-12-01', 85])).toBeNull();
+  });
+
+  it('the day it was reached does not move with the next measurements', () => {
+    const view = { start: 60, target: 85, startDate: null };
+    expect(reachedOn(view, series(['2026-12-01', 80], ['2026-12-10', 85], ['2026-12-28', 86]))).toBe('2026-12-10');
+    expect(news(TODAY, {}, ['2026-12-10', 85], ['2026-12-28', 86])).toBeNull();
+    // Lost and reached again: the second time counts
+    expect(reachedOn(view, series(['2026-12-01', 85], ['2026-12-10', 84], ['2026-12-28', 86]))).toBe('2026-12-28');
+    expect(reachedOn(view, series(['2026-12-28', 84]))).toBeNull();
+    expect(reachedOn(view, [])).toBeNull();
+    // From before the start date nothing counts
+    expect(reachedOn({ ...view, startDate: '2026-12-05' }, series(['2026-12-01', 85], ['2026-12-28', 86]))).toBe('2026-12-28');
+  });
+
+  it('a corrected measurement takes it back, or moves the day', () => {
+    expect(news(TODAY, {}, ['2026-12-28', 85])).toBe('reached');
+    expect(news(TODAY, {}, ['2026-12-28', 58])).toBeNull();
+    expect(news(TODAY, due, ['2026-12-28', 58])).toBe('lastDay');
+    expect(news(TODAY, {}, ['2026-12-20', 85], ['2026-12-28', 86])).toBeNull();
+    expect(news(TODAY, {}, ['2026-12-20', 80], ['2026-12-28', 86])).toBe('reached');
+  });
+
+  it('ended: still from the day it was reached, whatever is measured later', () => {
+    // Reached on the 27th, ended on the 29th
+    expect(days('2026-12-29', 2).map((d) => ended(d, {}, ['2026-12-27', 85]))).toEqual(['reached', null]);
+    expect(ended('2026-12-29', {}, ['2026-12-20', 85])).toBeNull(); // ended long after
+    expect(ended('2026-12-30', {}, ['2026-12-29', 85], ['2026-12-30', 80])).toBe('reached');
+    expect(ended('2026-12-30', {}, ['2026-12-29', 80])).toBeNull(); // the measurement was corrected after the end
   });
 });
 
