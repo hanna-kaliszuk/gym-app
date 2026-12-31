@@ -2,16 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import {
   dateKey,
   deletePhoto,
-  nearestPhoto,
-  nowVsThreeMonths,
   replacePhoto,
   updatePhoto,
   usePhotos,
   type Photo,
   type PhotoPose,
 } from '../../../core';
-import { BackLink, CameraIcon } from '../../components';
-import { AddPhotosWindow } from './AddPhotosWindow';
+import { BackLink } from '../../components';
 
 const POSES: { value: PhotoPose; label: string }[] = [
   { value: 'front', label: 'Przód' },
@@ -24,13 +21,6 @@ const fmtKey = (k: string) => {
   const [y, m, d] = k.split('-').map(Number) as [number, number, number];
   return DATE.format(new Date(y, m - 1, d));
 };
-/** Short form for the narrow comparison pickers: 4.10.2026. */
-const SHORT = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'numeric', year: 'numeric' });
-const fmtShort = (k: string) => {
-  const [y, m, d] = k.split('-').map(Number) as [number, number, number];
-  return SHORT.format(new Date(y, m - 1, d));
-};
-
 /**
  * Object URL for a stored photo, revoked when no longer shown. Keyed by id + size + rev,
  * because every database re-read returns new (equal) buffers — re-creating the URL would
@@ -56,59 +46,6 @@ export function PhotoPage({ photoId, onBack }: { photoId: string; onBack: () => 
   return <PhotoEditor photo={photo} onBack={onBack} />;
 }
 
-export function PhotoProgress({ onOpen }: { onOpen: (photoId: string) => void }) {
-  const photos = usePhotos();
-  const [adding, setAdding] = useState(false);
-  if (!photos) return null;
-
-  const byDate = new Map<string, Photo[]>();
-  for (const p of [...photos].sort((a, b) => b.date.localeCompare(a.date))) {
-    byDate.set(p.date, [...(byDate.get(p.date) ?? []), p]);
-  }
-
-  return (
-    <>
-      <section className="measure-add" aria-label="Dodawanie zdjęć">
-        <button className="btn action" onClick={() => setAdding(true)}>
-          <CameraIcon />
-          Dodaj zdjęcia
-        </button>
-      </section>
-      {adding && <AddPhotosWindow photos={photos} onClose={() => setAdding(false)} />}
-      {photos.length > 1 && <Compare photos={photos} onOpen={onOpen} />}
-      {photos.length === 0 ? (
-        <p className="muted">Brak zdjęć. Zdjęcia zostają tylko w tym telefonie (nic nie jest wysyłane).</p>
-      ) : (
-        <>
-          <p className="muted small">Stuknij zdjęcie, żeby zmienić datę lub ujęcie, podmienić je albo usunąć.</p>
-          {[...byDate.entries()].map(([date, list]) => (
-            <div className="card" key={date}>
-              <h2>{fmtKey(date)}</h2>
-              <div className="thumbs">
-                {list
-                  .sort((a, b) => POSES.findIndex((x) => x.value === a.pose) - POSES.findIndex((x) => x.value === b.pose))
-                  .map((p) => (
-                    <button
-                      key={p.id}
-                      className="thumb"
-                      aria-label={`Edytuj zdjęcie: ${poseLabel(p.pose)}, ${fmtKey(p.date)}`}
-                      onClick={() => onOpen(p.id)}
-                    >
-                      <Img photo={p} size="thumb" alt="" />
-                      <span className="small">
-                        {poseLabel(p.pose)} · <span className="edit-hint">Edytuj</span>
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            </div>
-          ))}
-        </>
-      )}
-    </>
-  );
-}
-
 function PosePicker({ value, onChange, name }: { value: PhotoPose; onChange: (p: PhotoPose) => void; name: string }) {
   return (
     <div className="segmented three" role="radiogroup" aria-label={name}>
@@ -117,83 +54,6 @@ function PosePicker({ value, onChange, name }: { value: PhotoPose; onChange: (p:
           {p.label}
         </button>
       ))}
-    </div>
-  );
-}
-
-/** Two photos of a pose side by side: any two dates, or "now vs 3 months ago" (nearest photo). */
-function Compare({ photos, onOpen }: { photos: Photo[]; onOpen: (id: string) => void }) {
-  const [pose, setPose] = useState<PhotoPose>('front');
-  const ofPose = photos.filter((p) => p.pose === pose).sort((a, b) => a.date.localeCompare(b.date));
-  const dates = [...new Set(ofPose.map((p) => p.date))];
-  const [a, setA] = useState<string>('');
-  const [b, setB] = useState<string>('');
-
-  // Default: "now vs 3 months ago" whenever the pose (or its photos) change.
-  const preset = nowVsThreeMonths(photos, pose);
-  useEffect(() => {
-    setA(preset?.before.date ?? dates[0] ?? '');
-    setB(preset?.after.date ?? dates[dates.length - 1] ?? '');
-  }, [pose, photos.length]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const left = a ? nearestPhoto(ofPose, pose, a) : null;
-  const right = b ? nearestPhoto(ofPose, pose, b) : null;
-
-  return (
-    <div className="card form">
-      <h2>Porównanie</h2>
-      <PosePicker value={pose} onChange={setPose} name="Ujęcie do porównania" />
-      {dates.length < 2 ? (
-        <p className="muted small">Potrzebne są co najmniej dwa zdjęcia z ujęcia „{poseLabel(pose).toLowerCase()}”.</p>
-      ) : (
-        <>
-          <button
-            className="btn secondary"
-            disabled={!preset}
-            onClick={() => {
-              if (!preset) return;
-              setA(preset.before.date);
-              setB(preset.after.date);
-            }}
-          >
-            Teraz vs 3 miesiące temu
-          </button>
-          <div className="two">
-            <label className="field">
-              <span>Wcześniej</span>
-              <select className="select" value={a} onChange={(e) => setA(e.target.value)}>
-                {dates.map((d) => (
-                  <option key={d} value={d}>
-                    {fmtShort(d)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Później</span>
-              <select className="select" value={b} onChange={(e) => setB(e.target.value)}>
-                {dates.map((d) => (
-                  <option key={d} value={d}>
-                    {fmtShort(d)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {left && right && (
-            <div className="compare">
-              {[left, right].map((p, i) => (
-                <figure key={`${i}-${p.id}`}>
-                  <button className="photo-btn" aria-label={`Edytuj zdjęcie z ${fmtKey(p.date)}`} onClick={() => onOpen(p.id)}>
-                    <Img photo={p} size="image" alt="" />
-                  </button>
-                  <figcaption className="small">{fmtKey(p.date)}</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }

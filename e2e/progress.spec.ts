@@ -738,19 +738,36 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
     '2027-05-01 side 600x800 300x400',
   ]);
 
-  // Compare: default "now vs 3 months ago" = 1 May vs the photo nearest to 1 Feb (3 Feb).
-  const compare = page.locator('.card', { hasText: 'Porównanie' });
-  await expect(compare.locator('figcaption')).toHaveText(['3 lutego 2027', '1 maja 2027']);
-  await compare.getByLabel('Wcześniej').selectOption('2027-01-15');
-  await expect(compare.locator('figcaption').first()).toHaveText('15 stycznia 2027');
-  await compare.getByRole('button', { name: 'Teraz vs 3 miesiące temu' }).click();
-  await expect(compare.locator('figcaption').first()).toHaveText('3 lutego 2027');
-  await compare.getByRole('radio', { name: 'Bok' }).click();
-  await expect(compare.getByText(/co najmniej dwa zdjęcia/)).toBeVisible();
+  // At first the latest photo and the one nearest to 3 months before (3 February).
+  const dates = page.locator('.photo-day > button:not(.step)');
+  await expect(dates).toHaveText(['3 lut 2027', '1 maj 2027']);
+  const [left, right] = [page.getByRole('group', { name: 'Wcześniej' }), page.getByRole('group', { name: 'Później' })];
+  await expect(right.getByRole('button', { name: 'Późniejsze zdjęcie' })).toBeDisabled();
+  await expect(left.getByRole('button', { name: 'Późniejsze zdjęcie' })).toBeDisabled(); // it is on the right
+  await left.getByRole('button', { name: 'Wcześniejsze zdjęcie' }).click();
+  await expect(dates).toHaveText(['15 sty 2027', '1 maj 2027']);
+  await right.getByRole('button', { name: 'Wcześniejsze zdjęcie' }).click();
+  await expect(dates).toHaveText(['15 sty 2027', '3 lut 2027']);
 
-  // Edit a photo: tap it in the gallery (or in the comparison)
-  await expect(page.getByText(/Stuknij zdjęcie, żeby zmienić/)).toBeVisible();
-  await page.getByRole('button', { name: 'Edytuj zdjęcie: Przód, 15 stycznia 2027' }).click();
+  // The calendar marks the days with a photo of this pose; only they can be chosen.
+  await left.getByRole('button', { name: '15 sty 2027, wybierz dzień' }).click();
+  const calendar = page.getByRole('dialog', { name: 'Wybierz dzień' });
+  await expect(calendar.getByRole('button', { name: '15 stycznia 2027, zdjęcie' })).toBeEnabled();
+  await expect(calendar.getByRole('button', { name: '16 stycznia 2027' })).toBeDisabled();
+  for (let i = 0; i < 4; i++) await calendar.getByRole('button', { name: 'Późniejszy miesiąc' }).click();
+  await calendar.getByRole('button', { name: '1 maja 2027, zdjęcie' }).click(); // later than the other one: they swap
+  await expect(dates).toHaveText(['3 lut 2027', '1 maj 2027']);
+
+  // One photo of a pose, and none
+  await page.getByRole('radio', { name: 'Bok' }).click();
+  await expect(page.locator('.photo-day')).toHaveText('1 maj 2027');
+  await expect(page.getByText('Tu pojawi się następne zdjęcie')).toBeVisible();
+  await page.getByRole('radio', { name: 'Tył' }).click();
+  await expect(page.getByRole('heading', { name: 'Brak zdjęć z tyłu' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Przód' }).click();
+  await expect(page.locator('.measure-add')).toContainText('Następne zdjęcia 29 maja');
+
+  await left.getByRole('button', { name: 'Otwórz zdjęcie: przód, 3 lutego 2027' }).click();
   await expect(page.getByRole('heading', { name: 'Edytuj zdjęcie' })).toBeVisible();
 
   // Pose and date are saved at once
@@ -766,18 +783,15 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
   await expect(page.getByText('Zdjęcie zamienione.')).toBeVisible();
   await expect.poll(shown).toBe('800x600');
   await page.getByRole('button', { name: '‹ Postępy' }).click();
-  await expect(page.getByRole('button', { name: 'Edytuj zdjęcie: Tył, 20 stycznia 2027' })).toBeVisible();
+  await expect(dates).toHaveText(['15 sty 2027', '1 maj 2027']);
+  await page.getByRole('radio', { name: 'Tył' }).click();
+  await page.getByRole('button', { name: 'Otwórz zdjęcie: tył, 20 stycznia 2027' }).click();
 
   // Delete (asks first; "Anuluj" keeps it)
-  await page.getByRole('button', { name: 'Edytuj zdjęcie: Tył, 20 stycznia 2027' }).click();
   await page.getByRole('button', { name: 'Usuń zdjęcie' }).click();
   await page.getByRole('button', { name: 'Anuluj' }).click();
   await page.getByRole('button', { name: 'Usuń zdjęcie' }).click();
   await page.getByRole('button', { name: 'Tak, usuń zdjęcie' }).click();
-  await expect(page.locator('.thumb')).toHaveCount(3);
-
-  // Also from the comparison: tapping a compared photo opens the editor
-  await page.locator('.compare').getByRole('button').first().click();
-  await expect(page.getByRole('heading', { name: 'Edytuj zdjęcie' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Brak zdjęć z tyłu' })).toBeVisible();
   expect(errors).toEqual([]);
 });

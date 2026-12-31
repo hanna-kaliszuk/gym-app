@@ -1102,52 +1102,6 @@ h2 .muted {
 }
 
 /* Photos */
-.thumbs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.thumb {
-  border: 0;
-  padding: 0;
-  background: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-height: var(--tap);
-}
-
-.thumb img,
-.thumb .img-placeholder {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border-radius: 10px;
-  background: var(--line);
-}
-
-.compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.compare figure {
-  margin: 0;
-  text-align: center;
-}
-
-.compare img,
-.compare .img-placeholder {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border-radius: 10px;
-  background: var(--line);
-}
-
 .full-photo {
   width: 100%;
   border-radius: 12px;
@@ -1192,19 +1146,6 @@ h2 .muted {
 
 .changes li {
   margin-bottom: 4px;
-}
-
-/* Photos are tappable: "Edytuj" under each thumbnail, plain buttons around compared photos. */
-.edit-hint {
-  text-decoration: underline;
-}
-
-.photo-btn {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
 }
 
 /* --- Postępy: summary ------------------------------------------------------ */
@@ -6839,6 +6780,124 @@ button.day-row:active {
   max-width: none;
   pointer-events: none;
   user-select: none;
+}
+
+/* Postępy › „Zdjęcia”: the poses are quieter than the tabs above them. */
+.photos {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.photos :is(h2, h3, p) {
+  margin: 0;
+}
+
+.photos :is(h2, h3) {
+  font-size: 1.25rem;
+  line-height: 26px;
+}
+
+.photos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.photos-head .kinds {
+  grid-auto-columns: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+
+.photos-head .kinds button {
+  padding: 0 14px;
+}
+
+.photo-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.photo-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+
+/* The date in the middle, with nothing behind it; the arrows are as wide as is left. */
+.photo-day {
+  display: grid;
+  grid-template-columns: minmax(28px, 1fr) auto minmax(28px, 1fr);
+  align-items: center;
+  height: var(--tap-min);
+  margin: 4px 0;
+}
+
+.photo-day > span {
+  grid-column: 2;
+}
+
+.photo-day > * {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.photo-day button {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.photo-day .step {
+  display: grid;
+  place-items: center;
+}
+
+.photo-day .step:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.photo-day svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* In place of a photo, of the same height. */
+.no-photo {
+  display: grid;
+  align-content: center;
+  align-self: start;
+  gap: 6px;
+  aspect-ratio: 1 / 2;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface-well);
+  text-align: center;
+}
+
+.no-photo.wide {
+  grid-column: span 2;
+  height: calc(100vw - 44px);
+  aspect-ratio: auto;
+  margin-bottom: 52px;
+}
+
+.no-photo p {
+  color: var(--muted);
 }
 
 .photo-fields {

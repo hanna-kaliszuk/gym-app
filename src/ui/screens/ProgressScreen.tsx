@@ -10,7 +10,8 @@ import { MeasureWindow } from './progress/MeasureWindow';
 import { Measurements, type MeasurementsView } from './progress/Measurements';
 import { HistoryPages, historyPageName, type HistoryPage } from './progress/HistoryPages';
 import { PastWorkout } from './progress/PastWorkout';
-import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
+import { PhotoPage } from './progress/PhotoProgress';
+import { Photos, type PhotosView } from './progress/Photos';
 
 export type ProgressSection = 'training' | 'goal' | 'measurements' | 'photos';
 
@@ -30,6 +31,7 @@ export function ProgressScreen({ first = 'training', onSetGoal }: { first?: Prog
   // Kept here so that coming back from a workout shows the same view.
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
   const [measured, setMeasured] = useState<MeasurementsView>({});
+  const [photos, setPhotos] = useState<PhotosView>({ pose: 'front', chosen: null });
   const [measuring, setMeasuring] = useState(false);
   const [trail, setTrail] = useState<HistoryPage[]>([]);
   const [page, setPage] = useState<OtherPage | null>(null);
@@ -67,7 +69,7 @@ export function ProgressScreen({ first = 'training', onSetGoal }: { first?: Prog
       ) : section === 'measurements' ? (
         <Measurements view={measured} onView={setMeasured} />
       ) : (
-        <PhotoProgress onOpen={(id) => setPage({ kind: 'photo', id })} />
+        <Photos view={photos} onView={setPhotos} onOpen={(id) => setPage({ kind: 'photo', id })} />
       )}
     </div>
   );
