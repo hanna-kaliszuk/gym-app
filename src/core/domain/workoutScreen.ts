@@ -34,6 +34,39 @@ export interface WorkoutScreen {
   measured: boolean;
   /** The primary button starts a set of the next exercise. */
   startsNextExercise: boolean;
+
+  /**
+   * While a set is being saved the screen behind the window is already as it will be after saving.
+   * So after the last planned set of an exercise it is about the next one, saved or not yet.
+   */
+  aboutNext: boolean;
+  /** The exercise the screen is about, with its coming or running set. null = it was deleted from the database. */
+  shown: ShownExercise | null;
+  /** The set that comes next (after saving, while one is being saved); null = none, the workout can end. */
+  coming: ComingSet | null;
+  /** The exercise after the one shown (in the warm-up: the first one). */
+  upNext: Exercise | undefined;
+  /** Nothing comes after the one shown. */
+  isLast: boolean;
+}
+
+export interface ShownExercise {
+  exercise: Exercise;
+  plannedSets: number;
+  setsDone: SetLog[];
+  target: Target;
+  /** 1-based; above `plannedSets` = an extra set. When `finished`, the number of the last one. */
+  setNumber: number;
+  /** All sets done and nothing comes after them. */
+  finished: boolean;
+}
+
+export interface ComingSet {
+  /** Index of its exercise in the workout. */
+  exIdx: number;
+  exercise: Exercise;
+  /** Chosen during the rest, used last, or proposed; null = not known. */
+  load: number | null;
 }
 
 /**
@@ -56,12 +89,32 @@ export function workoutScreen(session: Session, sets: SetLog[], exercises: Map<s
       : targetOfSet(view.exercise, index);
   const target = targetOf(view.setsDone.length);
   const measured = exercise ? measuredValue(exercise, view.setSec) : null;
+  const targetAfter = targetOf(view.setsDone.length + 1);
+  const nextExerciseLoad = nextExerciseDone.at(-1)?.load ?? view.nextExercise?.target.load ?? null;
+  const nextExerciseTarget =
+    view.nextExercise && nextExercise
+      ? targetDuringWorkout(nextExercise, view.nextExercise, nextExerciseDone, nextExerciseDone.length, chosenFor(view.nextExIdx!))
+      : null;
+  const entryInitial = { load: chosen ? chosen.load : usedLoad !== undefined ? usedLoad : view.exercise.target.load, value: measured ?? target.value };
+  const startsNextExercise = view.nextSetExIdx !== null && view.nextSetExIdx !== view.exIdx;
+
+  const warmup = view.phase === 'warmup';
+  const saving = view.phase === 'entry';
+  const doneAfter = view.setsDone.length + (saving ? 1 : 0);
+  const plannedDoneAfter = doneAfter >= view.plannedSets;
+  const aboutNext = !!nextExercise && (saving ? plannedDoneAfter : startsNextExercise);
+  const comingIdx = !saving ? view.nextSetExIdx : aboutNext ? view.nextExIdx : plannedDoneAfter ? null : view.exIdx;
+  const comingExercise = aboutNext ? nextExercise : exercise;
+  const finished = comingIdx === null;
+  const setNumber = (aboutNext ? nextExerciseDone.length : doneAfter) + (finished ? 0 : 1);
+  const after = aboutNext ? view.afterNextExercise : view.nextExercise;
+
   return {
     view,
     exercise,
     nextExercise,
     nextExerciseDone,
-    nextExerciseLoad: nextExerciseDone.at(-1)?.load ?? view.nextExercise?.target.load ?? null,
+    nextExerciseLoad,
     exercises: session.exercises.map((e, index) => ({
       index,
       name: exercises.get(e.exerciseId)?.name ?? '?',
@@ -72,13 +125,33 @@ export function workoutScreen(session: Session, sets: SetLog[], exercises: Map<s
     })),
     target,
     targetWith: (load) => targetOf(view.setsDone.length, load),
-    targetAfter: targetOf(view.setsDone.length + 1),
-    nextExerciseTarget:
-      view.nextExercise && nextExercise
-        ? targetDuringWorkout(nextExercise, view.nextExercise, nextExerciseDone, nextExerciseDone.length, chosenFor(view.nextExIdx!))
-        : null,
-    entryInitial: { load: chosen ? chosen.load : usedLoad !== undefined ? usedLoad : view.exercise.target.load, value: measured ?? target.value },
+    targetAfter,
+    nextExerciseTarget,
+    entryInitial,
     measured: measured !== null,
-    startsNextExercise: view.nextSetExIdx !== null && view.nextSetExIdx !== view.exIdx,
+    startsNextExercise,
+    aboutNext,
+    shown: !exercise
+      ? null
+      : aboutNext && nextExercise && view.nextExercise
+        ? {
+            exercise: nextExercise,
+            plannedSets: view.nextExercise.plannedSets,
+            setsDone: nextExerciseDone,
+            target: nextExerciseTarget ?? view.nextExercise.target,
+            setNumber,
+            finished,
+          }
+        : { exercise, plannedSets: view.plannedSets, setsDone: view.setsDone, target: saving && !plannedDoneAfter ? targetAfter : target, setNumber, finished },
+    coming:
+      comingIdx !== null && comingExercise
+        ? {
+            exIdx: comingIdx,
+            exercise: comingExercise,
+            load: view.chosen?.exIdx === comingIdx ? view.chosen.load : aboutNext ? nextExerciseLoad : entryInitial.load,
+          }
+        : null,
+    upNext: warmup ? exercise : after ? exercises.get(after.exerciseId) : undefined,
+    isLast: !warmup && !after,
   };
 }
