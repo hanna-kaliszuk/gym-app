@@ -109,6 +109,20 @@ describe('what is left, and the pace', () => {
     expect(pace({ startDate: '2026-12-20' }, ['2026-10-01', 40], [TODAY, 62])).toBeNull();
   });
 
+  it('no pace yet: from which day a measurement gives it', () => {
+    const from = (over: Partial<BodyGoal>, ...values: [string, number][]) => at(TODAY, over, ...values).pace.from;
+    const undated = { startDate: null };
+    expect(from(undated)).toBeNull(); // nothing to count from
+    expect(from(undated, ['2026-12-20', 60])).toBe('2027-01-03');
+    expect(from(undated, ['2026-12-20', 60], [TODAY, 61])).toBe('2027-01-03'); // still from the first one
+    expect(from(undated, ['2026-06-01', 60])).toBe(TODAY); // old: any new one
+    expect(from({ startDate: '2026-12-25' })).toBe('2027-01-08'); // from the start itself
+    expect(from(undated, ['2026-11-29', 60], [TODAY, 62])).toBeNull(); // there is a pace
+    // And that day it is really there.
+    expect(at('2027-01-03', undated, ['2026-12-20', 60], ['2027-01-03', 61]).pace.value).not.toBeNull();
+    expect(at('2027-01-02', undated, ['2026-12-20', 60], ['2027-01-02', 61]).pace.value).toBeNull();
+  });
+
   it('reached, late, without an end date, on the last day', () => {
     const values: [string, number][] = [['2026-09-29', 70], [TODAY, 76]];
     expect(at(TODAY, { target: 75 }, ...values)).toMatchObject({ left: { days: 188, value: 0 }, pace: { part: 1, level: 4 } });

@@ -1,5 +1,5 @@
 import type { Measurement } from '../db/types';
-import { daysBetween, monthsBefore } from './dates';
+import { daysBetween, daysLater, monthsBefore } from './dates';
 
 /* The one goal for a body measurement (up or down): start, target, optional dates. */
 
@@ -70,6 +70,8 @@ export interface GoalPace {
   /** 0–1: this pace against the one needed to be on time. Null when that cannot be told. */
   part: number | null;
   level: GoalLevel | null;
+  /** Without a `value`: the first day on which a measurement will give it (today: any new one). Null when there is none to count from yet. */
+  from: string | null;
 }
 
 export interface BodyChange {
@@ -132,6 +134,14 @@ function monthlyChange(points: DayValue[], today: string): number | null {
   return days < PACE_LEAST_DAYS ? null : ((latest.value - base.value) / days) * MONTH_DAYS;
 }
 
+/** The first day on which one more measurement is enough for a pace. */
+function paceFrom(points: DayValue[], today: string): string | null {
+  const base = valueOn(points, monthsBefore(today, PACE_MONTHS));
+  if (!base) return null;
+  const day = daysLater(base.date, PACE_LEAST_DAYS);
+  return day > today ? day : today;
+}
+
 /** What the goal looks like on `today`. Null until it has a target and a start. `series`: its measurement, oldest first. */
 export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMonths, today: string): BodyGoalView | null {
   const { target, startDate, endDate } = goal;
@@ -150,7 +160,8 @@ export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMont
   const left = reached ? 0 : round(Math.abs(target - (now ?? start)));
 
   // What was measured before the start date does not belong to the goal.
-  const change = monthlyChange(startDate ? points : all, today);
+  const counted = startDate ? points : all;
+  const change = monthlyChange(counted, today);
   const towards = change === null ? null : target > start ? change : -change;
   // On the last day there is still that day.
   const needed = days === null || late || reached ? null : (left / Math.max(1, days)) * MONTH_DAYS;
@@ -175,6 +186,7 @@ export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMont
       value: towards === null ? null : Math.round(towards * 10) / 10 || 0,
       part,
       level: part === null ? null : paceLevel(part),
+      from: change === null ? paceFrom(counted, today) : null,
     },
   };
 }
