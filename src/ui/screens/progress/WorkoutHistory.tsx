@@ -1,27 +1,20 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
-  changeSets,
   dateKey,
   deleteWorkout,
-  formatDuration,
-  plural,
   useChartExercises,
   useWorkoutSummary,
   type Exercise,
-  type WorkoutSummaryView,
 } from '../../../core';
-import { BackLink, ChevronIcon, CrossIcon, Dialog, PencilIcon, PlusIcon, QuestionIcon } from '../../components';
-import { DOT_DATE, formatResult, formatSets } from '../../format';
+import { BackLink, PencilIcon, PlusIcon } from '../../components';
+import { DOT_DATE } from '../../format';
 import { SwipeCards } from '../../SwipeCards';
 import { useTitle } from '../../title';
 import { DeleteWorkout } from '../DayEditWindows';
 import { RoundButton } from '../DayHistory';
 import { ChooseExercise } from '../exercises/ChooseExercise';
-import { RemoveFromDay } from '../RemoveFromDay';
-import { SetsForm, SkipExercise, type TypedSet } from './SetsForm';
+import { ExerciseRow, SetsWindow, type Done } from '../WorkoutExercises';
 import { WorkoutTimesWindow } from './WorkoutTimesWindow';
-
-type Done = WorkoutSummaryView['exercises'][number];
 
 /** One finished workout, all on one screen: when, which plan, how long, and what was done. */
 export function WorkoutHistory({
@@ -148,146 +141,3 @@ export function WorkoutHistory({
 
 /** Not in the workout yet: one empty row to fill in. */
 const asAdded = (exercise: Exercise): Done => ({ exercise, skipped: true, addedLater: true, plannedSets: 1, durationSec: null, bestRecord: null, sets: [] });
-
-function ExerciseRow({ done: { exercise, skipped, sets }, onOpen }: { done: Done; onOpen: () => void }) {
-  if (sets.length === 0)
-    return (
-      <li className="left-out">
-        <button aria-label={`${exercise.name}, ${skipped ? 'pominięte' : 'bez serii'}: dodaj serie`} onClick={onOpen}>
-          <span className="what">
-            <b>{exercise.name}</b>
-            <span>{skipped ? 'pominięte' : 'bez serii'}</span>
-          </span>
-          <PlusIcon />
-        </button>
-      </li>
-    );
-  return (
-    <li>
-      <button onClick={onOpen}>
-        <span className="what">
-          <span className="name">
-            <b>{exercise.name}</b>
-            {sets.some((s) => s.isRecord) && <span className="record">rekord</span>}
-          </span>
-          <span>{formatSets(exercise.type, sets.map((s) => s.set))}</span>
-        </span>
-        <ChevronIcon />
-      </button>
-    </li>
-  );
-}
-
-/** The sets of one exercise with their times; „Edytuj” corrects them all at once and adds new ones. */
-function SetsWindow({
-  sessionId,
-  done,
-  timesKnown,
-  onDetails,
-  onClose,
-}: {
-  sessionId: string;
-  done: Done;
-  timesKnown: boolean;
-  onDetails: () => void;
-  onClose: () => void;
-}) {
-  const { exercise, durationSec, sets, addedLater, plannedSets } = done;
-  const [changing, setChanging] = useState(false);
-  // Left out: there is nothing to show, only something to add.
-  const none = sets.length === 0;
-  const editing = changing || none;
-  const cancel = useRef(onClose);
-  const [skipping, setSkipping] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function save(typed: TypedSet[]) {
-    await changeSets(sessionId, exercise.id, {
-      removed: sets.filter(({ set }) => !typed.some((t) => t.set?.id === set.id)).map(({ set }) => set.id),
-      corrected: typed.flatMap(({ set, result }) => (set && (set.load !== result.load || set.value !== result.value) ? { setId: set.id, result } : [])),
-      added: typed.flatMap(({ set, result }) => (set ? [] : result)),
-    });
-    if (typed.length === 0) onClose();
-    else setChanging(false);
-  }
-
-  function skip() {
-    setSkipping(false);
-    save([]).catch(() => setFailed(true));
-  }
-  return (
-    // While typing, a tap outside does not close it: nothing typed is lost.
-    <Dialog label={exercise.name} className="window workouts" tapOutside={!editing} onClose={() => (editing ? cancel.current() : onClose())}>
-      <div className="workouts-title">
-        <div>
-          <h2>{exercise.name}</h2>
-          {editing ? <span>{none ? 'Dodaj serie' : 'Popraw serie'}</span> : timesKnown && durationSec !== null && <span>czas {formatDuration(durationSec)}</span>}
-        </div>
-        {editing && !none && <SkipExercise addedLater={addedLater} onClick={() => setSkipping(true)} />}
-        {!editing && (
-          <div className="round-buttons">
-            <RoundButton label="Szczegóły ćwiczenia" onClick={onDetails}>
-              <QuestionIcon />
-            </RoundButton>
-            <RoundButton label="Zamknij" onClick={onClose}>
-              <CrossIcon />
-            </RoundButton>
-          </div>
-        )}
-      </div>
-      {editing ? (
-        <SetsForm
-          exercise={exercise}
-          sets={none ? Array.from({ length: Math.max(1, plannedSets) }, () => null) : sets.map(({ set }) => set)}
-          saved={!none}
-          mustHaveOne={none}
-          cancelRef={cancel}
-          onSave={save}
-          onCancel={onClose}
-        />
-      ) : (
-        <>
-          <ul className="workout-rows sets">
-            {sets.map(({ set, isRecord, durationSec: length, extra }, i) => {
-              const facts = [
-                ...(timesKnown && set.restBeforeSec !== null ? [`przerwa ${formatDuration(set.restBeforeSec)}`] : []),
-                ...(timesKnown && length !== null ? [`seria ${formatDuration(length)}`] : []),
-                ...(extra ? ['dodatkowa'] : []),
-              ];
-              return (
-                <li key={set.id}>
-                  <span className="no">
-                    {i + 1}
-                    {set.side && ` ${set.side}`}
-                  </span>
-                  <span className="what">
-                    <span className="name">
-                      <b>{formatResult(exercise.type, set)}</b>
-                      {isRecord && <span className="record">rekord</span>}
-                    </span>
-                    {facts.length > 0 && <span>{facts.join(' · ')}</span>}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <button className="btn secondary edit-sets" onClick={() => setChanging(true)}>
-            Edytuj
-          </button>
-        </>
-      )}
-      {failed && (
-        <p className="error small" role="alert">
-          Nie udało się zapisać. Spróbuj jeszcze raz.
-        </p>
-      )}
-      {skipping && (
-        <RemoveFromDay title={addedLater ? 'Usunąć ćwiczenie z\u00a0treningu?' : 'Pominąć ćwiczenie?'} confirm={addedLater ? 'Usuń' : 'Pomiń'} onRemove={skip} onClose={() => setSkipping(false)}>
-          {`Z\u00a0tego treningu ${plural(sets.length, 'zniknie', 'znikną', 'zniknie')} ${sets.length}\u00a0${plural(sets.length, 'seria', 'serie', 'serii')}.`}
-          <br />
-          <strong>Tej operacji nie da się cofnąć!</strong>
-        </RemoveFromDay>
-      )}
-    </Dialog>
-  );
-}
