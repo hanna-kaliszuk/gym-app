@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.2',
+    date: '2026-12-31',
+    changes: [
+      '„Dziś” says when it is the last day of the goal, when its date has passed and when the goal is reached; a tap opens „Cel”.',
+      'Activities on „Dziś” are easier to read: the name first, its time next to it, the circle on the right. „Dodaj aktywność” is now the last row of the list.',
+    ],
+  },
+  {
     version: '2026-12-31.1',
     date: '2026-12-31',
     changes: [
