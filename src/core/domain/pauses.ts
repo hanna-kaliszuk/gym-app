@@ -30,3 +30,9 @@ export function isPaused(session: { pauses?: Pause[] }): boolean {
   const last = session.pauses?.[session.pauses.length - 1];
   return last !== undefined && last.to === undefined;
 }
+
+/**
+ * The time for the clocks on the screen. They tick a few times a second, so the last tick may be
+ * older than a pause just started; without this a frozen clock could still jump by a second.
+ */
+export const frozenNow = (session: { pauses?: Pause[] }, now: number): number => Math.max(now, session.pauses?.at(-1)?.from ?? 0);
