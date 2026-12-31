@@ -174,7 +174,7 @@ h2 .muted {
   transform: scale(0.95);
 }
 
-:where(.icon-btn, .stepper button, .mini-stepper button, .chip):where(:active:not(:disabled)) {
+:where(.icon-btn, .mini-stepper button, .chip):where(:active:not(:disabled)) {
   transform: scale(0.92);
 }
 
@@ -649,35 +649,6 @@ h2 .muted {
   }
 }
 
-/* Entering a set: what it is on the left, something to add on the right. */
-.entry .entry-line,
-.entry .field > .entry-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 12px;
-  margin: 0;
-  font-weight: 600;
-}
-
-.entry .field > .entry-line {
-  margin-bottom: 6px;
-}
-
-/* Locked only for a moment: no flicker. */
-.entry .btn:disabled {
-  opacity: 1;
-}
-
-.entry .entry-line .muted {
-  font-weight: 400;
-}
-
-.entry .entry-line .error {
-  margin: 0;
-}
-
 /* Typing: keep only the main button above the keyboard. */
 :root[data-keyboard] .tabbar,
 :root[data-keyboard] .app::after,
@@ -787,31 +758,12 @@ h2 .muted {
   color: var(--text);
 }
 
-.popup {
-  width: min(calc(100% - 48px), 360px);
-  margin: auto;
-  padding: 0;
-  border: 3px solid var(--danger);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--text);
-  text-align: center;
-}
-
-.popup h2 {
-  margin: 0 0 8px;
-  font-size: var(--text-xl);
-  color: var(--danger);
-}
-
 .sheet:focus-visible,
-.popup:focus-visible,
 .window:focus-visible {
   outline: none;
 }
 
 .sheet::backdrop,
-.popup::backdrop,
 .window::backdrop {
   background: rgba(0, 0, 0, 0.6); /* at most this much, or the clock of the workout (3:1) cannot be read */
 }
@@ -1233,91 +1185,6 @@ h2 .muted {
   color: var(--on-positive);
 }
 
-/* --- Set entry ------------------------------------------------------------ */
-
-.entry .field {
-  display: block;
-  margin-bottom: 12px;
-}
-
-.entry .field > span {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-
-.stepper {
-  display: grid;
-  grid-template-columns: 64px 1fr 64px;
-  gap: 8px;
-}
-
-.stepper button {
-  height: 60px;
-  border: 2px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.stepper input {
-  height: 60px;
-  min-width: 0;
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.with-unit {
-  position: relative;
-  display: grid;
-  min-width: 0;
-}
-
-.with-unit > span {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-  font-size: var(--text-label);
-  pointer-events: none;
-}
-
-@media (max-width: 350px) {
-  .with-unit input {
-    padding: 0 24px 0 2px;
-  }
-
-  .with-unit > span {
-    right: 7px;
-  }
-}
-
-.stepper input::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
-
-/* The field that stopped the set from being saved. */
-.entry input[aria-invalid='true'] {
-  border-color: var(--danger);
-  background: var(--field);
-  color: var(--text);
-  box-shadow: 0 0 0 2px var(--danger);
-}
-
-.finished {
-  margin-bottom: var(--gap);
-}
-
-.finished h2 {
-  margin: 8px 0 16px;
-}
-
 /* Numbers to pick the result from; the picked one is a text field. */
 .value-row {
   display: grid;
@@ -1423,10 +1290,6 @@ h2 .muted {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-}
-
-.confirm {
-  margin-top: 8px;
 }
 
 .notice {
@@ -3754,7 +3617,6 @@ button.progress-card:active,
 .well-field input,
 .input,
 .select,
-.stepper input,
 .search-field {
   border: 0;
   border-radius: var(--radius-control);
@@ -3763,7 +3625,7 @@ button.progress-card:active,
   color: var(--text);
 }
 
-:is(.well-field input, .input, .select, .stepper input):focus {
+:is(.well-field input, .input, .select):focus {
   outline: 2px solid var(--text);
   outline-offset: 0;
 }

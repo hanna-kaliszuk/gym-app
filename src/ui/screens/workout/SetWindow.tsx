@@ -3,8 +3,8 @@ import { flushSync } from 'react-dom';
 import { checkSetEntry, parseNumber, setEntryRules, type Exercise, type SetResult } from '../../../core';
 import { Dialog, PencilIcon, useSettled } from '../../components';
 import { valueChoices } from '../../valueChoices';
-import { LoadField } from './LoadField';
-import { loadLabel, loadText, ValueRow } from './SetEntry';
+import { LoadField, loadLabel, loadText } from './LoadField';
+import { ValueRow } from './ValueRow';
 
 /**
  * One set in a window at the bottom of a workout: saving the one just done, or correcting a saved

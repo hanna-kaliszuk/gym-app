@@ -135,40 +135,6 @@ export function ListRow({ onClick, children }: { onClick: () => void; children: 
   );
 }
 
-/** Destructive action in two taps: first asks, second does it. */
-export function ConfirmButton({
-  label,
-  confirmLabel,
-  question,
-  onConfirm,
-}: {
-  label: string;
-  confirmLabel: string;
-  question: ReactNode;
-  onConfirm: () => void | Promise<void>;
-}) {
-  const [asking, setAsking] = useState(false);
-  if (!asking)
-    return (
-      <button className="link" onClick={() => setAsking(true)}>
-        {label}
-      </button>
-    );
-  return (
-    <div className="confirm">
-      <p>{question}</p>
-      <div className="row">
-        <button className="btn" onClick={() => setAsking(false)}>
-          Anuluj
-        </button>
-        <button className="btn secondary" onClick={() => void onConfirm()}>
-          {confirmLabel}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /** Compact − value + control for small integers (sets, rest). */
 export function MiniStepper({
   value,
@@ -422,8 +388,8 @@ export function Dialog({
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden; "start-sheet" = choosing a workout), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "workouts": all workouts with an exercise; "photo": one opened from it takes its place; "update": a new version, see UpdateWindow). */
-  className: 'sheet' | 'sheet solo' | 'sheet start-sheet' | 'popup' | 'window' | 'window calendar' | 'window workouts' | 'window photo' | 'window update' | 'window update leaving';
+  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden; "start-sheet" = choosing a workout), "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "workouts": all workouts with an exercise; "photo": one opened from it takes its place; "update": a new version, see UpdateWindow). */
+  className: 'sheet' | 'sheet solo' | 'sheet start-sheet' | 'window' | 'window calendar' | 'window workouts' | 'window photo' | 'window update' | 'window update leaving';
   role?: 'alertdialog';
   tapOutside?: boolean;
   onClose: () => void;
@@ -433,7 +399,7 @@ export function Dialog({
   const keyboard = useKeyboardHeight();
   // Above the keyboard: a sheet stands on it, a window is in the middle of what is left.
   const above =
-    keyboard === 0 || className === 'popup'
+    keyboard === 0
       ? undefined
       : className.startsWith('window')
         ? { bottom: keyboard, maxHeight: `calc(100dvh - ${keyboard + 16}px - env(safe-area-inset-top))` }

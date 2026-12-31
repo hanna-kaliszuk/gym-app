@@ -29,8 +29,7 @@ import {
 import { CheckIcon, PencilIcon, useSettled } from '../../components';
 import { formatResult, formatTarget } from '../../format';
 import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
-import { LoadField } from './LoadField';
-import { loadText } from './SetEntry';
+import { LoadField, loadText } from './LoadField';
 import { MoreSheet } from './MoreSheet';
 import { SetWindow } from './SetWindow';
 

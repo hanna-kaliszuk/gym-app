@@ -1,5 +1,17 @@
+import type { KeyboardEvent } from 'react';
 import { formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise } from '../../../core';
-import { loadLabel, onEnter } from './SetEntry';
+
+export function loadLabel(ex: Exercise): string {
+  if (ex.type === 'assisted') return 'Wspomaganie';
+  return setEntryRules(ex).loadOptional ? 'Obciążenie' : 'Ciężar';
+}
+
+/** The load as text for a field: "42,5", or empty while it is not known. */
+export const loadText = (load: number | null): string => (load === null ? '' : formatNumber(load));
+
+export const onEnter = (action?: () => void) => (e: KeyboardEvent) => {
+  if (e.key === 'Enter') action?.();
+};
 
 /**
  * The load in a sunken field, its unit right after the number, with round − and + (one step of the
