@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import * as p from '../db/plans';
 import { proposeTarget } from '../db/repo';
+import type { PlanDraft } from '../domain/planDraft';
 import type { ProposedTarget } from '../domain/progression';
 import type { Activity, Exercise, Plan, PlanItem, Session, Weekday } from '../db/types';
 import { normalize } from '../import/planMarkdown';
@@ -90,8 +91,13 @@ export function usePlanEditor(planId: string): PlanEditorData | null | undefined
   }, [planId]);
 }
 
-/** Creates a plan (unique name) with its days, all at once. Throws with a Polish message. */
-export const createPlan = (name: string, weekdays: Weekday[] = []) => p.createPlan(db, name, weekdays);
+/** Creates a plan (unique name) with its days and exercises, all at once. Throws with a Polish message. */
+export const createPlan = ({ name, weekdays, items }: PlanDraft) => p.createPlan(db, name, weekdays, items);
+/** Saves everything changed on the page of a plan. Throws with a Polish message. */
+export const savePlan = (planId: string, draft: PlanDraft) => p.savePlan(db, planId, draft);
+/** Can a plan have this name? A Polish message if not. `planId` = the plan that has it now. */
+export const checkPlanName = async (name: string, planId?: string): Promise<string | null> =>
+  p.validatePlanName(name, await db.plans.toArray(), planId);
 export const renamePlan = (planId: string, name: string) => p.renamePlan(db, planId, name);
 /** The workouts and exercises stay. */
 export const deletePlan = (planId: string) => p.deletePlan(db, planId);
@@ -113,8 +119,11 @@ export const removePlanItem = (planId: string, index: number) => p.removePlanIte
 // --- Exercises -----------------------------------------------------------------------------------
 
 export type { ExerciseInput } from '../db/plans';
-export const DEFAULT_SETS = p.DEFAULT_SETS;
-export const DEFAULT_REST_SEC = p.DEFAULT_REST_SEC;
+
+/** What the next workout with this many sets of the exercise would ask for. */
+export function useNextTarget(exercise: Exercise, sets: number): ProposedTarget | undefined {
+  return useLiveQuery(() => proposeTarget(db, exercise, sets), [exercise, sets]);
+}
 
 /** One exercise. `undefined` while loading (or no id), `null` if it does not exist. */
 export function useExercise(id: string | undefined): Exercise | null | undefined {
@@ -151,19 +160,25 @@ export function useExerciseUsage(exerciseId: string | undefined) {
   );
 }
 
+/** `id` only when saved; `errors` (Polish) by field, empty when saved. */
+export interface SavedExercise {
+  id?: string;
+  errors: Partial<Record<keyof p.ExerciseInput, string>>;
+}
+
 /**
  * Saves a new exercise (optionally adding it to plans) or changes an existing one.
- * Returns field errors (Polish) — empty when saved. Throws if saving itself fails.
+ * Throws if saving itself fails.
  */
 export async function saveExercise(
   input: p.ExerciseInput,
   opts: { id?: string; addToPlanIds?: string[] } = {},
-): Promise<Partial<Record<keyof p.ExerciseInput, string>>> {
+): Promise<SavedExercise> {
   const errors = p.validateExercise(input, await db.exercises.toArray(), opts.id);
-  if (Object.keys(errors).length) return errors;
+  if (Object.keys(errors).length) return { errors };
   if (opts.id) await p.updateExercise(db, opts.id, input);
-  else await p.createExercise(db, input, (opts.addToPlanIds ?? []).map((planId) => ({ planId })));
-  return {};
+  const id = opts.id ?? (await p.createExercise(db, input, (opts.addToPlanIds ?? []).map((planId) => ({ planId })))).id;
+  return { id, errors };
 }
 
 /** Hidden from the library and removed from plans; history and records stay. */

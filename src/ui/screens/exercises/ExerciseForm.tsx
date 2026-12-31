@@ -76,7 +76,7 @@ export function ExerciseForm({
       ...(startLoad.trim() === '' ? {} : { startLoad: parseNumber(startLoad) ?? NaN }),
     };
     try {
-      const errs = await saveExercise(input, { addToPlanIds: planIds });
+      const { errors: errs } = await saveExercise(input, { addToPlanIds: planIds });
       setErrors(errs);
       if (Object.keys(errs).length === 0) return onDone();
     } catch (e) {

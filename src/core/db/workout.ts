@@ -1,5 +1,5 @@
 import { newId, type GymDB } from './db';
-import { DEFAULT_REST_SEC } from './plans';
+import { DEFAULT_REST_SEC } from '../domain/planDraft';
 import { logSet } from './repo';
 import type { Exercise, LiveState, Session, SessionExercise, SetLog } from './types';
 import { isPaused } from '../domain/pauses';

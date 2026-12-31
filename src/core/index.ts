@@ -50,6 +50,9 @@ export {
   useWeekPlans,
   usePlanEditor,
   createPlan,
+  savePlan,
+  checkPlanName,
+  useNextTarget,
   renamePlan,
   deletePlan,
   archivePlan,
@@ -71,12 +74,21 @@ export {
   archiveExercise,
   restoreExercise,
   deleteExercise,
-  DEFAULT_SETS,
-  DEFAULT_REST_SEC,
   type ExerciseInput,
   type WeekPlans,
   type PlanEditorData,
 } from './api/plans';
+// A plan not saved yet
+export {
+  draftOf,
+  draftChanged,
+  usableItems,
+  withExercise,
+  withoutExercise,
+  withChange,
+  withMoved,
+  type PlanDraft,
+} from './domain/planDraft';
 
 // Postępy: the calendar of workouts and activities
 export { useDaysDone, useCalendarMonths, saveCalendarMonths } from './api/calendar';

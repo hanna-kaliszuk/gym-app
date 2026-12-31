@@ -3,17 +3,12 @@ import { newId } from './db';
 import { dateKey } from '../domain/dates';
 import type { Activity, Exercise, ExerciseType, Plan, PlanItem, Weekday } from './types';
 import { nameKey } from '../import/planMarkdown';
+import { newItem, orderChanged, sortedDays, usableItems, type PlanDraft } from '../domain/planDraft';
 
 /*
  * Editing plans, the exercise library and activities (spec §4 Plan, §9).
  * Exercises are separate entities; plans only reference them (spec §5).
  */
-
-export const DEFAULT_SETS = 3;
-export const DEFAULT_REST_SEC = 90;
-
-/** Each day once, Monday first. */
-const sortedDays = (days: Weekday[]): Weekday[] => [...new Set(days)].sort((a, b) => a - b);
 
 // --- Exercises ----------------------------------------------------------------------------
 
@@ -156,13 +151,42 @@ export function validatePlanName(name: string, plans: Pick<Plan, 'id' | 'name' |
   return null;
 }
 
-export async function createPlan(db: GymDB, name: string, weekdays: Weekday[] = []): Promise<Plan> {
-  return db.transaction('rw', db.plans, async () => {
+/** Items as they are saved: each exercise once, none that was deleted or archived meanwhile, values within their limits. */
+async function cleanItems(db: GymDB, items: PlanItem[]): Promise<PlanItem[]> {
+  const usable = usableItems(items, await db.exercises.toArray());
+  return usable
+    .filter((item, i) => usable.findIndex((other) => other.exerciseId === item.exerciseId) === i)
+    .map((i) => newItem(i.exerciseId, i.sets, i.restSec));
+}
+
+/** The whole plan at once: with its days and exercises, or not at all. */
+export async function createPlan(db: GymDB, name: string, weekdays: Weekday[] = [], items: PlanItem[] = []): Promise<Plan> {
+  return db.transaction('rw', [db.plans, db.exercises], async () => {
     const err = validatePlanName(name, await db.plans.toArray());
     if (err) throw new Error(err);
-    const plan: Plan = { id: newId(), name: name.trim(), weekdays: sortedDays(weekdays), items: [], createdAt: Date.now() };
+    const plan: Plan = {
+      id: newId(),
+      name: name.trim(),
+      weekdays: sortedDays(weekdays),
+      items: await cleanItems(db, items),
+      createdAt: Date.now(),
+    };
     await db.plans.add(plan);
     return plan;
+  });
+}
+
+/** Everything changed on the page of a plan, at once. The order cannot change while its workout is in progress (spec §7). */
+export async function savePlan(db: GymDB, id: string, draft: PlanDraft): Promise<void> {
+  await db.transaction('rw', [db.plans, db.exercises, db.sessions], async () => {
+    const plan = await db.plans.get(id);
+    if (!plan || plan.archived) throw new Error('Nie ma takiego planu');
+    const err = validatePlanName(draft.name, await db.plans.toArray(), id);
+    if (err) throw new Error(err);
+    const items = await cleanItems(db, draft.items);
+    const active = await db.sessions.where('status').equals('active').first();
+    if (active?.planId === id && orderChanged(plan.items, items)) throw new Error('Kolejności nie można zmieniać podczas treningu');
+    await db.plans.update(id, { name: draft.name.trim(), weekdays: sortedDays(draft.weekdays), items });
   });
 }
 
@@ -233,15 +257,15 @@ export async function addPlanItem(
   db: GymDB,
   planId: string,
   exerciseId: string,
-  sets = DEFAULT_SETS,
-  restSec = DEFAULT_REST_SEC,
+  sets?: number,
+  restSec?: number,
 ): Promise<void> {
   await db.transaction('rw', [db.plans, db.exercises], async () => {
     const ex = await db.exercises.get(exerciseId);
     if (!ex || ex.archived) throw new Error('Nie można dodać tego ćwiczenia');
     await mutateItems(db, planId, (items) => {
       if (items.some((i) => i.exerciseId === exerciseId)) throw new Error('To ćwiczenie już jest w planie');
-      return [...items, { exerciseId, sets: clampSets(sets), restSec: clampRest(restSec) }];
+      return [...items, newItem(exerciseId, sets, restSec)];
     });
   });
 }
@@ -267,9 +291,6 @@ export async function movePlanItem(db: GymDB, planId: string, from: number, to: 
   });
 }
 
-const clampSets = (n: number) => Math.min(20, Math.max(1, Math.round(n)));
-const clampRest = (n: number) => Math.min(900, Math.max(0, Math.round(n)));
-
 export async function updatePlanItem(
   db: GymDB,
   planId: string,
@@ -281,11 +302,7 @@ export async function updatePlanItem(
       items.map((it, i) =>
         i !== index
           ? it
-          : {
-              ...it,
-              ...(patch.sets !== undefined ? { sets: clampSets(patch.sets) } : {}),
-              ...(patch.restSec !== undefined ? { restSec: clampRest(patch.restSec) } : {}),
-            },
+          : newItem(it.exerciseId, patch.sets ?? it.sets, patch.restSec ?? it.restSec),
       ),
     ),
   );

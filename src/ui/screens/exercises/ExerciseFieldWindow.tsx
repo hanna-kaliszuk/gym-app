@@ -49,7 +49,7 @@ export function ExerciseFieldWindow({ exercise, field, onClose }: { exercise: Ex
     }
     setSaving(true);
     try {
-      const [first] = Object.values(await saveExercise(input, { id: exercise.id }));
+      const [first] = Object.values((await saveExercise(input, { id: exercise.id })).errors);
       if (first === undefined) return onClose();
       setError(first);
     } catch (e) {

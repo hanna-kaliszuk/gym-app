@@ -129,7 +129,7 @@ export function NewPlan({ day, onCreated, onClose }: { day?: Weekday; onCreated:
     setSaving(true);
     setError(null);
     try {
-      onCreated((await createPlan(name, weekdays)).id);
+      onCreated((await createPlan({ name, weekdays, items: [] })).id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
       setSaving(false);
