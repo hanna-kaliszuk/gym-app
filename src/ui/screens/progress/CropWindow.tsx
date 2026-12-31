@@ -93,7 +93,7 @@ export function CropWindow({
       ) : (
         <p className="muted hint">
           Przesuń i&nbsp;powiększ palcami
-          {before && `, żeby pasowało do zdjęcia z\u00a0${dayOf(dateOf(before.date).getTime()).replace(' ', '\u00a0')}`}.
+          {before && `, żeby pasowało do zdjęcia z\u00a0${dayOf(dateOf(before.date).getTime()).replaceAll(' ', '\u00a0')}`}.
         </p>
       )}
       <div className="row even">

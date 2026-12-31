@@ -1101,19 +1101,6 @@ h2 .muted {
   box-shadow: var(--shadow-raised);
 }
 
-/* Photos */
-.full-photo {
-  width: 100%;
-  border-radius: 12px;
-  margin-bottom: 12px;
-  display: block;
-}
-
-.full-photo.img-placeholder {
-  aspect-ratio: 3 / 4;
-  background: var(--line);
-}
-
 /* --- Stage 5: backup ------------------------------------------------------- */
 
 .notice {
@@ -6395,7 +6382,7 @@ button.day-row:active {
   font-size: 1.25rem;
 }
 
-.measure-add .btn svg {
+:is(.measure-add, .measure-none) .btn svg {
   width: 26px;
   height: 26px;
 }
@@ -6788,7 +6775,7 @@ button.day-row:active {
   font-variant-numeric: tabular-nums;
 }
 
-.photos :is(h2, h3, p) {
+.photos :where(h2, h3, p) {
   margin: 0;
 }
 
@@ -6970,6 +6957,109 @@ button.day-row:active {
 .take-out svg {
   width: 14px;
   height: 14px;
+}
+
+/* One whole photo. */
+.window.photo .win-head h2 span {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.whole-photo {
+  overflow: hidden;
+  min-height: 160px;
+  border-radius: var(--radius);
+  background: var(--line);
+}
+
+.whole-photo img {
+  display: block;
+  width: 100%;
+  max-height: calc(100dvh - 240px - env(safe-area-inset-top));
+  object-fit: contain;
+}
+
+.window .row.photo-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.window :is(.photo-actions, .photo-edit) .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+:is(.photo-actions, .photo-edit) .btn svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* „Popraw zdjęcie”. */
+.photo-edit {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.photo-edit > .photo-frame {
+  border-radius: 16px;
+}
+
+.photo-edit > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.window .photo-edit + h3 {
+  margin: 16px 0 6px;
+}
+
+.window h3 + .kinds {
+  margin-top: 0;
+}
+
+@media (max-width: 350px) {
+  .photo-day {
+    grid-template-columns: minmax(20px, 1fr) auto minmax(20px, 1fr);
+  }
+
+  .photo-day > *,
+  .photo-day button,
+  .window :is(.photo-actions, .photo-edit) .btn {
+    font-size: var(--text-sm);
+  }
+
+  .window :is(.photo-actions, .photo-edit) .btn {
+    gap: 5px;
+  }
+
+  :is(.photo-actions, .photo-edit) .btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .photo-edit {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .photo-edit .well-field input {
+    padding-inline: 12px;
+  }
 }
 
 /* „Kadruj zdjęcie”: the frame in the middle, the rest of the picture dimmed around it. */

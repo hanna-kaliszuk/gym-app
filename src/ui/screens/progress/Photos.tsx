@@ -17,6 +17,7 @@ import { AddPhotosWindow } from './AddPhotosWindow';
 import { DayCalendar } from './DayCalendar';
 import { NextTime } from './NextTime';
 import { FramedPhoto } from './PhotoImage';
+import { PhotoWindow } from './PhotoWindow';
 import { FROM_POSE, poseLabel, POSES } from './photoTexts';
 
 /** What „Zdjęcia” shows; kept by the screen, so that coming back to the tab shows the same. */
@@ -27,12 +28,14 @@ export interface PhotosView {
 }
 
 /** Postępy › „Zdjęcia”: two photos of one pose next to each other. */
-export function Photos({ view: { pose, chosen }, onView, onOpen }: { view: PhotosView; onView: (view: PhotosView) => void; onOpen: (photoId: string) => void }) {
+export function Photos({ view: { pose, chosen }, onView }: { view: PhotosView; onView: (view: PhotosView) => void }) {
   const photos = usePhotos();
   const reminder = useBodyReminders()?.photos;
   const [window, setWindow] = useState<'add' | PairSide | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   if (!photos || !reminder) return null;
   const pair = photoPair(photos, pose, chosen);
+  const open = photos.find((p) => p.id === openId);
   const inCalendar = window === 'left' || window === 'right' ? pair[window] : null;
   const close = () => setWindow(null);
 
@@ -48,7 +51,7 @@ export function Photos({ view: { pose, chosen }, onView, onOpen }: { view: Photo
               <h2>Porównanie</h2>
               <Choice label="Ujęcie" options={POSES} value={pose} onChange={(next) => onView({ pose: next, chosen: null })} />
             </div>
-            <Pair pair={pair} pose={pose} onChoose={(next) => onView({ pose, chosen: next })} onOpen={onOpen} onCalendar={setWindow} />
+            <Pair pair={pair} pose={pose} onChoose={(next) => onView({ pose, chosen: next })} onOpen={setOpenId} onCalendar={setWindow} />
             <Add reminder={reminder} onAdd={() => setWindow('add')} />
           </>
         )}
@@ -56,6 +59,7 @@ export function Photos({ view: { pose, chosen }, onView, onOpen }: { view: Photo
       {window === 'add' && (
         <AddPhotosWindow photos={photos} onSaved={(added) => onView({ pose: added.includes(pose) ? pose : added[0]!, chosen: null })} onClose={close} />
       )}
+      {open && <PhotoWindow photo={open} photos={photos} onClose={() => setOpenId(null)} />}
       {inCalendar && (
         <DayCalendar
           days={pair.photos.map((p) => p.date)}

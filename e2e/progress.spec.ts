@@ -716,7 +716,7 @@ test('photos: leaving with something chosen asks first; a file that is not a pic
   expect(await savedPhotos(page)).toEqual([]);
 });
 
-test('photos: add (scaled down), compare now vs 3 months ago, change date, delete', async ({ page }) => {
+test('photos: add (scaled down), compare now and 3 months ago, arrows, calendar', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 4, 1, 9, 0, 0) }); // 1 May 2027
   await page.goto('/');
@@ -768,30 +768,71 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
   await expect(page.locator('.measure-add')).toContainText('Następne zdjęcia 29 maja');
 
   await left.getByRole('button', { name: 'Otwórz zdjęcie: przód, 3 lutego 2027' }).click();
-  await expect(page.getByRole('heading', { name: 'Edytuj zdjęcie' })).toBeVisible();
+  const opened = page.getByRole('dialog', { name: /^Zdjęcie: / });
+  await expect(opened.getByRole('heading')).toHaveText('3 lutego 2027 przód');
+  await opened.getByRole('button', { name: 'Zamknij' }).click();
+  expect(errors).toEqual([]);
+});
 
-  // Pose and date are saved at once
-  await page.getByRole('radio', { name: 'Tył' }).click();
-  await expect(page.getByText('Zapisano: tył.')).toBeVisible();
-  await page.getByLabel('Data zdjęcia').fill('2027-01-20');
-  await expect(page.getByText('Zapisano datę: 20 stycznia 2027.')).toBeVisible();
+test('photos: one photo can be cropped, corrected and deleted', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 4, 1, 9, 0, 0) });
+  await page.goto('/');
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Zdjęcia' }).click();
+  await addPhotos(page, '2027-01-15', { Przód: await makeJpeg(page, 600, 800, '#a33') });
+  await addPhotos(page, '2027-05-01', { Przód: await makeJpeg(page, 600, 800, '#33a') });
+  const dates = page.locator('.photo-day > button:not(.step)');
+  const opened = page.getByRole('dialog', { name: /^Zdjęcie: / });
+  const crop = page.getByRole('dialog', { name: 'Kadruj zdjęcie' });
+  const edit = page.getByRole('dialog', { name: 'Popraw zdjęcie' });
 
-  // Replace the picture: a new, wider image; date and pose stay
-  const shown = () => page.locator('.full-photo').evaluate((img: HTMLImageElement) => `${img.naturalWidth}x${img.naturalHeight}`);
-  await expect.poll(shown).toBe('1500x2000');
-  await page.locator('input[type=file]').setInputFiles({ name: 'new.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, 800, 600, '#3a3') });
-  await expect(page.getByText('Zdjęcie zamienione.')).toBeVisible();
-  await expect.poll(shown).toBe('800x600');
-  await page.getByRole('button', { name: '‹ Postępy' }).click();
-  await expect(dates).toHaveText(['15 sty 2027', '1 maj 2027']);
-  await page.getByRole('radio', { name: 'Tył' }).click();
-  await page.getByRole('button', { name: 'Otwórz zdjęcie: tył, 20 stycznia 2027' }).click();
+  // The crop opens as it was saved.
+  await page.getByRole('button', { name: 'Otwórz zdjęcie: przód, 15 stycznia 2027' }).click();
+  await opened.getByRole('button', { name: 'Kadruj' }).click();
+  await crop.locator('.photo-crop').focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('+');
+  await page.keyboard.press('ArrowDown');
+  const place = () => crop.locator('.crop-frame > img').getAttribute('style');
+  const before = await place();
+  await crop.getByRole('button', { name: 'Gotowe' }).click();
+  await expect(crop).toHaveCount(0);
+  expect((await savedPhotos(page))[0]!.crop!.zoom).toBeCloseTo(1.1 ** 4);
+  await opened.getByRole('button', { name: 'Kadruj' }).click();
+  await expect.poll(place).toBe(before);
+  await crop.getByRole('button', { name: 'Anuluj' }).click();
 
-  // Delete (asks first; "Anuluj" keeps it)
-  await page.getByRole('button', { name: 'Usuń zdjęcie' }).click();
-  await page.getByRole('button', { name: 'Anuluj' }).click();
-  await page.getByRole('button', { name: 'Usuń zdjęcie' }).click();
-  await page.getByRole('button', { name: 'Tak, usuń zdjęcie' }).click();
-  await expect(page.getByRole('heading', { name: 'Brak zdjęć z tyłu' })).toBeVisible();
+  // Nothing is saved before „Zapisz”.
+  await opened.getByRole('button', { name: 'Popraw' }).click();
+  await edit.getByRole('radio', { name: 'Tył' }).click();
+  await edit.getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('alertdialog', { name: 'Wyjść bez zapisywania?' }).getByRole('button', { name: 'Wyjdź' }).click();
+  expect((await savedPhotos(page))[0]!.pose).toBe('front');
+
+  // Day, pose and picture together; the new picture has its own crop.
+  await opened.getByRole('button', { name: 'Popraw' }).click();
+  await edit.getByLabel('Data').fill('');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(edit.getByRole('alert')).toHaveText('Wybierz datę');
+  await edit.getByLabel('Data').fill('2027-01-20');
+  await edit.getByRole('radio', { name: 'Tył' }).click();
+  await choosePicture(page, 'Zamień zdjęcie', await makeJpeg(page, 800, 600, '#3a3'));
+  await crop.getByRole('button', { name: 'Gotowe' }).click();
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(opened.getByRole('heading')).toHaveText('20 stycznia 2027 tył');
+  await expect.poll(() => opened.locator('.whole-photo img').evaluate((img: HTMLImageElement) => `${img.naturalWidth}x${img.naturalHeight}`)).toBe('800x600');
+  expect((await savedPhotos(page))[0]).toMatchObject({ date: '2027-01-20', pose: 'back', size: '800x600', crop: { x: 0.5, y: 0.5, zoom: 1 } });
+
+  // Deleting asks first.
+  await opened.getByRole('button', { name: 'Usuń' }).click();
+  const remove = page.getByRole('alertdialog', { name: 'Usunąć zdjęcie?' });
+  await expect(remove).toContainText('Zniknie zdjęcie z tyłu z 20 stycznia.');
+  await expect(remove).toContainText('Tej operacji nie da się cofnąć!');
+  await remove.getByRole('button', { name: 'Anuluj' }).click();
+  await opened.getByRole('button', { name: 'Usuń' }).click();
+  await remove.getByRole('button', { name: 'Usuń' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.photo-day')).toHaveText('1 maj 2027');
+  await expect(dates).toHaveCount(0);
   expect(errors).toEqual([]);
 });

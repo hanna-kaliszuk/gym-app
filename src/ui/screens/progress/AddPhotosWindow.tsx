@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
-import { addPhotos, dateKey, photoBefore, preparePicture, type Photo, type PhotoCrop, type PhotoPose, type Picture } from '../../../core';
+import { useState } from 'react';
+import { addPhotos, dateKey, photoBefore, type Photo, type PhotoCrop, type PhotoPose, type Picture } from '../../../core';
 import { CameraIcon, CrossIcon, Dialog, TextField } from '../../components';
 import { LeaveUnsaved } from '../RemoveFromDay';
 import { CropWindow } from './CropWindow';
 import { FramedPhoto } from './PhotoImage';
 import { POSES } from './photoTexts';
+import { usePicture } from './usePicture';
 
 type Chosen = { picture: Picture; crop?: PhotoCrop };
 
@@ -14,29 +15,17 @@ export function AddPhotosWindow({ photos, onSaved, onClose }: { photos: Photo[];
   const [chosen, setChosen] = useState<Partial<Record<PhotoPose, Chosen>>>({});
   const [cropping, setCropping] = useState<(Chosen & { pose: PhotoPose }) | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState<PhotoPose | 'saving' | null>(null);
+  const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const field = useRef<PhotoPose>('front');
+  const picture = usePicture(setError);
+  const busy = saving || picture.loading;
 
   const poses = POSES.map((p) => p.value).filter((pose) => chosen[pose]);
   const cancel = () => (poses.length > 0 ? setLeaving(true) : onClose());
 
-  const choose = async (file: File) => {
-    const pose = field.current;
-    setBusy(pose);
-    setError('');
-    try {
-      setCropping({ pose, picture: await preparePicture(file) });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się dodać zdjęcia');
-    } finally {
-      setBusy(null);
-    }
-  };
   const save = async () => {
     if (busy) return;
-    setBusy('saving');
+    setSaving(true);
     try {
       await addPhotos(
         date,
@@ -46,7 +35,7 @@ export function AddPhotosWindow({ photos, onSaved, onClose }: { photos: Photo[];
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
-      setBusy(null);
+      setSaving(false);
     }
   };
 
@@ -73,12 +62,8 @@ export function AddPhotosWindow({ photos, onSaved, onClose }: { photos: Photo[];
               <button
                 className={photo ? 'filled' : undefined}
                 aria-label={photo ? `${label}: kadruj zdjęcie` : `${label}: dodaj zdjęcie`}
-                disabled={busy !== null}
-                onClick={() => {
-                  if (photo) return setCropping({ pose, ...photo });
-                  field.current = pose;
-                  input.current?.click();
-                }}
+                disabled={busy}
+                onClick={() => (photo ? setCropping({ pose, ...photo }) : picture.choose((chosen) => setCropping({ pose, picture: chosen })))}
               >
                 {photo ? <FramedPhoto {...photo} /> : <CameraIcon />}
               </button>
@@ -93,31 +78,21 @@ export function AddPhotosWindow({ photos, onSaved, onClose }: { photos: Photo[];
           );
         })}
       </div>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (file) void choose(file);
-        }}
-      />
+      {picture.input}
       {error ? (
         <p className="error hint" role="alert">
           {error}
         </p>
       ) : (
         <p className="muted hint" role="status">
-          {busy && busy !== 'saving' ? 'Wczytywanie zdjęcia…' : 'Puste pola się nie zapiszą.'}
+          {picture.loading ? 'Wczytywanie zdjęcia…' : 'Puste pola się nie zapiszą.'}
         </p>
       )}
       <div className="row even">
         <button className="btn secondary cancel" onClick={cancel}>
           Anuluj
         </button>
-        <button className="btn" disabled={busy !== null || poses.length === 0} onClick={() => void save()}>
+        <button className="btn" disabled={busy || poses.length === 0} onClick={() => void save()}>
           Zapisz
         </button>
       </div>

@@ -10,7 +10,6 @@ import { MeasureWindow } from './progress/MeasureWindow';
 import { Measurements, type MeasurementsView } from './progress/Measurements';
 import { HistoryPages, historyPageName, type HistoryPage } from './progress/HistoryPages';
 import { PastWorkout } from './progress/PastWorkout';
-import { PhotoPage } from './progress/PhotoProgress';
 import { Photos, type PhotosView } from './progress/Photos';
 
 export type ProgressSection = 'training' | 'goal' | 'measurements' | 'photos';
@@ -22,8 +21,8 @@ const SECTIONS: { id: ProgressSection; label: string }[] = [
   { id: 'photos', label: 'Zdjęcia' },
 ];
 
-/** Opened from a day or from „Zdjęcia”; from them there is only a way back. */
-type OtherPage = { kind: 'past'; planId: string; date: string } | { kind: 'photo'; id: string };
+/** A workout added to a past day. */
+type PastDay = { planId: string; date: string };
 
 /** Postępy: workouts and exercises, the goal of the body, its measurements and photos. `first`: the tab it opens on. */
 export function ProgressScreen({ first = 'training', onSetGoal }: { first?: ProgressSection; onSetGoal: () => void }) {
@@ -34,17 +33,16 @@ export function ProgressScreen({ first = 'training', onSetGoal }: { first?: Prog
   const [photos, setPhotos] = useState<PhotosView>({ pose: 'front', chosen: null });
   const [measuring, setMeasuring] = useState(false);
   const [trail, setTrail] = useState<HistoryPage[]>([]);
-  const [page, setPage] = useState<OtherPage | null>(null);
+  const [page, setPage] = useState<PastDay | null>(null);
   const chartMonths = useExerciseChart()?.months;
   const openWorkout = (id: string) => setTrail([{ kind: 'workout', id, openId: null, card: 0 }]);
   const openExercise = (id: string) => setTrail([{ kind: 'exercise', id, months: null, card: 0 }]);
 
   // A page opened from further down starts at its top; coming back shows the same place again.
-  useReturnScroll(trail.length > 0 ? historyPageName(trail) : page ? `${page.kind} ${page.kind === 'past' ? page.planId : page.id}` : 'start');
+  useReturnScroll(trail.length > 0 ? historyPageName(trail) : page ? `past ${page.planId}` : 'start');
 
   if (trail.length > 0) return <HistoryPages trail={trail} onTrail={setTrail} months={chartMonths ?? 3} backLabel="Postępy" />;
-  if (page?.kind === 'past') return <PastWorkout planId={page.planId} date={page.date} onDone={() => setPage(null)} />;
-  if (page?.kind === 'photo') return <PhotoPage photoId={page.id} onBack={() => setPage(null)} />;
+  if (page) return <PastWorkout planId={page.planId} date={page.date} onDone={() => setPage(null)} />;
 
   return (
     <div className="progress">
@@ -57,7 +55,7 @@ export function ProgressScreen({ first = 'training', onSetGoal }: { first?: Prog
       </div>
       {section === 'training' ? (
         <>
-          <CalendarCard view={calendar} onView={setCalendar} onOpenWorkout={openWorkout} onAddWorkout={(planId, date) => setPage({ kind: 'past', planId, date })} />
+          <CalendarCard view={calendar} onView={setCalendar} onOpenWorkout={openWorkout} onAddWorkout={(planId, date) => setPage({ planId, date })} />
           <GoalTiles />
           <ExerciseChartCard onOpen={openExercise} />
         </>
@@ -69,7 +67,7 @@ export function ProgressScreen({ first = 'training', onSetGoal }: { first?: Prog
       ) : section === 'measurements' ? (
         <Measurements view={measured} onView={setMeasured} />
       ) : (
-        <Photos view={photos} onView={setPhotos} onOpen={(id) => setPage({ kind: 'photo', id })} />
+        <Photos view={photos} onView={setPhotos} />
       )}
     </div>
   );
