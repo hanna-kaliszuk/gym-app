@@ -36,6 +36,8 @@ export function registerServiceWorker(): void {
       };
       check();
       reg.addEventListener('updatefound', () => {
+        // The very first version is not an update, also when a slow phone still calls it waiting.
+        if (!reg.active) return;
         const w = reg.installing;
         w?.addEventListener('statechange', () => w.state === 'installed' && check());
       });
