@@ -84,7 +84,7 @@ test('an activity without a time is deleted with a swipe', async ({ page }) => {
   await swipe(page, yoga);
   // The name stays in view, the circle gives way to the button
   await expect(yoga.locator('.activity-mark')).toHaveCSS('opacity', '0');
-  expect((await box(yoga.locator('.activity-name'))).x).toBeCloseTo((await box(yoga)).x + 16, 0);
+  await expect.poll(async () => Math.round((await box(yoga.locator('.activity-name'))).x - (await box(yoga)).x)).toBe(16);
   await yoga.getByRole('button', { name: 'Usuń', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Usuń' }).click();
   await expect(rows(page)).toHaveText([/^Spacer 30 min/]);
@@ -125,4 +125,70 @@ test('the space between the sections, smaller on a low phone; everything starts 
     for (const { x, width: w } of [a, b, c]) expect([x, w]).toEqual([16, width - 32]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
   }
+});
+
+const GOAL = { metricId: 'thigh', start: 60, target: 85, startDate: '2026-07-06', endDate: '2027-03-06', reachedSeen: true, lateSeen: true };
+const goal = (values: Record<string, number>, over: Row = {}): Record<string, Row[]> => ({
+  activities: [activity('a', 'Spacer', 30)],
+  settings: [{ key: 'lastExportAt', value: SATURDAY.getTime() }, { key: 'bodyGoal', value: { ...GOAL, ...over } }],
+  measurements: Object.entries(values).map(([date, value]) => ({ id: `thigh|${date}`, metricId: 'thigh', date, value })),
+});
+const note = (page: Page) => page.locator('.goal-note');
+const today = async (page: Page, day: number) => {
+  await page.clock.setSystemTime(new Date(2027, 2, day, 12));
+  await page.reload();
+  await page.locator('.today-list').waitFor();
+};
+
+test('the goal on its last day, then for 3 days after it; a tap opens „Cel”', async ({ page }) => {
+  await start(page, goal({ '2026-07-06': 60, '2027-02-27': 77 }), new Date(2027, 2, 5, 12));
+  await expect(page.locator('.tabbar')).toBeVisible();
+  await expect(note(page)).toHaveCount(0);
+  await today(page, 6);
+  await expect(note(page)).toHaveText('Dziś termin celu Udo: brakuje 8\u00a0cm Dodaj dziś pomiar');
+  await expect(note(page)).toHaveAttribute('data-level', '3');
+  await expect(note(page).locator('.edge')).toHaveCount(0); // no arrow in the target
+  // The last thing on the screen
+  const [list, card] = [await box(page.locator('.today-list')), await box(note(page))];
+  expect(card.y).toBeGreaterThan(list.y + list.height);
+
+  for (const day of [7, 9]) {
+    await today(page, day);
+    await expect(note(page)).toHaveText('Termin celu minął Udo: zabrakło 8\u00a0cm');
+  }
+  await note(page).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Postępy');
+  await expect(page.getByRole('tab', { name: 'Cel', exact: true })).toHaveAttribute('aria-selected', 'true');
+  // From the bar it opens on „Trening”, as always
+  await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
+  await expect(page.getByRole('tab', { name: 'Trening' })).toHaveAttribute('aria-selected', 'true');
+
+  await today(page, 10);
+  await expect(page.locator('.week')).toBeVisible();
+  await expect(note(page)).toHaveCount(0);
+});
+
+test('the goal reached: for 3 days, also after it is ended; gone once the measurement is corrected', async ({ page }) => {
+  const values = { '2026-07-06': 60, '2027-02-27': 77, '2027-03-05': 85.5 };
+  await start(page, goal(values, { endDate: '2027-07-05' }));
+  await expect(note(page)).toHaveText('Cel zrealizowany Udo: 85,5\u00a0cm');
+  await expect(note(page)).toHaveAttribute('data-level', '4');
+  await expect(note(page).locator('.edge')).toHaveCount(1);
+
+  // Ended a day after it was reached: still counted from the 5th
+  await page.locator('.tabbar').getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: 'Cel', exact: true }).click();
+  await page.getByRole('button', { name: 'Zakończ cel' }).click();
+  await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
+  await today(page, 7);
+  await expect(note(page)).toHaveText('Cel zrealizowany Udo: 85,5\u00a0cm');
+  await today(page, 8);
+  await expect(page.locator('.week')).toBeVisible();
+  await expect(note(page)).toHaveCount(0);
+
+  await today(page, 7);
+  await expect(note(page)).toHaveCount(1);
+  await seed(page, { measurements: [{ id: 'thigh|2027-03-05', metricId: 'thigh', date: '2027-03-05', value: 58.5 }] });
+  await expect(page.locator('.today-list')).toBeVisible();
+  await expect(note(page)).toHaveCount(0);
 });

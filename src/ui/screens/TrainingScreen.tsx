@@ -13,6 +13,7 @@ import { planFactParts, planTitle } from '../format';
 import { useNow } from '../hooks';
 import { SwipeRow } from '../SwipeRow';
 import { ActivityForm, DeleteActivity, useDeleteActivity } from './ActivityWindows';
+import { GoalNote } from './GoalNote';
 import { usePlanImport } from './ImportPlan';
 import { NewPlan } from './plan/PlanWindows';
 import { useStartWorkout } from './StartSheet';
@@ -24,6 +25,8 @@ interface Links {
   onOpenWorkout: () => void;
   /** The first plan, made by hand: next its exercises, on its page. */
   onPlanCreated: (id: string) => void;
+  /** The goal of the body, in „Postępy”. */
+  onOpenGoal: () => void;
 }
 
 /** "Dziś", the start screen: is there a workout today, and what else is there to do. */
@@ -67,8 +70,8 @@ function FirstPlan({ onNew }: { onNew: () => void }) {
   );
 }
 
-/** Start screen, meant to fit without scrolling: the week, today's workout, today's activities. */
-function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHome }) {
+/** Start screen, meant to fit without scrolling: the week, today's workout, today's activities, news about the goal. */
+function Home({ data, onOpenBackup, onOpenWorkout, onOpenGoal }: Links & { data: TrainingHome }) {
   const plans = usePlanTimes();
   const [asking, setAsking] = useState<Activity | null>(null);
   const [adding, setAdding] = useState(false);
@@ -110,6 +113,8 @@ function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHom
           {adding && <OtherActivity data={data} leaving={leaving} onDelete={remove} onClose={() => setAdding(false)} />}
           {error}
         </section>
+
+        <GoalNote onOpen={onOpenGoal} />
       </div>
       {asking && (
         <DeleteActivity

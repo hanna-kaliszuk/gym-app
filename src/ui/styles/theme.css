@@ -178,7 +178,7 @@ h2 .muted {
   transform: scale(0.92);
 }
 
-:where(.tap-row button, .plan-week button, .add-flat, .backup-line, .photo-btn):where(:active:not(:disabled)) {
+:where(.tap-row button, .plan-week button, .add-flat, .backup-line, .goal-note, .photo-btn):where(:active:not(:disabled)) {
   transform: scale(0.97);
 }
 
@@ -2022,6 +2022,94 @@ section + section > .list-title,
 
 .window .activity-list {
   margin-top: 6px;
+}
+
+/* News about the goal: neutral like the other cards, only the target has the colour of the goal. */
+.goal-note {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  width: 100%;
+  min-height: 84px;
+  align-items: center;
+  gap: 14px;
+  margin-top: var(--section);
+  padding: 12px 14px 12px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.goal-note b {
+  display: block;
+  font-size: var(--text-lg);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.goal-note .said {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.goal-note strong {
+  display: block;
+  margin-top: 1px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.goal-note .target {
+  display: block;
+  width: 56px;
+  height: 56px;
+  justify-self: center;
+}
+
+.goal-note .ring {
+  fill: var(--level);
+}
+
+.goal-note .gap {
+  fill: var(--goal-gap);
+}
+
+.goal-note .target path {
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.goal-note .target .edge {
+  stroke: var(--goal-gap);
+  stroke-width: 7;
+}
+
+.goal-note .go {
+  display: block;
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+
+@media (max-height: 700px) {
+  .goal-note {
+    min-height: 72px;
+    padding-block: 8px;
+  }
+
+  .goal-note .target {
+    width: 48px;
+    height: 48px;
+  }
 }
 
 /* A raised card of rows; its corners also cut a row that is pulled aside. */

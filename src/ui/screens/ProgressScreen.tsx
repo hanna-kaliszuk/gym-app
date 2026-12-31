@@ -12,9 +12,9 @@ import { HistoryPages, historyPageName, type HistoryPage } from './progress/Hist
 import { PastWorkout } from './progress/PastWorkout';
 import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
 
-type Section = 'training' | 'goal' | 'measurements';
+export type ProgressSection = 'training' | 'goal' | 'measurements';
 
-const SECTIONS: { id: Section; label: string }[] = [
+const SECTIONS: { id: ProgressSection; label: string }[] = [
   { id: 'training', label: 'Trening' },
   { id: 'goal', label: 'Cel' },
   { id: 'measurements', label: 'Pomiary' },
@@ -23,9 +23,9 @@ const SECTIONS: { id: Section; label: string }[] = [
 /** Opened from a day or from „Pomiary”; from them there is only a way back. */
 type OtherPage = { kind: 'past'; planId: string; date: string } | { kind: 'photo'; id: string };
 
-/** Postępy: workouts and exercises, the goal of the body, and its measurements with photos. */
-export function ProgressScreen({ onSetGoal }: { onSetGoal: () => void }) {
-  const [section, setSection] = useState<Section>('training');
+/** Postępy: workouts and exercises, the goal of the body, and its measurements with photos. `first`: the tab it opens on. */
+export function ProgressScreen({ first = 'training', onSetGoal }: { first?: ProgressSection; onSetGoal: () => void }) {
+  const [section, setSection] = useState(first);
   // Kept here so that coming back from a workout shows the same view.
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
   const [measured, setMeasured] = useState<MeasurementsView>({});

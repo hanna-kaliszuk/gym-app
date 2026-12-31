@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, OneLineTitle, PencilIcon, PlayIcon } from './components';
 import { GoalQuestions } from './screens/GoalQuestions';
 import { PlanTab } from './screens/plan/PlanTab';
-import { ProgressScreen } from './screens/ProgressScreen';
+import { ProgressScreen, type ProgressSection } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
 import { StartSheet } from './screens/StartSheet';
 import { TrainingScreen } from './screens/TrainingScreen';
@@ -36,6 +36,8 @@ export function App() {
   // Tapping Postępy always shows its start page (remount), even from a workout opened inside.
   const [progressKey, setProgressKey] = useState(0);
 
+  const [progressFirst, setProgressFirst] = useState<ProgressSection>('training');
+
   const active = home?.activeWorkout ?? null;
   const inWorkout = place === 'workout' && (summaryId !== null || active !== null);
   const tab: Tab = place === 'workout' ? 'today' : place;
@@ -56,6 +58,7 @@ export function App() {
     setWiped(false);
     setNewPlan(null);
     setSettings('list');
+    setProgressFirst('training');
     if (next === 'progress') setProgressKey((k) => k + 1);
   }
 
@@ -125,6 +128,11 @@ export function App() {
                 setSettings('backup');
               }}
               onOpenWorkout={() => open('workout')}
+              onOpenGoal={() => {
+                open('progress');
+                setProgressFirst('goal');
+                window.scrollTo(0, 0);
+              }}
               onPlanCreated={(id) => {
                 open('plans');
                 setNewPlan(id);
@@ -136,6 +144,7 @@ export function App() {
         ) : (
           <ProgressScreen
             key={progressKey}
+            first={progressFirst}
             onSetGoal={() => {
               open('settings');
               setSettings('goal');
