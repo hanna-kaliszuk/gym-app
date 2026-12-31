@@ -5155,12 +5155,21 @@ button.progress-card {
   stroke-width: 7;
 }
 
+/* Small texts of „Cel” look like the name of the measurement, only smaller. */
+.goal-chart b > span,
+.goal-card .ended-note,
+.goal-card.whole .line,
+.goal-fact b > span,
+.goal-fact .missing {
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
 .goal-chart b > span {
   margin-left: 4px;
-  color: var(--muted);
   font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0;
 }
 
 .goal-chart .target-value {
@@ -5304,15 +5313,15 @@ button.progress-card {
 .goal-card .ended-note {
   right: 16px;
   left: auto;
-  top: 13px;
-  color: var(--text);
+  top: 14.5px; /* on one line with the name */
   font-size: var(--text-label);
-  font-weight: 600;
   line-height: 24px;
 }
 
-.goal-card.ended > h2 {
-  max-width: calc(100% - 140px);
+@media (max-width: 374px) {
+  .goal-card .ended-note {
+    font-size: 0.78125rem;
+  }
 }
 
 /* It has the focus only when the button that brought it is gone. */
@@ -5367,10 +5376,7 @@ button.progress-card {
 
 .goal-card.whole .line {
   font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
   line-height: 1.6;
-  text-transform: uppercase;
 }
 
 .goal-card.whole .rest {
@@ -5470,11 +5476,8 @@ button.progress-card {
 }
 
 .goal-fact b > span {
-  margin-left: 4px;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0;
+  margin-left: 3px;
+  font-size: 0.78125rem;
 }
 
 .goal-fact .amounts {
@@ -5484,21 +5487,12 @@ button.progress-card {
 }
 
 .goal-fact .missing {
-  color: var(--muted);
   font-size: 0.78125rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
   line-height: 28px;
-  text-transform: uppercase;
 }
 
 .goal-fact .long b {
   font-size: 1.1875rem;
-}
-
-.goal-fact .long b > span {
-  margin-left: 3px;
-  font-size: 0.8125rem;
 }
 
 .goal-bars {
@@ -5584,6 +5578,15 @@ button.progress-card {
 
   .goal-fact .long b {
     font-size: 1rem;
+  }
+
+  .goal-fact b > span,
+  .goal-fact .missing {
+    font-size: 0.6875rem;
+  }
+
+  .goal-fact .long :is(b > span, .missing) {
+    letter-spacing: 0;
   }
 
   .goal-bars i {
