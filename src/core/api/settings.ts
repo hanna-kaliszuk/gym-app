@@ -23,11 +23,7 @@ export function startCore(): void {
 
 /** Activities in use, by first weekday then name. */
 export function useActivities(): Activity[] | undefined {
-  return useLiveQuery(async () =>
-    (await db.activities.toArray())
-      .filter((a) => !a.archived)
-      .sort((a, b) => (a.weekdays[0] ?? 9) - (b.weekdays[0] ?? 9) || a.name.localeCompare(b.name)),
-  );
+  return useLiveQuery(() => p.activeActivities(db));
 }
 
 export type { ActivityInput } from '../db/plans';

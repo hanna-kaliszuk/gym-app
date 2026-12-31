@@ -4,8 +4,7 @@ import {
   addActivityToDay,
   removeActivityFromDay,
   removePlanFromDay,
-  useActivities,
-  usePlanTimes,
+  useDayPlans,
   type Activity,
   type Plan,
   type Weekday,
@@ -18,10 +17,6 @@ import { ActivityForm } from '../ActivityWindows';
 import { usePlanImport } from '../ImportPlan';
 import { FROM_DAY, otherDays, RemoveActivity, RemoveFromDay } from '../RemoveFromDay';
 import { AddRow, dayTitle, NewPlan, PickPlan, WindowHead } from './PlanWindows';
-
-/** Plans of one day, in the order of the queue: the older one first. */
-export const plansOn = (plans: Plan[], day: Weekday): Plan[] =>
-  plans.filter((p) => p.weekdays.includes(day)).sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name));
 
 type OpenWindow =
   | { kind: 'plan' | 'new-plan' | 'activity' | 'new-activity' }
@@ -36,17 +31,12 @@ export function DayPage({ day, onBack, onOpenPlan }: { day: Weekday; onBack: () 
   const [open, setOpen] = useState<OpenWindow | null>(null);
   const { leaving, leave, error } = useLeavingRow();
   const file = usePlanImport();
-  const times = usePlanTimes();
-  const activities = useActivities();
+  const data = useDayPlans(day);
   useTitle(dayTitle(day));
   useLayoutEffect(() => window.scrollTo(0, 0), []);
-  if (!times || !activities) return null;
+  if (!data) return null;
 
-  const minutes = new Map(times.map(({ plan, time }) => [plan.id, time.minutes]));
-  const all = times.map(({ plan }) => plan);
-  const plans = plansOn(all, day);
-  const here = activities.filter((a) => a.weekdays.includes(day)).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
-  const elsewhere = activities.filter((a) => !a.weekdays.includes(day));
+  const { plans, activities: here, otherActivities: elsewhere } = data;
   const close = () => setOpen(null);
   const removeActivity = ({ id }: Activity) => {
     close();
@@ -74,12 +64,12 @@ export function DayPage({ day, onBack, onOpenPlan }: { day: Weekday; onBack: () 
           <SectionHead title={plans.length > 1 ? 'Treningi' : 'Trening'} add="Dodaj plan" empty={plans.length === 0} onAdd={addPlan} />
           {plans.length > 0 && (
             <ul className="list day-plans">
-              {plans.map((p) => (
+              {plans.map(({ plan: p, time }) => (
                 <SwipeRow key={p.id} leaving={p.id === leaving} onDelete={() => setOpen({ kind: 'remove-plan', plan: p })}>
                   <button className="start-card" onClick={() => onOpenPlan(p.id)}>
                     <span className="start-text">
                       <strong>{planTitle(p.name)}</strong>
-                      <span className="muted">{planFacts(p, minutes.get(p.id))}</span>
+                      <span className="muted">{planFacts(p, time.minutes)}</span>
                     </span>
                     <Arrow />
                   </button>
@@ -110,7 +100,7 @@ export function DayPage({ day, onBack, onOpenPlan }: { day: Weekday; onBack: () 
       {open?.kind === 'plan' && (
         <PickPlan
           day={day}
-          plans={all.filter((p) => !p.weekdays.includes(day))}
+          plans={data.otherPlans}
           onNew={() => setOpen({ kind: 'new-plan' })}
           onFile={fromFile}
           onClose={close}

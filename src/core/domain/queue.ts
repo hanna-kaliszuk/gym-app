@@ -17,6 +17,12 @@ export function queueCycle<P extends QueuePlan>(plans: P[]): QueueTurn<P>[] {
     .sort((a, b) => a.weekday - b.weekday || a.plan.createdAt - b.plan.createdAt || a.plan.name.localeCompare(b.plan.name));
 }
 
+/** Plans of one day, in the order of the queue: the older one first. */
+export const plansOn = <P extends QueuePlan>(plans: P[], day: Weekday): P[] =>
+  queueCycle(plans)
+    .filter((t) => t.weekday === day)
+    .map((t) => t.plan);
+
 /** Every plan once, in the order of its first day; plans without a day last. */
 export function plansByDay<P extends QueuePlan>(plans: P[]): P[] {
   return [...new Set([...queueCycle(plans).map((t) => t.plan), ...plans])];

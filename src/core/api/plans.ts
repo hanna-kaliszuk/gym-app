@@ -3,19 +3,23 @@ import { db } from '../db/db';
 import * as p from '../db/plans';
 import { proposeTarget } from '../db/repo';
 import type { ProposedTarget } from '../domain/progression';
-import type { Exercise, Plan, PlanItem, Weekday } from '../db/types';
+import type { Activity, Exercise, Plan, PlanItem, Session, Weekday } from '../db/types';
 import { normalize } from '../import/planMarkdown';
 import { weekdayOf } from '../domain/dates';
 import { planTime, type PlanTime } from '../domain/planTime';
-import { plansByDay, trainedOn } from '../domain/queue';
+import { plansByDay, plansOn, trainedOn } from '../domain/queue';
 
 // --- Plans -------------------------------------------------------------------------------------
 
 export interface WeekPlans {
   plans: { plan: Plan; time: PlanTime }[];
+  /** The plans of each day, Monday first, in the order of the queue. */
+  days: { weekday: Weekday; plans: Plan[] }[];
   /** `done` = there was a workout today. */
   today: { weekday: Weekday; done: boolean };
 }
+
+const WEEK: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
 /** The main screen of Plany. `date` = today ('YYYY-MM-DD'): with a new day the data is read again. */
 export function useWeekPlans(date: string): WeekPlans | undefined {
@@ -24,6 +28,7 @@ export function useWeekPlans(date: string): WeekPlans | undefined {
     const now = new Date();
     return {
       plans: plans.map((plan) => ({ plan, time: planTime(plan.id, sessions) })),
+      days: WEEK.map((weekday) => ({ weekday, plans: plansOn(plans, weekday) })),
       today: { weekday: weekdayOf(now), done: trainedOn(sessions, now) },
     };
   }, [date]);
@@ -35,6 +40,29 @@ export function usePlanTimes(): { plan: Plan; time: PlanTime }[] | undefined {
     const [plans, sessions] = [await p.activePlans(db), await db.sessions.toArray()];
     return plansByDay(plans).map((plan) => ({ plan, time: planTime(plan.id, sessions) }));
   });
+}
+
+/** One day of the week: what is on it, and what could be added to it. */
+export interface DayPlans {
+  /** In the order of the queue. */
+  plans: { plan: Plan; time: PlanTime }[];
+  otherPlans: Plan[];
+  /** By name. */
+  activities: Activity[];
+  otherActivities: Activity[];
+}
+
+export function useDayPlans(day: Weekday): DayPlans | undefined {
+  return useLiveQuery(async () => buildDayPlans(day, await p.activePlans(db), await db.sessions.toArray(), await p.activeActivities(db)), [day]);
+}
+
+export function buildDayPlans(day: Weekday, plans: Plan[], sessions: Session[], activities: Activity[]): DayPlans {
+  return {
+    plans: plansOn(plans, day).map((plan) => ({ plan, time: planTime(plan.id, sessions) })),
+    otherPlans: plansByDay(plans).filter((plan) => !plan.weekdays.includes(day)),
+    activities: activities.filter((a) => a.weekdays.includes(day)).sort((a, b) => a.name.localeCompare(b.name, 'pl')),
+    otherActivities: activities.filter((a) => !a.weekdays.includes(day)),
+  };
 }
 
 export interface PlanEditorData {

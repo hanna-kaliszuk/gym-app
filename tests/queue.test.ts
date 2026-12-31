@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { buildTrainingHome } from '../src/core/api/training';
 import type { Plan, Session, Weekday } from '../src/core/db/types';
-import { nextInQueue, nextQueuedPlan, nextTrainingDate, plansByDay, plansFromNext } from '../src/core/domain/queue';
+import { nextInQueue, nextQueuedPlan, nextTrainingDate, plansByDay, plansFromNext, plansOn } from '../src/core/domain/queue';
 import { dateKey } from '../src/core/domain/dates';
 
 // Week of Mon 2027-01-04 … Sun 2027-01-10 (local time).
@@ -134,6 +134,13 @@ describe('a plan on several days', () => {
   it('each day counts as a training day; plans are listed once', () => {
     expect(dateKey(nextTrainingDate([P, Q], [], day(9))!)).toBe('2027-01-10'); // Saturday → Sunday
     expect(plansByDay([plan('X', []), Q, P]).map((p) => p.id)).toEqual(['P', 'Q', 'X']);
+  });
+
+  it('plans of one day: only those on it, the older one first, then by name', () => {
+    const list = [plan('New', [2], 5), plan('B', [2, 4], 1), plan('A', [2], 1), plan('Other', [3]), plan('Free', [])];
+    expect(plansOn(list, 2).map((p) => p.id)).toEqual(['A', 'B', 'New']);
+    expect(plansOn(list, 4).map((p) => p.id)).toEqual(['B']);
+    expect(plansOn(list, 0)).toEqual([]);
   });
 });
 

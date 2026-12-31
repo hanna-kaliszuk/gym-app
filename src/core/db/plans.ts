@@ -284,6 +284,13 @@ export async function updatePlanItem(
 
 // --- Activities ---------------------------------------------------------------------------
 
+/** The regular activities in use, by their first day, then by name. */
+export async function activeActivities(db: GymDB): Promise<Activity[]> {
+  return (await db.activities.toArray())
+    .filter((a) => !a.archived)
+    .sort((a, b) => (a.weekdays[0] ?? 9) - (b.weekdays[0] ?? 9) || a.name.localeCompare(b.name));
+}
+
 export interface ActivityInput {
   name: string;
   weekdays: Weekday[];

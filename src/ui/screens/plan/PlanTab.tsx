@@ -17,7 +17,7 @@ import { SwipeCards } from '../../SwipeCards';
 import { ExerciseForm } from '../exercises/ExerciseForm';
 import { ExercisePage } from '../exercises/ExercisePage';
 import { usePlanImport } from '../ImportPlan';
-import { DayPage, plansOn } from './DayPage';
+import { DayPage } from './DayPage';
 import { ExercisePicker } from './ExercisePicker';
 import { PlanEditor } from './PlanEditor';
 import { PlanSort } from './PlanSort';
@@ -124,8 +124,8 @@ function PlanList({
 
       <h2 className="list-title">Twój tydzień</h2>
       <ul className="plan-week">
-        {WEEK.map((day) => (
-          <DayRow key={day} day={day} plans={plansOn(plans, day)} today={day === data.today.weekday ? data.today : null} onClick={() => onOpenDay(day)} />
+        {data.days.map(({ weekday: day, plans }) => (
+          <DayRow key={day} day={day} plans={plans} today={day === data.today.weekday ? data.today : null} onClick={() => onOpenDay(day)} />
         ))}
       </ul>
 
@@ -173,8 +173,6 @@ function PlanList({
     </div>
   );
 }
-
-const WEEK: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
 /**
  * With a plan a raised tile, without one a quiet row; both open the page of the day.

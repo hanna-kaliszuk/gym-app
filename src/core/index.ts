@@ -57,6 +57,7 @@ export {
   setPlanWeekdays,
   removePlanFromDay,
   usePlanTimes,
+  useDayPlans,
   addExerciseToPlan,
   movePlanItem,
   updatePlanItem,

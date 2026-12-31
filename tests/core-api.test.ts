@@ -4,7 +4,7 @@ import type { Activity, Exercise, Plan, Session, SetLog } from '../src/core';
 import { buildTrainingHome } from '../src/core/api/training';
 import { buildWorkoutSummary, checkSetEntry, setEntryRules } from '../src/core/api/workout';
 import { searchMatch } from '../src/core/api/archive';
-import { matchesSearch } from '../src/core/api/plans';
+import { buildDayPlans, matchesSearch } from '../src/core/api/plans';
 import { formatSets, formatSetTargets } from '../src/ui/format';
 
 /* The core API the screens use (src/core/index.ts): view data and input rules. */
@@ -37,6 +37,22 @@ describe('entering a set', () => {
     expect(checkSetEntry(ex(), '40', '8,5')).toEqual({ ok: false, error: 'Wpisz powtórzenia (liczba całkowita)', field: 'value' });
     expect(checkSetEntry(ex({ type: 'time' }), '', 'x')).toEqual({ ok: false, error: 'Wpisz sekundy (liczba całkowita)', field: 'value' });
     expect(checkSetEntry(ex(), '-5', '8')).toEqual({ ok: false, error: 'Wpisz ciężar', field: 'load' });
+  });
+});
+
+describe('one day of the week', () => {
+  const plan = (id: string, weekdays: Plan['weekdays'], createdAt = 0): Plan => ({ id, name: id, weekdays, items: [], createdAt });
+  const activity = (name: string, weekdays: Activity['weekdays']): Activity => ({ id: name, name, weekdays, archived: false });
+
+  it('what is on it, and what could be added to it', () => {
+    const plans = [plan('Free', []), plan('Friday', [4]), plan('New', [0], 2), plan('Old', [0, 4], 1)];
+    const activities = [activity('Yoga', [0, 2]), activity('Łyżwy', [0]), activity('Marsz', [0]), activity('Rower', [5])];
+    const monday = buildDayPlans(0, plans, [], activities);
+    expect(monday.plans.map((x) => x.plan.id)).toEqual(['Old', 'New']);
+    expect(monday.plans[0]!.time.workouts).toBe(0);
+    expect(monday.otherPlans.map((p) => p.id)).toEqual(['Friday', 'Free']);
+    expect(monday.activities.map((a) => a.id)).toEqual(['Łyżwy', 'Marsz', 'Yoga']);
+    expect(monday.otherActivities.map((a) => a.id)).toEqual(['Rower']);
   });
 });
 
