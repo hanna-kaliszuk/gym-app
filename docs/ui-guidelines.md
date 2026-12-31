@@ -92,7 +92,7 @@ The whole tab was accepted on mockups on 2026-12-28. Built; the old overview and
 
 | What | Rule | Status |
 | --- | --- | --- |
-| Tabs | "Trening", "Cel" and "Pomiary" (the look of `.kinds`) | agreed |
+| Tabs | "Trening", "Cel", "Pomiary" and "Zdjęcia" (the look of `.kinds`) | agreed |
 | Calendar, at first glance | A card "Treningi" with small squares only: one column per week, one row per day of the week, 3 months (14 weeks) at first; the period is chosen in "Ustawienia". No numbers, no frames, no count of workouts per week. The whole card opens the month | agreed |
 | — colours | Three shades of green, for an activity, a workout and both. Light: `#6d9f4b`, `#307209`, `#163f03`, darker with more done. Dark: `#5c8829`, `#7ebd30`, `#b4ff61`: one hue (OKLCH 131°), brighter with more done, with even steps (contrast 1.84 and 1.89 between neighbours). Dropped: `#608748`, `#76c246`, `#9bf961` (minty, a workout hard to tell from "both"), and olive, green and lime (easy to tell apart, but not one colour). In the month all numbers on filled days have one colour: white in the light theme, `#0a1004` in the dark one. No colours from outside the palette (violet and brown were dropped) | agreed |
 | — under the squares | Only the legend of the colours, in small muted capitals like "SERIA" in a workout: "AKTYWNOŚĆ", "TRENING", "OBA" | agreed |
@@ -201,7 +201,7 @@ The way to the one goal of the body, set in "Ustawienia". Mockup: the private ca
 
 ## "Postępy": tab "Pomiary"
 
-Mockup: the private canvas, page "Postępy: Pomiary". Five measurements, no own ones. The photos stay under the list until they get a tab of their own.
+Mockup: the private canvas, page "Postępy: Pomiary". Five measurements, no own ones.
 
 | What | Rule | Status |
 | --- | --- | --- |
@@ -215,6 +215,24 @@ Mockup: the private canvas, page "Postępy: Pomiary". Five measurements, no own 
 | "Dodaj pomiary" | The last results in empty fields, muted. A day that has some already is filled in, so nothing is lost | agreed |
 | "Popraw pomiary" | The date is fixed. A cross beside each field, not in it, clears it; then it says "brak". "Usuń pomiary z tego dnia" at the bottom asks first | agreed |
 | — leaving | "Anuluj" after a change asks "Wyjść bez zapisywania?", in both windows; without a change it just closes | agreed |
+
+## "Postępy": tab "Zdjęcia"
+
+Mockup: the private canvas, page "Postępy: Zdjęcia".
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Two photos | Next to each other, as large as the screen allows, 1:2, corners 20 px, 12 px apart. The earlier one is always on the left; chosen the other way round, they swap. At first the latest one and the one nearest to 3 months before | agreed |
+| The pose | "Przód", "Bok", "Tył" in line with "Porównanie". No hollow behind them, so that they are quieter than the tabs above | agreed |
+| The day | Under each photo, bold text with nothing behind it (a white background was distracting), between two arrows that go to the earlier and the later photo. An arrow that leads nowhere is pale | agreed |
+| — the calendar | A tap on the day. The one of "Pomiary", with the days that have a photo of this pose; only they can be chosen | agreed |
+| Adding | A card under the photos: "Następne zdjęcia" with the day, and the large orange "Dodaj zdjęcia". Overdue: "Pora na zdjęcia", "od 3 dni". Without the reminder only the button | agreed |
+| "Dodaj zdjęcia" | One day, three fields; empty ones are not saved. A chosen picture is cropped at once, a tap on a filled field crops it again, a cross takes it out | agreed |
+| "Kadruj zdjęcie" | The frame has the shape of the photos in the tab, the rest is dimmed. One finger moves, two enlarge. The earlier photo of the pose lies pale over it, to line the body up. The whole picture is kept, so the crop can always be changed | agreed |
+| One photo | A tap opens the whole picture in a window, with "Kadruj", "Popraw" and "Usuń" | agreed |
+| "Popraw zdjęcie" | The day, the picture and the pose, saved together. A new picture is cropped anew | agreed |
+| — leaving | As in "Pomiary": "Wyjść bez zapisywania?" only after a change | agreed |
+| Nothing to show | One photo: on the right a hollow, "Tu pojawi się następne zdjęcie". A pose without photos: "Brak zdjęć z tyłu". None at all: a card that says they stay on this phone | agreed |
 
 ## "Ustawienia" › "Progres": "Cel" and "Przypomnienia"
 
