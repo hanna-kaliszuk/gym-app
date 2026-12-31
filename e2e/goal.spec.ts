@@ -384,7 +384,9 @@ test('„Cel” without a goal, half set, without dates, and ended', async ({ pa
   await openGoal(page);
   await expect(page.getByRole('region', { name: 'Cel: udo' })).toContainText('Zakończony');
   await expect(fact(page, 'Zostało')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Ustaw nowy cel' }).click();
+  expect(await place(page)).toBeCloseTo(before, 0); // the button of the card is in it
+  await expect(page.locator('.goal-chart .arrow')).toHaveCount(0);
+  await page.getByRole('region', { name: 'Cel: udo' }).getByRole('button', { name: 'Ustaw nowy cel' }).click();
   await expect(page.getByText('Zacznij od wybrania pomiaru.')).toBeVisible();
 });
 
@@ -487,6 +489,13 @@ test('the date of the goal has passed: extend it, or end it after a question', a
   await ask.getByRole('button', { name: 'Zakończ' }).click();
   await expect(card(page, 'Cel: udo')).toContainText('Zakończony');
   await expect(page.locator('.percent')).toHaveText('68%');
+  // The dots go from the last value right up to the target
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await openGoal(page);
+  await expect(page.locator('.goal-chart .way')).toHaveCSS('stroke-width', '4px');
+  const [way, target] = [(await page.locator('.goal-chart .way').boundingBox())!, (await page.locator('.goal-chart .target').boundingBox())!];
+  expect(way.y - target.y - target.height).toBeLessThan(6);
 });
 
 test('the date has passed: never measured, further away than at the start, reached after it', async ({ page }) => {

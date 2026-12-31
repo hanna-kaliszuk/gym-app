@@ -5260,13 +5260,44 @@ button.progress-card {
   }
 }
 
-/* A goal of the past: paler, but its texts can still be read. */
-.goal-card.ended .goal-chart svg {
+/* A goal of the past: paler, but everything can still be read: texts as always, the line, the dots and the target at least 3:1. */
+.goal-card.ended {
+  --level-full: var(--level);
+  height: var(--goal-whole);
+}
+
+.goal-card.ended .goal-chart {
+  --level: color-mix(in srgb, var(--level-full) var(--goal-pale), var(--goal-gap));
+  bottom: auto;
+  height: var(--goal-card);
+}
+
+.goal-card.ended .goal-chart .grid:not(.base) {
+  opacity: 0.6;
+}
+
+.goal-card.ended .goal-chart .fill {
   opacity: 0.5;
+}
+
+.goal-card.ended .goal-chart .way {
+  stroke-width: 4;
+}
+
+.goal-card.ended .goal-chart .arrow path:not(.edge) {
+  stroke: color-mix(in srgb, var(--text) 60%, var(--goal-gap));
 }
 
 .goal-card.ended .percent {
   color: var(--muted);
+}
+
+.goal-card.ended .goal-actions {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  width: auto;
 }
 
 .goal-card .ended-note {
@@ -5374,10 +5405,6 @@ button.progress-card {
   .goal-card.whole :is(.line, .sentence) {
     margin-top: 2px;
   }
-}
-
-.goal-tab > .btn {
-  margin: 12px 0 0;
 }
 
 .goal-tab > .btn.measure {

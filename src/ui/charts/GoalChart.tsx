@@ -11,6 +11,8 @@ const NAMES = 48;
 /** The height the places below were drawn for; in a lower card the target comes closer to the top. */
 const FULL = 406;
 const RINGS = [22, 16, 10.5, 4];
+/** The dots of a goal that has ended, about this far from each other. */
+const DOTS = 8;
 /** Around the target a tap means the target. */
 const TARGET_TAP = 30;
 
@@ -22,13 +24,14 @@ interface Point extends Spot {
 /**
  * The way to the goal: the measured part as a line with a fill, dots to the target, and the target at
  * its date and value. A touch shows the nearest measurement in a bubble, a finger moved sideways goes
- * through them. Takes the whole card; its height comes from the styles.
+ * through them. Its height comes from the styles. `ended`: a goal of the past, paler (in the styles); the dots
+ * go right up to the target, so that it holds on to the line.
  */
-export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: string; label: string }) {
+export function GoalChart({ view, unit, label, ended = false }: { view: BodyGoalView; unit: string; label: string; ended?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const { width, height } = useSize(ref);
   const id = useId();
-  const { start, target, reached, late, endDate } = view;
+  const { start, target, reached, endDate } = view;
   const up = target > start;
   const bottom = height - NAMES;
   const lower = FULL - height;
@@ -59,12 +62,23 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
   const path = `M${line.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}`;
   // Up or down, the line stands on the bottom of the chart: a fill hanging from the start looked upside down.
   const highest = Math.min(...line.map((p) => p.y), bottom - 1);
+  // The arrow comes from above, so the value goes over it; in a low card not too close to the note in the corner.
+  const over = reached ? Math.min(goal.y - 60, Math.max(goal.y - 68, 46)) : goal.y - 52;
   // From the edge of the dot to the edge of the target.
   const far = Math.hypot(goal.x - now.x, goal.y - now.y);
   const between = (px: number) => `${(now.x + ((goal.x - now.x) * px) / far).toFixed(1)} ${(now.y + ((goal.y - now.y) * px) / far).toFixed(1)}`;
   // Going down, the dots come from the side of its value.
   const gap = up ? 36 : 58;
-  const way = !late && goal.x > now.x && far > gap + 24 ? `M${between(16)}L${between(far - gap)}` : null;
+  // From the edge of the dot to the edge of the target, wherever the target is; whole steps, so that the last dot is there.
+  const [first, last] = [13, far - 25];
+  const steps = Math.max(1, Math.round((last - first) / DOTS));
+  const way = ended
+    ? !reached && last >= first
+      ? { path: `M${between(first)}L${between(last + 0.1)}`, dots: `0.1 ${((last - first) / steps - 0.1).toFixed(2)}` }
+      : null
+    : goal.x > now.x && far > gap + 24
+      ? { path: `M${between(16)}L${between(far - gap)}`, dots: undefined }
+      : null;
 
   const near = (e: PointerEvent) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -125,7 +139,7 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
               );
             })}
             {line.length > 1 && <path className="fill" d={`${path}V${bottom}H${line[0]!.x}Z`} fill={`url(#${id}fill)`} />}
-            {way && <path className="way" d={way} />}
+            {way && <path className="way" d={way.path} style={{ strokeDasharray: way.dots }} />}
             {line.length > 1 && <path className="line" pathLength="1" d={path} />}
             <circle className="now" cx={now.x} cy={now.y} r="9" />
             <g className="target" filter={`url(#${id}shadow)`}>
@@ -141,8 +155,7 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
             )}
           </svg>
           {!isGoal && (
-            // The arrow comes from above, so the value goes over it.
-            <b className="target-value" aria-hidden="true" style={{ left: goal.x, top: goal.y - (reached ? 68 : 52) }}>
+            <b className="target-value" aria-hidden="true" style={{ left: goal.x, top: over }}>
               {formatNumber(target)}
               <span>{unit}</span>
             </b>

@@ -38,6 +38,7 @@
   --goal-3: #545c0a;
   --goal-4: #2a6309;
   --goal-gap: #fcf8f1; /* between the rings of the target, and around the dot */
+  --goal-pale: 70%; /* how much of its colour an ended goal keeps */
   --shadow-bubble: inset 0 1px 0 #ffffff, 0 5px 12px rgba(88, 54, 30, 0.13), 0 1px 3px rgba(88, 54, 30, 0.1);
   /* A week with its goal met, in the ring of the streak. */
   --streak: #db5e1c;
@@ -138,6 +139,7 @@
   --goal-3: #bfc645;
   --goal-4: #77d043;
   --goal-gap: #41332a;
+  --goal-pale: 68%;
   --shadow-bubble: inset 0 0 0 1px rgba(255, 232, 210, 0.2), 0 5px 12px rgba(0, 0, 0, 0.35);
   --streak: #e87233;
 

@@ -32,12 +32,11 @@ export function GoalProgress({ onMeasure, onSetGoal }: { onMeasure: () => void; 
           </div>
         </>
       ) : finished ? (
-        <>
-          <GoalCard metric={finished.metric} view={finished.view} ended={finished.goal.reached ? 'Zrealizowany' : 'Zakończony'} />
+        <GoalCard metric={finished.metric} view={finished.view} ended={finished.goal.reached ? 'Zrealizowany' : 'Zakończony'}>
           <button className="btn action" onClick={onSetGoal}>
             {goal ? setGoal : 'Ustaw nowy cel'}
           </button>
-        </>
+        </GoalCard>
       ) : goal?.missing === 'measurement' ? (
         <GoalState
           target="hollow"
@@ -65,8 +64,8 @@ export function GoalProgress({ onMeasure, onSetGoal }: { onMeasure: () => void; 
   );
 }
 
-/** `ended`: a goal of the past, paler. */
-function GoalCard({ metric, view, ended }: { metric: Metric; view: BodyGoalView; ended?: string }) {
+/** `ended`: a goal of the past, paler; there are no tiles then, so the card is higher, with its button (`children`) inside. */
+function GoalCard({ metric, view, ended, children }: { metric: Metric; view: BodyGoalView; ended?: string; children?: ReactNode }) {
   const { start, target, now, percent, level, endDate } = view;
   const label = [
     `Wykres celu: ${metric.name.toLowerCase()}`,
@@ -77,10 +76,11 @@ function GoalCard({ metric, view, ended }: { metric: Metric; view: BodyGoalView;
   return (
     <section className={ended ? 'goal-card ended' : 'goal-card'} data-level={level} aria-label={`Cel: ${metric.name.toLowerCase()}`} tabIndex={-1}>
       {/* Another goal: the line draws itself again. */}
-      <GoalChart key={`${metric.id} ${start} ${target}`} view={view} unit={metric.unit} label={`${label}. Dotknij, aby zobaczyć pomiar.`} />
+      <GoalChart key={`${metric.id} ${start} ${target}`} view={view} ended={ended !== undefined} unit={metric.unit} label={`${label}. Dotknij, aby zobaczyć pomiar.`} />
       <h2>{metric.name}</h2>
       <p className="percent">{percent}%</p>
       {ended && <p className="ended-note">{ended}</p>}
+      {children && <div className="goal-actions">{children}</div>}
     </section>
   );
 }
