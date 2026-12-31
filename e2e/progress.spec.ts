@@ -26,7 +26,7 @@ async function quickWorkout(page: Page, load: string, reps: number) {
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
-  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 }
 

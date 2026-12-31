@@ -91,7 +91,7 @@ test('a plan from the second card: swiped to, chosen, named on the button and st
   await expect(page.locator('.ex-name')).toHaveText('Rozgrzewka');
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
-  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
   await expect(page.locator('.app')).toContainText('Ramiona');
 });
 

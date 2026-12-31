@@ -47,7 +47,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
-  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
   // A measurement and a photo
@@ -238,7 +238,7 @@ test('backup reminder after 30 days without an export', async ({ page }) => {
   await page.getByRole('button', { name: /Zacznij trening/ }).click();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
-  await page.getByRole('button', { name: 'Tak, zakończ' }).click();
+  await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
   await expect(page.getByText(/Nie masz jeszcze kopii zapasowej/)).toHaveCount(0); // data is new
 

@@ -205,7 +205,7 @@ test('build a plan by hand, reorder, workout follows the order and locks it', as
 
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
-  await page.getByRole('button', { name: 'Tak, odrzuć' }).click();
+  await page.getByRole('button', { name: 'Odrzuć', exact: true }).click();
 
   // The library is in Ustawienia, not here. Archived there, an exercise leaves the plan
   await tab(page, 'Plany').click();

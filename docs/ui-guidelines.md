@@ -22,7 +22,7 @@ data yet, and several items at once.
 | What | Rule | Status |
 | --- | --- | --- |
 | Place | In the middle of the screen, 16 px from the sides, corners 28 px | agreed |
-| — starting a workout, and in a workout | At the bottom of the screen, over its whole width: easy to tap with the thumb, without moving the hand across the screen. They stay there; the middle was considered and dropped. Only their look is that of the other windows (the ones in a workout are still to be changed) | agreed |
+| — starting a workout, and in a workout | At the bottom of the screen, over its whole width: easy to tap with the thumb, without moving the hand across the screen. They stay there; the middle was considered and dropped. Only their look is that of the other windows. In the code: class `sheet` | agreed |
 | Darkening of the page behind | `rgba(0, 0, 0, 0.6)`, the same under every window in the app. Not more: the workout clock has to stay readable | agreed |
 | Colour | The window is darker (`--bg`), what can be chosen or filled in on it is lighter (`--surface`), as in "Dodaj kolejną aktywność" on "Dziś". The same in every window; a window all in one light brown was tried and dropped | agreed |
 | Two equal choices | Next to each other, as two buttons with an icon, never one under the other | agreed |
@@ -39,7 +39,7 @@ data yet, and several items at once.
 | Error of a field in a window | A red edge inside the field, the message in the place of the hint under it, and the cursor in the field. There is always room for two lines, so the buttons do not move | agreed for "Cel" |
 | Nothing chosen for the user | A day is selected at the start only if the window was opened from that day | agreed |
 | "Anuluj" | A full button, raised like the cards, still calmer than the main action. 48 px high on its own; next to another button as high as that one. A flat, quiet fill was tried and dropped: it looked as if it could not be tapped | agreed |
-| — values | Class `cancel`, `--surface` with `--shadow-low`. The same in the window for starting a workout; the windows in a workout still have their own | agreed |
+| — values | Class `cancel`, `--surface` with `--shadow-low`. In a workout and in the windows at the bottom every `raised` button looks like this | agreed |
 | Days to choose | Two chosen days next to each other never touch: a circle of at most 38 px (narrower on small screens) with at least 4 px between them, while the whole cell stays tappable. In every window with days | agreed |
 
 ## The window for starting a workout
@@ -57,6 +57,29 @@ Opened with the round button at the bottom. Mockup: the private canvas, page `mo
 | The buttons | "Anuluj" (118 px, 96 px on the narrowest phones) on the left, the orange one on the right, both 60 px high. On the orange one "Zacznij trening" and under it the chosen plan, cut with "…", as its card may be out of view | agreed |
 | An error | Between the plans and the buttons, which stay in their place | proposed |
 | Without plans | "Nie ma jeszcze czego zacząć", "Dodaj plan i jego ćwiczenia w zakładce Plany.", "Anuluj" and the orange "Przejdź do planów" | agreed |
+
+## The active workout
+
+Mockup: the private canvas, page `mock-b`, boards 1–21, accepted on 2026-12-31. Light theme only there; the dark one comes from the tokens. In the code: `ActiveWorkout`, `SetWindow`, `LoadField`, `MoreSheet`; what the screen says and allows comes from `workoutScreen` in the core. No bottom bar, no total time of the workout, no sounds.
+
+| What | Rule | Status |
+| --- | --- | --- |
+| The clock | 84 px (64 px on low phones), over it the name (22 px) and "PRZERWA · SERIA 2/3" (18 px). An hour makes the digits smaller, never cut. 104 px was dropped as out of proportion | agreed |
+| — the target | Only during a set, under the clock: a small "CEL" and "11 × 40 kg", 24 px, semibold, without a line above it | agreed |
+| — after the end of a rest | Only "+0:28": no other colour, no more words. "Start serii" turns orange; while the rest counts down it is light | agreed |
+| — paused | Grey digits (`--clock-paused`), "PAUZA" in the line over them, "Wznów trening" over the whole width | agreed |
+| — after the last set | A green tick and "Wszystko zrobione" in place of the clock, the name of the last exercise over its sets, "Zakończ trening" | agreed |
+| The main button | Always in one place and 80 px high (64 px only on phones under 600 px), also "Zapisz serię" and "Zapisz" in the windows (`--main-h`, `--dock-bottom`). On the left, the pause as an icon on the right; the other way round looked crooked. With a lot of sets the content scrolls under it | agreed |
+| "Następna seria" | One card in a rest: "10 × [40 kg] − +", 24 px, all in one size. A new load changes the target at once. No word "Ciężar"; only "WSPOMAGANIE", "OBCIĄŻENIE" or "NA STRONĘ" on the right | agreed |
+| — before the next exercise | Only the load, without the number of repetitions | agreed |
+| The table of sets | "SERIA", "OSTATNIO", "DZIŚ", in view during a set too. Only the results of today are bold; the current row has a fill (`--row-current`) | agreed |
+| Saving a set | One card: the load as text with a pencil, the numbers to pick with "CEL 11" on the right. The picked number has a short line under it: it can be typed over | agreed; the line is proposed |
+| — without a load | No other window: a red edge and "Wpisz ciężar" in the line of the field's name, and the cursor in the field | agreed |
+| "Popraw serię" | The same window with the load open; "POPRAW SERIĘ 3" next to the name of the exercise | agreed |
+| "Więcej" | The list of exercises on a card of its own, under it skipping, an extra set and correcting the last one; what is not possible now is not shown. "Odrzuć trening" flat, "Zakończ trening" raised | agreed |
+| — the list | Rows of 56 px: name, "3/3" or "TERAZ · 0/3", a grey arrow or a green tick | agreed |
+| Ending with a set not saved | "Zapisać tę serię?": "Zapisz i zakończ" opens the window for saving, and the workout ends only once the set is saved; "Później" there calls the ending off. "Wróć" and "Zakończ bez niej" under it | agreed; what "Później" does is proposed |
+| Discarding | "Wróć" is orange, "Odrzuć" raised, "Tej operacji nie da się cofnąć!" bold in a line of its own | agreed |
 
 ## Lists and cards
 

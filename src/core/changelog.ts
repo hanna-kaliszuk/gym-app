@@ -13,6 +13,19 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.6',
+    date: '2026-12-31',
+    changes: [
+      'The window for starting a workout has a new look: the next plan in the queue is at the top and chosen at first, the others follow in the order of their turns, and the orange button names the chosen one.',
+      'A new look of the active workout: a larger clock and target, and the main button always in one place, also when saving a set.',
+      'During a rest one card shows the coming set and its load; a new load changes the target at once. The table of sets stays in view during a set.',
+      'Saving a set without a load marks the field instead of opening another window.',
+      '„Więcej” is tidier: the list of exercises first, then the rare actions.',
+      'Ending a workout with a set not saved yet asks whether to save it first.',
+      'The sets of an exercise left in the middle can be corrected as soon as it comes back.',
+    ],
+  },
+  {
     version: '2026-12-31.5',
     date: '2026-12-31',
     changes: [
