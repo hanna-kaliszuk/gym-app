@@ -86,3 +86,21 @@ test('an activity without a time is deleted with a swipe', async ({ page }) => {
   await page.reload();
   await expect(rows(page)).toHaveText([/^Spacer 30 min/]);
 });
+
+test('„Dodaj aktywność” is the last row, and the only one without activities; the list has a name, but no heading', async ({ page }) => {
+  await start(page, { activities: [activity('d', 'Basen', 40, [2])] });
+  const list = page.getByRole('region', { name: 'Dzisiejsze aktywności' });
+  await expect(list.getByRole('listitem')).toHaveText(['Dodaj aktywność']);
+  await expect(page.getByRole('heading', { name: 'Dzisiejsze aktywności' })).toHaveCount(0);
+  await expect(page.getByText('Brak aktywności')).toHaveCount(0);
+
+  await list.getByRole('button', { name: 'Dodaj aktywność' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Dodaj kolejną aktywność' });
+  await dialog.getByRole('button', { name: 'Basen' }).click();
+  await dialog.getByRole('button', { name: 'Gotowe' }).click();
+  await expect(list.getByRole('listitem')).toHaveText([/^Basen 40 min/, 'Dodaj aktywność']);
+
+  // Nothing to choose from any more: the form at once
+  await list.getByRole('button', { name: 'Dodaj aktywność' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Nazwa')).toBeVisible();
+});

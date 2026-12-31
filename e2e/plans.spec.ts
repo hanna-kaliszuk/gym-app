@@ -699,8 +699,8 @@ test('an activity can be ticked off on a day it is not scheduled', async ({ page
   await page.locator('input[type=file]').setInputFiles(fixture);
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
 
-  const rows = page.locator('.today-list .tap-row');
-  const other = page.getByRole('button', { name: 'Dodaj inną aktywność' });
+  const rows = page.locator('.today-list > .list > .swipe-row');
+  const other = page.getByRole('button', { name: 'Dodaj aktywność' });
   await expect(rows).toHaveText([/^Yoga/]);
   await other.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Gotowe' }).click();
@@ -951,7 +951,7 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
 
   const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog'));
-  const rows = page.locator('.today-list > .list > li');
+  const rows = page.locator('.today-list > .list > .swipe-row');
   const swipe = async (row: Locator, by: number) => {
     const box = (await row.boundingBox())!;
     const [x, y] = [box.x + box.width - 60, box.y + box.height / 2];
@@ -995,7 +995,7 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await expect(yoga.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
 
   // One-off: gone from today
-  await page.getByRole('button', { name: 'Dodaj inną aktywność' }).click();
+  await page.getByRole('button', { name: 'Dodaj aktywność' }).click();
   await dialog.getByRole('button', { name: 'Nowa aktywność' }).click();
   await dialog.getByLabel('Nazwa').fill('Kajaki');
   await dialog.getByRole('button', { name: 'Dodaj', exact: true }).click();
@@ -1005,8 +1005,8 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await dialog.getByRole('button', { name: 'Usuń' }).click();
   await expect(rows).toHaveText([/^Yoga/]);
 
-  // From the list under the plus, which stays open
-  await page.getByRole('button', { name: 'Dodaj inną aktywność' }).click();
+  // From the window „Dodaj kolejną aktywność”, which stays open
+  await page.getByRole('button', { name: 'Dodaj aktywność' }).click();
   await expect(dialog.getByRole('button', { name: 'Kajaki' })).toHaveCount(0);
   await swipe(dialog.locator('li', { hasText: 'Bieganie' }), 140);
   await tapDelete(dialog.locator('li', { hasText: 'Bieganie' }));
@@ -1040,6 +1040,6 @@ test('an activity is deleted by swiping it to the left, after a question', async
   await dialog.getByRole('button', { name: 'Usuń' }).click();
   await expect(yogaRow).toHaveCount(0);
   await tab(page, 'Dziś').click();
-  await expect(page.getByText('Brak aktywności', { exact: true })).toBeVisible();
+  await expect(page.locator('.today-list > .list > li')).toHaveText(['Dodaj aktywność']);
   expect(errors).toEqual([]);
 });

@@ -71,6 +71,7 @@ function FirstPlan({ onNew }: { onNew: () => void }) {
 function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHome }) {
   const plans = usePlanTimes();
   const [asking, setAsking] = useState<Activity | null>(null);
+  const [adding, setAdding] = useState(false);
   const { leaving, remove, error } = useDeleteActivity();
   if (!plans) return null;
   const today = data.todaysActivities;
@@ -100,19 +101,13 @@ function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHom
         )}
 
         <section className="today-list" aria-label="Dzisiejsze aktywności">
-          <div className="today-head">
-            <h2>Dzisiejsze aktywności</h2>
-            <OtherActivity data={data} leaving={leaving} onDelete={remove} />
-          </div>
-          {today.length > 0 ? (
-            <ul className="list surface-list activity-list">
-              {today.map(({ activity: a, done }) => (
-                <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
-              ))}
-            </ul>
-          ) : (
-            <p className="empty-row">Brak aktywności</p>
-          )}
+          <ul className="list surface-list activity-list">
+            {today.map(({ activity: a, done }) => (
+              <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
+            ))}
+            <AddRow onClick={() => setAdding(true)}>Dodaj aktywność</AddRow>
+          </ul>
+          {adding && <OtherActivity data={data} leaving={leaving} onDelete={remove} onClose={() => setAdding(false)} />}
           {error}
         </section>
       </div>
@@ -250,62 +245,64 @@ function ActivityRow({
   );
 }
 
+/** The last row of a list of activities. */
+function AddRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <li className="tap-row">
+      <button className="add-row" onClick={onClick}>
+        <PlusIcon />
+        {children}
+      </button>
+    </li>
+  );
+}
+
 /**
- * The plus: ticks off activities that are not scheduled today (their days stay as they are), or
+ * „Dodaj aktywność”: ticks off activities that are not scheduled today (their days stay as they are), or
  * adds a new one. What is ticked stays on this list until the window is closed.
  */
-function OtherActivity({ data, leaving, onDelete }: { data: TrainingHome; leaving: string | null; onDelete: (activity: Activity) => void }) {
-  const [step, setStep] = useState<'pick' | 'new' | null>(null);
-  const [listed, setListed] = useState<string[]>([]);
+function OtherActivity({
+  data,
+  leaving,
+  onDelete,
+  onClose,
+}: {
+  data: TrainingHome;
+  leaving: string | null;
+  onDelete: (activity: Activity) => void;
+  onClose: () => void;
+}) {
+  // As it was when the window opened.
+  const [listed] = useState(() => data.otherActivities.map((a) => a.id));
+  const [step, setStep] = useState<'pick' | 'new'>(listed.length > 0 ? 'pick' : 'new');
   const [asking, setAsking] = useState<Activity | null>(null);
-  const close = () => setStep(null);
   const all = [...data.todaysActivities, ...data.otherActivities.map((activity) => ({ activity, done: false }))];
   const shown = listed.flatMap((id) => all.find((x) => x.activity.id === id) ?? []);
 
-  return (
-    <>
-      <button
-        className="icon-btn"
-        aria-label="Dodaj inną aktywność"
-        onClick={() => {
-          setListed(data.otherActivities.map((a) => a.id));
-          setStep(data.otherActivities.length > 0 ? 'pick' : 'new');
+  if (step === 'new') return <ActivityForm today onClose={onClose} />;
+  if (asking)
+    return (
+      <DeleteActivity
+        activity={asking}
+        onDelete={() => {
+          setAsking(null);
+          onDelete(asking);
         }}
-      >
-        <span>
-          <PlusIcon />
-        </span>
+        onClose={() => setAsking(null)}
+      />
+    );
+  return (
+    <Dialog label="Dodaj kolejną aktywność" className="window" onClose={onClose}>
+      <h2>Dodaj kolejną aktywność</h2>
+      <ul className="list surface-list activity-list">
+        {shown.map(({ activity: a, done }) => (
+          <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
+        ))}
+        <AddRow onClick={() => setStep('new')}>Nowa aktywność</AddRow>
+      </ul>
+      <button className="btn secondary" onClick={onClose}>
+        Gotowe
       </button>
-      {step === 'pick' && !asking && (
-        <Dialog label="Dodaj kolejną aktywność" className="window" onClose={close}>
-          <h2>Dodaj kolejną aktywność</h2>
-          <ul className="list surface-list activity-list">
-            {shown.map(({ activity: a, done }) => (
-              <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
-            ))}
-            <li className="tap-row">
-              <button className="add-row" onClick={() => setStep('new')}>
-                <PlusIcon />
-                Nowa aktywność
-              </button>
-            </li>
-          </ul>
-          <button className="btn secondary" onClick={close}>
-            Gotowe
-          </button>
-        </Dialog>
-      )}
-      {asking && (
-        <DeleteActivity
-          activity={asking}
-          onDelete={() => {
-            setAsking(null);
-            onDelete(asking);
-          }}
-          onClose={() => setAsking(null)}
-        />
-      )}
-      {step === 'new' && <ActivityForm today onClose={close} />}
-    </>
+    </Dialog>
   );
 }

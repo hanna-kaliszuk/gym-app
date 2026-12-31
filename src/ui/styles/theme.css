@@ -2008,7 +2008,7 @@ section + section > .list-title,
   font-size: 1rem;
 }
 
-.today-list .list {
+.window .activity-list {
   margin-top: 6px;
 }
 
@@ -2306,6 +2306,14 @@ section + section > .list-title,
 .add-row svg {
   width: 28px;
   padding: 4px;
+}
+
+/* Under the activities: quiet, in the middle. */
+.surface-list.activity-list .add-row {
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 /* --- Exercises: the list and the page of one ------------------------------- */
@@ -3582,9 +3590,8 @@ button.progress-card:active,
   }
 }
 
-/* Nothing here yet: a flat, quiet row that adds the first thing, or only says so (.empty-row). */
-.add-flat,
-.empty-row {
+/* Nothing here yet: a flat, quiet row that adds the first thing. */
+.add-flat {
   display: flex;
   width: 100%;
   min-height: 56px;
@@ -3600,14 +3607,7 @@ button.progress-card:active,
   font-size: 1.0625rem;
   font-weight: 500;
   text-align: left;
-}
-
-.add-flat {
   cursor: pointer;
-}
-
-.empty-row {
-  margin-top: 0;
 }
 
 .add-flat .row-plus svg {
