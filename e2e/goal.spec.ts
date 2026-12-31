@@ -167,7 +167,6 @@ test('dates of a goal: errors, the start proposed from that day, „Bez daty”,
 
   await page.clock.setFixedTime(new Date(2027, 0, 6, 12));
   await page.reload();
-  await page.getByRole('button', { name: 'Zdecyduję później' }).click();
   await openPage(page);
   await expect(row(page, 'Data celu')).toHaveText('minęła 5 sty 2027');
 });
@@ -384,55 +383,117 @@ test('„Cel” without a goal, half set, without dates, and ended', async ({ pa
   await expect(page.getByText('Zacznij od wybrania pomiaru.')).toBeVisible();
 });
 
-test('the goal is reached: asked once, after saving the measurement', async ({ page }) => {
+/** The large card in place of the chart. */
+const card = (page: Page, name: string | RegExp) => page.getByRole('region', { name });
+const place = async (page: Page) => (await page.getByRole('button', { name: 'Dodaj pomiary' }).boundingBox())!.y;
+/** The next save fails, as when the phone has no room left. */
+const breakSaving = (page: Page, broken: boolean) =>
+  page.evaluate((broken) => {
+    const own = IDBObjectStore.prototype as IDBObjectStore & { kept?: IDBObjectStore['put'] };
+    own.kept ??= own.put;
+    own.put = broken ? () => { throw new DOMException('full', 'QuotaExceededError'); } : own.kept;
+  }, broken);
+
+test('the goal is reached: a card in place of the chart, gone when the measurement is corrected', async ({ page }) => {
   await start(page, MARCH);
   await seed(page, GOAL, VALUES);
+  await openGoal(page);
+  const before = await place(page);
   await measure(page, '2027-03-18', { Udo: '85,5' });
-  const dialog = page.getByRole('alertdialog', { name: 'Cel osiągnięty' });
-  await expect(dialog).toContainText('Udo: 85,5 cm, cel 85 cm.');
-  await dialog.getByRole('button', { name: 'Jeszcze nie' }).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('dialog')).toHaveCount(0); // no window about it
   await openGoal(page);
-  await expect(page.locator('.percent')).toHaveText('100%');
-  await expect(page.locator('.goal-chart .arrow')).toHaveCount(1);
-  await expect(page.getByRole('img', { name: 'Tempo wystarcza' })).toBeVisible();
-  await page.reload();
-  await page.locator('.tabbar').waitFor();
-  await expect(dialog).toHaveCount(0);
+  const reached = card(page, 'Cel zrealizowany: udo');
+  await expect(reached.getByRole('img')).toHaveAccessibleName('z 60\u00a0cm do 85,5\u00a0cm');
+  await expect(reached.locator('.line')).toHaveText('60 → 85,5\u00a0cm');
+  await expect(reached.locator('.edge')).toHaveCount(1); // an arrow in the target
+  await expect(reached.getByRole('button')).toHaveText(['Zakończ cel']);
+  await expect(page.locator('.goal-chart, .goal-fact')).toHaveCount(0);
+  expect(await place(page)).toBeCloseTo(before, 0);
 
-  // A corrected value, then reached once more: asked again
-  await measure(page, '2027-03-18', { Udo: '80' });
-  await measure(page, '2027-03-18', { Udo: '86' });
-  await dialog.getByRole('button', { name: 'Zakończ' }).click();
-  await expect(dialog).toHaveCount(0);
+  // It stays until the goal is ended
+  await page.reload();
   await openGoal(page);
-  await expect(page.getByRole('region', { name: 'Cel: udo' })).toContainText('Zrealizowany');
+  await expect(reached).toBeVisible();
+  // A mistake corrected: the chart is back; reached once more: the card again
+  await measure(page, '2027-03-18', { Udo: '80' });
+  await openGoal(page);
+  await expect(page.locator('.percent')).toHaveText('80%');
+  await expect(reached).toHaveCount(0);
+  await measure(page, '2027-03-18', { Udo: '86' });
+  await openGoal(page);
+
+  await breakSaving(page, true);
+  await reached.getByRole('button', { name: 'Zakończ cel' }).click();
+  await expect(reached.getByRole('alert')).toHaveText('Nie udało się zapisać. Spróbuj jeszcze raz.');
+  await breakSaving(page, false);
+  await reached.getByRole('button', { name: 'Zakończ cel' }).click(); // at once, without a question
+  await expect(card(page, 'Cel: udo')).toContainText('Zrealizowany');
+  await expect(card(page, 'Cel: udo')).toBeFocused(); // the button is gone
 });
 
-test('the date of the goal has passed: extend it, or decide later', async ({ page }) => {
+test('the date of the goal has passed: extend it, or end it after a question', async ({ page }) => {
   await start(page, MARCH);
-  await seed(page, { ...GOAL, endDate: '2027-03-06' }, VALUES);
-  const dialog = page.getByRole('alertdialog', { name: 'Termin celu minął' });
-  await expect(dialog).toContainText('Udo: 77 cm, cel 85 cm do 6 mar 2027. To 68% drogi.');
-  await dialog.getByRole('button', { name: 'Przedłuż' }).click();
+  // Put off in an older version of the app: the card shows anyway
+  await seed(page, { ...GOAL, endDate: '2027-03-06', lateSeen: true, reachedSeen: true }, VALUES);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dziś');
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await openGoal(page);
+  const late = card(page, 'Termin celu minął: udo');
+  await expect(late.locator('.line')).toHaveText('Zabrakło 8 z\u00a025\u00a0cm');
+  await expect(late.locator('.edge')).toHaveCount(0);
+  await expect(late.getByRole('button')).toHaveText(['Zakończ', 'Przedłuż']);
+  const before = await place(page);
+
   const date = page.getByRole('dialog', { name: 'Data celu' });
+  await late.getByRole('button', { name: 'Przedłuż' }).click();
   await save(page); // still the old one
   await expect(date.getByRole('alert')).toHaveText('Data realizacji celu musi dotyczyć przyszłości');
   await date.getByRole('button', { name: 'Anuluj' }).click();
-  await expect(dialog).toBeVisible(); // nothing decided yet
-  await dialog.getByRole('button', { name: 'Przedłuż' }).click();
+  await expect(late).toBeVisible(); // nothing decided yet
+
+  // „Zakończ” asks in the same card. „Anuluj” stands in its place, so tapped twice it ends nothing
+  const ask = card(page, 'Zakończyć cel? Udo');
+  const end = (await late.getByRole('button', { name: 'Zakończ' }).boundingBox())!;
+  await late.getByRole('button', { name: 'Zakończ' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(ask).toBeFocused();
+  await expect(ask).toHaveAccessibleDescription('Potem nie można go już przedłużyć.');
+  await expect(ask.getByRole('button')).toHaveText(['Anuluj', 'Zakończ']);
+  expect((await ask.getByRole('button', { name: 'Anuluj' }).boundingBox())!.x).toBeCloseTo(end.x, 0);
+  expect(await place(page)).toBeCloseTo(before, 0);
+  await ask.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(late).toBeVisible();
+
+  // A new date: the chart is back
+  await late.getByRole('button', { name: 'Przedłuż' }).click();
   await date.getByLabel('Dzień').fill('2027-07-05');
   await save(page);
   await expect(page.locator('dialog')).toHaveCount(0);
-  await openGoal(page);
   await expect(fact(page, 'Zostało')).toContainText('109');
+  await expect(card(page, 'Cel: udo')).toBeFocused();
 
   await seed(page, { ...GOAL, endDate: '2027-03-06' }, VALUES);
-  await dialog.getByRole('button', { name: 'Zdecyduję później' }).click();
-  await expect(dialog).toHaveCount(0);
   await openGoal(page);
-  await expect(fact(page, 'Po terminie').locator('b')).toHaveText(['12dni', '8cm']);
-  await page.reload();
-  await page.locator('.tabbar').waitFor();
-  await expect(dialog).toHaveCount(0);
+  await late.getByRole('button', { name: 'Zakończ' }).click();
+  await breakSaving(page, true);
+  await ask.getByRole('button', { name: 'Zakończ' }).click();
+  await expect(ask.getByRole('alert')).toHaveText('Nie udało się zapisać. Spróbuj jeszcze raz.');
+  await breakSaving(page, false);
+  await ask.getByRole('button', { name: 'Zakończ' }).click();
+  await expect(card(page, 'Cel: udo')).toContainText('Zakończony');
+  await expect(page.locator('.percent')).toHaveText('68%');
+});
+
+test('the date has passed: never measured, further away than at the start, reached after it', async ({ page }) => {
+  await start(page, MARCH);
+  const late = card(page, 'Termin celu minął: udo');
+  await seed(page, { ...GOAL, startDate: null, endDate: '2027-03-06' }, {});
+  await openGoal(page);
+  await expect(late.locator('.line')).toHaveText('Bez pomiarów');
+  await measure(page, '2027-03-05', { Udo: '58' });
+  await openGoal(page);
+  await expect(late.locator('.line')).toHaveText('Zabrakło 27\u00a0cm');
+  await measure(page, '2027-03-18', { Udo: '90' }); // more than the target counts too
+  await openGoal(page);
+  await expect(card(page, 'Cel zrealizowany: udo').locator('.line')).toHaveText('60 → 90\u00a0cm');
 });

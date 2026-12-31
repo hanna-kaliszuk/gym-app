@@ -2072,15 +2072,15 @@ section + section > .list-title,
   justify-self: center;
 }
 
-.goal-note .ring {
+:is(.goal-note, .goal-card) .target .ring {
   fill: var(--level);
 }
 
-.goal-note .gap {
+:is(.goal-note, .goal-card) .target .gap {
   fill: var(--goal-gap);
 }
 
-.goal-note .target path {
+:is(.goal-note, .goal-card) .target path {
   fill: none;
   stroke: var(--text);
   stroke-linecap: round;
@@ -2088,7 +2088,7 @@ section + section > .list-title,
   stroke-width: 3;
 }
 
-.goal-note .target .edge {
+:is(.goal-note, .goal-card) .target .edge {
   stroke: var(--goal-gap);
   stroke-width: 7;
 }
@@ -5004,6 +5004,8 @@ button.progress-card {
     calc(100dvh - env(safe-area-inset-top) - var(--top-edge) - var(--tab-bottom) - var(--tab-h) - var(--around)),
     406px
   );
+  /* A card without the tiles is as high as the chart with them. */
+  --goal-whole: calc(var(--goal-card) + 12px + var(--fact));
   font-variant-numeric: tabular-nums;
 }
 
@@ -5281,6 +5283,92 @@ button.progress-card {
   max-width: calc(100% - 140px);
 }
 
+/* It has the focus only when the button that brought it is gone. */
+.goal-card:focus {
+  outline: none;
+}
+
+/* One thing to say about the goal, in place of the chart and the tiles. Only the target gives way on low phones. */
+.goal-card.whole {
+  display: flex;
+  height: var(--goal-whole);
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px 16px;
+  text-align: center;
+}
+
+/* As much room over the target as over the buttons; never on the name. */
+.goal-card.whole::before {
+  min-height: 42px;
+  flex: 1 0 0;
+  content: '';
+}
+
+.goal-card.whole .target {
+  width: 100%;
+  min-height: 0;
+  flex: 0 1 192px;
+}
+
+.goal-card.whole h3 {
+  margin: 26px 0 0;
+  font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.goal-card.whole :is(.line, .sentence) {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 1rem;
+  text-wrap: balance;
+}
+
+.goal-card.whole .line {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.goal-card.whole .rest {
+  display: grid;
+  min-height: 12px;
+  flex: 1 0 0;
+  place-items: center;
+}
+
+.goal-actions {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+}
+
+.goal-actions .btn {
+  min-width: 0;
+  min-height: 56px;
+  flex: 1 1 0;
+  margin: 0;
+  border-radius: 28px;
+}
+
+.goal-actions .btn.raised {
+  font-size: var(--text-body);
+}
+
+@media (max-height: 700px) {
+  .goal-card.whole h3 {
+    margin-top: 12px;
+  }
+
+  .goal-card.whole :is(.line, .sentence) {
+    margin-top: 2px;
+  }
+}
+
 /* No goal to show. */
 .goal-card.no-goal {
   display: grid;
@@ -5512,24 +5600,6 @@ button.progress-card {
   .goal-tab {
     --least: 270px;
   }
-}
-
-/* „Cel osiągnięty” */
-.goal-reached {
-  display: grid;
-  justify-items: center;
-}
-
-.window .goal-said {
-  margin: 4px 0 0;
-}
-
-.window .goal-reached + .goal-said {
-  text-align: center;
-}
-
-.window .goal-reached h2 {
-  margin: 14px 0 4px;
 }
 
 /* Ustawienia › „Progres”: „Cel” and „Przypomnienia”. */

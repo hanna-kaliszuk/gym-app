@@ -127,7 +127,7 @@ test('the space between the sections, smaller on a low phone; everything starts 
   }
 });
 
-const GOAL = { metricId: 'thigh', start: 60, target: 85, startDate: '2026-07-06', endDate: '2027-03-06', reachedSeen: true, lateSeen: true };
+const GOAL = { metricId: 'thigh', start: 60, target: 85, startDate: '2026-07-06', endDate: '2027-03-06' };
 const goal = (values: Record<string, number>, over: Row = {}): Record<string, Row[]> => ({
   activities: [activity('a', 'Spacer', 30)],
   settings: [{ key: 'lastExportAt', value: SATURDAY.getTime() }, { key: 'bodyGoal', value: { ...GOAL, ...over } }],
@@ -159,6 +159,7 @@ test('the goal on its last day, then for 3 days after it; a tap opens „Cel”'
   await note(page).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Postępy');
   await expect(page.getByRole('tab', { name: 'Cel', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('region', { name: 'Termin celu minął: udo' })).toBeVisible();
   // From the bar it opens on „Trening”, as always
   await page.locator('.tabbar').getByRole('button', { name: 'Postępy' }).click();
   await expect(page.getByRole('tab', { name: 'Trening' })).toHaveAttribute('aria-selected', 'true');
@@ -174,6 +175,9 @@ test('the goal reached: for 3 days, also after it is ended; gone once the measur
   await expect(note(page)).toHaveText('Cel zrealizowany Udo: 85,5\u00a0cm');
   await expect(note(page)).toHaveAttribute('data-level', '4');
   await expect(note(page).locator('.edge')).toHaveCount(1);
+
+  await note(page).click();
+  await expect(page.getByRole('region', { name: 'Cel zrealizowany: udo' })).toBeVisible();
 
   // Ended a day after it was reached: still counted from the 5th
   await page.locator('.tabbar').getByRole('button', { name: 'Ustawienia' }).click();

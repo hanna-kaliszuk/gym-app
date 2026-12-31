@@ -1,20 +1,29 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { dateKey, formatNumber, plural, useBodyGoal, type BodyGoalView, type Metric } from '../../../core';
 import { GoalChart } from '../../charts/GoalChart';
 import { RulerIcon } from '../../components';
 import { dateOf, LONG_DATE, SHORT_DAY } from '../../format';
+import { useKeptFocus } from '../../hooks';
 import { withUnit } from '../settings/GoalWindows';
+import { GoalDecision } from './GoalDecision';
 
 /** Postępy › „Cel”: the way to the one goal of the body, what is left and the pace. */
 export function GoalProgress({ onMeasure, onSetGoal }: { onMeasure: () => void; onSetGoal: () => void }) {
   const data = useBodyGoal();
+  const tab = useRef<HTMLDivElement>(null);
+  const view = data?.goal?.view;
+  const decide = view?.reached || view?.late;
+  useKeptFocus(tab, !data ? null : decide ? 'decide' : view ? 'chart' : data.finished ? 'ended' : 'none');
   if (!data) return null;
   const { goal, finished } = data;
   const setGoal = goal ? 'Dokończ ustawianie' : 'Ustaw cel';
 
   return (
-    <div className="goal-tab">
-      {goal?.view ? (
+    <div className="goal-tab" ref={tab}>
+      {goal && view && decide ? (
+        // Another goal starts from the beginning.
+        <GoalDecision key={goal.metric.id} goal={goal} view={view} months={data.months} />
+      ) : goal?.view ? (
         <>
           <GoalCard metric={goal.metric} view={goal.view} />
           <div className="goal-facts">
@@ -61,7 +70,7 @@ function GoalCard({ metric, view, ended }: { metric: Metric; view: BodyGoalView;
     `cel ${withUnit(target, metric)}${endDate ? ` do ${LONG_DATE.format(dateOf(endDate))}` : ''}`,
   ].join(', ');
   return (
-    <section className={ended ? 'goal-card ended' : 'goal-card'} data-level={level} aria-label={`Cel: ${metric.name.toLowerCase()}`}>
+    <section className={ended ? 'goal-card ended' : 'goal-card'} data-level={level} aria-label={`Cel: ${metric.name.toLowerCase()}`} tabIndex={-1}>
       {/* Another goal: the line draws itself again. */}
       <GoalChart key={`${metric.id} ${start} ${target}`} view={view} unit={metric.unit} label={`${label}. Dotknij, aby zobaczyć pomiar.`} />
       <h2>{metric.name}</h2>
@@ -81,8 +90,8 @@ const Amount = ({ children, unit }: { children: ReactNode; unit: string }) => (
 /** One for every 4% of the way. */
 const BARS = 25;
 
-function Left({ view: { left, late, level, percent }, unit }: { view: BodyGoalView; unit: string }) {
-  const title = late ? 'Po terminie' : 'Zostało';
+function Left({ view: { left, level, percent }, unit }: { view: BodyGoalView; unit: string }) {
+  const title = 'Zostało';
   const value = formatNumber(left.value);
   const long = `${left.days ?? ''}${value}`.length > 5;
   return (

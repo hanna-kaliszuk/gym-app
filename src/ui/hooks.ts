@@ -90,6 +90,23 @@ export function useSize(element: RefObject<HTMLElement | null>): { width: number
 }
 
 /**
+ * When `state` changes, what had the focus may be gone (a tapped button with its card): then the new
+ * card in `place` takes it, so that a screen reader says what came and Tab goes on from there.
+ * `state`: null while loading, as nothing had the focus then.
+ */
+export function useKeptFocus(place: RefObject<HTMLElement | null>, state: string | boolean | null): void {
+  const before = useRef(state);
+  useEffect(() => {
+    const loaded = before.current !== null;
+    if (before.current === state) return;
+    before.current = state;
+    if (!loaded) return;
+    const at = document.activeElement;
+    if (!at || at === document.body) place.current?.querySelector<HTMLElement>('.goal-card')?.focus({ preventScroll: true });
+  }, [place, state]);
+}
+
+/**
  * The point of a chart chosen with a touch: a tap takes the nearest one (`near`), a finger moved
  * sideways goes through them, the same point again or a tap outside `chart` hides it. Arrow keys too.
  */

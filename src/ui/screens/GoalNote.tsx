@@ -1,4 +1,5 @@
 import { useBodyGoal, type GoalNews } from '../../core';
+import { TargetRings } from '../charts/Target';
 import { withUnit } from './settings/GoalWindows';
 
 const TITLE: Record<GoalNews, string> = { lastDay: 'Dziś termin celu', late: 'Termin celu minął', reached: 'Cel zrealizowany' };
@@ -37,16 +38,7 @@ export function GoalNote({ onOpen }: { onOpen: () => void }) {
 function Target({ hit }: { hit: boolean }) {
   return (
     <svg className="target" viewBox={hit ? '-37 -37 60 60' : '-25 -25 50 50'} aria-hidden="true">
-      <circle className="ring" r="22" />
-      <circle className="gap" r="16" />
-      <circle className="ring" r="10.5" />
-      <circle className="gap" r="4" />
-      {hit && (
-        <>
-          <path className="edge" d="M0 0L-27 -27" />
-          <path d="M0 0L-27 -27M-20 -20v-9M-20 -20h-9M-26 -26v-8M-26 -26h-8" />
-        </>
-      )}
+      <TargetRings hit={hit} />
     </svg>
   );
 }

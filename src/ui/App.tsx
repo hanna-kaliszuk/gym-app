@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, OneLineTitle, PencilIcon, PlayIcon } from './components';
-import { GoalQuestions } from './screens/GoalQuestions';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen, type ProgressSection } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -171,8 +170,8 @@ export function App() {
       {starting && home && (
         <StartSheet home={home} onStarted={() => open('workout')} onOpenPlans={() => open('plans')} onClose={() => setStarting(false)} />
       )}
-      {/* Never during a workout, nor before it is known if one is waiting; one window at a time. */}
-      {home && !inWorkout && (updateReady && !updateLater && !onUpdatesPage ? <UpdateWindow onLater={() => setUpdateLater(true)} /> : !starting && !wiped && <GoalQuestions />)}
+      {/* Never during a workout, nor before it is known if one is waiting. */}
+      {home && !inWorkout && updateReady && !updateLater && !onUpdatesPage && <UpdateWindow onLater={() => setUpdateLater(true)} />}
     </TitleContext>
   );
 }
