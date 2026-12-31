@@ -73,6 +73,17 @@ test('three plans on a card, the next one in the queue first and chosen, times o
   for (const row of await cards.nth(0).getByRole('radio').all()) await expect(row).toBeInViewport({ ratio: 1 });
 });
 
+test('„Dziś” shows the time of a plan only after its first finished workout', async ({ page }) => {
+  await page.clock.install({ time: MONDAY });
+  await page.goto('/');
+  await seed(page, { exercises, plans: [plan('Dół', [0]), plan('Góra', [4])], sessions });
+  const card = page.locator('.start-card');
+  await expect(card).toContainText(/Plan Dół1\sćwiczenie/);
+  await expect(card).not.toContainText('min');
+  await seed(page, { sessions: [{ ...sessions[0]!, id: 'd', planId: 'Dół', planName: 'Dół' }] });
+  await expect(card).toContainText(/Plan Dół1\sćwiczenieok\.\s45\smin/);
+});
+
 test('a plan from the second card: swiped to, chosen, named on the button and started', async ({ page }) => {
   const sheet = await openWindow(page, SIX);
   await swipe(sheet, 'next');

@@ -9,7 +9,7 @@ import {
 } from '../../core';
 import { WeekStrip } from '../charts/WeekStrip';
 import { CheckIcon, Dialog, FileIcon, PencilIcon, PlayIcon, PlusIcon, WarningIcon } from '../components';
-import { planFactParts, planTitle } from '../format';
+import { planFactParts, planTitle, realMinutes } from '../format';
 import { useNow } from '../hooks';
 import { SwipeRow } from '../SwipeRow';
 import { ActivityForm, DeleteActivity, useDeleteActivity } from './ActivityWindows';
@@ -89,7 +89,7 @@ function Home({ data, onOpenBackup, onOpenWorkout, onOpenGoal }: Links & { data:
 
         <TodayWorkout
           data={data}
-          minutes={plans.find((p) => p.plan.id === data.defaultPlan?.id)?.time.minutes}
+          minutes={realMinutes(plans.find((p) => p.plan.id === data.defaultPlan?.id)?.time)}
           onOpenWorkout={onOpenWorkout}
         />
 

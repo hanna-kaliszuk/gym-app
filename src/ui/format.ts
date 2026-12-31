@@ -58,6 +58,9 @@ export const daysNote = (days: Weekday[]): string => formatWeekdays(days).replac
 /** Without a finished workout there is no real time, only the default hour. */
 export const timeNote = (time: PlanTime): string => (time.workouts > 0 ? `ok.\u00a0${time.minutes}\u00a0min` : 'brak\u00a0czasu');
 
+/** Only a real time: a plan without a finished workout has none. */
+export const realMinutes = (time: PlanTime | undefined): number | undefined => (time && time.workouts > 0 ? time.minutes : undefined);
+
 /** "Plan A" for "A"; a name that already says it stays. */
 export const planTitle = (name: string): string => (/^plan\b/i.test(name) ? name : `Plan ${name}`);
 

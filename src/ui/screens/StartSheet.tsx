@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { startWorkout, usePlanTimes, type Plan, type TrainingHome } from '../../core';
 import { CheckIcon, Dialog } from '../components';
-import { planFacts, planTitle } from '../format';
+import { planFacts, planTitle, realMinutes } from '../format';
 import { SwipeCards } from '../SwipeCards';
 
 /** Starts a workout; `error` is ready to show. */
@@ -45,11 +45,7 @@ export function StartSheet({
 
   const plans = home.startPlans;
   const picked = plans.find((c) => c.plan.id === pickedId)?.plan;
-  /** Only a real time: a plan without a finished workout has none. */
-  const minutesOf = (plan: Plan) => {
-    const time = times.find((t) => t.plan.id === plan.id)?.time;
-    return time && time.workouts > 0 ? time.minutes : undefined;
-  };
+  const minutesOf = (plan: Plan) => realMinutes(times.find((t) => t.plan.id === plan.id)?.time);
   const title = plans.length === 0 ? 'Nie ma jeszcze czego zacząć' : 'Jaki trening?';
 
   return (

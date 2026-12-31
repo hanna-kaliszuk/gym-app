@@ -114,6 +114,7 @@ Mockup: the private canvas, page "Dziś", accepted on 2026-12-31. "Zacznij" stay
 | What | Rule | Status |
 | --- | --- | --- |
 | Order | The week, the workout card, the line about the backup (when due), the activities, the goal. 24 px between them, 12 px over the backup line; 16 px on low phones (up to 700 px) | agreed |
+| The workout card | Its time ("ok. 45 min") only after the first finished workout of the plan, as in the window for starting one; before it only the number of exercises | agreed |
 | Activities | No visible heading and no round plus; the name "Dzisiejsze aktywności" stays for screen readers | agreed |
 | — a row | 56 px: the name at the left edge, 10 px, its time in small muted capitals, the circle at the right edge. Without a time just the name, without a gap or an indent. A long name takes two lines, the time and the circle keep their places. The same in the window "Dodaj kolejną aktywność" (`.activity-list`). The time before the name was dropped | agreed |
 | — between rows | A line of 1.5 px (`--surface-line`), 16 px from both edges of the card | agreed |
