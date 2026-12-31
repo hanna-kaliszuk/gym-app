@@ -38,7 +38,7 @@ export function ChooseMetric({
           card={card}
           onCard={setCard}
           row={(m) => {
-            const latest = withValues.find((x) => x.metric.id === m.id)?.summary.latest;
+            const latest = withValues.find((x) => x.metric.id === m.id)?.latest;
             return (
               <li key={m.id} role="none">
                 <button role="radio" aria-checked={m.id === chosenId} onClick={() => onChoose(m.id)}>

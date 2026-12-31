@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 
 /**
  * Current time, refreshed a few times per second and immediately when the app becomes visible.
@@ -87,6 +87,37 @@ export function useSize(element: RefObject<HTMLElement | null>): { width: number
     return () => observer.disconnect();
   }, [element]);
   return size;
+}
+
+/**
+ * The point of a chart chosen with a touch: a tap takes the nearest one (`near`), a finger moved
+ * sideways goes through them, the same point again or a tap outside `chart` hides it. Arrow keys too.
+ */
+export function useTouchedPoint(chart: RefObject<HTMLElement | null>, near: (e: PointerEvent) => number, last: number) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  useEffect(() => {
+    if (chosen === null) return;
+    const away = (e: Event) => !chart.current?.contains(e.target as Node) && setChosen(null);
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [chosen, chart]);
+  const handlers = {
+    onPointerDown: (e: PointerEvent) => {
+      const i = near(e);
+      setChosen(i === chosen ? null : i);
+    },
+    onPointerMove: (e: PointerEvent) => {
+      if (chosen !== null && (e.pointerType !== 'mouse' || e.buttons > 0)) setChosen(near(e));
+    },
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') setChosen(Math.max(0, (chosen ?? last) - 1));
+      else if (e.key === 'ArrowRight') setChosen(Math.min(last, (chosen ?? last - 1) + 1));
+      else if (e.key === 'Escape') setChosen(null);
+      else return;
+      e.preventDefault();
+    },
+  };
+  return { chosen, handlers };
 }
 
 /**

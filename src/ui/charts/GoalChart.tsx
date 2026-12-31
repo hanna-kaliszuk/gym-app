@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { formatNumber, type BodyGoalView } from '../../core';
 import { dateOf, SHORT_DATE } from '../format';
-import { useSize } from '../hooks';
+import { useSize, useTouchedPoint } from '../hooks';
 import { BUBBLE, bubblePlace, goalTicks, timeMarks, type Spot } from './goalScale';
 import { linear, nearestIndex } from './scale';
 
@@ -28,16 +28,6 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
   const ref = useRef<HTMLDivElement>(null);
   const { width, height } = useSize(ref);
   const id = useId();
-  const [chosen, setChosen] = useState<number | null>(null);
-
-  // A tap anywhere else hides the bubble.
-  useEffect(() => {
-    if (chosen === null) return;
-    const away = (e: Event) => !ref.current?.contains(e.target as Node) && setChosen(null);
-    document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
-  }, [chosen]);
-
   const { start, target, reached, late, endDate } = view;
   const up = target > start;
   const bottom = height - NAMES;
@@ -83,20 +73,7 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
     // A target among the measurements (its date has passed) has only the place around it.
     return nearestIndex((goal.x > now.x ? all : line.length > 0 ? line : all).map((p) => p.x), px);
   };
-  const onDown = (e: PointerEvent) => {
-    const i = near(e);
-    setChosen(i === chosen ? null : i);
-  };
-  const onMove = (e: PointerEvent) => {
-    if (chosen !== null && (e.pointerType !== 'mouse' || e.buttons > 0)) setChosen(near(e));
-  };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') setChosen(Math.max(0, (chosen ?? GOAL) - 1));
-    else if (e.key === 'ArrowRight') setChosen(Math.min(GOAL, (chosen ?? GOAL - 1) + 1));
-    else if (e.key === 'Escape') setChosen(null);
-    else return;
-    e.preventDefault();
-  };
+  const { chosen, handlers } = useTouchedPoint(ref, near, GOAL);
 
   // A measurement may be gone since it was chosen.
   const at = chosen === null ? null : Math.min(chosen, GOAL);
@@ -170,7 +147,7 @@ export function GoalChart({ view, unit, label }: { view: BodyGoalView; unit: str
               <span>{unit}</span>
             </b>
           )}
-          <div className="hit" role="img" tabIndex={0} aria-label={label} onPointerDown={onDown} onPointerMove={onMove} onKeyDown={onKey} />
+          <div className="hit" role="img" tabIndex={0} aria-label={label} {...handlers} />
           {shown && bubble && (
             <>
               <div className="stem" style={{ left: shown.x - 1, ...stem }} />

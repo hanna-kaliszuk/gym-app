@@ -445,48 +445,148 @@ test('a workout of a past day is written down: results from the time before, one
   expect(errors).toEqual([]);
 });
 
-test('body measurements: add, replace on same day, chart, custom metric', async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.clock.install({ time: new Date(2027, 0, 4, 9, 0, 0) });
-  await page.goto('/');
-  await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Pomiary' }).click();
-
-  const form = page.locator('.card', { hasText: 'Dodaj pomiary' });
-  const date = form.locator('input[type=date]');
-  await date.fill('2027-01-01');
-  await form.getByLabel('Waga ciała (kg)').fill('62,4');
-  await form.getByLabel('Talia (cm)').fill('70');
-  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
-  await expect(form.getByText('Zapisano 2 pomiary.')).toBeVisible();
-
-  await date.fill('2027-01-04');
-  await form.getByLabel('Waga ciała (kg)').fill('62');
-  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
-  await form.getByLabel('Waga ciała (kg)').fill('61,8'); // same day → replaces 62
-  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
-
-  const weight = page.locator('.card', { has: page.getByRole('heading', { name: 'Waga ciała' }) });
-  await expect(weight.locator('.metric-value')).toHaveText('61,8 kg');
-  await expect(weight).toContainText('−0,6 kg od poprzedniego');
-  await expect(weight.locator('svg .line')).toHaveCount(1);
-  await weight.getByRole('button', { name: 'Wpisy (2)' }).click();
-
-  await form.getByLabel('Talia (cm)').fill('abc');
-  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
-  await expect(form.getByText('Zła wartość: Talia')).toBeVisible();
-
-  await page.getByRole('button', { name: '+ Własny pomiar' }).click();
-  await page.getByLabel('Nazwa pomiaru').fill('Łydka');
-  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
-  await expect(page.locator('.card', { hasText: 'Bez pomiarów' })).toContainText('Łydka');
-  await expect(form.getByLabel('Łydka (cm)')).toBeVisible();
-
+/** Values of the five measurements on some days, straight into the database. */
+async function seedMeasurements(page: Page, days: Record<string, Record<string, number>>) {
+  await page.locator('.tabbar').waitFor();
+  await page.evaluate(async (days) => {
+    const open = indexedDB.open('gym-app');
+    const db: IDBDatabase = await new Promise((r) => (open.onsuccess = () => r(open.result)));
+    const tx = db.transaction('measurements', 'readwrite');
+    for (const [date, values] of Object.entries(days))
+      for (const [metricId, value] of Object.entries(values)) tx.objectStore('measurements').put({ id: `${metricId}|${date}`, metricId, date, value });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  }, days);
   await page.reload();
   await tab(page, 'Postępy');
   await page.getByRole('tab', { name: 'Pomiary' }).click();
-  await expect(weight.locator('.metric-value')).toHaveText('61,8 kg');
+}
+
+const BODY = {
+  '2027-01-04': { weight: 63.4, waist: 72.5, hips: 98.6, thigh: 70, arm: 30 },
+  '2027-02-01': { weight: 62.9, waist: 71.8, hips: 98.2, thigh: 73, arm: 30.5 },
+  '2027-03-03': { weight: 62.6, waist: 71.4 },
+  '2027-03-18': { weight: 62.4, waist: 71, hips: 97.5, thigh: 77, arm: 31 },
+};
+
+test('measurements: the first ones, wrong values, a day that has some already', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 2, 20, 12) });
+  await page.goto('/');
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
+  await expect(page.getByText('Nie masz jeszcze pomiarów')).toBeVisible();
+  await expect(page.getByText('Własny pomiar')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Dodaj pierwszy pomiar' }).click();
+  const form = page.getByRole('dialog', { name: 'Dodaj pomiary' });
+  const save = form.getByRole('button', { name: 'Zapisz' });
+  await expect(save).toBeDisabled();
+  await form.getByLabel('Waga ciała (kg)').fill('62,4');
+  await form.getByLabel('Talia (cm)').fill('abc');
+  await save.click();
+  await expect(form.getByRole('alert')).toHaveText('Wpisz liczbę większą od 0');
+  await expect(form.getByLabel('Talia (cm)')).toBeFocused();
+  await form.getByLabel('Talia (cm)').fill('70');
+  await save.click();
+  await expect(form).toHaveCount(0);
+  await expect(page.locator('.measure-rows b')).toHaveText(['62,4kg', '70cm']);
+  await expect(page.locator('.measure-rows .change')).toHaveText(['pierwszy', 'pierwszy']);
+  await expect(page.getByText('Wykres pojawi się po dwóch pomiarach.')).toBeVisible();
+  await expect(page.locator('.measure-add p')).toHaveText('Następny pomiar 3 kwietnia');
+
+  // The same day again: what is there is filled in and is not lost.
+  await page.getByRole('button', { name: 'Dodaj pomiary' }).click();
+  await expect(form.getByLabel('Talia (cm)')).toHaveValue('70');
+  await form.getByLabel('Data').fill('2027-03-10');
+  await expect(form.getByLabel('Talia (cm)')).toHaveValue('');
+  await form.getByLabel('Data').fill('2027-03-20');
+  await form.getByLabel('Waga ciała (kg)').fill('62');
+  await save.click();
+  await expect(page.locator('.measure-rows b')).toHaveText(['62kg', '70cm']);
   expect(errors).toEqual([]);
+});
+
+test('measurements: one day with its changes, the chart, the calendar', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install({ time: new Date(2027, 2, 20, 12) });
+  await page.goto('/');
+  await seedMeasurements(page, BODY);
+  const day = page.locator('.measure-day h2');
+  await expect(day).toHaveText('18 marca');
+  // The change and the chart begin on the same day.
+  await expect(page.locator('.measure-rows .change')).toHaveText(['↓ 1', '↓ 1,5', '↓ 1,1', '↑ 7', '↑ 1']);
+  await expect(page.locator('.since')).toHaveText('Zmiana od 4 stycznia');
+
+  const chart = page.locator('.measure-chart');
+  await expect(chart.locator('.hit')).toHaveAccessibleName(/^Wykres: talia, od 4 stycznia/);
+  await expect.poll(async () => (await chart.boundingBox())!.height).toBe(132); // unfolded
+  const box = (await chart.boundingBox())!;
+  await page.mouse.click(box.x + 14, box.y + 60);
+  await expect(chart.locator('.bubble')).toHaveText('72,5cm 4 sty 2027');
+  await page.mouse.click(box.x + 14, box.y + 60);
+  await expect(chart.locator('.bubble')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Udo/ }).click();
+  await expect(chart).toHaveCount(1);
+  await expect(chart.locator('.hit')).toHaveAccessibleName(/^Wykres: udo/);
+  await page.getByRole('button', { name: /^Udo/ }).click();
+  await expect(chart).toHaveCount(0);
+  await page.getByRole('button', { name: /^Udo/ }).click();
+
+  const calendar = page.getByRole('dialog', { name: 'Wybierz dzień' });
+  await page.getByRole('button', { name: 'Wybierz dzień' }).click();
+  await expect(calendar.locator('.month-day.measured')).toHaveText(['3', '18']);
+  await expect(calendar.locator('.month-day.today')).toHaveText('20');
+  await expect(calendar.getByRole('button', { name: '21 marca 2027' })).toBeDisabled();
+  await calendar.getByRole('button', { name: '3 marca 2027, pomiary' }).click();
+  await expect(calendar).toHaveCount(0);
+  await expect(day).toHaveText('3 marca');
+  await expect(page.getByText('Nie zmierzone: biodra, udo, biceps')).toBeVisible();
+  await expect(chart.locator('.hit')).toHaveAccessibleName(/^Wykres: waga/); // the thigh was not measured
+
+  await page.getByRole('button', { name: 'Wybierz dzień' }).click();
+  await calendar.getByRole('button', { name: '11 marca 2027' }).click();
+  await expect(page.getByText('Brak pomiarów')).toBeVisible();
+  await page.getByRole('button', { name: 'Pokaż 3 marca' }).click();
+  await expect(day).toHaveText('3 marca');
+  expect(errors).toEqual([]);
+});
+
+test('measurements: correcting, leaving without saving, deleting a day', async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 2, 20, 12) });
+  await page.goto('/');
+  await seedMeasurements(page, BODY);
+  const pencil = page.getByRole('button', { name: 'Zmień pomiary z tego dnia' });
+  const form = page.getByRole('dialog', { name: 'Popraw pomiary' });
+  const leave = page.getByRole('alertdialog', { name: 'Wyjść bez zapisywania?' });
+
+  await pencil.click();
+  await form.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(form).toHaveCount(0); // nothing changed, no question
+
+  await pencil.click();
+  await form.getByRole('button', { name: 'Wyczyść: udo' }).click();
+  await expect(form.getByLabel('Udo (cm)')).toHaveValue('');
+  await expect(form.getByLabel('Udo (cm)')).toHaveAttribute('placeholder', 'brak');
+  await form.getByRole('button', { name: 'Anuluj' }).click();
+  await leave.getByRole('button', { name: 'Zostań' }).click();
+  await expect(form.getByLabel('Udo (cm)')).toHaveValue('');
+  await form.getByRole('button', { name: 'Anuluj' }).click();
+  await leave.getByRole('button', { name: 'Wyjdź' }).click();
+  await expect(page.locator('.measure-rows b')).toHaveCount(5);
+
+  await pencil.click();
+  await form.getByRole('button', { name: 'Wyczyść: udo' }).click();
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Nie zmierzone: udo')).toBeVisible();
+
+  await pencil.click();
+  await form.getByRole('button', { name: 'Usuń pomiary z tego dnia' }).click();
+  const remove = page.getByRole('alertdialog', { name: 'Usunąć pomiary?' });
+  await expect(remove).toContainText('Tej operacji nie da się cofnąć!');
+  await remove.getByRole('button', { name: 'Usuń' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.measure-day h2')).toHaveText('3 marca');
 });
 
 /** A JPEG made in the browser, `w`×`h` px — no image files in the repo. */

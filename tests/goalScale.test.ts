@@ -13,6 +13,7 @@ describe('the chart of the goal', () => {
   it('names of months, the year where it changes, days for a short time', () => {
     expect(names(new Date(2026, 6, 6, 12), new Date(2027, 6, 5, 12), 274)).toEqual(['lip', 'paź', 'sty 2027', 'kwi', 'lip']);
     expect(names(new Date(2026, 8, 29, 12), new Date(2026, 11, 29, 12), 183)[0]).toBe('paź');
+    expect(names(new Date(2026, 11, 20, 12), new Date(2027, 2, 18, 12), 285)).toEqual(['sty', 'lut', 'mar']); // „gru” would touch „sty”
     expect(names(new Date(2027, 1, 18, 12), new Date(2027, 2, 18, 12), 183)).toEqual(['18 lut', '4 mar', '18 mar']);
   });
 

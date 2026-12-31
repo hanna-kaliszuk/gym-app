@@ -11,12 +11,13 @@ async function start(page: Page, day = new Date(2026, 11, 29, 12)) {
 async function measure(page: Page, date: string, values: Record<string, string>) {
   await tab(page, 'Postępy');
   await page.getByRole('tab', { name: 'Pomiary' }).click();
-  const form = page.locator('.card', { hasText: 'Dodaj pomiary' });
+  await page.getByRole('button', { name: /^Dodaj (pomiary|pierwszy pomiar)$/ }).click();
+  const form = page.getByRole('dialog', { name: 'Dodaj pomiary' });
   await form.locator('input[type=date]').fill(date);
   for (const [name, value] of Object.entries(values)) await form.getByLabel(name).fill(value);
   await expect(form.locator('input[type=date]')).toHaveValue(date);
-  await form.getByRole('button', { name: 'Zapisz pomiary' }).click();
-  await expect(form.getByText('Zapisano')).toBeVisible();
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(form).toHaveCount(0);
 }
 
 /** Ustawienia, the group „Progres”. */
@@ -203,7 +204,7 @@ test('a goal can be ended or deleted, both ask first', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Usuń cel' })).toHaveCount(0);
   await tab(page, 'Postępy');
   await page.getByRole('tab', { name: 'Pomiary' }).click();
-  await expect(page.locator('.metric-value')).toHaveText('68 cm'); // the measurements stay
+  await expect(page.locator('.measure-rows b')).toHaveText('68cm'); // the measurements stay
 });
 
 test('the period of the chart: without a start date only, as a card or, on a low screen, as a row', async ({ page }) => {
@@ -253,23 +254,6 @@ test('a wide font of the phone: the title stays on one line, so the page still f
   const title = page.getByRole('heading', { level: 1 });
   expect((await title.boundingBox())!.height).toBeLessThan(45);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
-});
-
-test('more than five measurements: the others on the next card, with the chosen one in view', async ({ page }) => {
-  await start(page);
-  await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Pomiary' }).click();
-  await page.getByRole('button', { name: '+ Własny pomiar' }).click();
-  await page.getByLabel('Nazwa pomiaru').fill('Łydka');
-  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
-  await openPage(page);
-  await row(page, 'Pomiar').click();
-  await expect(page.locator('.swipe-cards ul').first().getByRole('radio')).toHaveCount(5);
-  await page.locator('.swipe-cards').evaluate((e) => (e.scrollLeft = e.scrollWidth));
-  await page.getByRole('radio', { name: 'Łydka' }).click();
-  await expect(row(page, 'Pomiar')).toHaveText('Łydka');
-  await row(page, 'Pomiar').click();
-  await expect(page.getByRole('radio', { name: 'Łydka' })).toBeInViewport();
 });
 
 /** Puts a goal and its measurements straight into the database. */
@@ -339,9 +323,15 @@ test('„Cel”: percent, what is left, the pace; a touch on the chart', async (
   await chart(page).press('ArrowLeft');
   await expect(bubble).toContainText('77cm');
 
+  // Adding opens right here, and the goal is up to date after it.
   await page.getByRole('button', { name: 'Dodaj pomiary' }).click();
-  await expect(page.getByRole('tab', { name: 'Pomiary' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: 'Zapisz pomiary' })).toBeVisible();
+  const form = page.getByRole('dialog', { name: 'Dodaj pomiary' });
+  await expect(form.getByLabel('Udo (cm)')).toHaveValue('77'); // measured today already
+  await form.getByLabel('Udo (cm)').fill('78');
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Cel', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.percent')).toHaveText('72%');
 });
 
 test('„Cel” going down; it fits on one screen, also on a low one', async ({ page }) => {

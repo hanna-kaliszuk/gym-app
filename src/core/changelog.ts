@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.1',
+    date: '2026-12-31',
+    changes: [
+      '„Postępy” › „Pomiary” has a new look: a large „Dodaj pomiary”, and all results of one day with their changes and charts.',
+      'The calendar goes to the measurements of any day; the pencil corrects them, and a whole day can be deleted.',
+      '„Dodaj pomiary” in „Cel” opens the window at once.',
+      'Own measurements can no longer be added: there are five, body weight, waist, hips, thigh and biceps.',
+    ],
+  },
+  {
     version: '2026-12-30.4',
     date: '2026-12-30',
     changes: [

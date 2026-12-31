@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useExerciseChart } from '../../core';
 import { useReturnScroll } from '../hooks';
-import { BodyProgress } from './progress/BodyProgress';
 import { CalendarCard } from './progress/CalendarCard';
 import type { CalendarView } from './progress/CalendarWindow';
 import { ExerciseChartCard } from './progress/ExerciseChartCard';
 import { GoalProgress } from './progress/GoalProgress';
 import { GoalTiles } from './progress/GoalTiles';
+import { MeasureWindow } from './progress/MeasureWindow';
+import { Measurements, type MeasurementsView } from './progress/Measurements';
 import { HistoryPages, historyPageName, type HistoryPage } from './progress/HistoryPages';
 import { PastWorkout } from './progress/PastWorkout';
 import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
@@ -27,6 +28,8 @@ export function ProgressScreen({ onSetGoal }: { onSetGoal: () => void }) {
   const [section, setSection] = useState<Section>('training');
   // Kept here so that coming back from a workout shows the same view.
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
+  const [measured, setMeasured] = useState<MeasurementsView>({});
+  const [measuring, setMeasuring] = useState(false);
   const [trail, setTrail] = useState<HistoryPage[]>([]);
   const [page, setPage] = useState<OtherPage | null>(null);
   const chartMonths = useExerciseChart()?.months;
@@ -56,16 +59,13 @@ export function ProgressScreen({ onSetGoal }: { onSetGoal: () => void }) {
           <ExerciseChartCard onOpen={openExercise} />
         </>
       ) : section === 'goal' ? (
-        <GoalProgress
-          onSetGoal={onSetGoal}
-          onMeasure={() => {
-            setSection('measurements');
-            window.scrollTo(0, 0);
-          }}
-        />
+        <>
+          <GoalProgress onSetGoal={onSetGoal} onMeasure={() => setMeasuring(true)} />
+          {measuring && <MeasureWindow onClose={() => setMeasuring(false)} />}
+        </>
       ) : (
         <>
-          <BodyProgress />
+          <Measurements view={measured} onView={setMeasured} />
           <PhotoProgress onOpen={(id) => setPage({ kind: 'photo', id })} />
         </>
       )}

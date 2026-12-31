@@ -53,8 +53,10 @@ test('export → wiped app → import restores workouts, measurements and photos
   // A measurement and a photo
   await tab(page, 'Postępy');
   await page.getByRole('tab', { name: 'Pomiary' }).click();
+  await page.getByRole('button', { name: 'Dodaj pierwszy pomiar' }).click();
   await page.getByLabel('Waga ciała (kg)').fill('62,4');
-  await page.getByRole('button', { name: 'Zapisz pomiary' }).click();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.locator('input[type=file]').setInputFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, '#a55') });
   await expect(page.getByText(/^Dodano: przód/)).toBeVisible();
 
@@ -115,7 +117,7 @@ test('export → wiped app → import restores workouts, measurements and photos
   await p2.getByRole('button', { name: 'Zamknij' }).click();
   await expect(p2.getByRole('button', { name: 'Lat pulldown: ostatnio 40 kg' })).toBeVisible();
   await p2.getByRole('tab', { name: 'Pomiary' }).click();
-  await expect(p2.locator('.metric-value').first()).toHaveText('62,4 kg');
+  await expect(p2.locator('.measure-rows b')).toHaveText('62,4kg');
   const thumb = p2.locator('.thumb img');
   await expect(thumb).toHaveCount(1);
   await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
@@ -214,6 +216,7 @@ test('all data can be deleted, only after typing the phrase', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Brak ćwiczeń' })).toBeVisible();
   await tab(page, 'Postępy');
   await page.getByRole('tab', { name: 'Pomiary' }).click();
+  await page.getByRole('button', { name: 'Dodaj pierwszy pomiar' }).click();
   await expect(page.getByLabel('Waga ciała (kg)')).toBeVisible(); // built in, not user data
 
   expect(errors).toEqual([]);

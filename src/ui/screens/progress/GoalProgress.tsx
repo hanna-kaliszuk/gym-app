@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { dateKey, formatNumber, plural, useBodyGoal, type BodyGoalView, type Metric } from '../../../core';
 import { GoalChart } from '../../charts/GoalChart';
+import { RulerIcon } from '../../components';
 import { dateOf, LONG_DATE, SHORT_DAY } from '../../format';
 import { withUnit } from '../settings/GoalWindows';
 
@@ -159,13 +160,5 @@ function Empty({ title, action, children }: { title: string; action?: ReactNode;
       <p>{children}</p>
       {action}
     </section>
-  );
-}
-
-function RulerIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M15.5 3.2l5.3 5.3L8.5 20.8l-5.3-5.3zM12.7 6l2 2M9.7 9l2.7 2.7M6.7 12l2 2" />
-    </svg>
   );
 }

@@ -48,9 +48,11 @@ export function timeMarks(from: Date, to: Date, width: number): TimeMark[] {
     return marks;
   }
   const every = [1, 2, 3, 4, 6, 12, 24].find((m) => ((m * 30.4) / days) * width >= NAME_ROOM) ?? 60;
-  // At the end of a month the line belongs to the next one.
+  // At the end of a month the line belongs to the next one; also when its name would touch the one after it.
   const next = new Date(from.getFullYear(), from.getMonth() + 1, 1);
-  const start = (next.getTime() - from.getTime()) / DAY_MS <= 10 ? next : new Date(from.getFullYear(), from.getMonth(), 1);
+  const second = new Date(from.getFullYear(), from.getMonth() + every, 1);
+  const room = ((second.getTime() - from.getTime()) / DAY_MS / days) * width;
+  const start = (next.getTime() - from.getTime()) / DAY_MS <= 10 || room < NAME_ROOM ? next : new Date(from.getFullYear(), from.getMonth(), 1);
   let year = start.getFullYear();
   for (let n = 0; ; n += every) {
     const date = new Date(start.getFullYear(), start.getMonth() + n, 1);

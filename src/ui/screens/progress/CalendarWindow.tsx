@@ -71,23 +71,7 @@ function MonthView({
   const goTo = (months: number) => onView({ back: months, day: null });
   return (
     <>
-      <div className="calendar-head">
-        <button className="icon-btn" aria-label="Wcześniejszy miesiąc" onClick={() => goTo(back + 1)}>
-          <ChevronIcon back />
-        </button>
-        <h2 aria-live="polite">{capital(MONTH.format(month.start))}</h2>
-        {/* Nothing after the present month; the place stays, so that the name does not jump. */}
-        {back > 0 ? (
-          <button className="icon-btn" aria-label="Późniejszy miesiąc" onClick={() => goTo(back - 1)}>
-            <ChevronIcon />
-          </button>
-        ) : (
-          <span className="icon-btn" />
-        )}
-        <RoundButton label="Zamknij" onClick={onClose}>
-          <CrossIcon />
-        </RoundButton>
-      </div>
+      <MonthHead start={month.start} back={back} onBack={goTo} onClose={onClose} />
       <Days month={month} onOpen={(day) => onView({ back, day })} />
       <p className="legend">
         <span>
@@ -101,14 +85,41 @@ function MonthView({
   );
 }
 
+/** The name of the month and the arrows to the others; `back` = how many months before the present one. */
+export function MonthHead({ start, back, onBack, onClose }: { start: Date; back: number; onBack: (back: number) => void; onClose: () => void }) {
+  return (
+    <div className="calendar-head">
+      <button className="icon-btn" aria-label="Wcześniejszy miesiąc" onClick={() => onBack(back + 1)}>
+        <ChevronIcon back />
+      </button>
+      <h2 aria-live="polite">{capital(MONTH.format(start))}</h2>
+      {/* Nothing after the present month; the place stays, so that the name does not jump. */}
+      {back > 0 ? (
+        <button className="icon-btn" aria-label="Późniejszy miesiąc" onClick={() => onBack(back - 1)}>
+          <ChevronIcon />
+        </button>
+      ) : (
+        <span className="icon-btn" />
+      )}
+      <RoundButton label="Zamknij" onClick={onClose}>
+        <CrossIcon />
+      </RoundButton>
+    </div>
+  );
+}
+
+/** The names of the days over their columns. */
+export const Weekdays = () =>
+  WEEKDAY_SHORT.map((name) => (
+    <span key={name} className="weekday" aria-hidden="true">
+      {name}
+    </span>
+  ));
+
 function Days({ month, onOpen }: { month: CalendarMonth; onOpen: (day: string) => void }) {
   return (
     <div className="month-days">
-      {WEEKDAY_SHORT.map((name) => (
-        <span key={name} className="weekday" aria-hidden="true">
-          {name}
-        </span>
-      ))}
+      <Weekdays />
       {month.weeks.flat().map((day, i) => (day ? <Day key={day.key} day={day} onOpen={onOpen} /> : <span key={i} />))}
     </div>
   );
