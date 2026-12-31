@@ -333,6 +333,19 @@ test('„Cel”: percent, what is left, the pace; a touch on the chart', async (
   await expect(page.locator('.percent')).toHaveText('72%');
 });
 
+test('the chart draws itself; with reduced motion nothing moves', async ({ page }) => {
+  await start(page, MARCH);
+  await seed(page, GOAL, VALUES);
+  const moving = () => page.locator('.goal-chart svg').evaluate((svg) => svg.getAnimations({ subtree: true }).length);
+  await openGoal(page);
+  expect(await moving()).toBe(5); // the line, the fill, the dots, the dot, the target
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await openGoal(page);
+  await expect(chart(page)).toBeVisible();
+  expect(await moving()).toBe(0);
+});
+
 test('„Cel” going down; it fits on one screen, also on a low one', async ({ page }) => {
   await start(page, MARCH);
   await seed(page, { ...GOAL, metricId: 'weight', start: 65, target: 58 }, { '2026-07-06': 65, '2026-12-18': 63, '2027-03-18': 64 });

@@ -5254,9 +5254,10 @@ button.progress-card {
   }
 }
 
+/* `!important`: stronger than the rules of every single part above, also of those still to come. */
 @media (prefers-reduced-motion: reduce) {
   .goal-chart svg * {
-    animation: none;
+    animation: none !important;
   }
 }
 
