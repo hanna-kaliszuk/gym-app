@@ -2,7 +2,7 @@ import { useId, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { formatNumber, type BodyGoalView } from '../../core';
 import { dateOf, SHORT_DATE } from '../format';
 import { useSize, useTouchedPoint } from '../hooks';
-import { BUBBLE, bubblePlace, goalTicks, timeMarks, type Spot } from './goalScale';
+import { BUBBLE, bubblePlace, clearOf, goalTicks, timeMarks, touch, type Box, type Spot } from './goalScale';
 import { linear, nearestIndex } from './scale';
 
 const LEFT = 16;
@@ -35,9 +35,9 @@ export function GoalChart({ view, unit, label, ended = false }: { view: BodyGoal
   const up = target > start;
   const bottom = height - NAMES;
   const lower = FULL - height;
-  // Room for the percent on the left, and for the value of the target over it.
+  // Room for the percent on the left, and for the value of the target: over it, or, going down, under it.
   const high = up ? Math.max(100, 138 - lower / 2) : Math.max(112, 134 - lower / 2);
-  const low = up ? bottom : bottom - 36;
+  const low = up ? bottom : bottom - Math.max(50, 56 - lower / 20);
 
   const values = [start, target, ...view.points.map((p) => p.value)];
   const [min, max] = [Math.min(...values), Math.max(...values)];
@@ -62,13 +62,20 @@ export function GoalChart({ view, unit, label, ended = false }: { view: BodyGoal
   const path = `M${line.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}`;
   // Up or down, the line stands on the bottom of the chart: a fill hanging from the start looked upside down.
   const highest = Math.min(...line.map((p) => p.y), bottom - 1);
-  // The arrow comes from above, so the value goes over it; in a low card not too close to the note in the corner.
-  const over = reached ? Math.min(goal.y - 60, Math.max(goal.y - 68, 46)) : goal.y - 52;
+  // The value of the target, always on the side away from the line. The arrow comes from above, so over it there is
+  // more room; in a low card not too close to the note in the corner. A line that goes on past the target may
+  // cross that place: then the other side, or beside the target.
+  const wide = 10.5 * formatNumber(target).length + 31;
+  const place = (y: number, x = goal.x - wide / 2): Box => ({ x, y, width: wide, height: 24 });
+  const over = place(reached ? Math.min(goal.y - 60, Math.max(goal.y - 68, 46)) : goal.y - 52);
+  const under = place(goal.y + 25);
+  const beside = goal.x - RINGS[0]! - 6 - wide;
+  const value = clearOf(line, [up ? over : under, up ? under : over, place(goal.y - 10, beside), place(goal.y + 6, beside)]);
+  const rings: Box = { x: goal.x - 24, y: goal.y - 24, width: 48, height: 48 };
   // From the edge of the dot to the edge of the target.
   const far = Math.hypot(goal.x - now.x, goal.y - now.y);
   const between = (px: number) => `${(now.x + ((goal.x - now.x) * px) / far).toFixed(1)} ${(now.y + ((goal.y - now.y) * px) / far).toFixed(1)}`;
-  // Going down, the dots come from the side of its value.
-  const gap = up ? 36 : 58;
+  const gap = up ? 36 : 55;
   // From the edge of the dot to the edge of the target, wherever the target is; whole steps, so that the last dot is there.
   const [first, last] = [13, far - 25];
   const steps = Math.max(1, Math.round((last - first) / DOTS));
@@ -99,9 +106,12 @@ export function GoalChart({ view, unit, label, ended = false }: { view: BodyGoal
     bubble = { x: Math.min(Math.max(shown.x - BUBBLE.width / 2, 10), width - BUBBLE.width - 10), y: Math.max(6, shown.y - RINGS[0]! - 16 - BUBBLE.height) };
     stem = { top: bubble.y + BUBBLE.height, height: Math.max(0, shown.y - RINGS[0]! - bubble.y - BUBBLE.height) };
   } else if (shown) {
-    bubble = bubblePlace(shown, line, { width, bottom, under: !up });
+    bubble = bubblePlace(shown, line, { width, bottom, under: !up, avoid: [rings, value] });
     const top = bubble.y > shown.y ? shown.y : bubble.y + BUBBLE.height;
-    stem = { top, height: bottom - top };
+    // Down to the names of the months, but not through the target or its value.
+    const stops = [rings, value].filter((b) => b.y > shown.y && shown.x > b.x && shown.x < b.x + b.width).map((b) => b.y - 2);
+    const inTarget = touch({ ...shown, width: 0, height: 0 }, rings);
+    stem = { top, height: Math.max(0, (inTarget ? shown.y : Math.min(bottom, ...stops)) - top) };
   }
 
   return (
@@ -154,8 +164,9 @@ export function GoalChart({ view, unit, label, ended = false }: { view: BodyGoal
               </g>
             )}
           </svg>
-          {!isGoal && (
-            <b className="target-value" aria-hidden="true" style={{ left: goal.x, top: over }}>
+          {/* In the bubble of the target already, or no room was left beside another bubble. */}
+          {!isGoal && !(bubble && touch({ ...bubble, ...BUBBLE }, value)) && (
+            <b className="target-value" aria-hidden="true" style={{ left: value.x + wide / 2, top: value.y }}>
               {formatNumber(target)}
               <span>{unit}</span>
             </b>

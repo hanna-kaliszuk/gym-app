@@ -359,6 +359,10 @@ test('„Cel” going down; it fits on one screen, also on a low one', async ({ 
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
     const button = (await page.getByRole('button', { name: 'Dodaj pomiary' }).boundingBox())!;
     expect(button.y + button.height).toBeLessThan((await page.locator('.tabbar').boundingBox())!.y);
+    // The value stands under the target, over the axis
+    const [value, target, card] = await Promise.all(['.target-value', '.goal-chart .target', '.goal-card'].map(async (s) => (await page.locator(s).boundingBox())!));
+    expect(value!.y).toBeGreaterThanOrEqual(target!.y + target!.height - 1);
+    expect(value!.y + value!.height).toBeLessThanOrEqual(card!.y + card!.height - 47);
   }
 });
 

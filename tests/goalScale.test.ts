@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUBBLE, bubblePlace, goalTicks, timeMarks, type Spot } from '../src/ui/charts/goalScale';
+import { BUBBLE, bubblePlace, clearOf, goalTicks, timeMarks, touch, type Box, type Spot } from '../src/ui/charts/goalScale';
 
 const names = (from: Date, to: Date, width: number) => timeMarks(from, to, width).map((m) => m.text);
 
@@ -36,6 +36,25 @@ describe('the chart of the goal', () => {
             expect(x >= b.x && x <= b.x + BUBBLE.width && y >= b.y && y <= b.y + BUBBLE.height).toBe(false);
           }
       }
+  });
+
+  it('the bubble leaves the target and its value uncovered when there is another place', () => {
+    const line = [{ x: 16, y: 134 }, { x: 117, y: 176 }, { x: 202, y: 214 }, { x: 282, y: 250 }];
+    const avoid: Box[] = [{ x: 266, y: 278, width: 48, height: 48 }, { x: 262, y: 327, width: 56, height: 24 }];
+    for (const point of line) {
+      const b = { ...bubblePlace(point, line, { width: 358, bottom: 358, under: true, avoid }), ...BUBBLE };
+      expect(avoid.some((a) => touch(a, b))).toBe(false);
+    }
+  });
+
+  it('the value of the target goes to a side which the line does not cross', () => {
+    const at = (x: number, y: number): Box => ({ x, y, width: 56, height: 24 });
+    const [over, under, beside] = [at(262, 120), at(262, 217), at(206, 182)];
+    // Ends under the target; goes on past it, straight up
+    expect(clearOf([{ x: 16, y: 358 }, { x: 282, y: 240 }], [over, under, beside])).toBe(over);
+    expect(clearOf([{ x: 16, y: 358 }, { x: 282, y: 250 }, { x: 290, y: 138 }], [over, under, beside])).toBe(beside);
+    expect(clearOf([{ x: 16, y: 130 }, { x: 350, y: 130 }], [over, under])).toBe(under);
+    expect(clearOf([], [over, under])).toBe(over);
   });
 
   it('a line from top to bottom: the bubble goes to the other side of it', () => {

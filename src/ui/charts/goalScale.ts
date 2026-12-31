@@ -7,6 +7,13 @@ export interface Spot {
   y: number;
 }
 
+export interface Box extends Spot {
+  width: number;
+  height: number;
+}
+
+export const touch = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
 const STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
 
 /** Round values for the scale, at most five; the target is left out, as it has its own label. */
@@ -77,11 +84,22 @@ function lineBetween(line: Spot[], left: number, right: number): number[] {
   return ys;
 }
 
+/** The latest measurement has a dot of this size, also at the end of the line. */
+const DOT = 10;
+
+/** The first of the `places` that is not on the line; when all are, the first one. */
+export const clearOf = (line: Spot[], places: [Box, ...Box[]]): Box =>
+  places.find((b) => {
+    const ys = lineBetween(line, b.x - DOT, b.x + b.width + DOT);
+    return ys.length === 0 || Math.max(...ys) < b.y - DOT || Math.min(...ys) > b.y + b.height + DOT;
+  }) ?? places[0];
+
 /**
  * The top left corner of the bubble: over the point (with `under`, under it), never on the line.
- * When there is no room it moves to a side, then to the other side of the line.
+ * When there is no room it moves to a side, then to the other side of the line. What is in `avoid`
+ * stays uncovered as long as there is any other place.
  */
-export function bubblePlace(point: Spot, line: Spot[], { width, bottom, under }: { width: number; bottom: number; under: boolean }): Spot {
+export function bubblePlace(point: Spot, line: Spot[], { width, bottom, under, avoid = [] }: { width: number; bottom: number; under: boolean; avoid?: Box[] }): Spot {
   const sides = [0.5, 0.88, 0.12].map((part) => {
     const x = Math.min(Math.max(point.x - BUBBLE.width * part, EDGE), width - BUBBLE.width - EDGE);
     const ys = [...lineBetween(line, x - 12, x + BUBBLE.width + 12), point.y];
@@ -89,6 +107,7 @@ export function bubblePlace(point: Spot, line: Spot[], { width, bottom, under }:
   });
   const over = sides.map((s) => s.over).filter((s) => s.y >= EDGE);
   const below = sides.map((s) => s.under).filter((s) => s.y + BUBBLE.height <= bottom - 4);
-  const [best] = under ? [...below, ...over] : [...over, ...below];
+  const places = under ? [...below, ...over] : [...over, ...below];
+  const best = places.find((s) => !avoid.some((a) => touch({ ...s, ...BUBBLE }, a))) ?? places[0];
   return best ?? { x: sides[0]!.over.x, y: EDGE };
 }
