@@ -15,7 +15,11 @@ export const CHANGELOG: Release[] = [
   {
     version: '2026-12-31.9',
     date: '2026-12-31',
-    changes: ['During a rest the card of the coming set shows only its load, without the number of repetitions.'],
+    changes: [
+      'A new plan is put together with its exercises, sets, rests and order, and saved all at once with „Zapisz plan”.',
+      'On the page of a plan nothing changes before „Zapisz zmiany”; leaving with something changed asks first.',
+      'During a rest the card of the coming set shows only its load, without the number of repetitions.',
+    ],
   },
   {
     version: '2026-12-31.8',
