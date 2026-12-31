@@ -178,7 +178,7 @@ h2 .muted {
   transform: scale(0.92);
 }
 
-:where(.tap-row button, .plan-week button, .add-flat, .backup-line, .goal-note, .photo-btn):where(:active:not(:disabled)) {
+:where(.tap-row button, .plan-week button, .add-flat, .backup-line, .goal-note, .photo-btn, .no-photo):where(:active:not(:disabled)) {
   transform: scale(0.97);
 }
 
@@ -6863,17 +6863,34 @@ button.day-row:active {
   height: 20px;
 }
 
-/* In place of a photo, of the same height. */
+/* In place of a photo, of the same height; a tap opens „Dodaj zdjęcia”. */
 .no-photo {
   display: grid;
   align-content: center;
   align-self: start;
+  justify-items: center;
   gap: 6px;
   aspect-ratio: 1 / 2;
   padding: 16px;
+  border: 0;
   border-radius: var(--radius);
   background: var(--surface-well);
+  color: var(--muted);
+  font: inherit;
   text-align: center;
+  cursor: pointer;
+}
+
+.no-photo svg {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+}
+
+.no-photo b {
+  color: var(--text);
+  font-size: 1.25rem;
+  line-height: 26px;
 }
 
 .no-photo.wide {
@@ -6881,10 +6898,6 @@ button.day-row:active {
   height: calc(100vw - 44px);
   aspect-ratio: auto;
   margin-bottom: 52px;
-}
-
-.no-photo p {
-  color: var(--muted);
 }
 
 .photo-fields {

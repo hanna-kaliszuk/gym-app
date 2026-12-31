@@ -232,7 +232,7 @@ Mockup: the private canvas, page "Postępy: Zdjęcia".
 | One photo | A tap opens the whole picture in a window, with "Kadruj", "Popraw" and "Usuń" | agreed |
 | "Popraw zdjęcie" | The day, the picture and the pose, saved together. A new picture is cropped anew | agreed |
 | — leaving | As in "Pomiary": "Wyjść bez zapisywania?" only after a change | agreed |
-| Nothing to show | One photo: on the right a hollow, "Tu pojawi się następne zdjęcie". A pose without photos: "Brak zdjęć z tyłu". None at all: a card that says they stay on this phone | agreed |
+| Nothing to show | One photo: on the right a hollow, "Tu pojawi się następne zdjęcie". A pose without photos: "Brak zdjęć z tyłu". A tap on either hollow opens "Dodaj zdjęcia"; the camera in it says so. None at all: a card that says they stay on this phone | agreed |
 
 ## "Ustawienia" › "Progres": "Cel" and "Przypomnienia"
 

@@ -51,7 +51,7 @@ export function Photos({ view: { pose, chosen }, onView }: { view: PhotosView; o
               <h2>Porównanie</h2>
               <Choice label="Ujęcie" options={POSES} value={pose} onChange={(next) => onView({ pose: next, chosen: null })} />
             </div>
-            <Pair pair={pair} pose={pose} onChoose={(next) => onView({ pose, chosen: next })} onOpen={setOpenId} onCalendar={setWindow} />
+            <Pair pair={pair} pose={pose} onChoose={(next) => onView({ pose, chosen: next })} onOpen={setOpenId} onCalendar={setWindow} onAdd={() => setWindow('add')} />
             <Add reminder={reminder} onAdd={() => setWindow('add')} />
           </>
         )}
@@ -111,21 +111,25 @@ function Pair({
   onChoose,
   onOpen,
   onCalendar,
+  onAdd,
 }: {
   pair: PhotoPair<Photo>;
   pose: PhotoPose;
   onChoose: (chosen: ChosenPair) => void;
   onOpen: (photoId: string) => void;
   onCalendar: (side: PairSide) => void;
+  /** A tap on the place of a missing photo. */
+  onAdd: () => void;
 }) {
   const { left, right, steps } = pair;
   if (!left)
     return (
       <div className="photo-pair">
-        <div className="no-photo wide">
-          <h3>Brak zdjęć {FROM_POSE[pose]}</h3>
-          <p>Możesz je dodać razem z&nbsp;następnymi.</p>
-        </div>
+        <button className="no-photo wide" onClick={onAdd}>
+          <CameraIcon />
+          <b>Brak zdjęć {FROM_POSE[pose]}</b>
+          <span>Możesz je dodać razem z&nbsp;następnymi.</span>
+        </button>
       </div>
     );
   const side = (which: PairSide, photo: Photo) => (
@@ -144,9 +148,10 @@ function Pair({
       {right ? (
         side('right', right)
       ) : (
-        <div className="no-photo">
-          <p>Tu pojawi się następne zdjęcie</p>
-        </div>
+        <button className="no-photo" onClick={onAdd}>
+          <CameraIcon />
+          <span>Tu pojawi się następne zdjęcie</span>
+        </button>
       )}
     </div>
   );

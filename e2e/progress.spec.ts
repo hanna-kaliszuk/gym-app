@@ -761,9 +761,13 @@ test('photos: add (scaled down), compare now and 3 months ago, arrows, calendar'
   // One photo of a pose, and none
   await page.getByRole('radio', { name: 'Bok' }).click();
   await expect(page.locator('.photo-day')).toHaveText('1 maj 2027');
-  await expect(page.getByText('Tu pojawi się następne zdjęcie')).toBeVisible();
+  const form = page.getByRole('dialog', { name: 'Dodaj zdjęcia' });
+  await page.getByRole('button', { name: 'Tu pojawi się następne zdjęcie' }).click();
+  await form.getByRole('button', { name: 'Anuluj' }).click();
   await page.getByRole('radio', { name: 'Tył' }).click();
-  await expect(page.getByRole('heading', { name: 'Brak zdjęć z tyłu' })).toBeVisible();
+  await page.getByRole('button', { name: 'Brak zdjęć z tyłu' }).click();
+  await form.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(form).toHaveCount(0);
   await page.getByRole('radio', { name: 'Przód' }).click();
   await expect(page.locator('.measure-add')).toContainText('Następne zdjęcia 29 maja');
 
