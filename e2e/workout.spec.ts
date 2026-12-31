@@ -218,16 +218,16 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await expect(page.getByText('Assisted dip, seria 1/3 nie jest jeszcze zapisana.')).toBeVisible();
   await page.getByRole('button', { name: 'Zakończ bez niej' }).click();
-  await expect(page.getByText('Trening zakończony')).toBeVisible();
+  await expect(page.getByText('Trening zapisany')).toBeVisible();
   await expect(page.getByText(/Zakończony wcześniej/)).toBeVisible();
   // The sets are one tap away and can still be corrected
-  await page.getByRole('button', { name: 'Przejrzyj serie' }).click();
-  await expect(page.getByText('Lat pulldown')).toBeVisible();
-  await page.getByRole('button', { name: 'Popraw' }).nth(1).click();
-  await page.locator('.value-row input').fill('7');
-  await page.getByRole('button', { name: 'Zapisz poprawkę' }).click();
-  await expect(page.getByText('2. 7 × 42,5 kg')).toBeVisible();
-  await page.getByRole('button', { name: '‹ Podsumowanie' }).click();
+  await page.getByRole('button', { name: /^Lat pulldown/ }).click();
+  const sets = page.getByRole('dialog', { name: 'Lat pulldown' });
+  await sets.getByRole('button', { name: 'Edytuj' }).click();
+  await sets.getByRole('group', { name: 'Seria 2' }).getByLabel('Powtórzenia').fill('7');
+  await sets.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(sets.getByRole('listitem').nth(1)).toContainText('7 × 42,5 kg');
+  await sets.getByRole('button', { name: 'Zamknij' }).click();
   await page.getByRole('button', { name: 'Gotowe' }).click();
 
   await expect(page.locator('.goal-head')).toContainText('1 z 2');
@@ -510,7 +510,7 @@ test('a workout finished by mistake can be deleted (right away or later from the
     await page.getByRole('button', { name: 'Więcej' }).click();
     await page.getByRole('button', { name: 'Zakończ trening' }).click();
     await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
-    await expect(page.getByText('Trening zakończony')).toBeVisible();
+    await expect(page.getByText('Trening zapisany')).toBeVisible();
   };
 
   // 1) Deleted right away, on the summary
@@ -518,9 +518,9 @@ test('a workout finished by mistake can be deleted (right away or later from the
   await page.getByRole('button', { name: 'Zacznij trening' }).click();
   await finish();
   await page.getByRole('button', { name: 'Usuń trening' }).click();
-  await expect(page.getByText(/Usunąć ten trening \(Góra, 0 serii\)/)).toBeVisible();
-  await expect(page.locator('.confirm')).toContainText('Tej operacji nie da się cofnąć!');
-  await page.getByRole('button', { name: 'Tak, usuń' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Usunąć trening „Góra”?' });
+  await expect(question).toContainText('Tej operacji nie da się cofnąć!');
+  await question.getByRole('button', { name: 'Usuń' }).click();
   await expect(page.locator('.goal-head')).toContainText('0 z 2');
   await expect(page.locator('.start-card h2')).toHaveText('Plan Góra');
 
@@ -611,15 +611,14 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   await page.clock.fastForward('00:10');
   await expectTimer(page, '1:00', 'down');
 
-  // Summary: total and set times without pauses; the pause time is shown separately
+  // Summary: total and set times without pauses
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
   await page.getByRole('button', { name: 'Zakończ', exact: true }).click();
   // 1:30 + 0:30 + 0:30 = 2:30 — the test clock also runs in real time between steps, so a
   // slow machine may add a few seconds; the 15 minutes of pauses are what matters here.
-  await expect(page.locator('li', { hasText: 'Czas treningu' })).toContainText(/2:3\d/);
-  await expect(page.locator('li', { hasText: 'Pauzy' })).toContainText(/15:0\d/);
-  await page.getByRole('button', { name: 'Przejrzyj serie' }).click();
+  await expect(page.locator('.summary-facts li').first()).toHaveText(/^[23] minCzas$/);
+  await page.getByRole('button', { name: /^Lat pulldown/ }).click();
   await expect(page.getByText(/seria 0:3\d/)).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -704,12 +703,11 @@ test('ending with a set not saved yet: it can be saved first, left out, or kept 
   await end();
   await button('Zapisz i zakończ').click();
   await expect(sheet).toBeVisible();
-  await expect(page.getByText('Trening zakończony')).toHaveCount(0);
+  await expect(page.getByText('Trening zapisany')).toHaveCount(0);
   await page.locator('.value-row input').fill('9');
   await sheet.getByRole('button', { name: 'Zapisz serię' }).click();
-  await expect(page.getByText('Trening zakończony')).toBeVisible();
-  await button('Przejrzyj serie').click();
-  await expect(page.getByText('2. 9 × 40 kg')).toBeVisible();
+  await expect(page.getByText('Trening zapisany')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lat pulldown/ })).toContainText('10, 9 × 40 kg');
   expect(errors).toEqual([]);
 });
 

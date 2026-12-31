@@ -13,7 +13,7 @@ const DOTS = 24;
 const MOST_DOTS = 6;
 
 /**
- * A list that fits on the screen: as many rows as end above the bar at the bottom, the others on the
+ * A list that fits on the screen: as many rows as end above the bar (or the buttons of a summary) at the bottom, the others on the
  * next cards, swiped sideways. The page around it is marked with `data-fit`; what is under the
  * list on that page stays in view too. All rows must have the same height.
  */
@@ -23,6 +23,7 @@ export function SwipeCards<T>({
   head,
   least = 1,
   fixed,
+  above,
   className,
   card,
   onCard,
@@ -36,6 +37,8 @@ export function SwipeCards<T>({
   least?: number;
   /** In a window: always this many on a card, whatever the screen. */
   fixed?: number;
+  /** What can change over the list and move it; when it does, the rows are counted again. */
+  above?: string;
   /** The look of a card. */
   className: string;
   /** The card in view, from 0. Kept by the page, to be the same after coming back to it. */
@@ -45,7 +48,7 @@ export function SwipeCards<T>({
   const cards = useRef<HTMLDivElement>(null);
   const size = useSyncExternalStore(onResize, screenSize);
   // `total` too: with fewer rows they may all fit.
-  const measured = `${size} ${items.length}`;
+  const measured = `${size} ${items.length} ${above ?? ''}`;
   const [fits, setFits] = useState<{ measured: string; count: number } | null>(null);
 
   // Before anything is painted: all rows are on one card then.
@@ -58,7 +61,7 @@ export function SwipeCards<T>({
     const step = height + 1; // the line between rows
     const under = el.closest('[data-fit]')!.getBoundingClientRect().bottom - list.bottom;
     // Not there while the keyboard is open.
-    const tabs = document.querySelector('.tabbar')?.getBoundingClientRect();
+    const tabs = document.querySelector('.tabbar, .summary-end')?.getBoundingClientRect();
     const bar = tabs?.height ? tabs.top : window.innerHeight - 96;
     const room = bar - 12 - under - (top + window.scrollY);
     const all = items.length * step - 1 <= room;

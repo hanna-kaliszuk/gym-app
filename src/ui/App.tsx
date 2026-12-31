@@ -68,7 +68,7 @@ export function App() {
 
   const tabButton = (id: Tab, icon: ReactNode, mark = false) => (
     <button
-      aria-current={!inWorkout && tab === id ? 'page' : undefined}
+      aria-current={tab === id ? 'page' : undefined}
       aria-label={mark ? `${TITLES[id]}, dostępna nowa wersja` : undefined}
       onClick={() => open(id)}
     >
@@ -156,8 +156,8 @@ export function App() {
           />
         )}
       </main>
-      {/* Not in a workout: only its own buttons there, and no way out before it ends. */}
-      {!(inWorkout && !summaryId) && (
+      {/* Not in a workout nor on its summary: only their own buttons there. */}
+      {!inWorkout && (
         <nav className="tabbar" aria-label="Zakładki">
           {tabButton('plans', <ListIcon />)}
           {tabButton('progress', <ChartIcon />)}

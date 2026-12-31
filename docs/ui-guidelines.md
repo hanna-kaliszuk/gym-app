@@ -81,6 +81,22 @@ Mockup: the private canvas, page `mock-b`, boards 1–21, accepted on 2026-12-31
 | Ending with a set not saved | "Zapisać tę serię?": "Zapisz i zakończ" opens the window for saving, and the workout ends only once the set is saved; "Później" there calls the ending off. "Wróć" and "Zakończ bez niej" under it | agreed; what "Później" does is proposed |
 | Discarding | "Wróć" is orange, "Odrzuć" raised, "Tej operacji nie da się cofnąć!" bold in a line of its own | agreed |
 
+## The summary after a workout
+
+Mockup: the private canvas, page `mock-c`, accepted on 2026-12-31. Light theme only there; the dark one comes from the tokens. In the code: `WorkoutSummary`, class `workout-summary`; the rows and windows of exercises are those of "Historia treningu" (`WorkoutExercises`, `DeleteWorkout`). No bottom bar, no title at the top, no time of the warm-up or of pauses.
+
+| What | Rule | Status |
+| --- | --- | --- |
+| Top card | A green tick (52 px), "Trening zapisany" 26 px, the plan under it on one line, cut with "…"; under a line the time ("47 min", without pauses) and the number of sets side by side, 22 px, semibold | agreed |
+| — ended early | "Zakończony wcześniej" on a line of its own and "4 z 17" at the sets. Only sets of the plan count there, without extra ones | agreed; the extra ones are proposed |
+| "Nowe rekordy" | One: "Nowy rekord". A heading over the card, like "Ćwiczenia" (18 px), without an icon. In a row only the name (at most two lines) and the new result; nothing to tap. One record of an exercise, its best. Without records neither the heading nor the card | agreed |
+| — many | Up to 4 in view, more are swiped by 4, with dots | agreed |
+| — values | Rows of 54 px; from 4 records on 46 px and 8 px between the sections, or two exercises would not fit under them | proposed |
+| "Ćwiczenia" | No number at the heading, no mark of a record in the rows. As many on a card as fit over the buttons, at least 2, the others swiped (`SwipeCards`) | agreed |
+| Scrolling down | None at 390 × 844, also with many records; only on small phones | agreed |
+| A tap on an exercise | The window from "Historia treningu", with "Edytuj", without "?" | agreed |
+| The buttons | Always in view: the orange "Gotowe" 60 px, 20 px under it the flat "Usuń trening" 48 px, which asks as in "Historia treningu" | agreed |
+
 ## Lists and cards
 
 | What | Rule | Status |
