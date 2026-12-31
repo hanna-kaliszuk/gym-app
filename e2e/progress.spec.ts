@@ -611,7 +611,7 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
   await page.clock.install({ time: new Date(2027, 4, 1, 9, 0, 0) }); // 1 May 2027
   await page.goto('/');
   await tab(page, 'Postępy');
-  await page.getByRole('tab', { name: 'Pomiary' }).click();
+  await page.getByRole('tab', { name: 'Zdjęcia' }).click();
 
   const add = page.locator('.card', { hasText: 'Dodaj zdjęcie' });
   const file = add.locator('input[type=file]');

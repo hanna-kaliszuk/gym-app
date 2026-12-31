@@ -12,18 +12,19 @@ import { HistoryPages, historyPageName, type HistoryPage } from './progress/Hist
 import { PastWorkout } from './progress/PastWorkout';
 import { PhotoPage, PhotoProgress } from './progress/PhotoProgress';
 
-export type ProgressSection = 'training' | 'goal' | 'measurements';
+export type ProgressSection = 'training' | 'goal' | 'measurements' | 'photos';
 
 const SECTIONS: { id: ProgressSection; label: string }[] = [
   { id: 'training', label: 'Trening' },
   { id: 'goal', label: 'Cel' },
   { id: 'measurements', label: 'Pomiary' },
+  { id: 'photos', label: 'Zdjęcia' },
 ];
 
-/** Opened from a day or from „Pomiary”; from them there is only a way back. */
+/** Opened from a day or from „Zdjęcia”; from them there is only a way back. */
 type OtherPage = { kind: 'past'; planId: string; date: string } | { kind: 'photo'; id: string };
 
-/** Postępy: workouts and exercises, the goal of the body, and its measurements with photos. `first`: the tab it opens on. */
+/** Postępy: workouts and exercises, the goal of the body, its measurements and photos. `first`: the tab it opens on. */
 export function ProgressScreen({ first = 'training', onSetGoal }: { first?: ProgressSection; onSetGoal: () => void }) {
   const [section, setSection] = useState(first);
   // Kept here so that coming back from a workout shows the same view.
@@ -63,11 +64,10 @@ export function ProgressScreen({ first = 'training', onSetGoal }: { first?: Prog
           <GoalProgress onSetGoal={onSetGoal} onMeasure={() => setMeasuring(true)} />
           {measuring && <MeasureWindow onClose={() => setMeasuring(false)} />}
         </>
+      ) : section === 'measurements' ? (
+        <Measurements view={measured} onView={setMeasured} />
       ) : (
-        <>
-          <Measurements view={measured} onView={setMeasured} />
-          <PhotoProgress onOpen={(id) => setPage({ kind: 'photo', id })} />
-        </>
+        <PhotoProgress onOpen={(id) => setPage({ kind: 'photo', id })} />
       )}
     </div>
   );

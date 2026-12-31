@@ -8,7 +8,7 @@ import { DayCalendar } from './DayCalendar';
 import { MeasureWindow } from './MeasureWindow';
 import { NextTime } from './NextTime';
 
-/** What „Pomiary” shows; kept by the screen, so that coming back from a photo shows the same. */
+/** What „Pomiary” shows; kept by the screen, so that coming back to the tab shows the same. */
 export interface MeasurementsView {
   /** Without it the last day with measurements. */
   date?: string;
