@@ -128,7 +128,7 @@ export function ActiveWorkout({
             {warmup ? 'Rozgrzewka' : shown.exercise.name}
           </h2>
           <Timer v={v} set={setTitle(shown.exercise, shown.setNumber, shown.plannedSets)} />
-          {/* Only during a set: in a rest the card of the next set says it. */}
+          {/* Only during a set: in a rest only the coming load is set. */}
           {v.phase === 'set' && (
             <p className="set-goal" aria-live="polite">
               <span className="caps">Cel</span> <strong>{formatTarget(shown.exercise.type, shown.target)}</strong>
@@ -143,16 +143,7 @@ export function ActiveWorkout({
           <p className="caps">
             <span>Następna seria</span> <span>{loadNote(coming.exercise)}</span>
           </p>
-          <div>
-            {/* Before another exercise only its load is set. */}
-            {!onNext && (
-              <span className="next-value">
-                {shown.target.value}
-                {coming.exercise.type === 'time' ? '\u00a0s' : ''}&nbsp;×
-              </span>
-            )}
-            <LoadField exercise={coming.exercise} value={comingText} onChange={changeLoad} />
-          </div>
+          <LoadField exercise={coming.exercise} value={comingText} onChange={changeLoad} />
         </section>
       )}
 

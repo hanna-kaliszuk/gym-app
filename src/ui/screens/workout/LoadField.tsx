@@ -62,7 +62,7 @@ export function LoadField({
           />
         </span>
         <span className="load-unit" aria-hidden="true">
-          kg
+          KG
         </span>
       </label>
       {!between && less}

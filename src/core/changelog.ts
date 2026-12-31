@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.9',
+    date: '2026-12-31',
+    changes: ['During a rest the card of the coming set shows only its load, without the number of repetitions.'],
+  },
+  {
     version: '2026-12-31.8',
     date: '2026-12-31',
     changes: [

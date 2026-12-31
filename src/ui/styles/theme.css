@@ -517,19 +517,6 @@ h2 .muted {
   line-height: 18px;
 }
 
-.next-set > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.next-value {
-  flex: none;
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
 .load-field {
   flex: 1;
   display: flex;
@@ -593,10 +580,12 @@ h2 .muted {
   opacity: 1;
 }
 
+/* As the small capitals over it (.caps). */
 .load-unit {
   color: var(--muted);
-  font-size: var(--text-label);
+  font-size: 0.8125rem;
   font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 .round {

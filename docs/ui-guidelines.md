@@ -70,8 +70,8 @@ Mockup: the private canvas, page `mock-b`, boards 1–21, accepted on 2026-12-31
 | — paused | Grey digits (`--clock-paused`), "PAUZA" in the line over them, "Wznów trening" over the whole width | agreed |
 | — after the last set | A green tick and "Wszystko zrobione" in place of the clock, the name of the last exercise over its sets, "Zakończ trening" | agreed |
 | The main button | Always in one place and 80 px high (64 px only on phones under 600 px), also "Zapisz serię" and "Zapisz" in the windows (`--main-h`, `--dock-bottom`). On the left, the pause as an icon on the right; the other way round looked crooked. With a lot of sets the content scrolls under it | agreed |
-| "Następna seria" | One card in a rest: "10 × [40 kg] − +", 24 px, all in one size. A new load changes the target at once. No word "Ciężar"; only "WSPOMAGANIE", "OBCIĄŻENIE" or "NA STRONĘ" on the right | agreed |
-| — before the next exercise | Only the load, without the number of repetitions | agreed |
+| "Następna seria" | One card in a rest, only with the load of the coming set: "[40 KG] − +", the number 24 px. The number of repetitions ("10 ×") was dropped; the target shows once the set starts, and follows the load. No word "Ciężar"; only "WSPOMAGANIE", "OBCIĄŻENIE" or "NA STRONĘ" on the right | agreed |
+| — the unit | "KG" in the same small muted capitals as "SERIA", also in the windows for saving and correcting a set | agreed for the rest, the windows proposed |
 | The table of sets | "SERIA", "OSTATNIO", "DZIŚ", in view during a set too. Only the results of today are bold; the current row has a fill (`--row-current`) | agreed |
 | Saving a set | One card: the load as text with a pencil, the numbers to pick with "CEL 11" on the right. The picked number is only orange; a tap on it still opens the keyboard. A short line under it was dropped | agreed |
 | — without a load | No other window: a red edge and "Wpisz ciężar" in the line of the field's name, and the cursor in the field | agreed |
