@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { plural, setPlanWeekdays, type Plan, type PlanTime, type Weekday } from '../../../core';
+import { plural, sortedDays, type PlanTime, type Weekday } from '../../../core';
 import { Dialog, WeekdayChips } from '../../components';
 
 /** Days of one plan (several or none) and how long it takes, which is worked out by the app. */
-export function PlanDaysWindow({ plan, time, onClose }: { plan: Plan; time: PlanTime; onClose: () => void }) {
-  const [weekdays, setWeekdays] = useState<Weekday[]>(plan.weekdays);
-  const [error, setError] = useState<string | null>(null);
-
-  async function save() {
-    try {
-      await setPlanWeekdays(plan.id, weekdays);
-      onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
-    }
-  }
+export function PlanDaysWindow({
+  weekdays: before,
+  time,
+  onSave,
+  onClose,
+}: {
+  weekdays: Weekday[];
+  time: PlanTime;
+  onSave: (weekdays: Weekday[]) => void;
+  onClose: () => void;
+}) {
+  const [weekdays, setWeekdays] = useState(before);
 
   return (
     <Dialog label="Dni treningowe" className="window" onClose={onClose}>
@@ -26,17 +26,12 @@ export function PlanDaysWindow({ plan, time, onClose }: { plan: Plan; time: Plan
           ? 'Po pierwszym pełnym treningu czas policzy się sam.'
           : `Czas z ${time.workouts === 1 ? 'ostatniego' : `${time.workouts} ostatnich`} ${plural(time.workouts, 'treningu', 'treningów', 'treningów')}.`}
       </p>
-      {error && (
-        <p className="error small" role="alert">
-          {error}
-        </p>
-      )}
       <div className="row">
         <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn" onClick={() => void save()}>
-          Zapisz
+        <button className="btn" onClick={() => onSave(sortedDays(weekdays))}>
+          OK
         </button>
       </div>
     </Dialog>

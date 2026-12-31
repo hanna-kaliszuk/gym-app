@@ -15,7 +15,7 @@ import { SwipeRow } from '../SwipeRow';
 import { ActivityForm, DeleteActivity, useDeleteActivity } from './ActivityWindows';
 import { GoalNote } from './GoalNote';
 import { usePlanImport } from './ImportPlan';
-import { NewPlan } from './plan/PlanWindows';
+import { PlanCreator, type NewPlanStart } from './plan/CreatePlan';
 import { useStartWorkout } from './StartSheet';
 import { WeekGoalHead } from './WeekGoalHead';
 
@@ -23,8 +23,6 @@ interface Links {
   onOpenBackup: () => void;
   /** Shows the workout: one just started, or the unfinished one. */
   onOpenWorkout: () => void;
-  /** The first plan, made by hand: next its exercises, on its page. */
-  onPlanCreated: (id: string) => void;
   /** The goal of the body, in „Postępy”. */
   onOpenGoal: () => void;
 }
@@ -34,15 +32,12 @@ export function TrainingScreen(links: Links) {
   // The app can stay open overnight: "today" has to follow the clock.
   useNow(60_000);
   const data = useTrainingHome();
-  // The plan exists a moment before its days are saved: the window stays until both are done.
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<NewPlanStart | null>(null);
   if (!data) return null;
-  if (data.hasPlans && !creating) return <Home data={data} {...links} />;
   return (
-    <>
-      <FirstPlan onNew={() => setCreating(true)} />
-      {creating && <NewPlan onCreated={links.onPlanCreated} onClose={() => setCreating(false)} />}
-    </>
+    <PlanCreator creating={creating} onClose={() => setCreating(null)}>
+      {data.hasPlans ? <Home data={data} {...links} /> : <FirstPlan onNew={() => setCreating({})} />}
+    </PlanCreator>
   );
 }
 

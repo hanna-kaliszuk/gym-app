@@ -16,10 +16,10 @@ import { useTitle } from '../../title';
 import { ActivityForm } from '../ActivityWindows';
 import { usePlanImport } from '../ImportPlan';
 import { FROM_DAY, otherDays, RemoveActivity, RemoveFromDay } from '../RemoveFromDay';
-import { AddRow, dayTitle, NewPlan, PickPlan, WindowHead } from './PlanWindows';
+import { AddRow, dayTitle, PickPlan, WindowHead } from './PlanWindows';
 
 type OpenWindow =
-  | { kind: 'plan' | 'new-plan' | 'activity' | 'new-activity' }
+  | { kind: 'plan' | 'activity' | 'new-activity' }
   | { kind: 'edit'; activity: Activity }
   | { kind: 'remove-plan'; plan: Plan }
   | { kind: 'remove-activity'; activity: Activity };
@@ -27,7 +27,17 @@ type OpenWindow =
 const FAILED = 'Nie udało się usunąć. Spróbuj jeszcze raz.';
 
 /** One day of the week: its plans and activities. Adding and deleting here concerns only this day. */
-export function DayPage({ day, onBack, onOpenPlan }: { day: Weekday; onBack: () => void; onOpenPlan: (id: string) => void }) {
+export function DayPage({
+  day,
+  onBack,
+  onOpenPlan,
+  onNewPlan,
+}: {
+  day: Weekday;
+  onBack: () => void;
+  onOpenPlan: (id: string) => void;
+  onNewPlan: () => void;
+}) {
   const [open, setOpen] = useState<OpenWindow | null>(null);
   const { leaving, leave, error } = useLeavingRow();
   const file = usePlanImport();
@@ -101,12 +111,14 @@ export function DayPage({ day, onBack, onOpenPlan }: { day: Weekday; onBack: () 
         <PickPlan
           day={day}
           plans={data.otherPlans}
-          onNew={() => setOpen({ kind: 'new-plan' })}
+          onNew={() => {
+            close();
+            onNewPlan();
+          }}
           onFile={fromFile}
           onClose={close}
         />
       )}
-      {open?.kind === 'new-plan' && <NewPlan day={day} onCreated={onOpenPlan} onClose={close} />}
       {open?.kind === 'activity' && (
         <PickActivity day={day} activities={elsewhere} onNew={() => setOpen({ kind: 'new-activity' })} onClose={close} />
       )}

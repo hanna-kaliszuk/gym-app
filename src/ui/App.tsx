@@ -9,6 +9,7 @@ import { ActiveWorkout } from './screens/workout/ActiveWorkout';
 import { WorkoutSummary } from './screens/workout/WorkoutSummary';
 import { useTrainingHome, useUpdateReady } from '../core';
 import { applyTheme, useTheme } from './theme';
+import { ShellProvider, useShellState } from './shell';
 import { TitleContext, type PageTitle } from './title';
 import { UpdateWindow } from './UpdateWindow';
 
@@ -23,12 +24,11 @@ export function App() {
   const [summaryId, setSummaryId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [settings, setSettings] = useState<SettingsPage>('list');
-  // A plan just created on „Dziś”: Plany opens on its page.
-  const [newPlan, setNewPlan] = useState<string | null>(null);
   // Just after „Wyzeruj dane”: a window over „Dziś” says that it is done.
   const [wiped, setWiped] = useState(false);
   // Name of a page opened inside a tab (see useTitle).
   const [pageTitle, setPageTitle] = useState<PageTitle | null>(null);
+  const { shell, unsaved, onClose: closePage, ui: shellUi } = useShellState();
   const theme = useTheme();
   const updateReady = useUpdateReady();
   const home = useTrainingHome();
@@ -56,7 +56,6 @@ export function App() {
     setSummaryId(null);
     setStarting(false);
     setWiped(false);
-    setNewPlan(null);
     setSettings('list');
     setProgressFirst('training');
     if (next === 'plans') {
@@ -70,7 +69,7 @@ export function App() {
     <button
       aria-current={tab === id ? 'page' : undefined}
       aria-label={mark ? `${TITLES[id]}, dostępna nowa wersja` : undefined}
-      onClick={() => open(id)}
+      onClick={() => shell.leave(() => open(id))}
     >
       <span className="tab-icon">
         {icon}
@@ -85,99 +84,111 @@ export function App() {
   );
 
   return (
-    <TitleContext value={setPageTitle}>
-      <main className="app">
-        <header className="topbar">
-          <div className="title-line">
-            {inWorkout || pageTitle ? (
-              <h1>{inWorkout ? 'Trening' : pageTitle?.title}</h1>
-            ) : (
-              <OneLineTitle>{tab === 'settings' ? settingsTitle(settings) : TITLES[tab]}</OneLineTitle>
-            )}
-            {!inWorkout && pageTitle?.onRename && (
-              <button className="icon-btn" aria-label="Zmień nazwę" onClick={pageTitle.onRename}>
-                <PencilIcon />
-              </button>
-            )}
-          </div>
-          <div className="top-actions">
-            <button
-              className="icon-btn"
-              aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
-              onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
-            >
-              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-            </button>
-          </div>
-        </header>
-        {place === 'workout' && !home ? null : inWorkout && summaryId ? (
-          <WorkoutSummary sessionId={summaryId} onClose={() => open('today')} />
-        ) : inWorkout && active ? (
-          <ActiveWorkout session={active} onFinished={setSummaryId} />
-        ) : tab === 'settings' ? (
-          <SettingsScreen
-            page={settings}
-            onPage={setSettings}
-            onReset={() => {
-              open('today');
-              setWiped(true);
-            }}
-          />
-        ) : tab === 'today' ? (
-          <>
-            {wiped && <WipedWindow onClose={() => setWiped(false)} />}
-            <TrainingScreen
-              onOpenBackup={() => {
-                open('settings');
-                setSettings('backup');
-              }}
-              onOpenWorkout={() => open('workout')}
-              onOpenGoal={() => {
-                open('progress');
-                setProgressFirst('goal');
-                window.scrollTo(0, 0);
-              }}
-              onPlanCreated={(id) => {
-                open('plans');
-                setNewPlan(id);
+    <ShellProvider value={shell}>
+      <TitleContext value={setPageTitle}>
+        <main className="app">
+          <header className="topbar">
+            <div className="title-line">
+              {inWorkout || pageTitle ? (
+                <h1>{inWorkout ? 'Trening' : pageTitle?.title}</h1>
+              ) : (
+                <OneLineTitle>{tab === 'settings' ? settingsTitle(settings) : TITLES[tab]}</OneLineTitle>
+              )}
+              {!inWorkout && pageTitle?.onRename && (
+                <button className="icon-btn" aria-label="Zmień nazwę" onClick={pageTitle.onRename}>
+                  <PencilIcon />
+                </button>
+              )}
+            </div>
+            <div className="top-actions">
+              {closePage ? (
+                <button className="icon-btn close-page" aria-label="Zamknij" onClick={closePage}>
+                  <CrossIcon />
+                </button>
+              ) : (
+                <button
+                  className="icon-btn"
+                  aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
+                  onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
+                >
+                  {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+                </button>
+              )}
+            </div>
+          </header>
+          {place === 'workout' && !home ? null : inWorkout && summaryId ? (
+            <WorkoutSummary sessionId={summaryId} onClose={() => open('today')} />
+          ) : inWorkout && active ? (
+            <ActiveWorkout session={active} onFinished={setSummaryId} />
+          ) : tab === 'settings' ? (
+            <SettingsScreen
+              page={settings}
+              onPage={setSettings}
+              onReset={() => {
+                open('today');
+                setWiped(true);
               }}
             />
-          </>
-        ) : tab === 'plans' ? (
-          <PlanTab key={plansKey} openPlan={newPlan} />
-        ) : (
-          <ProgressScreen
-            key={progressKey}
-            first={progressFirst}
-            onSetGoal={() => {
-              open('settings');
-              setSettings('goal');
-            }}
-          />
+          ) : tab === 'today' ? (
+            <>
+              {wiped && <WipedWindow onClose={() => setWiped(false)} />}
+              <TrainingScreen
+                onOpenBackup={() => {
+                  open('settings');
+                  setSettings('backup');
+                }}
+                onOpenWorkout={() => open('workout')}
+                onOpenGoal={() => {
+                  open('progress');
+                  setProgressFirst('goal');
+                  window.scrollTo(0, 0);
+                }}
+              />
+            </>
+          ) : tab === 'plans' ? (
+            <PlanTab key={plansKey} />
+          ) : (
+            <ProgressScreen
+              key={progressKey}
+              first={progressFirst}
+              onSetGoal={() => {
+                open('settings');
+                setSettings('goal');
+              }}
+            />
+          )}
+        </main>
+        {/* Not in a workout nor on its summary: only their own buttons there. */}
+        {!inWorkout && !closePage && (
+          <nav className="tabbar" aria-label="Zakładki">
+            {tabButton('plans', <ListIcon />)}
+            {tabButton('progress', <ChartIcon />)}
+            <button
+              className="start-round"
+              aria-label={active ? 'Wróć do treningu' : 'Wybierz trening'}
+              onClick={() =>
+                shell.leave(() => {
+                  if (active) return open('workout');
+                  // Confirmed: what was not saved is gone, also behind the window.
+                  if (unsaved) setPlansKey((k) => k + 1);
+                  setStarting(true);
+                })
+              }
+            >
+              <PlayIcon />
+            </button>
+            {tabButton('today', <HomeIcon />)}
+            {tabButton('settings', <SlidersIcon />, updateMark)}
+          </nav>
         )}
-      </main>
-      {/* Not in a workout nor on its summary: only their own buttons there. */}
-      {!inWorkout && (
-        <nav className="tabbar" aria-label="Zakładki">
-          {tabButton('plans', <ListIcon />)}
-          {tabButton('progress', <ChartIcon />)}
-          <button
-            className="start-round"
-            aria-label={active ? 'Wróć do treningu' : 'Wybierz trening'}
-            onClick={() => (active ? open('workout') : setStarting(true))}
-          >
-            <PlayIcon />
-          </button>
-          {tabButton('today', <HomeIcon />)}
-          {tabButton('settings', <SlidersIcon />, updateMark)}
-        </nav>
-      )}
-      {starting && home && (
-        <StartSheet home={home} onStarted={() => open('workout')} onOpenPlans={() => open('plans')} onClose={() => setStarting(false)} />
-      )}
-      {/* Never during a workout, nor before it is known if one is waiting. */}
-      {home && !inWorkout && updateReady && !updateLater && !onUpdatesPage && <UpdateWindow onLater={() => setUpdateLater(true)} />}
-    </TitleContext>
+        {starting && home && (
+          <StartSheet home={home} onStarted={() => open('workout')} onOpenPlans={() => open('plans')} onClose={() => setStarting(false)} />
+        )}
+        {/* Never during a workout, nor with something not saved, nor before it is known if one is waiting. */}
+        {home && !inWorkout && !unsaved && updateReady && !updateLater && !onUpdatesPage && <UpdateWindow onLater={() => setUpdateLater(true)} />}
+        {shellUi}
+      </TitleContext>
+    </ShellProvider>
   );
 }
 

@@ -27,6 +27,7 @@ src/
     valueChoices.ts numbers offered for the result of a set
     hooks.ts        ticking clock, keep-screen-on
     title.ts        title of a page opened inside a tab
+    shell.tsx       what a page asks of the frame: "not saved yet", the whole screen, a short note
     planOrder.ts    the chosen order of the lists (all plans, tabs of „Archiwum”), remembered on the phone
     theme.ts        light/dark switch
     styles/
@@ -52,7 +53,7 @@ What the UI gets from the core:
   action is right now (`mainAction`) and why another one is not possible (`blocked`). Those are codes;
   their texts are in the screen.
 - **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,
-  `createPlan(name)`, `saveExercise(input)`, `addPhotos(date, photos)`, `exportBackup()`,
+  `createPlan(draft)`, `savePlan(id, draft)`, `saveExercise(input)`, `addPhotos(date, photos)`, `exportBackup()`,
   `resetAllData()`, `checkForUpdates()`… Errors are thrown (or returned) as Polish messages, ready to show.
 - **Helpers** for showing values: `formatNumber`, `formatDuration`, `plural`, `WEEKDAY_NAMES`…
 

@@ -1,14 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { formatNumber, renamePlan, updatePlanItem, type Exercise, type Plan, type PlanEditorData } from '../../../core';
+import { checkPlanName, formatNumber, useNextTarget, type Exercise, type Plan, type PlanItem } from '../../../core';
 import { Dialog, formatRest, MiniStepper, TextField, TrashIcon } from '../../components';
 import { formatSetTargets, formatTarget, planTitle } from '../../format';
-
-export type EditorItem = PlanEditorData['items'][number];
 
 const NB = '\u00a0';
 
 /** "8–12", "30–45 s" */
-export const limits = ({ exercise: e }: Pick<EditorItem, 'exercise'>): string => `${e.lower}–${e.upper}${e.type === 'time' ? `${NB}s` : ''}`;
+export const limits = ({ exercise: e }: { exercise: Exercise }): string => `${e.lower}–${e.upper}${e.type === 'time' ? `${NB}s` : ''}`;
 
 /** "8–12 powt. · skok 2,5 kg"; a line never breaks inside a part. */
 export const limitsAndStep = (e: Exercise): string =>
@@ -17,79 +15,65 @@ export const limitsAndStep = (e: Exercise): string =>
 /** "plan Góra", in the middle of a sentence. */
 const thePlan = (plan: Plan): string => planTitle(plan.name).replace(/^plan/i, 'plan');
 
-const message = (e: unknown): string => (e instanceof Error ? e.message : 'Nie udało się zapisać');
-
-function Failure({ children }: { children: string | null }) {
-  return (
-    children && (
-      <p className="error small" role="alert">
-        {children}
-      </p>
-    )
-  );
-}
-
-export function RenamePlan({ plan, onClose }: { plan: Plan; onClose: () => void }) {
-  const [name, setName] = useState(plan.name);
+/** `name` as it is now, maybe not saved yet; „OK” keeps the new one on the page of the plan. */
+export function RenamePlan({ planId, name: before, onSave, onClose }: { planId: string; name: string; onSave: (name: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(before);
   const [error, setError] = useState<string | null>(null);
   const ready = name.trim() !== '';
 
   async function save() {
     if (!ready) return;
-    try {
-      await renamePlan(plan.id, name);
-      onClose();
-    } catch (e) {
-      setError(message(e));
-    }
+    const taken = await checkPlanName(name, planId);
+    if (taken) setError(taken);
+    else onSave(name.trim());
   }
 
   return (
     // A tap outside does not close it: nothing typed is lost.
     <Dialog label="Nazwa planu" className="window" tapOutside={false} onClose={onClose}>
       <h2>Nazwa planu</h2>
-      <TextField label="Nazwa" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
-      <Failure>{error}</Failure>
+      <TextField label="Nazwa" value={name} invalid={error !== null} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+      {error && (
+        <p className="error small" role="alert">
+          {error}
+        </p>
+      )}
       <div className="row">
         <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
         <button className="btn" disabled={!ready} onClick={() => void save()}>
-          Zapisz
+          OK
         </button>
       </div>
     </Dialog>
   );
 }
 
-/** One exercise of the plan: sets and rest belong to the plan, the limits to the exercise itself. */
+type Values = Pick<PlanItem, 'sets' | 'restSec'>;
+
+/**
+ * One exercise of a plan: sets and rest belong to the plan, the limits to the exercise itself.
+ * „OK” only gives the values back; the whole plan is saved on its page.
+ */
 export function PlanItemWindow({
-  plan,
+  exercise,
   item,
+  onSave,
   onOpenExercise,
   onRemove,
   onClose,
 }: {
-  plan: Plan;
-  item: EditorItem;
-  onOpenExercise: () => void;
-  onRemove: () => void;
+  exercise: Exercise;
+  item: PlanItem;
+  onSave: (values: Values) => void;
+  /** Only in a plan that exists; what was set here goes along, not to be lost. */
+  onOpenExercise?: (values: Values) => void;
+  onRemove?: () => void;
   onClose: () => void;
 }) {
-  const { exercise, target } = item;
-  const [sets, setSets] = useState(item.item.sets);
-  const [restSec, setRestSec] = useState(item.item.restSec);
-  const [error, setError] = useState<string | null>(null);
-  const next = target.load === null ? formatTarget(exercise.type, target) : formatSetTargets(exercise.type, target.load, target.setValues);
-
-  async function saveThen(then: () => void) {
-    try {
-      if (sets !== item.item.sets || restSec !== item.item.restSec) await updatePlanItem(plan.id, item.index, { sets, restSec });
-      then();
-    } catch (e) {
-      setError(message(e));
-    }
-  }
+  const [sets, setSets] = useState(item.sets);
+  const [restSec, setRestSec] = useState(item.restSec);
 
   return (
     <Dialog label={exercise.name} className="window" onClose={onClose}>
@@ -103,36 +87,46 @@ export function PlanItemWindow({
           <span>Przerwa</span>
           <MiniStepper label="Przerwa" value={restSec} step={15} min={0} max={900} format={formatRest} onChange={setRestSec} />
         </div>
-        {/* Leads out of the window, so what was set here is saved first. */}
-        <button onClick={() => void saveThen(onOpenExercise)}>
-          <span className="activity-name">
-            Limity
-            <span className="muted small">{limitsAndStep(exercise)}</span>
-          </span>
-          <span className="chevron" aria-hidden="true">
-            ›
-          </span>
-        </button>
+        {onOpenExercise && (
+          <button onClick={() => onOpenExercise({ sets, restSec })}>
+            <span className="activity-name">
+              Limity
+              <span className="muted small">{limitsAndStep(exercise)}</span>
+            </span>
+            <span className="chevron" aria-hidden="true">
+              ›
+            </span>
+          </button>
+        )}
       </div>
-      <p className="muted small hint">
-        Następny cel: {next}.
-        <br />
-        Limity są wspólne dla wszystkich planów.
-      </p>
-      <Failure>{error}</Failure>
+      {onOpenExercise && <NextTarget exercise={exercise} sets={sets} />}
       <div className="row">
         <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn" onClick={() => void saveThen(onClose)}>
-          Zapisz
+        <button className="btn" onClick={() => onSave({ sets, restSec })}>
+          OK
         </button>
       </div>
-      <button className="btn flat with-icon" onClick={onRemove}>
-        <TrashIcon />
-        Usuń z planu
-      </button>
+      {onRemove && (
+        <button className="btn flat with-icon" onClick={onRemove}>
+          <TrashIcon />
+          Usuń z planu
+        </button>
+      )}
     </Dialog>
+  );
+}
+
+function NextTarget({ exercise, sets }: { exercise: Exercise; sets: number }) {
+  const target = useNextTarget(exercise, sets);
+  return (
+    <p className="muted small hint">
+      Następny cel:{' '}
+      {target && (target.load === null ? formatTarget(exercise.type, target) : formatSetTargets(exercise.type, target.load, target.setValues))}.
+      <br />
+      Limity są wspólne dla wszystkich planów.
+    </p>
   );
 }
 
@@ -151,14 +145,6 @@ function DeleteQuestion({ title, onDelete, onClose, children }: { title: string;
         </button>
       </div>
     </Dialog>
-  );
-}
-
-export function RemoveItem({ plan, item, onRemove, onClose }: { plan: Plan; item: EditorItem; onRemove: () => void; onClose: () => void }) {
-  return (
-    <DeleteQuestion title={`Usunąć ${item.exercise.name} z${NB}planu?`} onDelete={onRemove} onClose={onClose}>
-      Zniknie tylko z{NB}planu {planTitle(plan.name).replace(/^plan\s*/i, '') || plan.name}. Ćwiczenie i{NB}jego historia zostają.
-    </DeleteQuestion>
   );
 }
 

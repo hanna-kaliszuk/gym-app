@@ -14,70 +14,57 @@ import { daysNote, timeNote } from '../../format';
 import { useNow } from '../../hooks';
 import { saveOrder, storedOrder } from '../../planOrder';
 import { SwipeCards } from '../../SwipeCards';
-import { ExerciseForm } from '../exercises/ExerciseForm';
-import { ExercisePage } from '../exercises/ExercisePage';
 import { usePlanImport } from '../ImportPlan';
+import { PlanCreator, type NewPlanStart } from './CreatePlan';
 import { DayPage } from './DayPage';
-import { ExercisePicker } from './ExercisePicker';
 import { PlanEditor } from './PlanEditor';
 import { PlanSort } from './PlanSort';
-import { AddPlan, dayTitle, NewPlan } from './PlanWindows';
+import { AddPlan, dayTitle } from './PlanWindows';
 
 type View =
   | { kind: 'plans' }
   | { kind: 'day'; day: Weekday }
   /** day = the page of a day it was opened from. */
-  | { kind: 'plan'; id: string; day?: Weekday }
-  | { kind: 'pick'; plan: Extract<View, { kind: 'plan' }> }
-  /** back = where Cancel goes; done = where saving goes (defaults to back). */
-  | { kind: 'exercise'; id?: string; planId?: string; back: View; done?: View };
+  | { kind: 'plan'; id: string; day?: Weekday };
 
 /** Plan tab: the week, a day, a plan (spec §4 Plan). The exercise library is in Ustawienia. */
-export function PlanTab({ openPlan }: { /** Starts on the page of this plan. */ openPlan: string | null }) {
-  const [view, setView] = useState<View>(openPlan === null ? { kind: 'plans' } : { kind: 'plan', id: openPlan });
+export function PlanTab() {
+  const [view, setView] = useState<View>({ kind: 'plans' });
+  const [creating, setCreating] = useState<NewPlanStart | null>(null);
   // The card of all plans in view, the same after coming back from a plan.
   const [card, setCard] = useState(0);
 
-  switch (view.kind) {
-    case 'day':
-      return (
+  if (view.kind === 'plan') {
+    return (
+      <PlanEditor
+        key={view.id}
+        planId={view.id}
+        backLabel={view.day === undefined ? 'Plany' : dayTitle(view.day)}
+        onBack={() => setView(view.day === undefined ? { kind: 'plans' } : { kind: 'day', day: view.day })}
+      />
+    );
+  }
+  return (
+    <PlanCreator creating={creating} onClose={() => setCreating(null)}>
+      {view.kind === 'day' ? (
         <DayPage
           key={view.day}
           day={view.day}
           onBack={() => setView({ kind: 'plans' })}
           onOpenPlan={(id) => setView({ kind: 'plan', id, day: view.day })}
+          onNewPlan={() => setCreating({ day: view.day })}
         />
-      );
-    case 'plan':
-      return (
-        <PlanEditor
-          key={view.id}
-          planId={view.id}
-          backLabel={view.day === undefined ? 'Plany' : dayTitle(view.day)}
-          onBack={() => setView(view.day === undefined ? { kind: 'plans' } : { kind: 'day', day: view.day })}
-          onAddExercise={() => setView({ kind: 'pick', plan: view })}
-          onOpenExercise={(id) => setView({ kind: 'exercise', id, back: view })}
+      ) : (
+        <PlanList
+          card={card}
+          onCard={setCard}
+          onOpen={(id) => setView({ kind: 'plan', id })}
+          onOpenDay={(day) => setView({ kind: 'day', day })}
+          onNew={() => setCreating({})}
         />
-      );
-    case 'pick':
-      return (
-        <ExercisePicker
-          planId={view.plan.id}
-          onBack={() => setView(view.plan)}
-          onNew={() => setView({ kind: 'exercise', planId: view.plan.id, back: view, done: view.plan })}
-        />
-      );
-    case 'exercise':
-      return <ExerciseView view={view} setView={setView} />;
-    default:
-      return <PlanList card={card} onCard={setCard} onOpen={(id) => setView({ kind: 'plan', id })} onOpenDay={(day) => setView({ kind: 'day', day })} />;
-  }
-}
-
-function ExerciseView({ view, setView }: { view: Extract<View, { kind: 'exercise' }>; setView: (v: View) => void }) {
-  const back = () => setView(view.back);
-  if (view.id) return <ExercisePage exerciseId={view.id} onBack={back} />;
-  return <ExerciseForm {...(view.planId ? { presetPlanId: view.planId } : {})} onDone={() => setView(view.done ?? view.back)} onCancel={back} />;
+      )}
+    </PlanCreator>
+  );
 }
 
 /** The week, Monday to Sunday, with the plan of each day; under it every plan there is. */
@@ -86,13 +73,15 @@ function PlanList({
   onCard,
   onOpen,
   onOpenDay,
+  onNew,
 }: {
   card: number;
   onCard: (card: number) => void;
   onOpen: (id: string) => void;
   onOpenDay: (day: Weekday) => void;
+  onNew: () => void;
 }) {
-  const [open, setOpen] = useState<'add' | 'new' | null>(null);
+  const [open, setOpen] = useState(false);
   const file = usePlanImport();
   const [chosen, setChosen] = useState(() => storedOrder('plan-order', 'days'));
   const data = useWeekPlans(dateKey(new Date(useNow(30_000))));
@@ -101,7 +90,7 @@ function PlanList({
   // One or two plans need no order of their own.
   const canSort = plans.length > 2;
   const order = canSort ? chosen : 'days';
-  const close = () => setOpen(null);
+  const close = () => setOpen(false);
 
   function choose(next: PlanOrder) {
     setChosen(next);
@@ -133,7 +122,7 @@ function PlanList({
         <h2>Wszystkie plany</h2>
         {canSort && <PlanSort label="Kolejność planów" value={order} onChange={choose} orders={PLAN_ORDERS} />}
         {plans.length > 0 && (
-          <button className="icon-btn" aria-label="Dodaj plan" onClick={() => setOpen('add')}>
+          <button className="icon-btn" aria-label="Dodaj plan" onClick={() => setOpen(true)}>
             <span>
               <PlusIcon />
             </span>
@@ -141,7 +130,7 @@ function PlanList({
         )}
       </div>
       {plans.length === 0 ? (
-        <button className="add-flat" onClick={() => setOpen('add')}>
+        <button className="add-flat" onClick={() => setOpen(true)}>
           Dodaj plan
           <span className="row-plus">
             <PlusIcon />
@@ -167,8 +156,16 @@ function PlanList({
         />
       )}
 
-      {open === 'add' && <AddPlan onNew={() => setOpen('new')} onFile={fromFile} onClose={close} />}
-      {open === 'new' && <NewPlan onCreated={onOpen} onClose={close} />}
+      {open && (
+        <AddPlan
+          onNew={() => {
+            close();
+            onNew();
+          }}
+          onFile={fromFile}
+          onClose={close}
+        />
+      )}
       {file.ui}
     </div>
   );

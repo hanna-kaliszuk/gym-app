@@ -25,24 +25,28 @@ const startLimits = (type: ExerciseType): [string, string] => (type === 'time' ?
 
 /** A new exercise; it can be added to any plans right away (spec §4). An existing one has its own page (ExercisePage). */
 export function ExerciseForm({
-  presetPlanId,
+  name: firstName = '',
+  forPlan = false,
   backLabel,
   onDone,
   onCancel,
 }: {
-  presetPlanId?: string;
+  /** Typed in already, in the search. */
+  name?: string;
+  /** Opened while choosing exercises for a plan: it goes to that one, so there is no list of plans. */
+  forPlan?: boolean;
   backLabel?: string;
-  onDone: () => void;
+  onDone: (id: string) => void;
   onCancel: () => void;
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(firstName);
   const [type, setType] = useState<ExerciseType>('weight');
   const [unilateral, setUnilateral] = useState(false);
   const [lower, setLower] = useState(startLimits('weight')[0]);
   const [upper, setUpper] = useState(startLimits('weight')[1]);
   const [increment, setIncrement] = useState('2,5');
   const [startLoad, setStartLoad] = useState('');
-  const [planIds, setPlanIds] = useState<string[]>(presetPlanId ? [presetPlanId] : []);
+  const [planIds, setPlanIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -76,9 +80,9 @@ export function ExerciseForm({
       ...(startLoad.trim() === '' ? {} : { startLoad: parseNumber(startLoad) ?? NaN }),
     };
     try {
-      const { errors: errs } = await saveExercise(input, { addToPlanIds: planIds });
+      const { id, errors: errs } = await saveExercise(input, { addToPlanIds: planIds });
       setErrors(errs);
-      if (Object.keys(errs).length === 0) return onDone();
+      if (id) return onDone(id);
     } catch (e) {
       setFailure(e instanceof Error ? e.message : 'Nie udało się zapisać');
     }
@@ -140,7 +144,7 @@ export function ExerciseForm({
       </div>
       {errorsOf('lower', 'upper', 'increment', 'startLoad')}
 
-      {plans.length > 0 && (
+      {!forPlan && plans.length > 0 && (
         <>
           <h2 className="list-title">Dodaj do planów</h2>
           <ul className="list surface-list">

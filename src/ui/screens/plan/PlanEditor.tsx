@@ -1,75 +1,205 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { archivePlan, deletePlan, movePlanItem, removePlanItem, usePlanEditor } from '../../../core';
-import { BackLink, BoxIcon, formatRest, OrderIcon, PlusIcon, TrashIcon } from '../../components';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  archivePlan,
+  deletePlan,
+  draftChanged,
+  draftOf,
+  savePlan,
+  usableItems,
+  useExerciseLibrary,
+  usePlanEditor,
+  withChange,
+  withExercise,
+  withMoved,
+  withoutExercise,
+  type Exercise,
+  type Plan,
+  type PlanDraft,
+  type PlanTime,
+} from '../../../core';
+import { BackLink, BoxIcon, PlusIcon, TrashIcon } from '../../components';
 import { formatWeekdays, planTitle } from '../../format';
+import { useShell, useUnsaved } from '../../shell';
 import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { useTitle } from '../../title';
+import { ExerciseForm } from '../exercises/ExerciseForm';
+import { ExercisePage } from '../exercises/ExercisePage';
+import { ExercisePicker } from './ExercisePicker';
 import { OrderList } from './OrderList';
 import { PlanDaysWindow } from './PlanDaysWindow';
-import { ArchivePlan, DeletePlan, limits, PlanItemWindow, RemoveItem, RenamePlan, type EditorItem } from './PlanEditWindows';
+import { ArchivePlan, DeletePlan, PlanItemWindow, RenamePlan } from './PlanEditWindows';
+import { Arrow, ItemName, OrderButton, planRows } from './PlanItems';
 
-type OpenWindow = { kind: 'name' | 'days' | 'delete' | 'archive' } | { kind: 'item' | 'remove'; item: EditorItem };
+type Items = PlanDraft['items'];
+/** A page opened from the plan; what was changed in the plan waits for the way back. */
+type Inside = { kind: 'pick' } | { kind: 'new' } | { kind: 'exercise'; id: string };
 
-/** The page of one plan: its days and exercises. The name is the title of the screen. */
+/** One plan. Every change waits here for „Zapisz zmiany”, which saves them all at once. */
 export function PlanEditor({
   planId,
   backLabel,
   onBack,
-  onAddExercise,
-  onOpenExercise,
 }: {
   planId: string;
   /** Where „back” leads. */
   backLabel: string;
   onBack: () => void;
-  onAddExercise: () => void;
-  onOpenExercise: (id: string) => void;
 }) {
   const data = usePlanEditor(planId);
+  const library = useExerciseLibrary()?.exercises;
+  // null = as saved.
+  const [draft, setDraft] = useState<PlanDraft | null>(null);
+  const [inside, setInside] = useState<Inside | null>(null);
+  const exercises = useMemo(() => library?.filter((e) => !e.archived), [library]);
+  const plan = data?.plan;
+
+  const saved = useMemo(() => plan && exercises && { ...draftOf(plan), items: usableItems(plan.items, exercises) }, [plan, exercises]);
+  const now = useMemo(
+    () => (draft && exercises ? { ...draft, items: usableItems(draft.items, exercises) } : saved),
+    [draft, exercises, saved],
+  );
+  const changed = !!draft && !!now && !!saved && draftChanged(now, saved);
+  // Saved, or put back as it was: the page follows the saved plan again.
+  useEffect(() => {
+    if (draft && saved && !changed) setDraft(null);
+  }, [draft, saved, changed]);
+  useUnsaved(changed ? `Zmiany w\u00a0planie „${saved.name}” przepadną.` : null);
+
+  if (data === undefined || !exercises) return null;
+  if (data === null || !now || !saved) return <BackLink onClick={onBack} label={backLabel} />;
+
+  const change = (next: Partial<PlanDraft>) => setDraft((d) => ({ ...(d ?? saved), ...next }));
+  const setItems = (next: (items: Items) => Items) => setDraft((d) => ({ ...(d ?? saved), items: next(usableItems((d ?? saved).items, exercises)) }));
+  const toPlan = () => setInside(null);
+
+  switch (inside?.kind) {
+    case 'exercise':
+      return <ExercisePage exerciseId={inside.id} onBack={toPlan} />;
+    case 'new':
+      return (
+        <ExerciseForm
+          forPlan
+          onDone={(id) => {
+            setItems((items) => withExercise(items, id));
+            toPlan();
+          }}
+          onCancel={() => setInside({ kind: 'pick' })}
+        />
+      );
+    case 'pick':
+      return (
+        <ExercisePicker
+          planName={now.name}
+          exercises={exercises}
+          chosen={now.items.map((i) => i.exerciseId)}
+          onPick={(id) => {
+            setItems((items) => withExercise(items, id));
+            toPlan();
+          }}
+          onNew={() => setInside({ kind: 'new' })}
+          onBack={toPlan}
+        />
+      );
+    default:
+      return (
+        <PlanPage
+          plan={data.plan}
+          time={data.time}
+          locked={data.locked}
+          draft={now}
+          changed={changed}
+          exercises={exercises}
+          backLabel={backLabel}
+          onBack={onBack}
+          onChange={change}
+          onItems={setItems}
+          onOpen={setInside}
+        />
+      );
+  }
+}
+
+type OpenWindow = 'name' | 'days' | 'delete' | 'archive' | { item: string };
+
+/** Its days and exercises. The name is the title of the screen. */
+function PlanPage({
+  plan,
+  time,
+  locked,
+  draft,
+  changed,
+  exercises,
+  backLabel,
+  onBack,
+  onChange,
+  onItems,
+  onOpen,
+}: {
+  /** As saved. */
+  plan: Plan;
+  time: PlanTime;
+  /** In a workout now: the order cannot change. */
+  locked: boolean;
+  /** As shown. */
+  draft: PlanDraft;
+  changed: boolean;
+  exercises: Exercise[];
+  backLabel: string;
+  onBack: () => void;
+  onChange: (change: Partial<PlanDraft>) => void;
+  onItems: (change: (items: Items) => Items) => void;
+  onOpen: (page: Inside) => void;
+}) {
   const [open, setOpen] = useState<OpenWindow | null>(null);
   const [ordering, setOrdering] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { leaving, leave, error: notRemoved } = useLeavingRow();
+  const { leaving, leave } = useLeavingRow();
+  const shell = useShell();
   useTitle(
-    data ? planTitle(data.plan.name) : null,
-    useCallback(() => setOpen({ kind: 'name' }), []),
+    planTitle(draft.name),
+    useCallback(() => setOpen('name'), []),
   );
   useLayoutEffect(() => window.scrollTo(0, 0), []);
-  const items = data?.items;
-  const rows = useMemo(() => items?.map((item) => ({ key: item.exercise.id, name: item.exercise.name, item })) ?? [], [items]);
-
-  if (data === undefined) return null;
-  if (data === null || !items) return <BackLink onClick={onBack} label={backLabel} />;
-  const { plan, locked } = data;
+  const rows = useMemo(() => planRows(draft.items, exercises), [draft.items, exercises]);
+  const opened = typeof open === 'object' ? rows.find((r) => r.key === open?.item) : undefined;
   const canOrder = ordering && !locked;
   const close = () => setOpen(null);
+  const addExercise = () => onOpen({ kind: 'pick' });
 
   /** Says if it worked; if not, why. */
-  async function run(action: Promise<void>): Promise<boolean> {
+  async function run(action: () => Promise<void>): Promise<boolean> {
     setError(null);
+    setSaving(true); // a double tap must not do it twice
     try {
-      await action;
+      await action();
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nie udało się. Spróbuj jeszcze raz.');
       return false;
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function leavePage(action: Promise<void>) {
+  async function save() {
+    if (await run(() => savePlan(plan.id, draft))) shell.say('Zmiany zapisane');
+  }
+
+  async function leavePage(action: () => Promise<void>) {
     close();
     if (await run(action)) onBack();
   }
 
   return (
     <>
-      <BackLink onClick={onBack} label={backLabel} />
+      <BackLink onClick={() => shell.leave(onBack)} label={backLabel} />
       <div className="plan-page">
         <ul className="list surface-list">
           <li className="tap-row">
-            <button onClick={() => setOpen({ kind: 'days' })}>
+            <button onClick={() => setOpen('days')}>
               <span className="activity-name">Dni treningowe</span>
-              <span className="activity-time">{formatWeekdays(plan.weekdays)}</span>
+              <span className="activity-time">{formatWeekdays(draft.weekdays)}</span>
               <Arrow />
             </button>
           </li>
@@ -77,43 +207,38 @@ export function PlanEditor({
 
         <div className="today-head all-head">
           <h2>Ćwiczenia</h2>
-          {canOrder ? (
-            <button className="done-btn" onClick={() => setOrdering(false)}>
-              <span>Gotowe</span>
+          {(canOrder || rows.length > 1) && <OrderButton ordering={canOrder} disabled={locked} onChange={setOrdering} />}
+          {!canOrder && rows.length > 0 && (
+            <button className="icon-btn" aria-label="Dodaj ćwiczenie" onClick={addExercise}>
+              <span>
+                <PlusIcon />
+              </span>
             </button>
-          ) : (
-            items.length > 0 && (
-              <>
-                {items.length > 1 && (
-                  <button className="icon-btn sort" aria-label="Zmień kolejność" disabled={locked} onClick={() => setOrdering(true)}>
-                    <OrderIcon />
-                  </button>
-                )}
-                <button className="icon-btn" aria-label="Dodaj ćwiczenie" onClick={onAddExercise}>
-                  <span>
-                    <PlusIcon />
-                  </span>
-                </button>
-              </>
-            )
           )}
         </div>
-        {items.length === 0 ? (
-          // The one thing to do on the page of a new plan.
-          <button className="btn action with-icon" onClick={onAddExercise}>
+        {rows.length === 0 ? (
+          // The one thing to do here, unless something waits to be saved.
+          <button className={`btn ${changed ? 'raised' : 'action'} with-icon`} onClick={addExercise}>
             <PlusIcon />
             Dodaj ćwiczenie
           </button>
         ) : canOrder ? (
-          <OrderList rows={rows} onMove={(from, to) => run(movePlanItem(plan.id, from, to))}>
-            {({ item }, position) => <ItemName item={item} position={position} />}
+          <OrderList
+            rows={rows}
+            onMove={async (from, to) => {
+              onItems((items) => withMoved(items, from, to));
+              return true;
+            }}
+          >
+            {(row, position) => <ItemName {...row} position={position} />}
           </OrderList>
         ) : (
           <ul className="list surface-list">
-            {items.map((item, i) => (
-              <SwipeRow key={item.exercise.id} leaving={item.exercise.id === leaving} onDelete={() => setOpen({ kind: 'remove', item })}>
-                <button onClick={() => setOpen({ kind: 'item', item })}>
-                  <ItemName item={item} position={i} />
+            {rows.map((row, i) => (
+              // Does not ask: nothing is gone before „Zapisz zmiany”.
+              <SwipeRow key={row.key} leaving={row.key === leaving} onDelete={() => remove(row.key)}>
+                <button onClick={() => setOpen({ item: row.key })}>
+                  <ItemName {...row} position={i} />
                   <Arrow />
                 </button>
               </SwipeRow>
@@ -121,77 +246,81 @@ export function PlanEditor({
           </ul>
         )}
         {locked && <p className="muted page-note">Ten plan jest w trakcie treningu. Kolejność zmienisz po jego zakończeniu.</p>}
-        {error && (
-          <p className="error small page-message" role="alert">
-            {error}
-          </p>
-        )}
-        {notRemoved}
 
-        {!locked && !canOrder && (
+        {!canOrder && (changed || !locked) && (
           <div className="plan-end">
-            <button className="btn flat with-icon" onClick={() => setOpen({ kind: 'delete' })}>
-              <TrashIcon />
-              Usuń plan
-            </button>
-            <button className="btn flat with-icon" onClick={() => setOpen({ kind: 'archive' })}>
-              <BoxIcon />
-              Archiwizuj
-            </button>
+            {error && (
+              <p className="error small" role="alert">
+                {error}
+              </p>
+            )}
+            {changed ? (
+              <button className="btn action" disabled={saving} onClick={() => void save()}>
+                Zapisz zmiany
+              </button>
+            ) : (
+              <>
+                <button className="btn flat with-icon" onClick={() => setOpen('delete')}>
+                  <TrashIcon />
+                  Usuń plan
+                </button>
+                <button className="btn flat with-icon" onClick={() => setOpen('archive')}>
+                  <BoxIcon />
+                  Archiwizuj
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
 
-      {open?.kind === 'name' && <RenamePlan plan={plan} onClose={close} />}
-      {open?.kind === 'days' && <PlanDaysWindow plan={plan} time={data.time} onClose={close} />}
-      {open?.kind === 'item' && (
-        <PlanItemWindow
-          plan={plan}
-          item={open.item}
-          onOpenExercise={() => onOpenExercise(open.item.exercise.id)}
-          onRemove={() => setOpen({ kind: 'remove', item: open.item })}
-          onClose={close}
-        />
-      )}
-      {open?.kind === 'remove' && (
-        <RemoveItem
-          plan={plan}
-          item={open.item}
-          onRemove={() => {
+      {open === 'name' && (
+        <RenamePlan
+          planId={plan.id}
+          name={draft.name}
+          onSave={(name) => {
+            onChange({ name });
             close();
-            leave(open.item.exercise.id, () => removePlanItem(plan.id, open.item.index), 'Nie udało się usunąć. Spróbuj jeszcze raz.');
           }}
           onClose={close}
         />
       )}
-      {open?.kind === 'delete' && <DeletePlan plan={plan} onDelete={() => void leavePage(deletePlan(plan.id))} onClose={close} />}
-      {open?.kind === 'archive' && <ArchivePlan plan={plan} onArchive={() => void leavePage(archivePlan(plan.id))} onClose={close} />}
+      {open === 'days' && (
+        <PlanDaysWindow
+          weekdays={draft.weekdays}
+          time={time}
+          onSave={(weekdays) => {
+            onChange({ weekdays });
+            close();
+          }}
+          onClose={close}
+        />
+      )}
+      {opened && (
+        <PlanItemWindow
+          exercise={opened.exercise}
+          item={opened.item}
+          onSave={(values) => {
+            onItems((items) => withChange(items, opened.key, values));
+            close();
+          }}
+          onOpenExercise={(values) => {
+            onItems((items) => withChange(items, opened.key, values));
+            onOpen({ kind: 'exercise', id: opened.key });
+          }}
+          onRemove={() => {
+            close();
+            remove(opened.key);
+          }}
+          onClose={close}
+        />
+      )}
+      {open === 'delete' && <DeletePlan plan={plan} onDelete={() => void leavePage(() => deletePlan(plan.id))} onClose={close} />}
+      {open === 'archive' && <ArchivePlan plan={plan} onArchive={() => void leavePage(() => archivePlan(plan.id))} onClose={close} />}
     </>
   );
-}
 
-/** Number, name and what is planned: "3 × 8–12 · przerwa 2:00". */
-function ItemName({ item, position }: { item: EditorItem; position: number }) {
-  return (
-    <>
-      <span className="item-no">{position + 1}</span>
-      <span className="activity-name">
-        {item.exercise.name}
-        <span className="muted small">
-          <span>
-            {item.item.sets} × {limits(item)}
-          </span>{' '}
-          · <span>przerwa {formatRest(item.item.restSec)}</span>
-        </span>
-      </span>
-    </>
-  );
-}
-
-function Arrow() {
-  return (
-    <span className="chevron" aria-hidden="true">
-      ›
-    </span>
-  );
+  function remove(id: string) {
+    leave(id, async () => onItems((items) => withoutExercise(items, id)));
+  }
 }

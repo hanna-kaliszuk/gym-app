@@ -3861,7 +3861,7 @@ button.progress-card:active,
   white-space: nowrap;
 }
 
-.plan-page > .btn.action {
+.plan-page > .btn {
   margin-top: 6px;
 }
 
@@ -3871,6 +3871,194 @@ button.progress-card:active,
   gap: 12px;
   margin-top: auto;
   padding: 24px 0 18px;
+}
+
+.plan-end .error {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+}
+
+.plan-end > .btn.action {
+  margin: 0;
+}
+
+/* A new plan: the whole screen, its button always in view (see .summary-end). */
+.app:has(> .create-plan) {
+  padding-bottom: 0;
+}
+
+.create-plan .back-row {
+  min-height: var(--tap-min);
+}
+
+.create-plan .back-row .sort {
+  margin-right: 4px;
+  color: var(--muted);
+}
+
+.create-plan .back-row .sort svg {
+  width: 21px;
+  height: 21px;
+}
+
+.create-plan .find-row {
+  margin-top: 0;
+}
+
+.create-plan .summary-end .btn {
+  margin: 0;
+}
+
+.create-plan .summary-end .error {
+  margin: 0 0 12px;
+  text-align: center;
+}
+
+/* The cross of a page that takes the whole screen: raised, it is the way out. */
+.topbar .icon-btn.close-page {
+  width: 44px;
+  height: 44px;
+  margin-right: 0;
+  background: var(--surface-button);
+  box-shadow: var(--shadow-raised);
+  color: var(--text);
+}
+
+/* Exercises to choose for a plan: only names. */
+.pick-list {
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  list-style: none;
+}
+
+.pick-list li + li {
+  border-top: 1.5px solid var(--line);
+}
+
+.pick-list button {
+  display: flex;
+  width: 100%;
+  height: 54px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 1.0625rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* All rows are as high: a long name ends with dots. */
+.pick-name {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[aria-pressed='true'] > .pick-name {
+  font-weight: 600;
+}
+
+.pick-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--surface-border);
+  border-radius: 50%;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+[aria-pressed='true'] > .pick-mark {
+  border: 0;
+  background: var(--action);
+  color: var(--primary-text);
+}
+
+.pick-nothing {
+  padding: 24px 20px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pick-nothing h2 {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.pick-nothing p {
+  margin: 0 0 18px;
+  line-height: 1.45;
+}
+
+.pick-nothing .btn {
+  margin: 0;
+}
+
+/* What has just been done, over the bar; goes away by itself. */
+.note {
+  position: fixed;
+  z-index: 5;
+  right: 16px;
+  bottom: calc(var(--tab-bottom) + var(--tab-h) + 12px);
+  left: 16px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.note span {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 0 12px;
+  border-radius: 22px;
+  background: var(--text);
+  box-shadow: var(--shadow-float);
+  color: var(--bg);
+  font-weight: 600;
+  animation: note-in 0.2s ease-out;
+}
+
+.note svg {
+  width: 20px;
+  height: 20px;
+  color: var(--note-tick);
+}
+
+/* On the page of a plan above its buttons too. */
+.app:has(> .plan-page) ~ .note {
+  bottom: calc(var(--tab-bottom) + var(--tab-h) + 100px);
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note span {
+    animation: none;
+  }
 }
 
 /* Rare things: flat, so that they do not compete with what is raised. */
@@ -6396,7 +6584,8 @@ button.progress-card {
 }
 
 /* The edge inside the field, which stays in line with the texts. */
-.goal-field input[aria-invalid] {
+.goal-field input[aria-invalid],
+.window > .dialog-body > .well-field input[aria-invalid] {
   outline: 0;
   box-shadow: inset 0 0 0 2px var(--danger);
 }

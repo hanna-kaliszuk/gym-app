@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addPlanToDay, createPlan, WEEKDAY_NAMES, type Plan, type Weekday } from '../../../core';
+import { addPlanToDay, checkPlanName, WEEKDAY_NAMES, type Plan, type PlanDraft, type Weekday } from '../../../core';
 import { CrossIcon, Dialog, FileIcon, PencilIcon, PlusIcon, WeekdayChips, TextField } from '../../components';
 import { formatWeekdays } from '../../format';
 
@@ -116,24 +116,26 @@ export function PickPlan({
   );
 }
 
-/** Name and days of a new plan; `day` = the day it was opened from. */
-export function NewPlan({ day, onCreated, onClose }: { day?: Weekday; onCreated: (id: string) => void; onClose: () => void }) {
-  const [name, setName] = useState('');
-  const [weekdays, setWeekdays] = useState<Weekday[]>(day === undefined ? [] : [day]);
+/** Name and days of a new plan; they stay in `draft`, nothing is saved here. */
+export function NewPlan({
+  draft: { name, weekdays },
+  onChange,
+  onNext,
+  onClose,
+}: {
+  draft: Pick<PlanDraft, 'name' | 'weekdays'>;
+  onChange: (change: Partial<PlanDraft>) => void;
+  onNext: () => void;
+  onClose: () => void;
+}) {
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const ready = name.trim() !== '' && !saving;
+  const ready = name.trim() !== '';
 
-  async function save() {
+  async function next() {
     if (!ready) return;
-    setSaving(true);
-    setError(null);
-    try {
-      onCreated((await createPlan({ name, weekdays, items: [] })).id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
-      setSaving(false);
-    }
+    const taken = await checkPlanName(name);
+    setError(taken);
+    if (!taken) onNext();
   }
 
   return (
@@ -144,26 +146,30 @@ export function NewPlan({ day, onCreated, onClose }: { day?: Weekday; onCreated:
         label="Nazwa"
         placeholder="np. Góra"
         value={name}
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && void save()}
+        invalid={error !== null}
+        onChange={(e) => {
+          setError(null);
+          onChange({ name: e.target.value });
+        }}
+        onKeyDown={(e) => e.key === 'Enter' && void next()}
       />
-      <h3>Dni</h3>
-      <WeekdayChips value={weekdays} onChange={setWeekdays} />
-      {/* Its place is kept, so that the window does not jump. */}
-      <p className="muted small hint" style={weekdays.length > 0 ? { visibility: 'hidden' } : undefined}>
-        Bez dnia będzie tylko na liście planów.
-      </p>
       {error && (
         <p className="error small hint" role="alert">
           {error}
         </p>
       )}
+      <h3>Dni</h3>
+      <WeekdayChips value={weekdays} onChange={(days) => onChange({ weekdays: days })} />
+      {/* Its place is kept, so that the window does not jump. */}
+      <p className="muted small hint" style={weekdays.length > 0 ? { visibility: 'hidden' } : undefined}>
+        Bez dnia będzie tylko na liście planów.
+      </p>
       <div className="row">
         <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn" disabled={!ready} onClick={() => void save()}>
-          Utwórz
+        <button className="btn" disabled={!ready} onClick={() => void next()}>
+          Dalej
         </button>
       </div>
     </Dialog>
