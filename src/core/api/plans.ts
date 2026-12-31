@@ -90,8 +90,8 @@ export function usePlanEditor(planId: string): PlanEditorData | null | undefined
   }, [planId]);
 }
 
-/** Creates a plan (unique name). Throws with a Polish message. */
-export const createPlan = (name: string) => p.createPlan(db, name);
+/** Creates a plan (unique name) with its days, all at once. Throws with a Polish message. */
+export const createPlan = (name: string, weekdays: Weekday[] = []) => p.createPlan(db, name, weekdays);
 export const renamePlan = (planId: string, name: string) => p.renamePlan(db, planId, name);
 /** The workouts and exercises stay. */
 export const deletePlan = (planId: string) => p.deletePlan(db, planId);

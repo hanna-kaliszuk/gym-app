@@ -170,6 +170,9 @@ describe('plans', () => {
     const a = await createPlan(db, 'Push');
     await expect(createPlan(db, 'push')).rejects.toThrow(/już istnieje/);
     await expect(createPlan(db, ' ')).rejects.toThrow(/Podaj nazwę/);
+    await expect(createPlan(db, 'PUSH', [1])).rejects.toThrow(/już istnieje/);
+    expect(await db.plans.count()).toBe(1); // refused = nothing saved, not even without its days
+    expect((await createPlan(db, 'Pull', [4, 0, 4])).weekdays).toEqual([0, 4]);
     await renamePlan(db, a.id, 'Push day');
     expect((await db.plans.get(a.id))!.name).toBe('Push day');
     await renamePlan(db, a.id, 'push DAY'); // same plan, different case

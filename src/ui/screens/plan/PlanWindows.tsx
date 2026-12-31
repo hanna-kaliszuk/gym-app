@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { createPlan, setPlanWeekdays, WEEKDAY_NAMES, type Plan, type Weekday } from '../../../core';
 import { CrossIcon, Dialog, FileIcon, PencilIcon, PlusIcon, WeekdayChips, TextField } from '../../components';
 import { formatWeekdays } from '../../format';
@@ -122,8 +122,6 @@ export function NewPlan({ day, onCreated, onClose }: { day?: Weekday; onCreated:
   const [weekdays, setWeekdays] = useState<Weekday[]>(day === undefined ? [] : [day]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // Created, but its days were not saved: trying again must not create it twice.
-  const created = useRef<Plan | null>(null);
   const ready = name.trim() !== '' && !saving;
 
   async function save() {
@@ -131,9 +129,7 @@ export function NewPlan({ day, onCreated, onClose }: { day?: Weekday; onCreated:
     setSaving(true);
     setError(null);
     try {
-      created.current ??= await createPlan(name);
-      if (weekdays.length > 0) await setPlanWeekdays(created.current.id, weekdays);
-      onCreated(created.current.id);
+      onCreated((await createPlan(name, weekdays)).id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
       setSaving(false);
