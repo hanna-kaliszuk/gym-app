@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.8',
+    date: '2026-12-31',
+    changes: [
+      'A new look of the summary after a workout: the time and the number of sets, the new records with their results, and all exercises on one screen.',
+      'On the summary a tap on an exercise opens its sets, the same as in „Historia treningu”: they can be corrected and new ones added, also to an exercise that was left out.',
+      '„Dziś” shows the time of a plan only after its first finished workout.',
+    ],
+  },
+  {
     version: '2026-12-31.7',
     date: '2026-12-31',
     changes: ['Saving a set: the chosen number is only orange, without a line under it.'],
