@@ -1,5 +1,6 @@
 import type { Exercise, ExerciseType, Session, SetLog } from '../db/types';
 import { dateKey, monthsBefore, startOfDay } from './dates';
+import { byName } from './names';
 import { roundLoad } from './numbers';
 import type { ChartMetric } from './records';
 
@@ -144,7 +145,7 @@ export function chartExercises<E extends Used>(exercises: E[], sets: OfSet[], se
       const own = [...(done.get(exercise.id) ?? [])];
       return { exercise, workouts: own.length, lastAt: Math.max(0, ...own.map((id) => startOf.get(id)!)) };
     })
-    .sort((a, b) => b.workouts - a.workouts || b.lastAt - a.lastAt || a.exercise.name.localeCompare(b.exercise.name, 'pl'))
+    .sort((a, b) => b.workouts - a.workouts || b.lastAt - a.lastAt || byName(a.exercise, b.exercise))
     .map(({ exercise, workouts }) => ({ exercise, workouts }));
 }
 

@@ -97,7 +97,7 @@ export async function plansWith(db: GymDB, exerciseId: string): Promise<{ inPlan
 
 /** The exercises in use, by name: without the archived ones. */
 export async function activeExercises(db: GymDB): Promise<Exercise[]> {
-  return (await db.exercises.toArray()).filter((e) => !e.archived).sort((a, b) => a.name.localeCompare(b.name));
+  return (await db.exercises.toArray()).filter((e) => !e.archived).sort(byName);
 }
 
 /** Archives an exercise: hidden from the library and removed from plans; its history stays. */
@@ -266,7 +266,7 @@ export async function addPlanItem(
 export async function activeActivities(db: GymDB): Promise<Activity[]> {
   return (await db.activities.toArray())
     .filter((a) => !a.archived)
-    .sort((a, b) => (a.weekdays[0] ?? 9) - (b.weekdays[0] ?? 9) || a.name.localeCompare(b.name));
+    .sort((a, b) => (a.weekdays[0] ?? 9) - (b.weekdays[0] ?? 9) || byName(a, b));
 }
 
 export interface ActivityInput {

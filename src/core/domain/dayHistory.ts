@@ -1,5 +1,6 @@
 import type { Activity, ActivityCheck, Session, SetLog } from '../db/types';
 import { dateKey } from './dates';
+import { byName } from './names';
 import { activeMs } from './pauses';
 
 export interface DayWorkout {
@@ -55,7 +56,7 @@ export function dayHistory(
     }),
     otherActivities: activities
       .filter((a) => !a.archived && !tickedIds.has(a.id))
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort(byName)
       .map(shown),
   };
 }

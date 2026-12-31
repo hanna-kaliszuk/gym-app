@@ -62,7 +62,7 @@ export function buildDayPlans(day: Weekday, plans: Plan[], sessions: Session[], 
   return {
     plans: plansOn(plans, day).map((plan) => ({ plan, time: planTime(plan.id, sessions) })),
     otherPlans: plansByDay(plans).filter((plan) => !plan.weekdays.includes(day)),
-    activities: activities.filter((a) => a.weekdays.includes(day)).sort((a, b) => a.name.localeCompare(b.name, 'pl')),
+    activities: activities.filter((a) => a.weekdays.includes(day)).sort(byName),
     otherActivities: activities.filter((a) => !a.weekdays.includes(day)),
   };
 }

@@ -11,7 +11,11 @@ export interface QueueTurn<P> {
   weekday: Weekday;
 }
 
-/** All turns of a week, Monday → Sunday: the cycle the queue goes through. */
+/**
+ * All turns of a week, Monday → Sunday: the cycle the queue goes through. The name decides only
+ * between plans of one day made at the same moment (imported together). On purpose not `byName`:
+ * another order here could change which workout is next.
+ */
 export function queueCycle<P extends QueuePlan>(plans: P[]): QueueTurn<P>[] {
   return plans
     .flatMap((plan) => plan.weekdays.map((weekday) => ({ plan, weekday })))
