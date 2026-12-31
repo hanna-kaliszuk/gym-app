@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { checkPlanName, formatNumber, useNextTarget, type Exercise, type Plan, type PlanItem } from '../../../core';
+import { checkPlanName, formatNumber, REST_LIMITS, SETS_LIMITS, useNextTarget, type Exercise, type Plan, type PlanItem } from '../../../core';
 import { Dialog, formatRest, MiniStepper, TextField, TrashIcon } from '../../components';
 import { formatSetTargets, formatTarget, planTitle } from '../../format';
 
@@ -81,11 +81,11 @@ export function PlanItemWindow({
       <div className="set-rows">
         <div>
           <span>Serie</span>
-          <MiniStepper label="Serie" value={sets} step={1} min={1} max={20} onChange={setSets} />
+          <MiniStepper label="Serie" value={sets} {...SETS_LIMITS} onChange={setSets} />
         </div>
         <div>
           <span>Przerwa</span>
-          <MiniStepper label="Przerwa" value={restSec} step={15} min={0} max={900} format={formatRest} onChange={setRestSec} />
+          <MiniStepper label="Przerwa" value={restSec} {...REST_LIMITS} format={formatRest} onChange={setRestSec} />
         </div>
         {onOpenExercise && (
           <button onClick={() => onOpenExercise({ sets, restSec })}>

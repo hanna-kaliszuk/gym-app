@@ -75,6 +75,8 @@ export {
 export { newExerciseValues } from './domain/newExercise';
 // A plan not saved yet
 export {
+  SETS_LIMITS,
+  REST_LIMITS,
   draftOf,
   draftChanged,
   sortedDays,

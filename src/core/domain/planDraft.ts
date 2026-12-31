@@ -10,13 +10,16 @@ export interface PlanDraft {
 export const DEFAULT_SETS = 3;
 export const DEFAULT_REST_SEC = 90;
 
-const clampSets = (n: number) => Math.min(20, Math.max(1, Math.round(n)));
-const clampRest = (n: number) => Math.min(900, Math.max(0, Math.round(n)));
+/** What an exercise in a plan can have; `step` = how much one tap changes it. */
+export const SETS_LIMITS = { min: 1, max: 20, step: 1 } as const;
+export const REST_LIMITS = { min: 0, max: 900, step: 15 } as const;
+
+const within = ({ min, max }: { min: number; max: number }, n: number) => Math.min(max, Math.max(min, Math.round(n)));
 
 export const newItem = (exerciseId: string, sets = DEFAULT_SETS, restSec = DEFAULT_REST_SEC): PlanItem => ({
   exerciseId,
-  sets: clampSets(sets),
-  restSec: clampRest(restSec),
+  sets: within(SETS_LIMITS, sets),
+  restSec: within(REST_LIMITS, restSec),
 });
 
 /** Each day once, Monday first. */

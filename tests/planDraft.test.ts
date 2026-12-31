@@ -5,7 +5,7 @@ import { archiveExercise, createExercise, createPlan, deletePlan, savePlan } fro
 import { startSession } from '../src/core/db/repo';
 import type { PlanItem } from '../src/core/db/types';
 import { finishWorkout } from '../src/core/db/workout';
-import { draftChanged, draftOf, orderChanged, withChange, withExercise, withMoved, withoutExercise } from '../src/core/domain/planDraft';
+import { draftChanged, draftOf, orderChanged, REST_LIMITS, SETS_LIMITS, withChange, withExercise, withMoved, withoutExercise } from '../src/core/domain/planDraft';
 
 const item = (exerciseId: string, sets = 3, restSec = 90): PlanItem => ({ exerciseId, sets, restSec });
 const ids = (items: PlanItem[]) => items.map((i) => i.exerciseId).join('');
@@ -27,6 +27,9 @@ describe('a plan not saved yet', () => {
     expect(withChange(abc, 'b', { sets: 5 })[1]).toEqual(item('b', 5, 90));
     expect(withChange(abc, 'b', { sets: 0, restSec: -10 })[1]).toEqual(item('b', 1, 0));
     expect(withChange(abc, 'b', { sets: 99, restSec: 9999 })[1]).toEqual(item('b', 20, 900));
+    // The window of an exercise offers the same ones.
+    expect(SETS_LIMITS).toEqual({ min: 1, max: 20, step: 1 });
+    expect(REST_LIMITS).toEqual({ min: 0, max: 900, step: 15 });
   });
 
   it('knows if there is anything to save: put back as it was, there is not', () => {
