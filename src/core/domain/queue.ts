@@ -52,6 +52,19 @@ export function nextQueuedPlan<P extends QueuePlan>(plans: P[], sessions: QueueS
   return nextInQueue(plans, sessions)?.plan ?? null;
 }
 
+/**
+ * Every plan once, in the order they are likely to be started: the next one in the queue, then
+ * the others as their nearest turns come; plans without a day last, by name.
+ */
+export function plansFromNext<P extends QueuePlan>(plans: P[], sessions: QueueSession[]): P[] {
+  const cycle = queueCycle(plans);
+  const next = nextInQueue(plans, sessions);
+  const start = cycle.findIndex((t) => t.plan === next?.plan && t.weekday === next.weekday);
+  const turns = start < 0 ? cycle : [...cycle.slice(start), ...cycle.slice(0, start)];
+  const free = plans.filter((p) => p.weekdays.length === 0).sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }));
+  return [...new Set([...turns.map((t) => t.plan), ...free])];
+}
+
 export function trainingWeekdays(plans: QueuePlan[]): Set<Weekday> {
   return new Set(plans.flatMap((p) => p.weekdays));
 }

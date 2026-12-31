@@ -6,7 +6,7 @@ import { startSession } from '../db/repo';
 import type { Activity, ActivityCheck, Exercise, Plan, Session, SetLog, Weekday } from '../db/types';
 import { dateKey, startOfDay, weekdayOf } from '../domain/dates';
 import { latestPerExercise, recentRecords, type RecordEvent } from '../domain/progress';
-import { nextTrainingDate, plansByDay, trainedOn } from '../domain/queue';
+import { nextTrainingDate, plansByDay, plansFromNext, trainedOn } from '../domain/queue';
 import { weekSummary, workoutsPerWeek, type WeekSummary } from '../domain/weekSummary';
 
 /** Everything the "Trening" start screen shows. */
@@ -27,6 +27,8 @@ export interface TrainingHome {
   defaultPlan: Plan | null;
   /** Every plan that can be started (has exercises), queue order first; `inQueue` = it is the next one. */
   otherPlans: { plan: Plan; inQueue: boolean }[];
+  /** The same plans for the window that starts a workout: `defaultPlan` first, then as their turns come, without a day last. */
+  startPlans: { plan: Plan; inQueue: boolean }[];
   week: WeekSummary;
   /** Workouts per week, last 8 weeks (oldest first). */
   weeks: { weekStart: Date; count: number }[];
@@ -60,6 +62,9 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
   const unscheduled = activities.filter((a) => !a.weekdays.includes(today));
   const startable = d.plans.filter((p) => p.items.length > 0);
   const defaultPlan = week.nextPlan && week.nextPlan.items.length > 0 ? week.nextPlan : (startable[0] ?? null);
+  const withQueue = (plan: Plan) => ({ plan, inQueue: plan.id === week.nextPlan?.id });
+  // Turns are counted among all plans, also the ones that cannot be started.
+  const byTurn = plansFromNext(d.plans, d.sessions).filter((p) => p.items.length > 0);
   return {
     activeWorkout: d.sessions.find((s) => s.status === 'active') ?? null,
     hasPlans: d.plans.length > 0,
@@ -73,7 +78,8 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
       : null,
     today: doneToday ? 'done' : !next ? 'unplanned' : dateKey(next) === dateKey(now) ? 'todo' : 'rest',
     defaultPlan,
-    otherPlans: plansByDay(startable).map((plan) => ({ plan, inQueue: plan.id === week.nextPlan?.id })),
+    otherPlans: plansByDay(startable).map(withQueue),
+    startPlans: [...new Set([...(defaultPlan ? [defaultPlan] : []), ...byTurn])].map(withQueue),
     week,
     weeks: workoutsPerWeek(d.sessions, d.sets, 8, now),
     records: latestPerExercise(recentRecords(d.exercises, d.sets, d.sessions, now.getTime() - 30 * 86_400_000)).slice(0, 5),

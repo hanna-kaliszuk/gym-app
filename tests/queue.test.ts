@@ -1,6 +1,8 @@
+import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { buildTrainingHome } from '../src/core/api/training';
 import type { Plan, Session, Weekday } from '../src/core/db/types';
-import { nextInQueue, nextQueuedPlan, nextTrainingDate, plansByDay } from '../src/core/domain/queue';
+import { nextInQueue, nextQueuedPlan, nextTrainingDate, plansByDay, plansFromNext } from '../src/core/domain/queue';
 import { dateKey } from '../src/core/domain/dates';
 
 // Week of Mon 2027-01-04 … Sun 2027-01-10 (local time).
@@ -132,6 +134,56 @@ describe('a plan on several days', () => {
   it('each day counts as a training day; plans are listed once', () => {
     expect(dateKey(nextTrainingDate([P, Q], [], day(9))!)).toBe('2027-01-10'); // Saturday → Sunday
     expect(plansByDay([plan('X', []), Q, P]).map((p) => p.id)).toEqual(['P', 'Q', 'X']);
+  });
+});
+
+describe('the order of plans to start', () => {
+  const ids = (list: Plan[]) => list.map((p) => p.id);
+
+  it('the next one first, then the others as their turns come, around the week', () => {
+    expect(ids(plansFromNext(plans, []))).toEqual(['A', 'B', 'C']);
+    const s = work(plans, [], A, day(TUE));
+    expect(ids(plansFromNext(plans, s))).toEqual(['B', 'C', 'A']);
+    expect(ids(plansFromNext(plans, work(plans, s, B, day(THU))))).toEqual(['C', 'A', 'B']);
+  });
+
+  it('a plan on several days is there once, at its nearest turn', () => {
+    const P = plan('P', [0, 4]), Q = plan('Q', [2]), R = plan('R', [5]); // P Mon, Q Wed, P Fri, R Sat
+    const all = [R, Q, P];
+    let s: Session[] = [];
+    expect(ids(plansFromNext(all, s))).toEqual(['P', 'Q', 'R']);
+    s = work(all, s, P, day(MON));
+    expect(ids(plansFromNext(all, s))).toEqual(['Q', 'P', 'R']);
+    s = work(all, s, Q, day(MON + 2));
+    expect(ids(plansFromNext(all, s))).toEqual(['P', 'R', 'Q']); // Friday's turn, not Monday's
+  });
+
+  it('plans without a day last, by name in Polish', () => {
+    const free = ['Żuraw', 'Zebra', 'Łydki', 'Lekki', 'Plan 10', 'Plan 2'].map((name) => plan(name, []));
+    expect(ids(plansFromNext([...free, ...plans], []))).toEqual(['A', 'B', 'C', 'Lekki', 'Łydki', 'Plan 2', 'Plan 10', 'Zebra', 'Żuraw']);
+    expect(ids(plansFromNext(free.slice(0, 2), []))).toEqual(['Zebra', 'Żuraw']); // no queue at all
+    expect(plansFromNext([], [])).toEqual([]);
+  });
+
+  describe('in the window for starting a workout', () => {
+    const full = (p: Plan): Plan => ({ ...p, items: [{ exerciseId: 'e', sets: 3, restSec: 90 }] });
+    const home = (all: Plan[], sessions: Session[] = []) =>
+      buildTrainingHome({ plans: all, sessions, activities: [], checks: [], exercises: [], sets: [], lastExport: null, oldest: null }, day(SUN));
+
+    it('starts with the default plan and marks the next one in the queue', () => {
+      const all = [C, A, B].map(full);
+      const h = home(all, work(all, [], all[1]!, day(TUE)));
+      expect(h.startPlans.map((o) => [o.plan.id, o.inQueue])).toEqual([['B', true], ['C', false], ['A', false]]);
+      expect(h.defaultPlan?.id).toBe('B');
+      expect(ids(h.otherPlans.map((o) => o.plan))).toEqual(['A', 'B', 'C']); // as before
+    });
+
+    it('leaves out plans without exercises; the default plan is still first', () => {
+      const h = home([full(C), A, full(B)]); // A is next, but cannot be started
+      expect(h.defaultPlan?.id).toBe('C');
+      expect(h.startPlans.map((o) => [o.plan.id, o.inQueue])).toEqual([['C', false], ['B', false]]);
+      expect(home([A]).startPlans).toEqual([]);
+    });
   });
 });
 
