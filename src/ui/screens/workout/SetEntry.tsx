@@ -11,7 +11,7 @@ export function loadLabel(ex: Exercise): string {
 /** The load as text for a field: "42,5", or empty while it is not known. */
 export const loadText = (load: number | null): string => (load === null ? '' : formatNumber(load));
 
-const onEnter = (action?: () => void) => (e: KeyboardEvent) => {
+export const onEnter = (action?: () => void) => (e: KeyboardEvent) => {
   if (e.key === 'Enter') action?.();
 };
 

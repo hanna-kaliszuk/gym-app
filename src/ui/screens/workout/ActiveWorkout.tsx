@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   addRest,
   chooseLoad,
@@ -14,6 +14,7 @@ import {
   pauseWorkout,
   resumeWorkout,
   saveSet,
+  setEntryRules,
   sideOfSet,
   skipExercise,
   startSet,
@@ -26,10 +27,11 @@ import {
   type WorkoutScreen,
   type WorkoutView,
 } from '../../../core';
-import { Dialog, PencilIcon, useSettled } from '../../components';
+import { CheckIcon, Dialog, PencilIcon, useSettled } from '../../components';
 import { formatResult, formatTarget } from '../../format';
 import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
-import { LoadStepper, loadLabel, loadText, SetEntry } from './SetEntry';
+import { LoadField } from './LoadField';
+import { loadText, SetEntry } from './SetEntry';
 
 /**
  * The workout in progress. What happens now is at the top; the main button is always in the same
@@ -66,7 +68,10 @@ export function ActiveWorkout({
   const warmup = v.phase === 'warmup';
   // A set just done is saved in a window over the rest.
   const saving = v.phase === 'entry';
-  const edited = v.setsDone.find((s) => s.id === editing);
+  // The table may also be about the next exercise, when it was left in the middle.
+  const editedExercise = v.setsDone.some((s) => s.id === editing) ? ex : shown.exercise;
+  const editedSets = editedExercise === ex ? v.setsDone : shown.setsDone;
+  const edited = editedSets.find((s) => s.id === editing);
 
   async function finish() {
     await finishWorkout(id);
@@ -86,7 +91,7 @@ export function ActiveWorkout({
   }
 
   const counting = v.restLeftSec !== null && v.restLeftSec > 0;
-  // `quiet` = only a frame: while the rest is counting down, nothing should hurry.
+  // `quiet` = not orange: while the rest is counting down, nothing should hurry.
   const mainButton: Record<MainAction, { label: string; run: () => unknown; quiet?: boolean }> = {
     resume: { label: 'Wznów trening', run: () => resumeWorkout(id) },
     endWarmup: { label: 'Koniec rozgrzewki', run: () => endWarmup(id) },
@@ -100,27 +105,44 @@ export function ActiveWorkout({
 
   return (
     <div className="workout">
-      <section className="card timer-card">
-        <h2 className="ex-name" aria-live="polite">
-          {warmup ? 'Rozgrzewka' : shown.exercise.name}
-        </h2>
-        <Timer v={v} set={setTitle(shown.exercise, shown.setNumber, shown.plannedSets)} />
-        {!warmup && (
-          <p className="set-line" aria-live="polite">
-            Cel: {formatTarget(shown.exercise.type, shown.target)}
-            {shown.exercise.unilateral ? <span className="muted"> na stronę</span> : null}
-          </p>
-        )}
-      </section>
+      {screen.mainAction === 'finish' ? (
+        <section className="card all-done">
+          <span className="done-mark">
+            <CheckIcon />
+          </span>
+          <h2 aria-live="polite">Wszystko zrobione</h2>
+        </section>
+      ) : (
+        <section className="card timer-card">
+          <h2 className="ex-name" aria-live="polite">
+            {warmup ? 'Rozgrzewka' : shown.exercise.name}
+          </h2>
+          <Timer v={v} set={setTitle(shown.exercise, shown.setNumber, shown.plannedSets)} />
+          {/* Only during a set: in a rest the card of the next set says it. */}
+          {v.phase === 'set' && (
+            <p className="set-goal" aria-live="polite">
+              <span className="caps">Cel</span> <strong>{formatTarget(shown.exercise.type, shown.target)}</strong>
+              {shown.exercise.unilateral && <span className="caps"> na stronę</span>}
+            </p>
+          )}
+        </section>
+      )}
 
       {resting && !v.paused && coming && (
-        <section className="card entry">
-          <LoadStepper
-            exercise={coming.exercise}
-            label={`Następna seria: ${loadLabel(coming.exercise).toLowerCase()}`}
-            value={comingText}
-            onChange={changeLoad}
-          />
+        <section className="card next-set">
+          <p className="caps">
+            <span>Następna seria</span> <span>{loadNote(coming.exercise)}</span>
+          </p>
+          <div>
+            {/* Before another exercise only its load is set. */}
+            {!onNext && (
+              <span className="next-value">
+                {shown.target.value}
+                {coming.exercise.type === 'time' ? '\u00a0s' : ''}&nbsp;×
+              </span>
+            )}
+            <LoadField exercise={coming.exercise} value={comingText} onChange={changeLoad} />
+          </div>
         </section>
       )}
 
@@ -128,17 +150,25 @@ export function ActiveWorkout({
       {entryOpen ? (
         <SetTable name={onNext ? ex.name : undefined} exercise={ex} planned={v.plannedSets} done={v.setsDone} last={last} current={v.setNumber} onEdit={setEditing} />
       ) : !warmup && (
-        <SetTable exercise={shown.exercise} planned={shown.plannedSets} done={shown.setsDone} last={onNext ? lastOfNext : last} current={shown.finished ? null : shown.setNumber} onEdit={setEditing} />
+        <SetTable
+          name={screen.mainAction === 'finish' ? shown.exercise.name : undefined}
+          exercise={shown.exercise}
+          planned={shown.plannedSets}
+          done={shown.setsDone}
+          last={onNext ? lastOfNext : last}
+          current={shown.finished ? null : shown.setNumber}
+          onEdit={setEditing}
+        />
       )}
 
       <section className="dock" style={keyboard > 0 ? { bottom: keyboard } : undefined}>
-        <p className="next-line small">
+        <p className="next-line">
           {upNext ? (
             <>
-              <span className="muted">Następne ćwiczenie:</span> <strong>{upNext.name}</strong>
+              <span className="caps">Następne</span> <strong>{upNext.name}</strong>
             </>
           ) : (
-            <span className="muted">{isLast ? 'To ostatnie ćwiczenie.' : '\u00a0'}</span>
+            isLast && !shown.finished && <span className="caps">To ostatnie ćwiczenie</span>
           )}
         </p>
         <div className="main-row">
@@ -146,7 +176,7 @@ export function ActiveWorkout({
             {main.label}
           </MainButton>
           {!v.paused && (
-            <button className="btn secondary pause-btn" aria-label="Pauza" onClick={() => pauseWorkout(id)}>
+            <button className="btn raised pause-btn" aria-label="Pauza" onClick={() => pauseWorkout(id)}>
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <rect x="6" y="4" width="4.5" height="16" rx="1.2" />
                 <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />
@@ -154,14 +184,14 @@ export function ActiveWorkout({
             </button>
           )}
         </div>
-        <div className="row">
+        <div className="more-row">
           {/* Without a rest to lengthen "Więcej" takes the whole row. */}
           {v.restLeftSec !== null && !v.paused && (
-            <button className="btn secondary" onClick={() => addRest(id)}>
+            <button className="btn raised low" onClick={() => addRest(id)}>
               +10 s
             </button>
           )}
-          <button className="btn secondary" onClick={() => setMore(true)}>
+          <button className="btn raised low" onClick={() => setMore(true)}>
             Więcej
           </button>
         </div>
@@ -200,11 +230,11 @@ export function ActiveWorkout({
       {edited && (
         <Dialog label="Popraw serię" className="sheet" onClose={() => setEditing(null)}>
           <h2>
-            Popraw serię {v.setsDone.indexOf(edited) + 1}
+            Popraw serię {editedSets.indexOf(edited) + 1}
             {edited.side ? ` · ${edited.side}` : ''}
           </h2>
           <SetEntry
-            exercise={ex}
+            exercise={editedExercise}
             initial={{ load: edited.load, value: edited.value }}
             submitLabel="Zapisz poprawkę"
             onSubmit={async (r) => {
@@ -248,7 +278,7 @@ function useLastSets(exerciseId = ''): SetLog[] {
 function MainButton({ onPress, quiet = false, children }: { onPress: () => unknown; quiet?: boolean; children: ReactNode }) {
   const ready = useSettled();
   return (
-    <button className={`btn big ${quiet ? 'secondary' : ''}`} disabled={!ready} onClick={onPress}>
+    <button className={`btn big ${quiet ? 'raised' : 'action'}`} disabled={!ready} onClick={onPress}>
       {children}
     </button>
   );
@@ -279,7 +309,7 @@ function SetTable({
 }) {
   if (done.length === 0 && last.length === 0) return null;
   return (
-    <section className="card">
+    <section className="card sets-card">
       <table className="set-table">
         {name && <caption>{name}</caption>}
         <thead>
@@ -455,17 +485,24 @@ function setTitle(exercise: Exercise, number: number, planned: number): string {
   return (number > planned ? 'seria dodatkowa' : `seria ${number}/${planned}`) + (side ? ` · ${side}` : '');
 }
 
+/** What the load of the coming set means, unless it is simply the weight. */
+function loadNote(exercise: Exercise): string {
+  const kind = exercise.type === 'assisted' ? 'wspomaganie' : setEntryRules(exercise).loadOptional ? 'obciążenie' : '';
+  return [kind, exercise.unilateral ? 'na stronę' : ''].filter(Boolean).join(' · ');
+}
+
 /** While paused it is frozen at the moment of pausing: what it shows continues after "Wznów". */
 function Timer({ v, set }: { v: WorkoutView; set: string }) {
-  const over = v.restLeftSec !== null && v.restLeftSec < 0;
   const shown = v.restLeftSec === null ? v.phaseElapsedSec : Math.abs(v.restLeftSec);
+  const digits = (v.restLeftSec !== null && v.restLeftSec < 0 ? '+' : '') + formatDuration(shown);
   // In the warm-up the heading already says it.
   const word = v.paused ? 'Pauza' : v.phase === 'warmup' || v.phase === 'set' ? '' : 'Przerwa';
   const title = v.phase === 'warmup' ? word : word ? `${word} · ${set}` : capital(set);
   return (
-    <div className={`timer ${v.paused ? 'paused' : over ? 'over' : ''}`}>
+    <div className={`timer ${v.paused ? 'paused' : ''}`}>
       {title && <span className="timer-label" aria-live="polite">{title}</span>}
-      <span className="timer-digits">{over ? '+' : ''}{formatDuration(shown)}</span>
+      {/* The number of signs: an hour, or a narrow phone, makes the digits smaller, never cut. */}
+      <span className="timer-digits" style={{ '--signs': digits.length } as CSSProperties}>{digits}</span>
     </div>
   );
 }

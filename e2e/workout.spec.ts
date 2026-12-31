@@ -21,6 +21,9 @@ async function importExample(page: Page) {
 
 const timer = (page: Page) => page.locator('.timer-digits');
 
+/** The card of the coming set, in a rest: how many times, and the load. */
+const nextSet = (page: Page) => ({ next: page.locator('.next-value'), restLoad: page.locator('.next-set .load-box input') });
+
 /** Any plan on any day: the round button at the bottom. */
 async function startPlan(page: Page, name: string) {
   await page.getByRole('button', { name: 'Wybierz trening' }).click();
@@ -48,6 +51,7 @@ async function expectTimer(page: Page, expected: string, direction: 'up' | 'down
 
 test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary', async ({ page }) => {
   const errors = watchErrors(page);
+  const { next, restLoad } = nextSet(page);
   // Monday 2027-01-04 18:00 local — plan "Góra" is first in the queue.
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
   await page.goto('/');
@@ -64,9 +68,10 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/3');
   // The name on top, only the target under the timer: no workout time, plan name or exercise number
   await expect(page.locator('.timer-card > :first-child')).toHaveText('Lat pulldown');
-  await expect(page.locator('.timer-card > p')).toHaveText([/^Cel: /]);
-  await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Assisted dip'); // the name only
-  await expect(page.getByText('Cel: 8 powt. · wybierz ciężar')).toBeVisible();
+  await expect(page.locator('.timer-card > p')).toHaveCount(0); // the target is in the card of the next set
+  await expect(page.locator('.next-line')).toHaveText('Następne Assisted dip'); // the name only
+  await expect(next).toHaveText('8 ×');
+  await expect(restLoad).toHaveValue('');
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.clock.fastForward('00:40');
   await expectTimer(page, '0:40', 'up');
@@ -81,12 +86,11 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // "Później" leaves it for a moment; the main button brings it back, a tap outside does not close it
   await sheet.getByRole('button', { name: 'Później' }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.locator('.stepper')).toHaveCount(0); // first this set, then the next one
+  await expect(page.locator('.next-set')).toHaveCount(0); // first this set, then the next one
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
   await page.mouse.click(100, 100);
   await expect(sheet).toBeVisible();
-  // The last one: in the window when it is open, else in the rest
-  const [load, reps] = [page.locator('.stepper input').last(), page.locator('.value-row input')];
+  const [load, reps] = [sheet.locator('.stepper input'), page.locator('.value-row input')];
   await expect(load).toHaveValue('');
   await expect(reps).toHaveValue('8');
   // Always 6–12, all in view on this phone
@@ -118,13 +122,16 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // "Close the app" during the rest and come back: nothing lost
   await page.reload();
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/3');
-  await expect(page.getByText('Cel: 9 × 42,5 kg')).toBeVisible(); // first time: the load and result of set 1
+  await expect(next).toHaveText('9 ×'); // first time: the load and result of set 1
+  await expect(restLoad).toHaveValue('42,5');
   await expect(page.getByRole('button', { name: 'Popraw serię 1: 9 × 42,5 kg' })).toBeVisible();
 
   // Set 2, with a reload in the middle of the set
   await page.getByRole('button', { name: 'Start serii' }).click();
   // Wait until the set is shown as started (= saved) before "closing the app".
   await expect(page.locator('.timer-label')).toHaveText('Seria 2/3');
+  await expect(page.locator('.set-goal')).toHaveText('Cel 9 × 42,5 kg');
+  await expect(page.locator('.set-table tbody tr')).toHaveCount(3); // the table stays during a set too
   await page.clock.fastForward('00:20');
   await page.reload();
   await page.clock.fastForward('00:15');
@@ -153,12 +160,12 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
 
   // The load of the next set can be changed during the rest already (+2,5 kg)
   await page.getByRole('button', { name: 'zwiększ' }).click();
-  await expect(load).toHaveValue('45');
-  await expect(page.getByText('Cel: 8 × 45 kg')).toBeVisible(); // the target follows
+  await expect(restLoad).toHaveValue('45');
+  await expect(next).toHaveText('8 ×'); // the target follows
   // Closing the app does not lose it, during the rest or during the set
   await page.reload();
-  await expect(load).toHaveValue('45');
-  await expect(page.getByText('Cel: 8 × 45 kg')).toBeVisible();
+  await expect(restLoad).toHaveValue('45');
+  await expect(next).toHaveText('8 ×');
 
   // "Start serii" during the countdown starts set 3 right away
   await page.clock.fastForward('00:10');
@@ -183,8 +190,11 @@ test('full workout: warm-up, sets, rest +10 s, overtime, reload mid-set, summary
   // Planned sets done → the whole screen is about the next exercise, with its rest (120 s)
   await expect(page.locator('.ex-name')).toHaveText('Assisted dip');
   await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 1/3');
-  await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Push-up');
+  await expect(page.locator('.next-line')).toHaveText('Następne Push-up');
   await expectTimer(page, '2:00', 'down');
+  // Before another exercise the card only sets its load
+  await expect(page.locator('.next-set')).toContainText('Następna seria wspomaganie');
+  await expect(next).toHaveCount(0);
   // The last set can be corrected, and an extra one added, under "Więcej"
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Popraw ostatnią serię' }).click();
@@ -235,7 +245,12 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) });
   await page.goto('/');
   await importExample(page);
-  const goal = page.locator('.set-line');
+  const { next, restLoad } = nextSet(page);
+  /** The coming set, as the card of the rest says it. */
+  const expectNext = async (reps: number, load: string) => {
+    await expect(next).toHaveText(`${reps} ×`);
+    await expect(restLoad).toHaveValue(load);
+  };
   const begin = async () => {
     await startPlan(page, 'Góra');
     await page.getByRole('button', { name: 'Koniec rozgrzewki' }).click();
@@ -249,7 +264,7 @@ test('every set has its own target: its last result + 1; a new load sets the tar
   };
 
   await begin();
-  await page.locator('.stepper input').fill('40');
+  await restLoad.fill('40');
   for (const reps of ['10', '9', '8']) await doSet(reps);
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Zakończ trening' }).click();
@@ -266,21 +281,21 @@ test('every set has its own target: its last result + 1; a new load sets the tar
 
   await page.clock.setSystemTime(new Date(2027, 0, 11, 18, 0, 0));
   await begin();
-  await expect(goal).toHaveText('Cel: 11 × 40 kg');
+  await expectNext(11, '40');
   await page.getByRole('button', { name: 'Start serii' }).click();
   await page.getByRole('button', { name: 'Koniec serii' }).click();
   const sheet = page.getByRole('dialog', { name: 'Zapisz serię' });
   await expect(sheet).toContainText('Seria 1/3 · cel: 11 × 40 kg');
-  await expect(goal).toHaveText('Cel: 10 × 40 kg'); // behind the window: already the next set
+  await expect(page.locator('.timer-label')).toHaveText('Przerwa · seria 2/3'); // behind the window: already the next set
   await expect(page.locator('.value-row input')).toHaveValue('11');
   await page.getByRole('button', { name: 'Zapisz serię' }).click();
-  await expect(goal).toHaveText('Cel: 10 × 40 kg');
+  await expectNext(10, '40');
   await page.getByRole('button', { name: 'zwiększ' }).click();
-  await expect(goal).toHaveText('Cel: 8 × 42,5 kg');
+  await expectNext(8, '42,5');
   await doSet('9');
-  await expect(goal).toHaveText('Cel: 9 × 42,5 kg'); // the third one: what was done with the new load
+  await expectNext(9, '42,5'); // the third one: what was done with the new load
   await page.getByRole('button', { name: 'zmniejsz' }).click();
-  await expect(goal).toHaveText('Cel: 9 × 40 kg'); // back to the planned load: its own target
+  await expectNext(9, '40'); // back to the planned load: its own target
 
   // The load changed only in the window: the target and the picked reps follow it too
   await page.getByRole('button', { name: 'Start serii' }).click();
@@ -310,7 +325,7 @@ test('any exercise can be chosen from the list under "Więcej"; the one left com
     await button(`Ćwiczenia · ${count}`).click();
   };
   const doSet = async (load: string, reps: string) => {
-    if (load) await page.locator('.stepper input').fill(load);
+    if (load) await page.locator('.next-set .load-box input').fill(load);
     await button('Start serii').click();
     await button('Koniec serii').click();
     await page.locator('.value-row input').fill(reps);
@@ -331,7 +346,7 @@ test('any exercise can be chosen from the list under "Więcej"; the one left com
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(name).toHaveText('Push-up');
   await expect(label).toHaveText('Przerwa · seria 1/2');
-  await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Lat pulldown');
+  await expect(page.locator('.next-line')).toHaveText('Następne Lat pulldown');
 
   // Not during a set, nor before it is saved
   await button('Start serii').click();
@@ -348,9 +363,9 @@ test('any exercise can be chosen from the list under "Więcej"; the one left com
   // Back to the one left, where it was: its second set, with the load used
   await expect(name).toHaveText('Lat pulldown');
   await expect(label).toHaveText('Przerwa · seria 2/3');
-  await expect(page.locator('.stepper input')).toHaveValue('40');
+  await expect(page.locator('.next-set .load-box input')).toHaveValue('40');
   await expect(page.locator('.set-table tbody tr')).toHaveText([/10 × 40 kg/, /–/, /–/]);
-  await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Assisted dip');
+  await expect(page.locator('.next-line')).toHaveText('Następne Assisted dip');
   await page.reload();
   await expect(name).toHaveText('Lat pulldown');
   await doSet('', '9');
@@ -388,7 +403,7 @@ test('small phone: load, reps and the save button are all visible; no bottom bar
   const clock = (await page.locator('.timer-digits').boundingBox())!;
   expect(clock.y + clock.height).toBeLessThanOrEqual((await sheet.boundingBox())!.y);
   // without the load of the next set and the buttons, until the window is closed
-  await expect(page.locator('.workout > .entry')).toHaveCount(0);
+  await expect(page.locator('.next-set')).toHaveCount(0);
   await expect(page.locator('.dock')).toBeHidden();
   await sheet.getByRole('button', { name: 'Później' }).click();
   await expect(page.locator('.dock')).toBeVisible();
@@ -414,7 +429,7 @@ test('reps without weight have a row to swipe too; seconds come from the clock',
       await page.getByRole('button', { name: 'Więcej' }).click();
       await page.getByRole('button', { name: 'Pomiń ćwiczenie' }).click();
     }
-    if (load) await page.locator('.stepper input').fill(load);
+    if (load) await page.locator('.next-set .load-box input').fill(load);
     await page.getByRole('button', { name: 'Start serii' }).click();
     await expect(page.locator('.timer-label')).toHaveText(/^Seria/);
     await page.clock.fastForward(time);
@@ -565,7 +580,7 @@ test('pause stops all clocks, survives closing the app, and is left out of the t
   // Warm-up: no exercise in the card yet, only what comes next at the bottom
   await expect(page.locator('.timer-card > :first-child')).toHaveText('Rozgrzewka');
   await expect(page.locator('.timer-card > p')).toHaveCount(0);
-  await expect(page.locator('.next-line')).toHaveText('Następne ćwiczenie: Lat pulldown');
+  await expect(page.locator('.next-line')).toHaveText('Następne Lat pulldown');
 
   // "Close the app" while paused: still paused
   await page.reload();

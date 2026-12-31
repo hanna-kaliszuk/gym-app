@@ -1,0 +1,62 @@
+import { formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise } from '../../../core';
+import { loadLabel, onEnter } from './SetEntry';
+
+/**
+ * The load in a sunken field, its unit right after the number, with round − and + (one step of the
+ * exercise each). A tap anywhere in the field opens the keyboard. `between`: the field stands
+ * between the two buttons, otherwise before them.
+ */
+export function LoadField({
+  exercise,
+  value,
+  onChange,
+  onSubmit,
+  invalid = false,
+  between = false,
+}: {
+  exercise: Exercise;
+  value: string;
+  onChange: (text: string) => void;
+  onSubmit?: () => void;
+  invalid?: boolean;
+  between?: boolean;
+}) {
+  const { loadStep, loadOptional } = setEntryRules(exercise);
+  const label = loadLabel(exercise);
+  const placeholder = loadOptional ? '0' : '';
+  const bump = (delta: number) => onChange(formatNumber(Math.max(0, roundLoad((parseNumber(value) ?? 0) + delta))));
+  const less = (
+    <button type="button" className="round" aria-label={`Zmniejsz ${label.toLowerCase()}`} onClick={() => bump(-loadStep)}>
+      −
+    </button>
+  );
+  return (
+    <div className="load-field" role="group" aria-label={label}>
+      {between && less}
+      <label className="load-box">
+        <span className="load-value">
+          {/* The same text, unseen: it makes the input as wide as what is in it. */}
+          <span aria-hidden="true">{value || placeholder}</span>
+          <input
+            aria-label={`${label} (kg)`}
+            aria-invalid={invalid}
+            inputMode="decimal"
+            enterKeyHint="done"
+            autoComplete="off"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={onEnter(onSubmit)}
+            placeholder={placeholder}
+          />
+        </span>
+        <span className="load-unit" aria-hidden="true">
+          kg
+        </span>
+      </label>
+      {!between && less}
+      <button type="button" className="round" aria-label={`Zwiększ ${label.toLowerCase()}`} onClick={() => bump(loadStep)}>
+        +
+      </button>
+    </div>
+  );
+}

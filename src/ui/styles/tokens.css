@@ -59,6 +59,8 @@
   --surface-row: #fdf9f3; /* a row pulled aside: one colour, as nothing may show through */
   --surface-well: #e5d9ca; /* the hollow a two-way switch moves in */
   --field: #e5d9ca; /* a sunken field */
+  --row-current: #ecdfcf; /* the set being done or coming next, in the table of a workout */
+  --clock-paused: #978777; /* the digits of a stopped clock (large, 3.2:1) */
   --on-tile: #4f3b2f; /* the name of a plan at a day: between --text and --muted */
   --done: linear-gradient(#3c8712, #377f0e);
   --rest: linear-gradient(#dfc49c, #d2b487);
@@ -83,8 +85,8 @@
   --text-2xl: 1.75rem; /* key numbers */
   --text-title: 2rem; /* screen title */
   --text-2xl-small: 1.5rem; /* screen title on the narrowest phones */
-  --text-timer: 4.5rem;
-  --text-timer-small: 3.25rem; /* small phones */
+  --text-timer: 5.25rem;
+  --text-timer-small: 4rem; /* small phones */
   --line-height: 1.4;
 
   /* Smallest height of anything tappable. */
@@ -152,6 +154,8 @@
   --surface-row: #41332a;
   --surface-well: #30251e;
   --field: #17100d;
+  --row-current: #2b211a;
+  --clock-paused: #9c8675;
   --on-tile: #e0d1bf;
   --done: linear-gradient(#88da58, #77d043);
   --rest: linear-gradient(#d3b48d, #c5a47b);
