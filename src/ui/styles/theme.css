@@ -2105,6 +2105,42 @@ section + section > .list-title,
   stroke-dashoffset: 0;
 }
 
+/* „Dziś” and its window: the name, its time right after it, the circle at the right edge. */
+.activity-list button[aria-pressed] {
+  gap: 10px;
+}
+
+.activity-list .activity-name {
+  flex: 0 1 auto;
+}
+
+.activity-list .activity-time {
+  position: relative;
+  top: 1px; /* on the line of the name */
+  white-space: nowrap;
+}
+
+.activity-list .activity-mark {
+  margin-left: auto;
+}
+
+/* Between the rows a line as wide as their texts. */
+.activity-list li.tap-row {
+  position: relative;
+  border: 0;
+}
+
+.activity-list li.tap-row:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  bottom: 0;
+  left: 16px;
+  height: 1.5px;
+  background: var(--surface-line);
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .start-btn,
   .today-head .icon-btn span,
@@ -2151,6 +2187,17 @@ section + section > .list-title,
 }
 
 .swipe-content.open button > :is(.chevron, .activity-time) {
+  opacity: calc(1 - 2 * var(--open));
+  transform: none;
+  transition: opacity 0.2s;
+}
+
+/* Here the time stands next to the name, so it fades in its place; the circle goes away with the row. */
+.activity-list .swipe-content.open button > .activity-time {
+  transform: translateX(var(--x));
+}
+
+.activity-list .swipe-content.open button > .activity-mark {
   opacity: calc(1 - 2 * var(--open));
   transform: none;
   transition: opacity 0.2s;

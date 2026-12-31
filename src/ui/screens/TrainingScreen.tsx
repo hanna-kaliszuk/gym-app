@@ -105,7 +105,7 @@ function Home({ data, onOpenBackup, onOpenWorkout }: Links & { data: TrainingHom
             <OtherActivity data={data} leaving={leaving} onDelete={remove} />
           </div>
           {today.length > 0 ? (
-            <ul className="list surface-list">
+            <ul className="list surface-list activity-list">
               {today.map(({ activity: a, done }) => (
                 <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
               ))}
@@ -238,13 +238,13 @@ function ActivityRow({
   return (
     <SwipeRow leaving={leaving} onDelete={onDelete}>
       <button aria-pressed={on} onClick={() => void toggle()}>
+        <span className="activity-name">{a.name}</span>
+        {a.durationMin ? <span className="activity-time"> {a.durationMin} min</span> : null}
         <span className="activity-mark" aria-hidden="true">
           <span>
             <CheckIcon />
           </span>
         </span>
-        <span className="activity-name">{a.name}</span>
-        {a.durationMin ? <span className="activity-time"> {a.durationMin} min</span> : null}
       </button>
     </SwipeRow>
   );
@@ -279,7 +279,7 @@ function OtherActivity({ data, leaving, onDelete }: { data: TrainingHome; leavin
       {step === 'pick' && !asking && (
         <Dialog label="Dodaj kolejną aktywność" className="window" onClose={close}>
           <h2>Dodaj kolejną aktywność</h2>
-          <ul className="list surface-list">
+          <ul className="list surface-list activity-list">
             {shown.map(({ activity: a, done }) => (
               <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
             ))}
