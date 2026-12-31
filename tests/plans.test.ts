@@ -19,17 +19,13 @@ import {
   deleteExercise,
   deletePlan,
   hasHistory,
-  movePlanItem,
   plansUsing,
   removeActivityFromDay,
   removePlanFromDay,
-  removePlanItem,
-  renamePlan,
   restoreExercise,
-  setPlanWeekdays,
+  savePlan,
   updateActivity,
   updateExercise,
-  updatePlanItem,
   validateExercise,
   type ExerciseInput,
 } from '../src/core/db/plans';
@@ -174,9 +170,9 @@ describe('plans', () => {
     await expect(createPlan(db, 'PUSH', [1])).rejects.toThrow(/już istnieje/);
     expect(await db.plans.count()).toBe(1); // refused = nothing saved, not even without its days
     expect((await createPlan(db, 'Pull', [4, 0, 4])).weekdays).toEqual([0, 4]);
-    await renamePlan(db, a.id, 'Push day');
+    await savePlan(db, a.id, { ...a, name: 'Push day' });
     expect((await db.plans.get(a.id))!.name).toBe('Push day');
-    await renamePlan(db, a.id, 'push DAY'); // same plan, different case
+    await savePlan(db, a.id, { ...a, name: 'push DAY' }); // same plan, different case
   });
 
   it('weekdays put plans into the queue in weekday order', async () => {
@@ -184,10 +180,10 @@ describe('plans', () => {
     const c = await createPlan(db, 'C', [6]);
     const x = await createPlan(db, 'X');
     expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(a.id);
-    await setPlanWeekdays(db, x.id, [0]); // Monday → now first in the queue
+    await savePlan(db, x.id, { ...x, weekdays: [0] }); // Monday → now first in the queue
     expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(x.id);
-    await setPlanWeekdays(db, x.id, []);
-    await setPlanWeekdays(db, a.id, []);
+    await savePlan(db, x.id, x);
+    await savePlan(db, a.id, { ...a, weekdays: [] });
     expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(c.id);
   });
 
@@ -212,42 +208,25 @@ describe('plans', () => {
     await expect(removePlanFromDay(db, 'none', 0)).rejects.toThrow(/planu/);
   });
 
-  it('items: add (no duplicates), update with limits, move, remove', async () => {
+  it('an exercise is added to a plan at the end, once', async () => {
     const p = await createPlan(db, 'P');
     const [e1, e2, e3] = await Promise.all(['One', 'Two', 'Three'].map((name) => createExercise(db, input({ name }))));
     for (const e of [e1, e2, e3]) await addPlanItem(db, p.id, e!.id);
     await expect(addPlanItem(db, p.id, e1!.id)).rejects.toThrow(/już jest w planie/);
-
-    await updatePlanItem(db, p.id, 0, { sets: 5, restSec: 150 });
-    await updatePlanItem(db, p.id, 1, { sets: 0, restSec: -10 }); // clamped
-    await movePlanItem(db, p.id, 2, 0);
-    let items = (await db.plans.get(p.id))!.items;
-    expect(items.map((i) => [i.exerciseId, i.sets, i.restSec])).toEqual([
-      [e3!.id, 3, 90],
-      [e1!.id, 5, 150],
-      [e2!.id, 1, 0],
-    ]);
-    await movePlanItem(db, p.id, 0, 9); // out of range → no change
-    await removePlanItem(db, p.id, 1);
-    items = (await db.plans.get(p.id))!.items;
-    expect(items.map((i) => i.exerciseId)).toEqual([e3!.id, e2!.id]);
+    expect((await db.plans.get(p.id))!.items.map((i) => [i.exerciseId, i.sets, i.restSec])).toEqual([e1, e2, e3].map((e) => [e!.id, 3, 90]));
   });
 
-  it('no reordering of a plan while its workout is in progress; the workout keeps its own order', async () => {
+  it('a plan in a workout cannot be deleted; its changes do not touch the workout', async () => {
     const p = await createPlan(db, 'P');
     const [e1, e2] = await Promise.all(['One', 'Two'].map((name) => createExercise(db, input({ name }))));
     await addPlanItem(db, p.id, e1!.id);
     await addPlanItem(db, p.id, e2!.id);
-    const s = await startSession(db, (await db.plans.get(p.id))!, 0);
+    const plan = (await db.plans.get(p.id))!;
+    const s = await startSession(db, plan, 0);
 
-    await expect(movePlanItem(db, p.id, 1, 0)).rejects.toThrow(/podczas treningu/);
     await expect(deletePlan(db, p.id)).rejects.toThrow(/w trakcie treningu/);
-    // Other edits to the plan don't touch the running workout's copy.
-    await removePlanItem(db, p.id, 0);
+    await savePlan(db, p.id, { ...plan, items: plan.items.slice(1) });
     expect((await db.sessions.get(s.id))!.exercises.map((e) => e.exerciseId)).toEqual([e1!.id, e2!.id]);
-
-    await finishWorkout(db, s.id, 100);
-    await movePlanItem(db, p.id, 0, 0);
   });
 
   it('deleting a plan keeps past workouts and their sets', async () => {
@@ -276,7 +255,7 @@ describe('plans', () => {
     const next = await startSession(db, b, 200);
     expect(next.inQueue).toBe(true);
     await expect(createPlan(db, 'a')).rejects.toThrow(/w Archiwum/);
-    await expect(renamePlan(db, b.id, 'A')).rejects.toThrow(/w Archiwum/);
+    await expect(savePlan(db, b.id, { ...b, name: 'A' })).rejects.toThrow(/w Archiwum/);
 
     await restorePlan(db, a.id);
     expect(await db.plans.get(a.id)).toMatchObject({ weekdays: [0], items: [{ exerciseId: e.id }] });

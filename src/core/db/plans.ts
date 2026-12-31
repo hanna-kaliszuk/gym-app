@@ -190,22 +190,6 @@ export async function savePlan(db: GymDB, id: string, draft: PlanDraft): Promise
   });
 }
 
-export async function renamePlan(db: GymDB, id: string, name: string): Promise<void> {
-  await db.transaction('rw', db.plans, async () => {
-    const err = validatePlanName(name, await db.plans.toArray(), id);
-    if (err) throw new Error(err);
-    await db.plans.update(id, { name: name.trim() });
-  });
-}
-
-/** Assigns days (or none). Plans with days join the queue in weekday order (spec §8). */
-export async function setPlanWeekdays(db: GymDB, id: string, weekdays: Weekday[]): Promise<void> {
-  await db.transaction('rw', db.plans, async () => {
-    if (!(await db.plans.get(id))) throw new Error('Nie ma takiego planu');
-    await db.plans.update(id, { weekdays: sortedDays(weekdays) });
-  });
-}
-
 /** A plan also on this day; its other days stay. */
 export async function addPlanToDay(db: GymDB, id: string, day: Weekday): Promise<void> {
   await db.transaction('rw', db.plans, async () => {
@@ -247,12 +231,6 @@ export async function restorePlan(db: GymDB, id: string): Promise<void> {
   await db.plans.update(id, { archived: undefined, archivedAt: undefined });
 }
 
-async function mutateItems(db: GymDB, planId: string, fn: (items: PlanItem[]) => PlanItem[]): Promise<void> {
-  const plan = await db.plans.get(planId);
-  if (!plan) throw new Error('Nie ma takiego planu');
-  await db.plans.update(planId, { items: fn([...plan.items]) });
-}
-
 export async function addPlanItem(
   db: GymDB,
   planId: string,
@@ -263,49 +241,11 @@ export async function addPlanItem(
   await db.transaction('rw', [db.plans, db.exercises], async () => {
     const ex = await db.exercises.get(exerciseId);
     if (!ex || ex.archived) throw new Error('Nie można dodać tego ćwiczenia');
-    await mutateItems(db, planId, (items) => {
-      if (items.some((i) => i.exerciseId === exerciseId)) throw new Error('To ćwiczenie już jest w planie');
-      return [...items, newItem(exerciseId, sets, restSec)];
-    });
+    const plan = await db.plans.get(planId);
+    if (!plan) throw new Error('Nie ma takiego planu');
+    if (plan.items.some((i) => i.exerciseId === exerciseId)) throw new Error('To ćwiczenie już jest w planie');
+    await db.plans.update(planId, { items: [...plan.items, newItem(exerciseId, sets, restSec)] });
   });
-}
-
-export async function removePlanItem(db: GymDB, planId: string, index: number): Promise<void> {
-  await db.transaction('rw', db.plans, () => mutateItems(db, planId, (items) => items.filter((_, i) => i !== index)));
-}
-
-/**
- * Moves an exercise within a plan. Refused while this plan's workout is in progress
- * (spec §7: no reordering during an active workout).
- */
-export async function movePlanItem(db: GymDB, planId: string, from: number, to: number): Promise<void> {
-  await db.transaction('rw', [db.plans, db.sessions], async () => {
-    const active = await db.sessions.where('status').equals('active').first();
-    if (active?.planId === planId) throw new Error('Kolejności nie można zmieniać podczas treningu');
-    await mutateItems(db, planId, (items) => {
-      if (from < 0 || from >= items.length || to < 0 || to >= items.length) return items;
-      const [moved] = items.splice(from, 1);
-      items.splice(to, 0, moved!);
-      return items;
-    });
-  });
-}
-
-export async function updatePlanItem(
-  db: GymDB,
-  planId: string,
-  index: number,
-  patch: Partial<Pick<PlanItem, 'sets' | 'restSec'>>,
-): Promise<void> {
-  await db.transaction('rw', db.plans, () =>
-    mutateItems(db, planId, (items) =>
-      items.map((it, i) =>
-        i !== index
-          ? it
-          : newItem(it.exerciseId, patch.sets ?? it.sets, patch.restSec ?? it.restSec),
-      ),
-    ),
-  );
 }
 
 // --- Activities ---------------------------------------------------------------------------

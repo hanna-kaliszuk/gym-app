@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Session } from '../src/core';
 import { createBackup, parseBackup, restoreBackup } from '../src/core/backup/backup';
 import { GymDB } from '../src/core/db/db';
-import { archivePlan, createPlan, setPlanWeekdays } from '../src/core/db/plans';
+import { archivePlan, createPlan, savePlan } from '../src/core/db/plans';
 import { rememberGoal, savedGoals } from '../src/core/db/weekGoals';
 import { addDays, startOfWeek } from '../src/core/domain/dates';
 import { goalOfWeek, goalProgress, withGoal, type GoalChange } from '../src/core/domain/weekGoals';
@@ -94,9 +94,9 @@ describe('saving the goal', () => {
   it('follows the plans, and survives a backup; an old backup without goals still works', async () => {
     const db = new GymDB('week-goals');
     const plan = await createPlan(db, 'A');
-    await setPlanWeekdays(db, plan.id, [0, 2, 4]);
+    await savePlan(db, plan.id, { ...plan, weekdays: [0, 2, 4] });
     await rememberGoal(db, monday(3));
-    await setPlanWeekdays(db, plan.id, [0, 2]);
+    await savePlan(db, plan.id, { ...plan, weekdays: [0, 2] });
     await rememberGoal(db, now);
     const goals = [{ from: null, goal: 3 }, { from: '2026-12-28', goal: 2 }];
     expect(await savedGoals(db)).toEqual(goals);

@@ -69,8 +69,8 @@ export function buildDayPlans(day: Weekday, plans: Plan[], sessions: Session[], 
 export interface PlanEditorData {
   plan: Plan;
   time: PlanTime;
-  /** `index` = position in the plan (for moving/changing); items whose exercise is gone are left out. */
-  items: { item: PlanItem; index: number; exercise: Exercise; target: ProposedTarget }[];
+  /** Items whose exercise is gone are left out. */
+  items: { item: PlanItem; exercise: Exercise }[];
   /** The plan is in an unfinished workout — its order cannot change now. */
   locked: boolean;
 }
@@ -81,11 +81,10 @@ export function usePlanEditor(planId: string): PlanEditorData | null | undefined
     const plan = await db.plans.get(planId);
     if (!plan) return null;
     const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
-    const items: PlanEditorData['items'] = [];
-    for (const [index, item] of plan.items.entries()) {
+    const items = plan.items.flatMap((item) => {
       const exercise = exercises.get(item.exerciseId);
-      if (exercise) items.push({ item, index, exercise, target: await proposeTarget(db, exercise, item.sets) });
-    }
+      return exercise ? [{ item, exercise }] : [];
+    });
     const active = await db.sessions.where('status').equals('active').first();
     return { plan, time: planTime(planId, await db.sessions.toArray()), items, locked: active?.planId === planId };
   }, [planId]);
@@ -98,23 +97,15 @@ export const savePlan = (planId: string, draft: PlanDraft) => p.savePlan(db, pla
 /** Can a plan have this name? A Polish message if not. `planId` = the plan that has it now. */
 export const checkPlanName = async (name: string, planId?: string): Promise<string | null> =>
   p.validatePlanName(name, await db.plans.toArray(), planId);
-export const renamePlan = (planId: string, name: string) => p.renamePlan(db, planId, name);
 /** The workouts and exercises stay. */
 export const deletePlan = (planId: string) => p.deletePlan(db, planId);
 /** Off every list until it is restored; its workouts stay. Throws while its workout is in progress. */
 export const archivePlan = (planId: string) => p.archivePlan(db, planId);
 export const restorePlan = (planId: string) => p.restorePlan(db, planId);
-/** Any number of days; none = outside the queue. */
-export const setPlanWeekdays = (planId: string, weekdays: Weekday[]) => p.setPlanWeekdays(db, planId, weekdays);
 /** Also on this day; its other days stay. */
 export const addPlanToDay = (planId: string, day: Weekday) => p.addPlanToDay(db, planId, day);
 /** Its other days stay; without any it is one of the extra plans. */
 export const removePlanFromDay = (planId: string, day: Weekday) => p.removePlanFromDay(db, planId, day);
-export const addExerciseToPlan = (planId: string, exerciseId: string) => p.addPlanItem(db, planId, exerciseId);
-export const movePlanItem = (planId: string, from: number, to: number) => p.movePlanItem(db, planId, from, to);
-export const updatePlanItem = (planId: string, index: number, changes: { sets?: number; restSec?: number }) =>
-  p.updatePlanItem(db, planId, index, changes);
-export const removePlanItem = (planId: string, index: number) => p.removePlanItem(db, planId, index);
 
 // --- Exercises -----------------------------------------------------------------------------------
 
@@ -130,14 +121,13 @@ export function useExercise(id: string | undefined): Exercise | null | undefined
   return useLiveQuery(async () => (id ? ((await db.exercises.get(id)) ?? null) : null), [id]);
 }
 
-/** All exercises by name, and (when picking for a plan) that plan. */
-export function useExerciseLibrary(pickForPlanId?: string): { exercises: Exercise[]; plan: Plan | undefined } | undefined {
+/** All exercises by name. */
+export function useExerciseLibrary(): { exercises: Exercise[] } | undefined {
   return useLiveQuery(
     async () => ({
       exercises: (await db.exercises.toArray()).sort((a, b) => a.name.localeCompare(b.name)),
-      plan: pickForPlanId ? await db.plans.get(pickForPlanId) : undefined,
     }),
-    [pickForPlanId],
+    [],
   );
 }
 
