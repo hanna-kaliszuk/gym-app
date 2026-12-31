@@ -25,6 +25,11 @@ const PLAN: Record<string, Row[]> = {
   plans: [{ id: 'p', name: 'Plan A', weekdays: [1, 3, 5], items: [{ exerciseId: 'e', sets: 3, restSec: 120 }], createdAt: 1 }],
 };
 
+const at = new Date(2027, 0, 7, 9).getTime(); // long enough ago for the reminder about the backup
+const WORKOUT: Record<string, Row[]> = {
+  sessions: [{ id: 's', planId: 'p', planName: 'Plan A', inQueue: true, queueWeekday: 3, status: 'done', startedAt: at, endedAt: at + 3_600_000, exercises: [] }],
+};
+
 async function start(page: Page, data: Record<string, Row[]>, day = SATURDAY) {
   await page.clock.install({ time: day });
   await page.goto('/');
@@ -103,4 +108,21 @@ test('„Dodaj aktywność” is the last row, and the only one without activiti
   // Nothing to choose from any more: the form at once
   await list.getByRole('button', { name: 'Dodaj aktywność' }).click();
   await expect(page.getByRole('dialog').getByLabel('Nazwa')).toBeVisible();
+});
+
+test('the space between the sections, smaller on a low phone; everything starts at the same edges', async ({ page }) => {
+  await start(page, { activities: [activity('a', 'Spacer', 30)], settings: [], ...WORKOUT }); // no backup yet
+  const card = page.locator('.start-card');
+  const backup = page.locator('.backup-line');
+  const list = page.locator('.today-list > .list');
+  for (const [width, height, gap] of [[390, 844, 24], [375, 667, 16], [320, 568, 16]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.reload(); // WebKit here does not always check the media queries again after a change of size
+    await expect(backup).toBeVisible();
+    const [a, b, c] = [await box(card), await box(backup), await box(list)];
+    expect(b.y - a.y - a.height).toBeCloseTo(12, 0);
+    expect(c.y - b.y - b.height).toBeCloseTo(gap, 0);
+    for (const { x, width: w } of [a, b, c]) expect([x, w]).toEqual([16, width - 32]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  }
 });

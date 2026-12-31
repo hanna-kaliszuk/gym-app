@@ -1951,14 +1951,26 @@ section + section > .list-title,
   line-height: 1;
 }
 
-.today-list {
-  margin-top: 14px;
+/* The same air between all sections; the line about the backup belongs to the card over it. */
+.home {
+  --section: 24px;
 }
 
-/* More air between the sections, where three activities still fit without scrolling. */
-@media (min-height: 700px) {
-  .today-list {
-    margin-top: 28px;
+.home .start-card {
+  margin-bottom: 0;
+}
+
+.home .backup-line {
+  margin: 12px 0 0;
+}
+
+.today-list {
+  margin-top: var(--section);
+}
+
+@media (max-height: 700px) {
+  .home {
+    --section: 16px;
   }
 }
 
