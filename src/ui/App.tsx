@@ -32,7 +32,8 @@ export function App() {
   const theme = useTheme();
   const updateReady = useUpdateReady();
   const home = useTrainingHome();
-  // Tapping Postępy always shows its start page (remount), even from a workout opened inside.
+  // Tapping Plany or Postępy always shows its start page (remount), even from a page opened inside.
+  const [plansKey, setPlansKey] = useState(0);
   const [progressKey, setProgressKey] = useState(0);
 
   const [progressFirst, setProgressFirst] = useState<ProgressSection>('training');
@@ -58,6 +59,10 @@ export function App() {
     setNewPlan(null);
     setSettings('list');
     setProgressFirst('training');
+    if (next === 'plans') {
+      setPlansKey((k) => k + 1);
+      window.scrollTo(0, 0);
+    }
     if (next === 'progress') setProgressKey((k) => k + 1);
   }
 
@@ -139,7 +144,7 @@ export function App() {
             />
           </>
         ) : tab === 'plans' ? (
-          <PlanTab openPlan={newPlan} />
+          <PlanTab key={plansKey} openPlan={newPlan} />
         ) : (
           <ProgressScreen
             key={progressKey}

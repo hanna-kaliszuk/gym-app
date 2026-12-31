@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.5',
+    date: '2026-12-31',
+    changes: ['A tap on „Plany” in the bottom bar goes back to the week from the page of a day, a plan or an exercise.'],
+  },
+  {
     version: '2026-12-31.4',
     date: '2026-12-31',
     changes: ['„Postępy” › „Zdjęcia”: a tap on the empty place of a photo opens „Dodaj zdjęcia”.'],

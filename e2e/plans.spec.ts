@@ -325,6 +325,44 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   expect(errors).toEqual([]);
 });
 
+test('a tap on „Plany” goes back to the week from any page inside', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  // A plan just made on „Dziś” opens on its page; the tab leads away from it too
+  await page.getByRole('button', { name: 'Stwórz własny plan' }).click();
+  await page.getByLabel('Nazwa').fill('Góra');
+  await page.getByRole('button', { name: 'poniedziałek' }).click();
+  await page.getByRole('button', { name: 'Utwórz' }).click();
+  await expect(title(page)).toHaveText('Plan Góra');
+
+  const week = page.locator('.plan-week');
+  const backToWeek = async () => {
+    await tab(page, 'Plany').click();
+    await expect(week).toBeVisible();
+    await expect(title(page)).toHaveText('Plany');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  };
+  await backToWeek();
+
+  // The page of a day
+  await week.getByRole('button', { name: 'Góra' }).click();
+  await expect(title(page)).toHaveText('Poniedziałek');
+  await backToWeek();
+
+  // A plan, then the list of exercises to add
+  await openPlan(page, 'Góra');
+  await expect(title(page)).toHaveText('Plan Góra');
+  await backToWeek();
+  await openPlan(page, 'Góra');
+  await page.getByRole('button', { name: 'Dodaj ćwiczenie' }).click();
+  await expect(page.getByRole('button', { name: 'Nowe ćwiczenie' })).toBeVisible();
+  await backToWeek();
+
+  // On the week itself nothing changes
+  await backToWeek();
+  expect(errors).toEqual([]);
+});
+
 test('the page of a plan: an exercise taken off, the plan archived, restored and deleted', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 0, 4, 18, 0, 0) }); // Monday
