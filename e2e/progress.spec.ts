@@ -535,7 +535,7 @@ test('measurements: one day with its changes, the chart, the calendar', async ({
 
   const calendar = page.getByRole('dialog', { name: 'Wybierz dzień' });
   await page.getByRole('button', { name: 'Wybierz dzień' }).click();
-  await expect(calendar.locator('.month-day.measured')).toHaveText(['3', '18']);
+  await expect(calendar.locator('.month-day.marked')).toHaveText(['3', '18']);
   await expect(calendar.locator('.month-day.today')).toHaveText('20');
   await expect(calendar.getByRole('button', { name: '21 marca 2027' })).toBeDisabled();
   await calendar.getByRole('button', { name: '3 marca 2027, pomiary' }).click();

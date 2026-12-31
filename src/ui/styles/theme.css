@@ -6713,8 +6713,8 @@ button.day-row:active {
   line-height: 16px;
 }
 
-/* A day with measurements in the calendar. */
-.month-day.measured {
+/* A day with measurements or photos in the calendar. */
+.month-day.marked {
   background: var(--line);
   color: var(--text);
   font-weight: 700;
@@ -6746,7 +6746,7 @@ button.day-row:active {
   border-radius: 6px;
 }
 
-.day-marks .measured {
+.day-marks .marked {
   background: var(--line);
 }
 

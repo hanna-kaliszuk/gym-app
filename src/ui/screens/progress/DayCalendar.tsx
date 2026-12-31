@@ -6,11 +6,32 @@ import { MonthHead, Weekdays } from './CalendarWindow';
 
 const monthsAgo = (date: Date, now: Date) => (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth();
 
-/** Goes to the measurements of a chosen day; opens on the month of the one that is shown. */
-export function MeasureCalendar({ days, date, onChoose, onClose }: { days: string[]; date: string; onChoose: (date: string) => void; onClose: () => void }) {
+/**
+ * Chooses a day; those in `days` are marked. Opens on the month of `date`, the day that is shown.
+ * `only`: just the marked days can be chosen.
+ */
+export function DayCalendar({
+  days,
+  date,
+  mark,
+  legend,
+  only = false,
+  onChoose,
+  onClose,
+}: {
+  days: string[];
+  date: string;
+  /** Said with the date of a marked day. */
+  mark: string;
+  /** Under the month: what the marked days are. */
+  legend: string;
+  only?: boolean;
+  onChoose: (date: string) => void;
+  onClose: () => void;
+}) {
   const [back, setBack] = useState(() => Math.max(0, monthsAgo(dateOf(date), new Date())));
   const month = calendarMonth(new Map(), back, new Date());
-  const measured = new Set(days);
+  const marked = new Set(days);
   return (
     <Dialog label="Wybierz dzień" className="window calendar" onClose={onClose}>
       <MonthHead start={month.start} back={back} onBack={setBack} onClose={onClose} />
@@ -20,9 +41,9 @@ export function MeasureCalendar({ days, date, onChoose, onClose }: { days: strin
           day ? (
             <button
               key={day.key}
-              className={`month-day ${measured.has(day.key) ? 'measured' : ''} ${day.today ? 'today' : ''} ${day.ahead ? 'ahead' : ''}`}
-              disabled={day.ahead}
-              aria-label={`${LONG_DATE.format(day.date)}${measured.has(day.key) ? ', pomiary' : ''}`}
+              className={`month-day ${marked.has(day.key) ? 'marked' : ''} ${day.today ? 'today' : ''} ${day.ahead ? 'ahead' : ''}`}
+              disabled={day.ahead || (only && !marked.has(day.key))}
+              aria-label={`${LONG_DATE.format(day.date)}${marked.has(day.key) ? `, ${mark}` : ''}`}
               onClick={() => onChoose(day.key)}
             >
               {day.date.getDate()}
@@ -34,7 +55,7 @@ export function MeasureCalendar({ days, date, onChoose, onClose }: { days: strin
       </div>
       <p className="day-marks">
         <span>
-          <i className="measured" /> dni z&nbsp;pomiarami
+          <i className="marked" /> {legend}
         </span>
         <span>
           <i className="today" /> dziś

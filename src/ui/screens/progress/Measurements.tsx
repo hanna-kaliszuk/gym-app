@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { formatNumber, measuredDay, plural, useBodyReminders, useMeasurements, type MeasuredValue, type MeasurementsData, type ReminderState } from '../../../core';
+import { formatNumber, measuredDay, useBodyReminders, useMeasurements, type MeasuredValue, type MeasurementsData, type ReminderState } from '../../../core';
 import { MeasureChart } from '../../charts/MeasureChart';
 import { CalendarIcon, ChevronIcon, PencilIcon, RulerIcon } from '../../components';
-import { DAY_MONTH, dateOf, dayOf } from '../../format';
+import { dateOf, dayOf } from '../../format';
 import { withUnit } from '../settings/GoalWindows';
-import { MeasureCalendar } from './MeasureCalendar';
+import { DayCalendar } from './DayCalendar';
 import { MeasureWindow } from './MeasureWindow';
+import { NextTime } from './NextTime';
 
 /** What „Pomiary” shows; kept by the screen, so that coming back from a photo shows the same. */
 export interface MeasurementsView {
@@ -38,9 +39,11 @@ export function Measurements({ view, onView }: { view: MeasurementsView; onView:
       {window === 'add' && <MeasureWindow onSaved={show} onClose={close} />}
       {window === 'edit' && date && <MeasureWindow date={date} onSaved={show} onDeleted={() => show(before)} onClose={close} />}
       {window === 'calendar' && date && (
-        <MeasureCalendar
+        <DayCalendar
           days={days}
           date={date}
+          mark="pomiary"
+          legend={'dni z\u00a0pomiarami'}
           onChoose={(chosen) => {
             show(chosen);
             close();
@@ -89,7 +92,7 @@ function Day({
   return (
     <>
       <section className="measure-add" aria-label="Dodawanie pomiarów">
-        <NextTime reminder={reminder} />
+        <NextTime next="Następny pomiar" due="Pora na pomiary" reminder={reminder} />
         <button className="btn action" onClick={() => onOpen('add')}>
           <RulerIcon />
           Dodaj pomiary
@@ -128,22 +131,6 @@ function Day({
         </>
       )}
     </>
-  );
-}
-
-/** Nothing when the reminder is turned off. */
-function NextTime({ reminder: { next, daysLeft, due } }: { reminder: ReminderState }) {
-  if (next === null || daysLeft === null) return null;
-  if (!due)
-    return (
-      <p>
-        Następny pomiar <b>{DAY_MONTH.format(dateOf(next))}</b>
-      </p>
-    );
-  return (
-    <p>
-      <b>Pora na pomiary</b> {daysLeft < 0 ? `od ${-daysLeft} ${plural(-daysLeft, 'dnia', 'dni', 'dni')}` : 'dziś'}
-    </p>
   );
 }
 
