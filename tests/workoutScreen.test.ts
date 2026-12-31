@@ -1,6 +1,4 @@
 import 'fake-indexeddb/auto';
-// Before everything from src: it replaces the hooks used there
-import { render, reopenApp, textOf } from './activeWorkoutUi';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -19,6 +17,8 @@ import {
   startSet,
 } from '../src/core/db/workout';
 import type { Target } from '../src/core/db/types';
+import { formatNumber } from '../src/core/domain/numbers';
+import { workoutScreen, type BlockedActions } from '../src/core/domain/workoutScreen';
 import { applyImport } from '../src/core/import/applyImport';
 import { parsePlanMarkdown } from '../src/core/import/planMarkdown';
 import { formatTarget } from '../src/ui/format';
@@ -53,51 +53,36 @@ interface Screen {
   goTo: 'yes' | 'paused' | 'unsavedSet';
 }
 
-const MAIN: Record<string, string> = {
-  'Wznów trening': 'resume',
-  'Koniec rozgrzewki': 'endWarmup',
-  'Koniec serii': 'endSet',
-  'Zapisz serię': 'saveSet',
-  'Start serii': 'startSet',
-  'Zakończ trening': 'finish',
-};
-
 let id: string;
+
+const load = async (sec: number) => {
+  const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
+  return workoutScreen((await db.sessions.get(id))!, await db.sets.where('sessionId').equals(id).toArray(), exercises, at(sec))!;
+};
 
 /** `later`: the window for saving the set was closed with "Później". */
 async function screen(sec: number, { later = false } = {}): Promise<Screen> {
-  const session = (await db.sessions.get(id))!;
-  reopenApp();
-  let parts = await render(session, at(sec));
-  const press = async (label: string) => {
-    parts.find((p) => p.type === 'button' && textOf(p.props.children) === label)!.props.onClick();
-    parts = await render(session, at(sec));
-  };
-  if (later) {
-    parts.find((p) => p.type === 'SetEntry')!.props.onCancel();
-    parts = await render(session, at(sec));
-  }
-  await press('Więcej');
-  const part = (type: string) => parts.find((p) => p.type === type)?.props;
-  const byClass = (name: string) => parts.find((p) => p.props.className === name)?.props;
-  const heading = textOf(byClass('ex-name')!.children);
-  const more = part('MoreSheet')!;
-  const timer = part('Timer')!;
-  const load = part('LoadStepper');
-  const line = textOf(byClass('next-line small')!.children);
-  const table = part('SetTable');
+  const s = await load(sec);
+  const { view, blocked } = s;
+  const shown = s.shown!;
+  const warmup = view.phase === 'warmup';
+  const windowOpen = view.phase === 'entry' && !view.paused && !later;
+  // Under the window: the table of the exercise being saved
+  const table = windowOpen
+    ? { current: view.setNumber, saved: view.setsDone.length }
+    : { current: warmup || shown.finished ? null : shown.setNumber, saved: warmup ? 0 : shown.setsDone.length };
+  const resting = view.phase === 'ready' || view.phase === 'rest';
   return {
-    name: heading === 'Rozgrzewka' ? null : heading,
-    set: timer.set.startsWith('seria dodatkowa') ? 'extra' : /\d+\/\d+/.exec(timer.set)![0],
-    target: byClass('set-line') ? textOf(byClass('set-line')!.children).replace(/^Cel: | na stronę$/g, '') : null,
-    current: table?.current ?? null,
-    saved: table?.done.length ?? 0,
-    load: load ? { of: load.exercise.name, kg: load.value } : null,
-    next: line === 'To ostatnie ćwiczenie.' ? 'last' : line.replace('Następne ćwiczenie: ', ''),
-    main: MAIN[textOf(part('MainButton')!.children)]!,
-    clock: timer.v.restLeftSec ?? timer.v.phaseElapsedSec,
-    more: [more.onExtraSet && 'extraSet', more.onCorrectLast && 'correctLast', more.onSkip && 'skip'].filter(Boolean),
-    goTo: more.goToBlocked === null ? 'yes' : more.goToBlocked === 'Najpierw wznów trening.' ? 'paused' : 'unsavedSet',
+    name: warmup ? null : shown.exercise.name,
+    set: shown.setNumber > shown.plannedSets ? 'extra' : `${shown.setNumber}/${shown.plannedSets}`,
+    target: warmup ? null : formatTarget(shown.exercise.type, shown.target),
+    ...table,
+    load: resting && !view.paused && s.coming ? { of: s.coming.exercise.name, kg: s.coming.load === null ? '' : formatNumber(s.coming.load) } : null,
+    next: s.isLast ? 'last' : s.upNext!.name,
+    main: (windowOpen && s.actionAfterSave) || s.mainAction,
+    clock: view.restLeftSec ?? view.phaseElapsedSec,
+    more: (['extraSet', 'correctLast', 'skip'] as const).filter((action) => blocked[action] === null),
+    goTo: blocked.goTo ?? 'yes',
   };
 }
 
@@ -313,4 +298,51 @@ describe('the screen of the active workout', () => {
     await saveSet(db, id, { load: 40, value: 11 });
     expect((await screen(1030)).target).toBe(target('weight', 40, 10));
   });
+});
+
+describe('why an action is not possible', () => {
+  const blocked = async (sec: number): Promise<BlockedActions> => (await load(sec)).blocked;
+
+  it('in the warm-up, during a set and in a pause', async () => {
+    await start('Góra');
+    expect(await blocked(5)).toEqual({ goTo: null, extraSet: 'warmup', skip: 'warmup', correctLast: 'noSets' });
+    await startSet(db, id, at(10));
+    const unsaved = { goTo: 'unsavedSet', extraSet: 'unsavedSet', skip: 'unsavedSet', correctLast: 'noSets' };
+    expect(await blocked(20)).toEqual(unsaved);
+    await endSet(db, id, at(40));
+    expect(await blocked(50)).toEqual(unsaved);
+    await pauseWorkout(db, id, at(60));
+    expect(await blocked(70)).toEqual({ goTo: 'paused', extraSet: 'paused', skip: 'paused', correctLast: 'noSets' });
+  });
+
+  it('between sets, between exercises and with an extra set coming', async () => {
+    await start('Góra');
+    await doSet(0, 40, 9);
+    expect(await blocked(40)).toEqual({ goTo: null, extraSet: 'setsLeft', skip: null, correctLast: 'inTable' });
+    await doSet(100, 40, 9);
+    await startSet(db, id, at(200));
+    await endSet(db, id, at(230));
+    expect((await blocked(240)).correctLast).toBe('unsavedSet'); // already about the next exercise
+    await saveSet(db, id, { load: 40, value: 9 });
+    expect(await blocked(240)).toEqual({ goTo: null, extraSet: null, skip: null, correctLast: null });
+    await goToExercise(db, id, 0);
+    expect(await blocked(240)).toEqual({ goTo: null, extraSet: 'alreadyNext', skip: 'extraSet', correctLast: 'inTable' });
+  });
+
+  it('with one exercise left and with none', async () => {
+    await start('Extra');
+    await doSet(0, 20, 30);
+    expect(await blocked(40)).toEqual({ goTo: null, extraSet: 'setsLeft', skip: 'onlyOneLeft', correctLast: 'inTable' });
+    await doSet(100, 20, 30);
+    expect(await blocked(140)).toEqual({ goTo: null, extraSet: null, skip: 'nothingLeft', correctLast: 'inTable' });
+  });
+});
+
+it('nothing to show when the workout is not active, and no exercise shown when it was deleted', async () => {
+  await start('Góra');
+  const lat = (await db.sessions.get(id))!.exercises[0]!.exerciseId;
+  await db.exercises.delete(lat);
+  expect(await load(10)).toMatchObject({ exercise: undefined, shown: null, coming: null });
+  await finishWorkout(db, id, at(20));
+  expect(await load(30)).toBeNull();
 });
