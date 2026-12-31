@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.10',
+    date: '2026-12-31',
+    changes: [
+      'Several exercises can be added to a plan at once, from the same list as in a new plan, with search and the filter of types.',
+      'A new exercise made on the way comes back to that list already chosen.',
+    ],
+  },
+  {
     version: '2026-12-31.9',
     date: '2026-12-31',
     changes: [
