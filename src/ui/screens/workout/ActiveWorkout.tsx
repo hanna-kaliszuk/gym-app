@@ -17,10 +17,10 @@ import {
   sideOfSet,
   skipExercise,
   startSet,
-  useExercise,
   useExerciseProgress,
   useWorkoutScreen,
   type Exercise,
+  type MainAction,
   type Session,
   type SetLog,
   type WorkoutScreen,
@@ -42,22 +42,13 @@ export function ActiveWorkout({
   session: Session;
   onFinished: (id: string) => void;
 }) {
-  // The clock ticks a few times a second, so its last tick may be older than a pause just started;
-  // without this the frozen time could still jump by a second.
-  const now = Math.max(useNow(), session.pauses?.at(-1)?.from ?? 0);
+  const now = useNow();
   // Paused: let the screen turn off as usual.
   useWakeLock(!isPaused(session));
   const keyboard = useKeyboardHeight();
   const screen = useWorkoutScreen(session, now);
-  // A set just done is saved in a window over the rest; the screen behind is already as it will
-  // be after saving. After the last set of an exercise it is about the next one.
-  const saving = screen?.view.phase === 'entry';
-  const doneAfter = screen ? screen.view.setsDone.length + (saving ? 1 : 0) : 0;
-  const plannedDone = !!screen && doneAfter >= screen.view.plannedSets;
-  const onNext = !!screen?.nextExercise && (saving ? plannedDone : screen.startsNextExercise);
   const last = useLastSets(screen?.exercise?.id);
-  const lastOfNext = useLastSets(onNext ? screen?.nextExercise?.id : undefined);
-  const afterNext = useExercise(screen ? screen.view.afterNextExercise?.exerciseId : undefined);
+  const lastOfNext = useLastSets(screen?.aboutNext ? screen.nextExercise?.id : undefined);
   const [editing, setEditing] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   // The set whose window was closed with "Później"; the main button opens it again.
@@ -68,13 +59,13 @@ export function ActiveWorkout({
   const [typed, setTyped] = useState<{ exIdx: number; text: string } | null>(null);
 
   if (!screen) return null;
-  const { view: v, exercise: ex, nextExercise: next } = screen;
-  if (!ex) return <p className="error">Brak ćwiczenia w bazie.</p>;
+  const { view: v, exercise: ex, aboutNext: onNext, shown, coming, upNext, isLast, blocked } = screen;
+  if (!ex || !shown) return <p className="error">Brak ćwiczenia w bazie.</p>;
   const id = session.id;
   const resting = v.phase === 'ready' || v.phase === 'rest';
   const warmup = v.phase === 'warmup';
-  const upNext = warmup ? ex : onNext ? afterNext : next;
-  const isLast = !warmup && !(onNext ? v.afterNextExercise : v.nextExercise);
+  // A set just done is saved in a window over the rest.
+  const saving = v.phase === 'entry';
   const edited = v.setsDone.find((s) => s.id === editing);
 
   async function finish() {
@@ -86,36 +77,26 @@ export function ActiveWorkout({
   const entryTarget = entryLoad?.set === `${id}-${setKey}` ? screen.targetWith(entryLoad.load) : screen.target;
   const entryOpen = saving && !v.paused && later !== setKey;
 
-  // The exercise and proposed load of the set that "Start serii" begins.
-  const coming = onNext ? next : ex;
-  const comingIdx = saving ? (onNext ? v.nextExIdx : plannedDone ? null : v.exIdx) : v.nextSetExIdx;
-  const comingLoad = onNext ? screen.nextExerciseLoad : screen.entryInitial.load;
-  const comingText = typed?.exIdx === comingIdx ? typed.text : loadText(v.chosen?.exIdx === comingIdx ? v.chosen.load : comingLoad);
+  const comingText = coming ? (typed?.exIdx === coming.exIdx ? typed.text : loadText(coming.load)) : '';
 
   function changeLoad(text: string) {
-    setTyped({ exIdx: v.nextSetExIdx!, text });
+    setTyped({ exIdx: coming!.exIdx, text });
     const load = parseNumber(text);
     void chooseLoad(id, load !== null && load >= 0 ? load : null);
   }
 
-  const shown =
-    onNext && next && v.nextExercise
-      ? { exercise: next, planned: v.nextExercise.plannedSets, done: screen.nextExerciseDone, target: screen.nextExerciseTarget ?? v.nextExercise.target }
-      : { exercise: ex, planned: v.plannedSets, done: v.setsDone, target: saving && !plannedDone ? screen.targetAfter : screen.target };
-  // With all sets done and nothing after them it stays 3/3.
-  const finished = (resting || saving) && comingIdx === null;
-  const setNumber = (onNext ? screen.nextExerciseDone.length : doneAfter) + (finished ? 0 : 1);
-
   const counting = v.restLeftSec !== null && v.restLeftSec > 0;
   // `quiet` = only a frame: while the rest is counting down, nothing should hurry.
-  const main = ((): { label: string; run: () => unknown; quiet?: boolean } => {
-    if (v.paused) return { label: 'Wznów trening', run: () => resumeWorkout(id) };
-    if (v.phase === 'warmup') return { label: 'Koniec rozgrzewki', run: () => endWarmup(id) };
-    if (v.phase === 'set') return { label: 'Koniec serii', run: () => endSet(id) };
-    if (saving && !entryOpen) return { label: 'Zapisz serię', run: () => setLater(null) };
-    if (comingIdx === null) return { label: 'Zakończ trening', run: finish };
-    return { label: 'Start serii', run: () => startSet(id), quiet: counting };
-  })();
+  const mainButton: Record<MainAction, { label: string; run: () => unknown; quiet?: boolean }> = {
+    resume: { label: 'Wznów trening', run: () => resumeWorkout(id) },
+    endWarmup: { label: 'Koniec rozgrzewki', run: () => endWarmup(id) },
+    endSet: { label: 'Koniec serii', run: () => endSet(id) },
+    saveSet: { label: 'Zapisz serię', run: () => setLater(null) },
+    finish: { label: 'Zakończ trening', run: finish },
+    startSet: { label: 'Start serii', run: () => startSet(id), quiet: counting },
+  };
+  // Behind the window for saving a set the button is already the one that comes after it.
+  const main = mainButton[(entryOpen && screen.actionAfterSave) || screen.mainAction];
 
   return (
     <div className="workout">
@@ -123,7 +104,7 @@ export function ActiveWorkout({
         <h2 className="ex-name" aria-live="polite">
           {warmup ? 'Rozgrzewka' : shown.exercise.name}
         </h2>
-        <Timer v={v} set={setTitle(shown.exercise, setNumber, shown.planned)} />
+        <Timer v={v} set={setTitle(shown.exercise, shown.setNumber, shown.plannedSets)} />
         {!warmup && (
           <p className="set-line" aria-live="polite">
             Cel: {formatTarget(shown.exercise.type, shown.target)}
@@ -132,11 +113,11 @@ export function ActiveWorkout({
         )}
       </section>
 
-      {resting && !v.paused && comingIdx !== null && coming && (
+      {resting && !v.paused && coming && (
         <section className="card entry">
           <LoadStepper
-            exercise={coming}
-            label={`Następna seria: ${loadLabel(coming).toLowerCase()}`}
+            exercise={coming.exercise}
+            label={`Następna seria: ${loadLabel(coming.exercise).toLowerCase()}`}
             value={comingText}
             onChange={changeLoad}
           />
@@ -147,7 +128,7 @@ export function ActiveWorkout({
       {entryOpen ? (
         <SetTable name={onNext ? ex.name : undefined} exercise={ex} planned={v.plannedSets} done={v.setsDone} last={last} current={v.setNumber} onEdit={setEditing} />
       ) : !warmup && (
-        <SetTable exercise={shown.exercise} planned={shown.planned} done={shown.done} last={onNext ? lastOfNext : last} current={finished ? null : setNumber} onEdit={setEditing} />
+        <SetTable exercise={shown.exercise} planned={shown.plannedSets} done={shown.setsDone} last={onNext ? lastOfNext : last} current={shown.finished ? null : shown.setNumber} onEdit={setEditing} />
       )}
 
       <section className="dock" style={keyboard > 0 ? { bottom: keyboard } : undefined}>
@@ -240,13 +221,12 @@ export function ActiveWorkout({
           unsaved={v.phase === 'set' || v.phase === 'entry'}
           onClose={() => setMore(false)}
           extraSetLabel={onNext ? `Seria dodatkowa: ${ex.name}` : 'Seria dodatkowa'}
-          onCorrectLast={onNext && !saving && v.setsDone.length > 0 ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
+          onCorrectLast={blocked.correctLast === null ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
           exercises={screen.exercises}
-          goToBlocked={v.paused ? 'Najpierw wznów trening.' : resting || warmup ? null : 'Najpierw zakończ i zapisz bieżącą serię.'}
+          goToBlocked={blocked.goTo && { paused: 'Najpierw wznów trening.', unsavedSet: 'Najpierw zakończ i zapisz bieżącą serię.' }[blocked.goTo]}
           onGoTo={(index) => goToExercise(id, index)}
-          onExtraSet={v.plannedDone && comingIdx !== v.exIdx && resting && !v.paused ? () => startSet(id, { extra: true }) : undefined}
-          // The one the screen is about. The only one left, just begun, is not skipped: the workout is finished.
-          onSkip={resting && !v.paused && (onNext || (!v.plannedDone && v.nextExIdx !== null)) ? () => skipExercise(id) : undefined}
+          onExtraSet={blocked.extraSet === null ? () => startSet(id, { extra: true }) : undefined}
+          onSkip={blocked.skip === null ? () => skipExercise(id) : undefined}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
         />

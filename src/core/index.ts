@@ -40,6 +40,8 @@ export {
   type SetResult,
   type SetEntryRules,
   type WorkoutScreen,
+  type MainAction,
+  type BlockedActions,
   type WorkoutSummaryView,
 } from './api/workout';
 

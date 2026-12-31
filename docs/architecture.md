@@ -9,8 +9,8 @@ src/
     index.ts        ← the door: everything the UI may use
     api/            what screens need: live data (use… hooks) and actions, per feature
     db/             storage (IndexedDB via Dexie), changes to data
-    domain/         rules: progression, queue, records, week summary, weekly goals and streak, days of the
-                    calendar, history of a day, chart of an exercise, periods, pauses, numbers, dates
+    domain/         rules: progression, the active workout, queue, records, week summary, weekly goals and
+                    streak, days of the calendar, history of a day, chart of an exercise, periods, pauses, numbers, dates
     backup/  import/  photos/  pwa/   backups, .md plan import, photo processing, offline + updates
     changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
   ui/               LOOK — everything you see and tap
@@ -37,7 +37,8 @@ src/
 ## The rule
 
 **The UI uses the core only through `src/core/index.ts`.** No screen reads or writes the
-database, and no screen implements a rule (progression, queue, records, pause times…).
+database, and no screen implements a rule (progression, queue, records, pause times, what may be
+done at a given moment of a workout…).
 The core has no screens, styles or JSX. `tests/architecture.test.ts` checks this on every test
 run and in CI, so a slip cannot go unnoticed.
 
@@ -47,6 +48,9 @@ What the UI gets from the core:
   `useWeekPlans(date)`, `usePlanEditor(id)`, `usePeriodWorkouts(choice)`, `useExerciseHistory(id, months)`, `useBody()`, `useBodyGoal()`, `usePhotos()`…
   Each returns plain data ready to show and updates by itself when the data changes
   (`undefined` while loading; `null` when the thing does not exist).
+  `useWorkoutScreen` also says what the screen is about (`shown`, `coming`, `upNext`), which main
+  action is right now (`mainAction`) and why another one is not possible (`blocked`). Those are codes;
+  their texts are in the screen.
 - **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,
   `createPlan(name)`, `saveExercise(input)`, `addPhotos(date, photos)`, `exportBackup()`,
   `resetAllData()`, `checkForUpdates()`… Errors are thrown (or returned) as Polish messages, ready to show.
