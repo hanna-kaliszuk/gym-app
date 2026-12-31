@@ -53,9 +53,31 @@ export interface WorkoutScreen {
   mainAction: MainAction;
   /** While a set is being saved: what it will do once that is done. null = no set to save. */
   actionAfterSave: 'startSet' | 'finish' | null;
+  /** Why each rare action is not possible now; null = it is. */
+  blocked: BlockedActions;
 }
 
 export type MainAction = 'resume' | 'endWarmup' | 'startSet' | 'endSet' | 'saveSet' | 'finish';
+
+export interface BlockedActions {
+  /** Going to another exercise. `unsavedSet` = a set is running or not saved yet. */
+  goTo: 'paused' | 'unsavedSet' | null;
+  /**
+   * A set of `exercise` beyond the plan. `setsLeft` = its planned ones are not all done;
+   * `alreadyNext` = the coming set is an extra one already.
+   */
+  extraSet: 'paused' | 'unsavedSet' | 'warmup' | 'setsLeft' | 'alreadyNext' | null;
+  /**
+   * Skipping the exercise shown. `onlyOneLeft` = the workout is finished instead; `extraSet` = its
+   * planned sets are done, an extra one is coming; `nothingLeft` = all exercises are done or skipped.
+   */
+  skip: 'paused' | 'unsavedSet' | 'warmup' | 'onlyOneLeft' | 'extraSet' | 'nothingLeft' | null;
+  /**
+   * Correcting the last set of `exercise` (the last of `view.setsDone`) when the screen is already
+   * about the next one; also during a pause. `inTable` = its sets are on the screen, corrected there.
+   */
+  correctLast: 'noSets' | 'inTable' | 'unsavedSet' | null;
+}
 
 export interface ShownExercise {
   exercise: Exercise;
@@ -117,6 +139,15 @@ export function workoutScreen(session: Session, sets: SetLog[], exercises: Map<s
   const goOn = finished ? 'finish' : 'startSet';
   const after = aboutNext ? view.afterNextExercise : view.nextExercise;
 
+  const wait = view.paused ? 'paused' : saving || view.phase === 'set' ? 'unsavedSet' : null;
+  const notResting = wait ?? (warmup ? 'warmup' : null);
+  const blocked: BlockedActions = {
+    goTo: wait,
+    extraSet: notResting ?? (!view.plannedDone ? 'setsLeft' : comingIdx === view.exIdx ? 'alreadyNext' : null),
+    skip: notResting ?? (aboutNext ? null : !view.plannedDone ? (view.nextExIdx === null ? 'onlyOneLeft' : null) : finished ? 'nothingLeft' : 'extraSet'),
+    correctLast: view.setsDone.length === 0 ? 'noSets' : !aboutNext ? 'inTable' : saving ? 'unsavedSet' : null,
+  };
+
   return {
     view,
     exercise,
@@ -163,5 +194,6 @@ export function workoutScreen(session: Session, sets: SetLog[], exercises: Map<s
     isLast: !warmup && !after,
     mainAction: view.paused ? 'resume' : warmup ? 'endWarmup' : view.phase === 'set' ? 'endSet' : saving ? 'saveSet' : goOn,
     actionAfterSave: saving ? goOn : null,
+    blocked,
   };
 }

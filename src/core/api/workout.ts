@@ -9,9 +9,9 @@ import { activeMs, pausedMs } from '../domain/pauses';
 import { inPeriod, periodOf, type Period, type PeriodChoice } from '../domain/periods';
 import { recordSetIds } from '../domain/records';
 import { countedWorkouts } from '../domain/weekSummary';
-import { workoutScreen, type MainAction, type SetResult, type WorkoutScreen } from '../domain/workoutScreen';
+import { workoutScreen, type BlockedActions, type MainAction, type SetResult, type WorkoutScreen } from '../domain/workoutScreen';
 
-export type { MainAction, SetResult, WorkoutScreen };
+export type { BlockedActions, MainAction, SetResult, WorkoutScreen };
 
 // --- Active workout ----------------------------------------------------------------------------
 

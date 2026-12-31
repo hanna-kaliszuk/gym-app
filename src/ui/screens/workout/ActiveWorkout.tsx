@@ -59,7 +59,7 @@ export function ActiveWorkout({
   const [typed, setTyped] = useState<{ exIdx: number; text: string } | null>(null);
 
   if (!screen) return null;
-  const { view: v, exercise: ex, aboutNext: onNext, shown, coming, upNext, isLast } = screen;
+  const { view: v, exercise: ex, aboutNext: onNext, shown, coming, upNext, isLast, blocked } = screen;
   if (!ex || !shown) return <p className="error">Brak ćwiczenia w bazie.</p>;
   const id = session.id;
   const resting = v.phase === 'ready' || v.phase === 'rest';
@@ -221,13 +221,12 @@ export function ActiveWorkout({
           unsaved={v.phase === 'set' || v.phase === 'entry'}
           onClose={() => setMore(false)}
           extraSetLabel={onNext ? `Seria dodatkowa: ${ex.name}` : 'Seria dodatkowa'}
-          onCorrectLast={onNext && !saving && v.setsDone.length > 0 ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
+          onCorrectLast={blocked.correctLast === null ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
           exercises={screen.exercises}
-          goToBlocked={v.paused ? 'Najpierw wznów trening.' : resting || warmup ? null : 'Najpierw zakończ i zapisz bieżącą serię.'}
+          goToBlocked={blocked.goTo && { paused: 'Najpierw wznów trening.', unsavedSet: 'Najpierw zakończ i zapisz bieżącą serię.' }[blocked.goTo]}
           onGoTo={(index) => goToExercise(id, index)}
-          onExtraSet={v.plannedDone && coming?.exIdx !== v.exIdx && resting && !v.paused ? () => startSet(id, { extra: true }) : undefined}
-          // The one the screen is about. The only one left, just begun, is not skipped: the workout is finished.
-          onSkip={resting && !v.paused && (onNext || (!v.plannedDone && v.nextExIdx !== null)) ? () => skipExercise(id) : undefined}
+          onExtraSet={blocked.extraSet === null ? () => startSet(id, { extra: true }) : undefined}
+          onSkip={blocked.skip === null ? () => skipExercise(id) : undefined}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
         />
