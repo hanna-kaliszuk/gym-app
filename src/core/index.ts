@@ -55,6 +55,7 @@ export {
   archivePlan,
   restorePlan,
   setPlanWeekdays,
+  addPlanToDay,
   removePlanFromDay,
   usePlanTimes,
   useDayPlans,

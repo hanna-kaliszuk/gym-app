@@ -7,6 +7,7 @@ import {
   deleteActivity,
   archiveActivity,
   archiveExercise,
+  addPlanToDay,
   archivePlan,
   activePlans,
   restorePlan,
@@ -188,6 +189,16 @@ describe('plans', () => {
     await setPlanWeekdays(db, x.id, []);
     await setPlanWeekdays(db, a.id, []);
     expect(nextQueuedPlan(await db.plans.toArray(), [])?.id).toBe(c.id);
+  });
+
+  it('added to a day keeps the others, each once, in the order of the week; not an archived plan', async () => {
+    const a = await createPlan(db, 'A', [4]);
+    await addPlanToDay(db, a.id, 0);
+    await addPlanToDay(db, a.id, 0);
+    expect((await db.plans.get(a.id))!.weekdays).toEqual([0, 4]);
+    await archivePlan(db, a.id);
+    await expect(addPlanToDay(db, a.id, 2)).rejects.toThrow(/planu/);
+    await expect(addPlanToDay(db, 'none', 0)).rejects.toThrow(/planu/);
   });
 
   it('taken off one day keeps the others; off its only day it is outside the queue', async () => {

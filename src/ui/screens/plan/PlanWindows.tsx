@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createPlan, setPlanWeekdays, WEEKDAY_NAMES, type Plan, type Weekday } from '../../../core';
+import { addPlanToDay, createPlan, WEEKDAY_NAMES, type Plan, type Weekday } from '../../../core';
 import { CrossIcon, Dialog, FileIcon, PencilIcon, PlusIcon, WeekdayChips, TextField } from '../../components';
 import { formatWeekdays } from '../../format';
 
@@ -84,7 +84,7 @@ export function PickPlan({
 
   async function pick(plan: Plan) {
     try {
-      await setPlanWeekdays(plan.id, [...plan.weekdays, day]);
+      await addPlanToDay(plan.id, day);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Nie udało się zapisać');

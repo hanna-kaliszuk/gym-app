@@ -100,6 +100,8 @@ export const archivePlan = (planId: string) => p.archivePlan(db, planId);
 export const restorePlan = (planId: string) => p.restorePlan(db, planId);
 /** Any number of days; none = outside the queue. */
 export const setPlanWeekdays = (planId: string, weekdays: Weekday[]) => p.setPlanWeekdays(db, planId, weekdays);
+/** Also on this day; its other days stay. */
+export const addPlanToDay = (planId: string, day: Weekday) => p.addPlanToDay(db, planId, day);
 /** Its other days stay; without any it is one of the extra plans. */
 export const removePlanFromDay = (planId: string, day: Weekday) => p.removePlanFromDay(db, planId, day);
 export const addExerciseToPlan = (planId: string, exerciseId: string) => p.addPlanItem(db, planId, exerciseId);

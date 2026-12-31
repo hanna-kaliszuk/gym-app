@@ -182,6 +182,15 @@ export async function setPlanWeekdays(db: GymDB, id: string, weekdays: Weekday[]
   });
 }
 
+/** A plan also on this day; its other days stay. */
+export async function addPlanToDay(db: GymDB, id: string, day: Weekday): Promise<void> {
+  await db.transaction('rw', db.plans, async () => {
+    const plan = await db.plans.get(id);
+    if (!plan || plan.archived) throw new Error('Nie ma takiego planu');
+    await db.plans.update(id, { weekdays: sortedDays([...plan.weekdays, day]) });
+  });
+}
+
 /** Takes a plan off one day; without any day left it is outside the queue. */
 export async function removePlanFromDay(db: GymDB, id: string, day: Weekday): Promise<void> {
   await db.transaction('rw', db.plans, async () => {
