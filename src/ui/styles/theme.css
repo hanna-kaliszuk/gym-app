@@ -1665,40 +1665,191 @@ section + section > .list-title,
   height: 14px;
 }
 
-/* Plans to start, in the window of the round button. Many of them scroll; the button stays. */
-.plan-choice {
-  max-height: 50dvh;
-  margin: 0 -8px 12px;
-  overflow-y: auto;
+/* Choosing a workout, in the window of the round button: from the bottom, near the thumb, with the look of the other windows. */
+.sheet.start-sheet {
+  border-radius: 28px 28px 0 0;
+  background: var(--bg);
+  box-shadow: var(--window-edge);
 }
 
-.plan-choice button {
+.start-sheet .dialog-body {
+  padding: 24px 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.start-sheet h2 {
+  margin: 0 0 16px;
+  font-size: var(--text-xl);
+  line-height: 1.23;
+  letter-spacing: -0.01em;
+}
+
+.start-sheet h2 + p.muted {
+  margin: 10px 0 0;
+  line-height: 1.5rem;
+}
+
+.start-plans {
+  padding: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+  list-style: none;
+}
+
+.start-plans li {
+  margin: 0 16px;
+}
+
+.start-plans li + li {
+  border-top: 1.5px solid var(--surface-line);
+}
+
+/* The whole width of the card can be tapped. */
+.start-plans button {
   display: flex;
-  width: 100%;
-  min-height: 60px;
+  width: calc(100% + 32px);
+  min-height: 68px;
   align-items: center;
-  gap: 12px;
-  padding: 6px 8px;
+  gap: 14px;
+  margin: 0 -16px;
+  padding: 11px 16px;
   border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
+  border-radius: var(--radius);
+  background: none;
   text-align: left;
   cursor: pointer;
 }
 
-.plan-choice button:focus-visible {
+.start-plans button:active {
+  transform: scale(0.97);
+}
+
+.start-plans button:focus-visible {
   outline-offset: -3px;
 }
 
-.plan-choice [aria-checked='true'] {
-  background: var(--bg);
+.start-plan {
+  flex: 1;
+  min-width: 0;
 }
 
-.plan-choice strong {
+/* One line in every row, so that all rows and cards have the same height. */
+.start-plan-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.start-plan-name b,
+.start-facts,
+.start-chosen {
   display: block;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.start-plan-name b {
+  min-width: 0;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.start-next {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.125rem;
+  text-transform: uppercase;
+}
+
+.start-next::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary-bg);
+  content: '';
+}
+
+.start-facts {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: 1.25rem;
+}
+
+.start-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--surface-border);
+  border-radius: 50%;
+}
+
+[aria-checked='true'] > .start-mark {
+  border: 0;
+  background: var(--action);
+  color: var(--primary-text);
+}
+
+.start-mark svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Over the buttons: they stay where they are when it appears. */
+.start-sheet .error {
+  margin: 16px 0 -4px;
+}
+
+.start-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.start-actions .btn {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.start-actions .btn.cancel {
+  flex: 0 0 118px;
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+
+.start-actions .btn > span {
+  display: block;
+  line-height: 23px;
+}
+
+.start-actions .start-chosen {
+  margin-top: 1px;
+  padding: 0 18px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+@media (max-width: 350px) {
+  .start-actions .btn.cancel {
+    flex-basis: 96px;
+  }
+}
+
+/* The circle of one choice in the form of an exercise. */
 .radio-mark {
   flex: none;
   width: 24px;
