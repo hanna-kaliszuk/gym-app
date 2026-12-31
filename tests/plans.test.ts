@@ -21,6 +21,7 @@ import {
   deletePlan,
   hasHistory,
   plansUsing,
+  plansWith,
   removeActivityFromDay,
   removePlanFromDay,
   restoreExercise,
@@ -261,6 +262,18 @@ describe('plans', () => {
     await restorePlan(db, a.id);
     expect(await db.plans.get(a.id)).toMatchObject({ weekdays: [0], items: [{ exerciseId: e.id }] });
     expect((await activePlans(db)).length).toBe(2);
+  });
+});
+
+describe('plans with an exercise', () => {
+  it('by name; the ones in „Archiwum” only in `usedIn`', async () => {
+    const made = [];
+    for (const name of ['Plan 10', 'Łydki', 'Plan 2', 'Luz']) made.push(await createPlan(db, name));
+    await createPlan(db, 'Inny');
+    const e = await createExercise(db, input(), made.map((plan) => ({ planId: plan.id })));
+    await archivePlan(db, made[1]!.id);
+    expect(await plansWith(db, e.id)).toEqual({ inPlans: ['Luz', 'Plan 2', 'Plan 10'], usedIn: ['Luz', 'Łydki', 'Plan 2', 'Plan 10'] });
+    expect(await plansWith(db, 'none')).toEqual({ inPlans: [], usedIn: [] });
   });
 });
 

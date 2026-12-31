@@ -108,9 +108,6 @@ function Details({ exercise, onGone }: { exercise: Exercise; onGone: () => void 
   const [failure, setFailure] = useState<string | null>(null);
   const usage = useExerciseUsage(exercise.id);
   if (!usage) return null;
-  const plans = usage.plans
-    .filter((p) => p.items.some((i) => i.exerciseId === exercise.id))
-    .map((p) => p.name);
 
   const rows: [EditedField, string, string][] = [
     ['type', 'Typ', TYPE_LABEL[exercise.type]],
@@ -144,7 +141,7 @@ function Details({ exercise, onGone }: { exercise: Exercise; onGone: () => void 
         ))}
         <li>
           <b>W planach</b>
-          <span>{plans.join(', ') || 'w żadnym'}</span>
+          <span>{usage.inPlans.join(', ') || 'w żadnym'}</span>
         </li>
       </ul>
       {failure && (

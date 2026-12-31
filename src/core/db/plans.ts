@@ -3,6 +3,7 @@ import { newId } from './db';
 import { dateKey } from '../domain/dates';
 import type { Activity, Exercise, ExerciseType, Plan, PlanItem, Weekday } from './types';
 import { nameKey } from '../import/planMarkdown';
+import { byName } from '../domain/names';
 import { newItem, orderChanged, sortedDays, usableItems, type PlanDraft } from '../domain/planDraft';
 
 /*
@@ -86,6 +87,12 @@ export async function updateExercise(db: GymDB, id: string, input: ExerciseInput
 /** Plans that contain the exercise (for the archive confirmation). */
 export async function plansUsing(db: GymDB, exerciseId: string): Promise<Plan[]> {
   return (await db.plans.toArray()).filter((p) => p.items.some((i) => i.exerciseId === exerciseId));
+}
+
+/** The names of the plans with an exercise, by name: `inPlans` = the ones in use, `usedIn` = also those in „Archiwum”. */
+export async function plansWith(db: GymDB, exerciseId: string): Promise<{ inPlans: string[]; usedIn: string[] }> {
+  const plans = (await plansUsing(db, exerciseId)).sort(byName);
+  return { inPlans: plans.filter((p) => !p.archived).map((p) => p.name), usedIn: plans.map((p) => p.name) };
 }
 
 /** The exercises in use, by name: without the archived ones. */
