@@ -6,7 +6,7 @@ import { plansByDay } from './queue';
 export const PLAN_ORDERS = ['days', 'days-desc', 'time', 'time-desc', 'name', 'name-desc'] as const;
 export type PlanOrder = (typeof PLAN_ORDERS)[number];
 
-type Row = { plan: Pick<Plan, 'id' | 'name' | 'weekdays' | 'createdAt'>; time: PlanTime };
+type Row = { plan: Pick<Plan, 'id' | 'name' | 'weekdays' | 'createdAt'>; time: Pick<PlanTime, 'minutes'> };
 
 const byName = (a: Row, b: Row) => a.plan.name.localeCompare(b.plan.name, 'pl', { numeric: true });
 
@@ -19,12 +19,12 @@ export function sortPlans<R extends Row>(rows: R[], order: PlanOrder): R[] {
   if (order === 'name-desc') return [...rows].sort((a, b) => byName(b, a));
 
   const byTime = order === 'time' || order === 'time-desc';
-  const known = (r: R) => (byTime ? r.time.workouts > 0 : r.plan.weekdays.length > 0);
+  const known = (r: R) => (byTime ? r.time.minutes !== null : r.plan.weekdays.length > 0);
   const rest = rows.filter((r) => !known(r)).sort(byName);
   const sorted = rows.filter(known);
   if (byTime) {
     const way = order === 'time' ? 1 : -1;
-    sorted.sort((a, b) => way * (a.time.minutes - b.time.minutes) || byName(a, b));
+    sorted.sort((a, b) => way * (a.time.minutes! - b.time.minutes!) || byName(a, b));
   } else {
     // Plans that share a day stay in the order of the week above the list.
     const week = plansByDay(sorted.map((r) => r.plan));
@@ -53,7 +53,7 @@ export function sortArchived<T extends Thing, R extends Archived<T>>(rows: (R & 
   const wrapped = rows.map((row) => ({
     row,
     plan: { id: row.thing.id, name: row.thing.name, weekdays: row.thing.weekdays ?? [], createdAt: 0 },
-    time: { minutes: row.minutes ?? 0, workouts: row.minutes === null ? 0 : 1 },
+    time: { minutes: row.minutes },
   }));
   if (order !== 'done' && order !== 'archived') return sortPlans(wrapped, order).map((w) => w.row);
   const at = (r: R) => (order === 'done' ? r.lastAt : r.thing.archivedAt) ?? -Infinity;

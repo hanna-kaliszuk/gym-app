@@ -9,9 +9,9 @@ const done = (n: number, minutes: number, more: Partial<Session> = {}): Session 
 });
 
 it('one hour until there is a full workout of this plan', () => {
-  expect(planTime('p', [])).toEqual({ minutes: 60, workouts: 0 });
+  expect(planTime('p', [])).toEqual({ minutes: null, workouts: 0 });
   const others = [done(1, 20, { planId: 'x' }), done(2, 10, { endedEarly: true }), done(3, 5, { status: 'active' })];
-  expect(planTime('p', others)).toEqual({ minutes: 60, workouts: 0 });
+  expect(planTime('p', others)).toEqual({ minutes: null, workouts: 0 });
 });
 
 it('the middle of the last 5 workouts, to 5 minutes; one forgotten workout does not matter', () => {

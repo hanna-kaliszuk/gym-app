@@ -56,23 +56,20 @@ export function formatWeekdays(days: Weekday[]): string {
 export const daysNote = (days: Weekday[]): string => formatWeekdays(days).replace('bez dnia', 'bez\u00a0dnia');
 
 /** Without a finished workout there is no real time, only the default hour. */
-export const timeNote = (time: PlanTime): string => (time.workouts > 0 ? `ok.\u00a0${time.minutes}\u00a0min` : 'brak\u00a0czasu');
-
-/** Only a real time: a plan without a finished workout has none. */
-export const realMinutes = (time: PlanTime | undefined): number | undefined => (time && time.workouts > 0 ? time.minutes : undefined);
+export const timeNote = (time: PlanTime): string => (time.minutes !== null ? `ok.\u00a0${time.minutes}\u00a0min` : 'brak\u00a0czasu');
 
 /** "Plan A" for "A"; a name that already says it stays. */
 export const planTitle = (name: string): string => (/^plan\b/i.test(name) ? name : `Plan ${name}`);
 
 /** "5 ćwiczeń", "ok. 60 min"; a line never breaks inside a part. */
-export function planFactParts(plan: Plan, minutes: number | undefined): string[] {
+export function planFactParts(plan: Plan, minutes: number | null | undefined): string[] {
   const n = plan.items.length;
-  const parts = [`${n} ${plural(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`, ...(minutes === undefined ? [] : [`ok. ${minutes} min`])];
+  const parts = [`${n} ${plural(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`, ...(minutes == null ? [] : [`ok. ${minutes} min`])];
   return parts.map((part) => part.replaceAll(' ', '\u00a0'));
 }
 
 /** "5 ćwiczeń · ok. 60 min" */
-export const planFacts = (plan: Plan, minutes: number | undefined): string => planFactParts(plan, minutes).join(' · ');
+export const planFacts = (plan: Plan, minutes: number | null | undefined): string => planFactParts(plan, minutes).join(' · ');
 
 /** „grudzień 2026” → „Grudzień 2026”, for a title. */
 export const capital = (text: string): string => text.replace(/^./, (c) => c.toUpperCase());

@@ -3,10 +3,10 @@ import type { Weekday } from '../src/core/db/types';
 import { sortArchived, sortPlans, type ArchiveOrder, type PlanOrder } from '../src/core/domain/planOrder';
 
 let created = 0;
-/** minutes: null = no finished workout yet, so the time is only the default hour. */
+/** minutes: null = no finished workout yet, so the time is not known. */
 const row = (name: string, weekdays: Weekday[], minutes: number | null) => ({
   plan: { id: name, name, weekdays, createdAt: created++ },
-  time: { minutes: minutes ?? 60, workouts: minutes === null ? 0 : 3 },
+  time: { minutes },
 });
 const rows = [
   row('Rozciąganie', [], 20),

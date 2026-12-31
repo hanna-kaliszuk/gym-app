@@ -21,8 +21,8 @@ export function PlanDaysWindow({
       <h2>Dni treningowe</h2>
       <WeekdayChips value={weekdays} onChange={setWeekdays} />
       <p className="muted">
-        Trwa ok. {time.minutes} min.{' '}
-        {time.workouts === 0
+        {time.minutes !== null && `Trwa ok. ${time.minutes} min. `}
+        {time.minutes === null
           ? 'Po pierwszym pełnym treningu czas policzy się sam.'
           : `Czas z ${time.workouts === 1 ? 'ostatniego' : `${time.workouts} ostatnich`} ${plural(time.workouts, 'treningu', 'treningów', 'treningów')}.`}
       </p>

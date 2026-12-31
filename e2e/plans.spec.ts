@@ -843,7 +843,7 @@ test('activities in settings, days of a plan in the plan', async ({ page }) => {
   const days = page.getByRole('button', { name: /^Dni treningowe/ });
   await expect(days).toContainText('bez dnia');
   await days.click();
-  await expect(page.getByRole('dialog')).toContainText('Trwa ok. 60 min'); // no workouts yet
+  await expect(page.getByRole('dialog')).not.toContainText('60 min'); // no workouts yet, nothing made up
   await page.getByRole('button', { name: 'niedziela' }).click();
   await page.getByRole('button', { name: 'czwartek' }).click();
   await page.getByRole('button', { name: 'OK' }).click();

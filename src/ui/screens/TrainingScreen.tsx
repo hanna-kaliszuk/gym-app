@@ -9,7 +9,7 @@ import {
 } from '../../core';
 import { WeekStrip } from '../charts/WeekStrip';
 import { CheckIcon, Dialog, FileIcon, PencilIcon, PlayIcon, PlusIcon, WarningIcon } from '../components';
-import { planFactParts, planTitle, realMinutes } from '../format';
+import { planFactParts, planTitle } from '../format';
 import { useNow } from '../hooks';
 import { SwipeRow } from '../SwipeRow';
 import { ActivityForm, DeleteActivity, useDeleteActivity } from './ActivityWindows';
@@ -84,7 +84,7 @@ function Home({ data, onOpenBackup, onOpenWorkout, onOpenGoal }: Links & { data:
 
         <TodayWorkout
           data={data}
-          minutes={realMinutes(plans.find((p) => p.plan.id === data.defaultPlan?.id)?.time)}
+          minutes={plans.find((p) => p.plan.id === data.defaultPlan?.id)?.time.minutes}
           onOpenWorkout={onOpenWorkout}
         />
 
@@ -126,7 +126,7 @@ function Home({ data, onOpenBackup, onOpenWorkout, onOpenGoal }: Links & { data:
 }
 
 /** The one thing this screen is about. Another plan, on any day: the round button at the bottom. */
-function TodayWorkout({ data, minutes, onOpenWorkout }: { data: TrainingHome; minutes: number | undefined; onOpenWorkout: () => void }) {
+function TodayWorkout({ data, minutes, onOpenWorkout }: { data: TrainingHome; minutes: number | null | undefined; onOpenWorkout: () => void }) {
   const { start, error } = useStartWorkout(onOpenWorkout);
   const { activeWorkout, defaultPlan: plan, today } = data;
 

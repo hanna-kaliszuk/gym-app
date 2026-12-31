@@ -34,15 +34,12 @@ export function useArchive(): Archive | undefined {
     return {
       plans: plans
         .filter((p) => p.archived)
-        .map((plan) => {
-          const time = planTime(plan.id, sessions);
-          return {
-            thing: plan,
-            minutes: time.workouts > 0 ? time.minutes : null,
-            lastAt: last(plan.id),
-            exercises: plan.items.flatMap((i) => names.get(i.exerciseId) ?? []),
-          };
-        }),
+        .map((plan) => ({
+          thing: plan,
+          minutes: planTime(plan.id, sessions).minutes,
+          lastAt: last(plan.id),
+          exercises: plan.items.flatMap((i) => names.get(i.exerciseId) ?? []),
+        })),
       exercises: exercises.filter((e) => e.archived).map((thing) => ({ thing, minutes: null, lastAt: last(thing.id) })),
       activities: activities
         .filter((a) => a.inArchive)
