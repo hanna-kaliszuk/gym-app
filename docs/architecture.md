@@ -10,7 +10,8 @@ src/
     api/            what screens need: live data (use… hooks) and actions, per feature
     db/             storage (IndexedDB via Dexie), changes to data
     domain/         rules: progression, the active workout, queue, records, week summary, weekly goals and
-                    streak, days of the calendar, history of a day, chart of an exercise, periods, pauses, numbers, dates
+                    streak, days of the calendar, history of a day, chart of an exercise, periods, pauses, numbers, dates,
+                    numbers offered for the result of a set
     backup/  import/  photos/  pwa/   backups, .md plan import, photo processing, offline + updates
     changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
   ui/               LOOK — everything you see and tap
@@ -24,7 +25,6 @@ src/
     charts/         line chart, weekly bars, calendar, week strip
     format.ts       how results are written ("10 × 40 kg")
     periods.ts      names of the periods in Postępy ("22–28 mar 2027")
-    valueChoices.ts numbers offered for the result of a set
     hooks.ts        ticking clock, keep-screen-on
     title.ts        title of a page opened inside a tab
     shell.tsx       what a page asks of the frame: "not saved yet", the whole screen, a short note

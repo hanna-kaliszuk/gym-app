@@ -1,4 +1,4 @@
-import type { Exercise } from '../core';
+import type { Exercise } from '../db/types';
 
 const FEWEST_REPS = 6;
 const MOST_REPS = 12;

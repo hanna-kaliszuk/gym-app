@@ -191,6 +191,9 @@ export { dateKey, WEEKDAY_NAMES } from './domain/dates';
 export { lastDayOf, monthChoice, periodOf, weeksOf, type Period, type PeriodChoice, type Range } from './domain/periods';
 export { isPaused } from './domain/pauses';
 
+// Numbers offered for the result of a set
+export { valueChoices } from './domain/valueChoices';
+
 // Data types
 export type {
   Activity,

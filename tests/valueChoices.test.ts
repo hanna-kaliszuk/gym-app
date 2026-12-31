@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseType } from '../src/core';
-import { valueChoices } from '../src/ui/valueChoices';
+import { valueChoices } from '../src/core/domain/valueChoices';
 
 const ex = (type: ExerciseType, lower: number, upper: number) => ({ type, lower, upper });
 const range = (from: number, to: number, step = 1) => Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);

@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { checkSetEntry, parseNumber, setEntryRules, type Exercise, type SetResult } from '../../../core';
+import { checkSetEntry, parseNumber, setEntryRules, valueChoices, type Exercise, type SetResult } from '../../../core';
 import { Dialog, PencilIcon, useSettled } from '../../components';
-import { valueChoices } from '../../valueChoices';
 import { LoadField, loadLabel, loadText } from './LoadField';
 import { ValueRow } from './ValueRow';
 
