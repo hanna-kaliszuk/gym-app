@@ -58,8 +58,12 @@ test('export → wiped app → import restores workouts, measurements and photos
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Zdjęcia' }).click();
-  await page.locator('input[type=file]').setInputFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, '#a55') });
-  await expect(page.getByText(/^Dodano: przód/)).toBeVisible();
+  await page.getByRole('button', { name: /^Dodaj (pierwsze )?zdjęcia$/ }).click();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Przód: dodaj zdjęcie' }).click()]);
+  await chooser.setFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, '#a55') });
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // Dark theme is part of the backup too
   await page.getByRole('button', { name: 'Ustawienia' }).click();

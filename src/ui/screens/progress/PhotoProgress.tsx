@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  addPhoto,
   dateKey,
   deletePhoto,
   nearestPhoto,
@@ -11,7 +10,8 @@ import {
   type Photo,
   type PhotoPose,
 } from '../../../core';
-import { BackLink } from '../../components';
+import { BackLink, CameraIcon } from '../../components';
+import { AddPhotosWindow } from './AddPhotosWindow';
 
 const POSES: { value: PhotoPose; label: string }[] = [
   { value: 'front', label: 'Przód' },
@@ -58,6 +58,7 @@ export function PhotoPage({ photoId, onBack }: { photoId: string; onBack: () => 
 
 export function PhotoProgress({ onOpen }: { onOpen: (photoId: string) => void }) {
   const photos = usePhotos();
+  const [adding, setAdding] = useState(false);
   if (!photos) return null;
 
   const byDate = new Map<string, Photo[]>();
@@ -67,7 +68,13 @@ export function PhotoProgress({ onOpen }: { onOpen: (photoId: string) => void })
 
   return (
     <>
-      <AddPhoto />
+      <section className="measure-add" aria-label="Dodawanie zdjęć">
+        <button className="btn action" onClick={() => setAdding(true)}>
+          <CameraIcon />
+          Dodaj zdjęcia
+        </button>
+      </section>
+      {adding && <AddPhotosWindow photos={photos} onClose={() => setAdding(false)} />}
       {photos.length > 1 && <Compare photos={photos} onOpen={onOpen} />}
       {photos.length === 0 ? (
         <p className="muted">Brak zdjęć. Zdjęcia zostają tylko w tym telefonie (nic nie jest wysyłane).</p>
@@ -110,53 +117,6 @@ function PosePicker({ value, onChange, name }: { value: PhotoPose; onChange: (p:
           {p.label}
         </button>
       ))}
-    </div>
-  );
-}
-
-function AddPhoto() {
-  const input = useRef<HTMLInputElement>(null);
-  const [pose, setPose] = useState<PhotoPose>('front');
-  const [date, setDate] = useState(() => dateKey(new Date()));
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ error: boolean; text: string } | null>(null);
-
-  async function onFile(file: File) {
-    setBusy(true);
-    setMsg(null);
-    try {
-      await addPhoto(file, date, pose);
-      setMsg({ error: false, text: `Dodano: ${poseLabel(pose).toLowerCase()}, ${fmtKey(date)}.` });
-    } catch (e) {
-      setMsg({ error: true, text: e instanceof Error ? e.message : 'Nie udało się dodać zdjęcia' });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="card form">
-      <h2>Dodaj zdjęcie</h2>
-      <PosePicker value={pose} onChange={setPose} name="Ujęcie" />
-      <label className="field">
-        <span>Data</span>
-        <input className="input" type="date" value={date} max={dateKey(new Date())} onChange={(e) => setDate(e.target.value)} />
-      </label>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void onFile(f);
-          e.target.value = '';
-        }}
-      />
-      <button className="btn" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? 'Zapisywanie…' : `Zrób lub wybierz zdjęcie (${poseLabel(pose).toLowerCase()})`}
-      </button>
-      {msg && <p className={msg.error ? 'error small' : 'small'}>{msg.text}</p>}
     </div>
   );
 }

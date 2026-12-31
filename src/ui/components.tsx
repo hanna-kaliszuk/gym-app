@@ -252,6 +252,22 @@ export function RulerIcon() {
   );
 }
 
+export function CameraIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4.5 8h3l1.6-2.5h5.8L16.5 8h3A1.5 1.5 0 0 1 21 9.500v8a1.5 1.5 0 0 1-1.5 1.500h-15A1.5 1.5 0 0 1 3 17.500v-8A1.5 1.5 0 0 1 4.5 8zM8.5 13.3a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0" />
+    </svg>
+  );
+}
+
+export function CropIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 3v14h14M3 7h14v14" />
+    </svg>
+  );
+}
+
 export function CalendarIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -406,8 +422,8 @@ export function Dialog({
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "workouts": all workouts with an exercise; "update": a new version, see UpdateWindow). */
-  className: 'sheet' | 'sheet solo' | 'popup' | 'window' | 'window calendar' | 'window workouts' | 'window update' | 'window update leaving';
+  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden), "popup" = a short message in the middle, "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "workouts": all workouts with an exercise; "photo": one opened from it takes its place; "update": a new version, see UpdateWindow). */
+  className: 'sheet' | 'sheet solo' | 'popup' | 'window' | 'window calendar' | 'window workouts' | 'window photo' | 'window update' | 'window update leaving';
   role?: 'alertdialog';
   tapOutside?: boolean;
   onClose: () => void;

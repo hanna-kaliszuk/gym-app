@@ -6820,6 +6820,140 @@ button.day-row:active {
   }
 }
 
+/* Photos. A frame shows the part chosen by cropping; the proportions are PHOTO_FRAME of the core. */
+.photo-frame,
+.crop-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 2;
+}
+
+.photo-frame {
+  width: 100%;
+  overflow: hidden;
+  background: var(--line);
+}
+
+:is(.photo-frame, .crop-frame) > img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.photo-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.photo-fields > div {
+  position: relative;
+}
+
+.photo-fields > div > span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.photo-fields > div > button:not(.take-out) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1 / 2;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: var(--field);
+  box-shadow: var(--shadow-well);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.photo-fields > div > button.filled {
+  box-shadow: none;
+}
+
+.photo-fields > div > button > svg {
+  width: 28px;
+  height: 28px;
+}
+
+.photo-fields .take-out {
+  position: absolute;
+  top: 24px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.take-out span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-button);
+}
+
+.take-out svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* „Kadruj zdjęcie”: the frame in the middle, the rest of the picture dimmed around it. */
+.photo-crop {
+  --crop-h: min(420px, calc(100dvh - 330px - env(safe-area-inset-top)));
+
+  display: grid;
+  place-items: center;
+  height: var(--crop-h);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--line);
+  cursor: grab;
+  touch-action: none;
+}
+
+.crop-frame {
+  height: calc(var(--crop-h) - 42px);
+}
+
+.crop-edge {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  outline: 3px solid var(--crop-edge);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.crop-edge .photo-frame {
+  opacity: 0.4;
+}
+
+/* A window opened from this one takes its place; closed, it is back. */
+.window.photo:has(.window.photo[open]) {
+  visibility: hidden;
+}
+
+.window.photo .window {
+  visibility: visible;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .measure-chart,
   .measure-chart svg *,

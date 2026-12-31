@@ -606,6 +606,116 @@ async function makeJpeg(page: Page, w: number, h: number, color: string): Promis
   return Buffer.from(b64, 'base64');
 }
 
+/** Chooses a picture for a pose in „Dodaj zdjęcia” or „Popraw zdjęcie” and leaves the crop as it is. */
+async function choosePicture(page: Page, button: string, picture: Buffer) {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: button }).click()]);
+  await chooser.setFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: picture });
+  await expect(page.getByRole('dialog', { name: 'Kadruj zdjęcie' })).toBeVisible();
+}
+
+async function addPhotos(page: Page, date: string, pictures: Partial<Record<'Przód' | 'Bok' | 'Tył', Buffer>>) {
+  await page.getByRole('button', { name: /^Dodaj (pierwsze )?zdjęcia$/ }).click();
+  await page.getByLabel('Data').fill(date);
+  for (const [pose, picture] of Object.entries(pictures)) {
+    await choosePicture(page, `${pose}: dodaj zdjęcie`, picture);
+    await page.getByRole('button', { name: 'Gotowe' }).click();
+    await expect(page.getByRole('button', { name: `${pose}: kadruj zdjęcie` })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+/** What is saved about the photos, oldest first. */
+const savedPhotos = (page: Page) =>
+  page.evaluate(async () => {
+    const open = indexedDB.open('gym-app');
+    const db: IDBDatabase = await new Promise((r) => (open.onsuccess = () => r(open.result)));
+    const all: { date: string; pose: string; width: number; height: number; mime: string; thumb: ArrayBuffer; crop?: { x: number; y: number; zoom: number } }[] = await new Promise((r) => {
+      const req = db.transaction('photos').objectStore('photos').getAll();
+      req.onsuccess = () => r(req.result);
+    });
+    db.close();
+    const rows = await Promise.all(
+      all.map(async ({ date, pose, width, height, crop, thumb, mime }) => {
+        const t = await createImageBitmap(new Blob([thumb], { type: mime }));
+        return { date, pose, size: `${width}x${height}`, thumb: `${t.width}x${t.height}`, crop };
+      }),
+    );
+    return rows.sort((a, b) => `${a.date} ${a.pose}`.localeCompare(`${b.date} ${b.pose}`));
+  });
+
+test('photos: cropping with one finger and two, the earlier photo pale over the new one; it is saved', async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 4, 1, 9, 0, 0) });
+  await page.goto('/');
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Zdjęcia' }).click();
+  await addPhotos(page, '2027-03-15', { Przód: await makeJpeg(page, 600, 800, '#a33') });
+
+  await page.getByRole('button', { name: 'Dodaj zdjęcia' }).click();
+  const form = page.getByRole('dialog', { name: 'Dodaj zdjęcia' });
+  await expect(form.getByRole('button', { name: 'Zapisz' })).toBeDisabled();
+  await choosePicture(page, 'Bok: dodaj zdjęcie', await makeJpeg(page, 600, 800, '#3a3'));
+  const window = page.getByRole('dialog', { name: 'Kadruj zdjęcie' });
+  await expect(window).toContainText('Przesuń i powiększ palcami.'); // nothing earlier from the side
+  await window.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(page.getByRole('button', { name: 'Bok: dodaj zdjęcie' })).toBeVisible(); // not taken
+
+  await choosePicture(page, 'Przód: dodaj zdjęcie', await makeJpeg(page, 600, 800, '#3a3'));
+  await expect(window).toContainText('żeby pasowało do zdjęcia z 15 marca.');
+  await expect(window.locator('.crop-edge img')).toHaveCount(1);
+
+  const drag = (fingers: { from: [number, number]; to: [number, number] }[]) =>
+    window.locator('.photo-crop').evaluate((el, fingers) => {
+      const box = el.querySelector('.crop-frame')!.getBoundingClientRect();
+      const send = (type: string, id: number, [x, y]: [number, number]) =>
+        el.dispatchEvent(new PointerEvent(type, { pointerId: id + 1, bubbles: true, clientX: box.left + x * box.width, clientY: box.top + y * box.height }));
+      el.setPointerCapture = () => {}; // made-up fingers cannot be captured
+      fingers.forEach((f, i) => send('pointerdown', i, f.from));
+      fingers.forEach((f, i) => send('pointermove', i, f.to));
+      fingers.forEach((f, i) => send('pointerup', i, f.to));
+    }, fingers);
+  await drag([
+    { from: [0.4, 0.5], to: [0.3, 0.5] },
+    { from: [0.6, 0.5], to: [0.7, 0.5] },
+  ]);
+  await drag([{ from: [0.5, 0.5], to: [0.5, 0.7] }]);
+  await window.getByRole('button', { name: 'Gotowe' }).click();
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const crop = (await savedPhotos(page)).at(-1)!.crop!;
+  expect(crop.zoom).toBeCloseTo(2);
+  expect(crop.x).toBeCloseTo(0.5);
+  expect(crop.y).toBeCloseTo(0.4);
+});
+
+test('photos: leaving with something chosen asks first; a file that is not a picture', async ({ page }) => {
+  await page.goto('/');
+  await tab(page, 'Postępy');
+  await page.getByRole('tab', { name: 'Zdjęcia' }).click();
+  const add = page.getByRole('button', { name: /^Dodaj (pierwsze )?zdjęcia$/ });
+  const form = page.getByRole('dialog', { name: 'Dodaj zdjęcia' });
+  await add.click();
+  await form.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(form).toHaveCount(0); // nothing chosen, no question
+
+  await add.click();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), form.getByRole('button', { name: 'Tył: dodaj zdjęcie' }).click()]);
+  await chooser.setFiles({ name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nope') });
+  await expect(form.getByRole('alert')).toHaveText('Nie udało się odczytać zdjęcia');
+
+  await choosePicture(page, 'Tył: dodaj zdjęcie', await makeJpeg(page, 600, 800, '#3a3'));
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+  await form.getByRole('button', { name: 'Anuluj' }).click();
+  const leave = page.getByRole('alertdialog', { name: 'Wyjść bez zapisywania?' });
+  await leave.getByRole('button', { name: 'Zostań' }).click();
+  await form.getByRole('button', { name: 'Tył: usuń z pola' }).click();
+  await expect(form.getByRole('button', { name: 'Tył: dodaj zdjęcie' })).toBeVisible();
+  await form.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await savedPhotos(page)).toEqual([]);
+});
+
 test('photos: add (scaled down), compare now vs 3 months ago, change date, delete', async ({ page }) => {
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date(2027, 4, 1, 9, 0, 0) }); // 1 May 2027
@@ -613,42 +723,19 @@ test('photos: add (scaled down), compare now vs 3 months ago, change date, delet
   await tab(page, 'Postępy');
   await page.getByRole('tab', { name: 'Zdjęcia' }).click();
 
-  const add = page.locator('.card', { hasText: 'Dodaj zdjęcie' });
-  const file = add.locator('input[type=file]');
   for (const [date, color] of [
     ['2027-01-15', '#a33'],
     ['2027-02-03', '#3a3'],
-    ['2027-05-01', '#33a'],
-  ] as const) {
-    await add.locator('input[type=date]').fill(date);
-    await file.setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, 2400, 3200, color) });
-    await expect(add.getByText(/^Dodano: przód/)).toBeVisible();
-  }
-  await add.getByRole('radio', { name: 'Bok' }).click();
-  await file.setInputFiles({ name: 'side.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, 600, 800, '#888') });
-  await expect(add.getByText(/^Dodano: bok/)).toBeVisible();
+  ] as const)
+    await addPhotos(page, date, { Przód: await makeJpeg(page, 2400, 3200, color) });
+  await addPhotos(page, '2027-05-01', { Przód: await makeJpeg(page, 2400, 3200, '#33a'), Bok: await makeJpeg(page, 600, 800, '#888') });
 
   // Stored scaled to ≤ 2000 px with a ≤ 400 px thumbnail; small photos are not upscaled.
-  const sizes = await page.evaluate(async () => {
-    const open = indexedDB.open('gym-app');
-    const db: IDBDatabase = await new Promise((r) => (open.onsuccess = () => r(open.result)));
-    const all: { pose: string; width: number; height: number; mime: string; thumb: ArrayBuffer }[] = await new Promise((r) => {
-      const req = db.transaction('photos').objectStore('photos').getAll();
-      req.onsuccess = () => r(req.result);
-    });
-    db.close();
-    return Promise.all(
-      all.map(async (p) => {
-        const t = await createImageBitmap(new Blob([p.thumb], { type: p.mime }));
-        return `${p.pose} ${p.width}x${p.height} thumb ${t.width}x${t.height}`;
-      }),
-    );
-  });
-  expect(sizes.sort()).toEqual([
-    'front 1500x2000 thumb 300x400',
-    'front 1500x2000 thumb 300x400',
-    'front 1500x2000 thumb 300x400',
-    'side 600x800 thumb 300x400',
+  expect((await savedPhotos(page)).map((p) => `${p.date} ${p.pose} ${p.size} ${p.thumb}`)).toEqual([
+    '2027-01-15 front 1500x2000 300x400',
+    '2027-02-03 front 1500x2000 300x400',
+    '2027-05-01 front 1500x2000 300x400',
+    '2027-05-01 side 600x800 300x400',
   ]);
 
   // Compare: default "now vs 3 months ago" = 1 May vs the photo nearest to 1 Feb (3 Feb).
