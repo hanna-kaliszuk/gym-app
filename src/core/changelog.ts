@@ -13,6 +13,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2026-12-31.3',
+    date: '2026-12-31',
+    changes: [
+      '„Postępy” has a fourth tab, „Zdjęcia”: two photos next to each other, with arrows and a calendar to choose the days.',
+      '„Dodaj zdjęcia” adds the front, the side and the back at once.',
+      'Photos can be cropped, with the earlier photo pale over the new one to line them up. The crop is saved, also in the backup; the whole photo is kept.',
+      'A tap on a photo shows all of it; there it can be cropped, corrected or deleted.',
+    ],
+  },
+  {
     version: '2026-12-31.2',
     date: '2026-12-31',
     changes: [
