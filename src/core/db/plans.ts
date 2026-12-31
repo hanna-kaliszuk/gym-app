@@ -88,6 +88,11 @@ export async function plansUsing(db: GymDB, exerciseId: string): Promise<Plan[]>
   return (await db.plans.toArray()).filter((p) => p.items.some((i) => i.exerciseId === exerciseId));
 }
 
+/** The exercises in use, by name: without the archived ones. */
+export async function activeExercises(db: GymDB): Promise<Exercise[]> {
+  return (await db.exercises.toArray()).filter((e) => !e.archived).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** Archives an exercise: hidden from the library and removed from plans; its history stays. */
 export async function archiveExercise(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', [db.exercises, db.plans], async () => {

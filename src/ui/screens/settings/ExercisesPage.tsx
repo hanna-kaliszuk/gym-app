@@ -32,7 +32,7 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
   if (open === 'new') return <ExerciseForm backLabel="Ćwiczenia" onDone={close} onCancel={close} />;
   if (open) return <ExercisePage exerciseId={open} backLabel="Ćwiczenia" onBack={close} />;
 
-  const all = data.exercises.filter((e) => !e.archived);
+  const all = data.exercises;
   const shown = all.filter((e) => (!type || e.type === type) && matchesSearch(e.name, query));
   return (
     <>

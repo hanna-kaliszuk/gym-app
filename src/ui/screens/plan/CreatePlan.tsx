@@ -57,7 +57,7 @@ function Steps({ start, onCover, onClose }: { start: NewPlanStart; onCover: (cov
   const [step, setStep] = useState<Step>('name');
   const [place, setPlace] = useState(LIST_START);
   const shell = useShell();
-  const exercises = useExerciseLibrary()?.exercises;
+  const library = useExerciseLibrary()?.exercises;
 
   const name = draft.name.trim();
   const touched = name !== '' || draft.items.length > 0 || draft.weekdays.join() !== empty.weekdays.join();
@@ -67,8 +67,6 @@ function Steps({ start, onCover, onClose }: { start: NewPlanStart; onCover: (cov
   // Each render of the page around gives another onClose, but it does the same.
   const [close] = useState(() => () => shell.leave(onClose));
   useWholeScreen(step !== 'name', close);
-
-  const library = useMemo(() => exercises?.filter((e) => !e.archived), [exercises]);
 
   function go(next: Step) {
     onCover(next !== 'name');

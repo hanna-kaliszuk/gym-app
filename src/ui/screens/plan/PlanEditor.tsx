@@ -46,14 +46,13 @@ export function PlanEditor({
   onBack: () => void;
 }) {
   const data = usePlanEditor(planId);
-  const library = useExerciseLibrary()?.exercises;
+  const exercises = useExerciseLibrary()?.exercises;
   // null = as saved.
   const [draft, setDraft] = useState<PlanDraft | null>(null);
   const [inside, setInside] = useState<Inside | null>(null);
   // Chosen to be added; still there after going back without adding them.
   const [picked, setPicked] = useState<string[]>([]);
   const [place, setPlace] = useState(LIST_START);
-  const exercises = useMemo(() => library?.filter((e) => !e.archived), [library]);
   const plan = data?.plan;
 
   const saved = useMemo(() => plan && exercises && { ...draftOf(plan), items: usableItems(plan.items, exercises) }, [plan, exercises]);

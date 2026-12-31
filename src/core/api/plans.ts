@@ -121,14 +121,9 @@ export function useExercise(id: string | undefined): Exercise | null | undefined
   return useLiveQuery(async () => (id ? ((await db.exercises.get(id)) ?? null) : null), [id]);
 }
 
-/** All exercises by name. */
+/** The exercises in use, by name: without the archived ones. */
 export function useExerciseLibrary(): { exercises: Exercise[] } | undefined {
-  return useLiveQuery(
-    async () => ({
-      exercises: (await db.exercises.toArray()).sort((a, b) => a.name.localeCompare(b.name)),
-    }),
-    [],
-  );
+  return useLiveQuery(async () => ({ exercises: await p.activeExercises(db) }), []);
 }
 
 /** Search as in the import: case, spaces and Polish letters do not matter. */

@@ -9,6 +9,7 @@ import {
   archiveExercise,
   addPlanToDay,
   archivePlan,
+  activeExercises,
   activePlans,
   restorePlan,
   restoreActivity,
@@ -260,6 +261,18 @@ describe('plans', () => {
     await restorePlan(db, a.id);
     expect(await db.plans.get(a.id)).toMatchObject({ weekdays: [0], items: [{ exerciseId: e.id }] });
     expect((await activePlans(db)).length).toBe(2);
+  });
+});
+
+describe('the exercise library', () => {
+  it('has only the exercises in use, by name', async () => {
+    for (const name of ['Squat', 'Bench press', 'Deadlift']) await createExercise(db, input({ name }), []);
+    const gone = await createExercise(db, input({ name: 'Cable row' }), []);
+    await archiveExercise(db, gone.id);
+    const names = async () => (await activeExercises(db)).map((e) => e.name);
+    expect(await names()).toEqual(['Bench press', 'Deadlift', 'Squat']);
+    await restoreExercise(db, gone.id);
+    expect(await names()).toEqual(['Bench press', 'Cable row', 'Deadlift', 'Squat']);
   });
 });
 
