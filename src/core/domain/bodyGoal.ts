@@ -37,6 +37,10 @@ export interface BodyGoalView {
   reached: boolean;
   /** The end date has passed and the target is not reached. */
   late: boolean;
+  /** Today is the end date and the target is not reached. */
+  lastDay: boolean;
+  /** The whole way, from the start to the target. */
+  way: number;
   startDate: string | null;
   endDate: string | null;
   change: BodyChange | null;
@@ -155,6 +159,7 @@ export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMont
   const points = all.filter((m) => m.date >= from);
   if (startDate && points[0]?.date !== startDate) points.unshift({ date: startDate, value: start });
   const late = endDate !== null && today > endDate && !reached;
+  const lastDay = endDate === today && !reached;
   const percent = now === null ? 0 : goalPercent(start, target, now);
   const days = endDate === null ? null : daysBetween(today, endDate);
   const left = reached ? 0 : round(Math.abs(target - (now ?? start)));
@@ -163,8 +168,8 @@ export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMont
   const counted = startDate ? points : all;
   const change = monthlyChange(counted, today);
   const towards = change === null ? null : target > start ? change : -change;
-  // On the last day there is still that day.
-  const needed = days === null || late || reached ? null : (left / Math.max(1, days)) * MONTH_DAYS;
+  // On the last day there is no time left for any pace.
+  const needed = days === null || late || lastDay || reached ? null : (left / days) * MONTH_DAYS;
   const part = reached ? 1 : needed === null || towards === null ? null : Math.min(1, Math.max(0, round(towards / needed)));
   return {
     start,
@@ -173,6 +178,8 @@ export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMont
     percent,
     reached,
     late,
+    lastDay,
+    way: round(Math.abs(target - start)),
     startDate,
     endDate,
     change: startDate ? (now === null ? null : { value: round(now - start), since: startDate }) : changeSince(series, from),
@@ -195,7 +202,7 @@ export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMont
 export function finishedView(goal: FinishedBodyGoal, series: Measurement[], months: BodyMonths): BodyGoalView | null {
   const then = series.filter((m) => m.date <= goal.finishedOn);
   const view = goalView(goal, then, months, goal.finishedOn);
-  return view && { ...view, reached: goal.reached, late: false };
+  return view && { ...view, reached: goal.reached, late: false, lastDay: false };
 }
 
 /** What the app has to ask about the goal; each question is asked once. */

@@ -66,6 +66,17 @@ describe('progress of a goal', () => {
     expect(at('2026-12-30', 85, { reachedSeen: true })).toBeNull();
   });
 
+  it('the last day and the whole way', () => {
+    const at = (today: string, now: number, over: Partial<BodyGoal> = {}) => goalView(goal({ endDate: TODAY, ...over }), series(['2026-12-20', now]), 3, today)!;
+    expect(['2026-12-28', TODAY, '2026-12-30'].map((d) => at(d, 77)).map((v) => [v.lastDay, v.late])).toEqual([[false, false], [true, false], [false, true]]);
+    expect(at(TODAY, 85).lastDay).toBe(false); // reached
+    expect(at(TODAY, 77, { endDate: null }).lastDay).toBe(false);
+    expect(at(TODAY, 77)).toMatchObject({ way: 25, left: { value: 8 } });
+    expect(at(TODAY, 66.2, { start: 70.1, target: 62 }).way).toBe(8.1); // down, without 8.099999999999994
+    // Ended on its last day: nothing is left to do that day
+    expect(finishedView({ ...goal({ endDate: TODAY }), finishedOn: TODAY, reached: false }, series(['2026-12-20', 77]), 3)).toMatchObject({ lastDay: false, late: false });
+  });
+
   it('a finished goal does not change with later measurements', () => {
     const done: FinishedBodyGoal = { ...goal(), finishedOn: '2026-12-29', reached: true };
     expect(finishedView(done, series(['2026-12-20', 85], ['2027-01-10', 70]), 3)).toMatchObject({ now: 85, percent: 100, reached: true });
@@ -204,7 +215,7 @@ describe('what is left, and the pace', () => {
     expect(at(TODAY, { target: 75, endDate: '2026-12-01' }, ...values)).toMatchObject({ late: false, left: { days: null, value: 0 } });
     expect(at(TODAY, { endDate: '2026-12-17' }, ...values)).toMatchObject({ late: true, left: { days: 12, value: 9 }, pace: { value: 2, part: null, level: null } });
     expect(at(TODAY, { endDate: null }, ...values)).toMatchObject({ left: { days: null, value: 9 }, pace: { value: 2, part: null, level: null } });
-    expect(at(TODAY, { endDate: TODAY }, ...values)).toMatchObject({ late: false, left: { days: 0 }, pace: { level: 1 } });
+    expect(at(TODAY, { endDate: TODAY }, ...values)).toMatchObject({ late: false, lastDay: true, left: { days: 0 }, pace: { value: 2, part: null, level: null } });
     expect(at(TODAY, {})).toMatchObject({ left: { value: 25 }, pace: { value: null, part: null } }); // not measured yet
   });
 });
