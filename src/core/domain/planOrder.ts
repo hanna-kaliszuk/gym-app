@@ -1,5 +1,6 @@
 import type { Plan, Weekday } from '../db/types';
 import type { PlanTime } from './planTime';
+import { compareNames } from './names';
 import { plansByDay } from './queue';
 
 /** Orders of the list of all plans: by days, by time, by name; each both ways. */
@@ -8,7 +9,7 @@ export type PlanOrder = (typeof PLAN_ORDERS)[number];
 
 type Row = { plan: Pick<Plan, 'id' | 'name' | 'weekdays' | 'createdAt'>; time: Pick<PlanTime, 'minutes'> };
 
-const byName = (a: Row, b: Row) => a.plan.name.localeCompare(b.plan.name, 'pl', { numeric: true });
+const byName = (a: Row, b: Row) => compareNames(a.plan.name, b.plan.name);
 
 /**
  * By days: from Monday by the first day of a plan, from Sunday by its last one. What an order says

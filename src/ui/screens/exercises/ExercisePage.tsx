@@ -110,8 +110,7 @@ function Details({ exercise, onGone }: { exercise: Exercise; onGone: () => void 
   if (!usage) return null;
   const plans = usage.plans
     .filter((p) => p.items.some((i) => i.exerciseId === exercise.id))
-    .map((p) => p.name)
-    .sort((a, b) => a.localeCompare(b, 'pl', { numeric: true }));
+    .map((p) => p.name);
 
   const rows: [EditedField, string, string][] = [
     ['type', 'Typ', TYPE_LABEL[exercise.type]],

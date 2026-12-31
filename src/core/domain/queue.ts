@@ -1,5 +1,6 @@
 import type { Plan, Session, Weekday } from '../db/types';
 import { addDays, sameDay, startOfDay, weekdayOf } from './dates';
+import { byName } from './names';
 
 type QueuePlan = Pick<Plan, 'id' | 'name' | 'weekdays' | 'createdAt'>;
 type QueueSession = Pick<Session, 'planId' | 'inQueue' | 'queueWeekday' | 'status' | 'startedAt'>;
@@ -67,7 +68,7 @@ export function plansFromNext<P extends QueuePlan>(plans: P[], sessions: QueueSe
   const next = nextInQueue(plans, sessions);
   const start = cycle.findIndex((t) => t.plan === next?.plan && t.weekday === next.weekday);
   const turns = start < 0 ? cycle : [...cycle.slice(start), ...cycle.slice(0, start)];
-  const free = plans.filter((p) => p.weekdays.length === 0).sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }));
+  const free = plans.filter((p) => p.weekdays.length === 0).sort(byName);
   return [...new Set([...turns.map((t) => t.plan), ...free])];
 }
 

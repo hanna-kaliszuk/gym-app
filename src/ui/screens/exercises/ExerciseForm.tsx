@@ -59,7 +59,7 @@ export function ExerciseForm({
   useTitle('Nowe ćwiczenie');
   useLayoutEffect(() => window.scrollTo(0, 0), []);
 
-  const plans = [...(usage?.plans ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }));
+  const plans = usage?.plans ?? [];
   const unit = type === 'time' ? 's' : 'powt.';
 
   function chooseType(next: ExerciseType) {

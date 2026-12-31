@@ -3,7 +3,7 @@ import { Dialog } from '../../components';
 
 /** " i z planów: Dół, Góra", or nothing. */
 const fromPlans = (names: string[]): string =>
-  names.length === 0 ? '' : ` i z planów: ${[...names].sort((a, b) => a.localeCompare(b, 'pl', { numeric: true })).join(', ')}`;
+  names.length === 0 ? '' : ` i z planów: ${names.join(', ')}`;
 
 /** The question before archiving: also from which plans the exercise disappears. */
 export function ArchiveExercise({ exercise, onArchive, onClose }: { exercise: Exercise; onArchive: () => void; onClose: () => void }) {

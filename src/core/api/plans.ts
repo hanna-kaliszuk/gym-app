@@ -7,6 +7,7 @@ import type { ProposedTarget } from '../domain/progression';
 import type { Activity, Exercise, Plan, PlanItem, Session, Weekday } from '../db/types';
 import { normalize } from '../import/planMarkdown';
 import { weekdayOf } from '../domain/dates';
+import { byName, compareNames } from '../domain/names';
 import { planTime, type PlanTime } from '../domain/planTime';
 import { plansByDay, plansOn, trainedOn } from '../domain/queue';
 
@@ -132,12 +133,12 @@ export function matchesSearch(name: string, query: string): boolean {
   return !q || normalize(name).includes(q);
 }
 
-/** For the exercise form and questions: all plans, plans using the exercise, whether it has history or is being trained now. */
+/** For the exercise form and questions: all plans, plans using the exercise (both by name), whether it has history or is being trained now. */
 export function useExerciseUsage(exerciseId: string | undefined) {
   return useLiveQuery(
     async () => ({
-      plans: await p.activePlans(db),
-      usedIn: exerciseId ? (await p.plansUsing(db, exerciseId)).map((x) => x.name) : [],
+      plans: (await p.activePlans(db)).sort(byName),
+      usedIn: exerciseId ? (await p.plansUsing(db, exerciseId)).map((x) => x.name).sort(compareNames) : [],
       hasHistory: exerciseId ? await p.hasHistory(db, exerciseId) : false,
       inActiveWorkout: exerciseId ? await p.inActiveWorkout(db, exerciseId) : false,
     }),
