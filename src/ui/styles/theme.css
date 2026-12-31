@@ -3814,6 +3814,29 @@ button.progress-card:active,
   min-height: 64px;
 }
 
+.plan-page li.plan-time {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 20px;
+  font-size: 1rem;
+}
+
+.plan-page li.plan-time:has(.small) {
+  min-height: 64px;
+}
+
+/* On a narrow phone the value takes two lines, not the name. */
+.plan-time .activity-name {
+  flex: 1 0 auto;
+}
+
+.plan-time .activity-time {
+  flex: 0 1 auto;
+  text-align: right;
+}
+
 .plan-page .chevron,
 .set-rows .chevron {
   flex: none;

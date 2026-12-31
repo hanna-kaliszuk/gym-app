@@ -18,7 +18,7 @@ import {
   type PlanTime,
 } from '../../../core';
 import { BackLink, BoxIcon, PlusIcon, TrashIcon } from '../../components';
-import { formatWeekdays, planTitle } from '../../format';
+import { formatWeekdays, planTitle, timeNote, timeSource } from '../../format';
 import { useShell, useUnsaved, useWholeScreen } from '../../shell';
 import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { useTitle } from '../../title';
@@ -222,6 +222,14 @@ function PlanPage({
               <Arrow />
             </button>
           </li>
+          {/* Worked out by the app: nothing to tap. */}
+          <li className="tap-row plan-time">
+            <span className="activity-name">
+              Czas treningu
+              {time.workouts > 0 && <span className="muted small">{timeSource(time.workouts)}</span>}
+            </span>
+            <span className="activity-time">{time.minutes === null ? 'po pierwszym treningu' : timeNote(time)}</span>
+          </li>
         </ul>
 
         <div className="today-head all-head">
@@ -307,7 +315,6 @@ function PlanPage({
       {open === 'days' && (
         <PlanDaysWindow
           weekdays={draft.weekdays}
-          time={time}
           onSave={(weekdays) => {
             onChange({ weekdays });
             close();

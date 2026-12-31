@@ -397,7 +397,7 @@ test('the week in Plany: a new plan, a plan on another day, two plans on one day
   await page.getByRole('button', { name: 'Dalej: 1 ćwiczenie' }).click();
   await page.getByRole('button', { name: 'Zapisz plan' }).click();
   await expect(title(page)).toHaveText('Wtorek'); // where it was started
-  await expect(page.locator('.day-plans li')).toHaveText([/^Plan Góra/]);
+  await expect(page.locator('.day-plans li')).toHaveText([/^Plan Góra1\sćwiczenie›?$/]); // no time before the first workout
   await week.click();
 
   // The same plan also on Friday: it keeps Tuesday
@@ -691,6 +691,9 @@ test('all plans: the order, kept after closing the app; today has a dot', async 
   expect(await dot()).not.toBe(orange);
   await expect(names.first()).toHaveText('Extra');
   await expect(notes.first()).toHaveText(/^ok\.\s40\smin$/);
+  await names.first().click();
+  await expect(page.locator('.plan-time')).toHaveText(/^Czas treninguz\sostatniego treninguok\.\s40\smin$/);
+  await back.click();
   await page.clock.runFor(6 * 60 * 60_000 + 60_000);
   await expect(today).toHaveText(/^Wtorek/);
   expect(await dot()).toBe(orange);
@@ -842,8 +845,18 @@ test('activities in settings, days of a plan in the plan', async ({ page }) => {
   await page.locator('.all-plans').getByRole('button', { name: /Legs/ }).click();
   const days = page.getByRole('button', { name: /^Dni treningowe/ });
   await expect(days).toContainText('bez dnia');
+  await expect(page.locator('.plan-time')).toHaveText('Czas treningupo pierwszym treningu'); // nothing made up
+  // In line with the row over it, its value at the right edge
+  const left = async (l: Locator) => (await l.boundingBox())!.x;
+  expect(await left(page.locator('.plan-time .activity-name'))).toBeCloseTo(await left(days.locator('.activity-name')), 0);
+  const [row, value] = [(await page.locator('.plan-time').boundingBox())!, (await page.locator('.plan-time .activity-time').boundingBox())!];
+  expect(row.x + row.width - value.x - value.width).toBeCloseTo(16, 0);
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect((await page.locator('.plan-time .activity-name').boundingBox())!.height).toBeLessThan(30); // one line
+  await page.setViewportSize(size);
   await days.click();
-  await expect(page.getByRole('dialog')).not.toContainText('60 min'); // no workouts yet, nothing made up
+  await expect(page.getByRole('dialog')).not.toContainText('Czas');
   await page.getByRole('button', { name: 'niedziela' }).click();
   await page.getByRole('button', { name: 'czwartek' }).click();
   await page.getByRole('button', { name: 'OK' }).click();
