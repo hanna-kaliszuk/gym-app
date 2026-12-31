@@ -780,9 +780,13 @@ for (const [width, height] of [[390, 844], [375, 667], [320, 568]] as const)
 
     // The last set can be scrolled into view, clear of the buttons
     const last = page.locator('.set-table tbody tr').last();
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const [row, next] = [(await last.boundingBox())!, (await page.locator('.dock').boundingBox())!];
-    expect(row.y + row.height).toBeLessThanOrEqual(next.y);
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const [row, dock] = [(await last.boundingBox())!, (await page.locator('.dock').boundingBox())!];
+        return dock.y - (row.y + row.height);
+      })
+      .toBeGreaterThanOrEqual(0);
     expect(await place('Start serii')).toEqual(main);
 
     // Paused, over an hour: the digits get smaller, never cut

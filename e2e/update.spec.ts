@@ -172,7 +172,7 @@ test('the window about a new version waits for other windows and for the end of 
 
   await page.getByRole('button', { name: 'Więcej' }).click();
   await page.getByRole('button', { name: 'Odrzuć trening' }).click();
-  await page.getByRole('button', { name: /^Tak/ }).click();
+  await page.getByRole('button', { name: 'Odrzuć', exact: true }).click();
   await expect(question.getByRole('heading')).toHaveText('Dostępna nowa wersja aplikacji!');
   await Promise.all([page.waitForEvent('load'), question.getByRole('button', { name: 'Zaktualizuj' }).click()]);
   await expect.poll(() => cacheNames(page), { timeout: 15_000 }).toBe('gym-app-test-new');
