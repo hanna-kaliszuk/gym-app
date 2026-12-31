@@ -24,14 +24,14 @@ import {
   type MainAction,
   type Session,
   type SetLog,
-  type WorkoutScreen,
   type WorkoutView,
 } from '../../../core';
-import { CheckIcon, Dialog, PencilIcon, useSettled } from '../../components';
+import { CheckIcon, PencilIcon, useSettled } from '../../components';
 import { formatResult, formatTarget } from '../../format';
 import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
 import { LoadField } from './LoadField';
 import { loadText } from './SetEntry';
+import { MoreSheet } from './MoreSheet';
 import { SetWindow } from './SetWindow';
 
 /**
@@ -56,6 +56,8 @@ export function ActiveWorkout({
   const [more, setMore] = useState(false);
   // The set whose window was closed with "Później"; the main button opens it again.
   const [later, setLater] = useState<string | null>(null);
+  // "Zapisz i zakończ": the workout ends when the set is saved; "Później" calls it off.
+  const [finishing, setFinishing] = useState(false);
   // The load typed in the window for saving a set; the target follows it.
   const [entryLoad, setEntryLoad] = useState<{ set: string; load: number | null } | null>(null);
   // The load field of the rest exactly as typed ("42,"); the number itself is saved at once.
@@ -77,6 +79,14 @@ export function ActiveWorkout({
   async function finish() {
     await finishWorkout(id);
     onFinished(id);
+  }
+
+  /** The set ends now; the workout only once its result is saved in the window that opens. */
+  async function saveAndFinish() {
+    setFinishing(true);
+    setLater(null);
+    if (v.paused) await resumeWorkout(id);
+    await endSet(id);
   }
 
   const setKey = `${v.exIdx}-${v.setNumber}`;
@@ -212,12 +222,14 @@ export function ActiveWorkout({
           onSubmit={async (r) => {
             await saveSet(id, r);
             setTyped(null);
+            if (finishing) await finish();
           }}
           cancelLabel="Później"
           onCancel={() => {
             // Opened again, the window starts from the saved load.
             setEntryLoad(null);
             setLater(setKey);
+            setFinishing(false);
           }}
         />
       )}
@@ -242,15 +254,17 @@ export function ActiveWorkout({
 
       {more && (
         <MoreSheet
-          unsaved={v.phase === 'set' || v.phase === 'entry'}
+          unsaved={v.phase === 'set' || saving ? `${ex.name}, ${setTitle(ex, v.setNumber, v.plannedSets)}` : null}
           onClose={() => setMore(false)}
-          extraSetLabel={onNext ? `Seria dodatkowa: ${ex.name}` : 'Seria dodatkowa'}
-          onCorrectLast={blocked.correctLast === null ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
           exercises={screen.exercises}
           goToBlocked={blocked.goTo && { paused: 'Najpierw wznów trening.', unsavedSet: 'Najpierw zakończ i zapisz bieżącą serię.' }[blocked.goTo]}
           onGoTo={(index) => goToExercise(id, index)}
-          onExtraSet={blocked.extraSet === null ? () => startSet(id, { extra: true }) : undefined}
+          skipLabel={`Pomiń ${shown.exercise.name}`}
           onSkip={blocked.skip === null ? () => skipExercise(id) : undefined}
+          extraSetLabel={`Seria dodatkowa: ${ex.name}`}
+          onExtraSet={blocked.extraSet === null ? () => startSet(id, { extra: true }) : undefined}
+          onCorrectLast={blocked.correctLast === null ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
+          onSaveAndFinish={saveAndFinish}
           onFinish={finish}
           onDiscard={() => discardWorkout(id)}
         />
@@ -340,134 +354,6 @@ function SetTable({
         </tbody>
       </table>
     </section>
-  );
-}
-
-/** All exercises of the workout: an arrow = still to do, a tick = done. A tap goes to the exercise. */
-function ExerciseList({
-  exercises,
-  disabled,
-  onPick,
-}: {
-  exercises: WorkoutScreen['exercises'];
-  disabled: boolean;
-  onPick: (index: number) => void;
-}) {
-  return (
-    <ul className="list exercise-list">
-      {exercises.map((e) => {
-        const state = { todo: 'do zrobienia', done: 'zrobione', skipped: 'pominięte' }[e.status];
-        const sets = `${e.setsDone}/${e.plannedSets}`;
-        return (
-          <li key={e.index} className={`tap-row ${e.status}`}>
-            <button
-              disabled={disabled}
-              aria-current={e.current ? 'step' : undefined}
-              aria-label={`${e.name}, ${state}, serie ${sets}`}
-              onClick={() => onPick(e.index)}
-            >
-              <span>
-                {e.name}{' '}
-                <span className="muted small">
-                  {[e.current && 'teraz', e.status === 'skipped' && state, (e.setsDone > 0 || e.status === 'todo') && sets].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              <StatusIcon done={e.status === 'done'} />
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function StatusIcon({ done }: { done: boolean }) {
-  return (
-    <svg className="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={done ? 'M5 12.5l4.5 4.5L19 7.5' : 'M5 12h14M13 6l6 6-6 6'} />
-    </svg>
-  );
-}
-
-/** Rare actions, in a sheet from the bottom. Ending the workout either way is confirmed here. */
-function MoreSheet({
-  unsaved,
-  exercises,
-  goToBlocked,
-  onGoTo,
-  onClose,
-  extraSetLabel,
-  onExtraSet,
-  onCorrectLast,
-  onSkip,
-  onFinish,
-  onDiscard,
-}: {
-  unsaved: boolean;
-  exercises: WorkoutScreen['exercises'];
-  /** Why another exercise cannot be chosen now; null = it can. */
-  goToBlocked: string | null;
-  onGoTo: (index: number) => unknown;
-  onClose: () => void;
-  extraSetLabel: string;
-  onExtraSet?: () => unknown;
-  onCorrectLast?: () => unknown;
-  onSkip?: () => unknown;
-  onFinish: () => unknown;
-  onDiscard: () => unknown;
-}) {
-  const [confirm, setConfirm] = useState<'exercises' | 'finish' | 'discard' | null>(null);
-  const pick = (action: () => unknown) => () => {
-    void action();
-    onClose();
-  };
-
-  return (
-    <Dialog label="Więcej" className="sheet" onClose={onClose}>
-        {confirm === null ? (
-          <>
-            <button className="btn secondary" onClick={() => setConfirm('exercises')}>
-              Ćwiczenia · {exercises.filter((e) => e.status === 'done').length}/{exercises.length}
-            </button>
-            {onExtraSet && <button className="btn secondary" onClick={pick(onExtraSet)}>{extraSetLabel}</button>}
-            {onCorrectLast && <button className="btn secondary" onClick={pick(onCorrectLast)}>Popraw ostatnią serię</button>}
-            {onSkip && <button className="btn secondary" onClick={pick(onSkip)}>Pomiń ćwiczenie</button>}
-            <button className="btn secondary" onClick={() => setConfirm('finish')}>Zakończ trening</button>
-            <button className="btn secondary" onClick={() => setConfirm('discard')}>Odrzuć trening</button>
-            <button className="btn quiet" onClick={onClose}>Zamknij</button>
-          </>
-        ) : confirm === 'exercises' ? (
-          <>
-            <h2>Ćwiczenia</h2>
-            {goToBlocked && <p className="muted">{goToBlocked}</p>}
-            <ExerciseList exercises={exercises} disabled={goToBlocked !== null} onPick={(index) => pick(() => onGoTo(index))()} />
-            <button className="btn secondary" onClick={() => setConfirm(null)}>Wróć</button>
-          </>
-        ) : (
-          <>
-            {confirm === 'finish' ? (
-              <>
-                <p>
-                  <strong>Zakończyć trening?</strong>
-                  {unsaved ? <span className="muted"> Bieżąca, niezapisana seria nie zostanie zapisana.</span> : null}
-                </p>
-                <button className="btn" onClick={pick(onFinish)}>Tak, zakończ</button>
-                <button className="btn secondary" onClick={() => setConfirm(null)}>Wróć</button>
-              </>
-            ) : (
-              <>
-                <p>
-                  <strong>Odrzucić cały trening?</strong> <span className="muted">Zapisane serie zostaną usunięte.</span>
-                  <br />
-                  <strong>Tej operacji nie da się cofnąć!</strong>
-                </p>
-                <button className="btn" onClick={() => setConfirm(null)}>Wróć</button>
-                <button className="btn secondary" onClick={pick(onDiscard)}>Tak, odrzuć</button>
-              </>
-            )}
-          </>
-        )}
-    </Dialog>
   );
 }
 
