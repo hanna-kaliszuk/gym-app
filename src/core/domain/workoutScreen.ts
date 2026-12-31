@@ -48,7 +48,14 @@ export interface WorkoutScreen {
   upNext: Exercise | undefined;
   /** Nothing comes after the one shown. */
   isLast: boolean;
+
+  /** What the main button does now. */
+  mainAction: MainAction;
+  /** While a set is being saved: what it will do once that is done. null = no set to save. */
+  actionAfterSave: 'startSet' | 'finish' | null;
 }
+
+export type MainAction = 'resume' | 'endWarmup' | 'startSet' | 'endSet' | 'saveSet' | 'finish';
 
 export interface ShownExercise {
   exercise: Exercise;
@@ -107,6 +114,7 @@ export function workoutScreen(session: Session, sets: SetLog[], exercises: Map<s
   const comingExercise = aboutNext ? nextExercise : exercise;
   const finished = comingIdx === null;
   const setNumber = (aboutNext ? nextExerciseDone.length : doneAfter) + (finished ? 0 : 1);
+  const goOn = finished ? 'finish' : 'startSet';
   const after = aboutNext ? view.afterNextExercise : view.nextExercise;
 
   return {
@@ -153,5 +161,7 @@ export function workoutScreen(session: Session, sets: SetLog[], exercises: Map<s
         : null,
     upNext: warmup ? exercise : after ? exercises.get(after.exerciseId) : undefined,
     isLast: !warmup && !after,
+    mainAction: view.paused ? 'resume' : warmup ? 'endWarmup' : view.phase === 'set' ? 'endSet' : saving ? 'saveSet' : goOn,
+    actionAfterSave: saving ? goOn : null,
   };
 }

@@ -20,6 +20,7 @@ import {
   useExerciseProgress,
   useWorkoutScreen,
   type Exercise,
+  type MainAction,
   type Session,
   type SetLog,
   type WorkoutScreen,
@@ -86,14 +87,16 @@ export function ActiveWorkout({
 
   const counting = v.restLeftSec !== null && v.restLeftSec > 0;
   // `quiet` = only a frame: while the rest is counting down, nothing should hurry.
-  const main = ((): { label: string; run: () => unknown; quiet?: boolean } => {
-    if (v.paused) return { label: 'Wznów trening', run: () => resumeWorkout(id) };
-    if (v.phase === 'warmup') return { label: 'Koniec rozgrzewki', run: () => endWarmup(id) };
-    if (v.phase === 'set') return { label: 'Koniec serii', run: () => endSet(id) };
-    if (saving && !entryOpen) return { label: 'Zapisz serię', run: () => setLater(null) };
-    if (!coming) return { label: 'Zakończ trening', run: finish };
-    return { label: 'Start serii', run: () => startSet(id), quiet: counting };
-  })();
+  const mainButton: Record<MainAction, { label: string; run: () => unknown; quiet?: boolean }> = {
+    resume: { label: 'Wznów trening', run: () => resumeWorkout(id) },
+    endWarmup: { label: 'Koniec rozgrzewki', run: () => endWarmup(id) },
+    endSet: { label: 'Koniec serii', run: () => endSet(id) },
+    saveSet: { label: 'Zapisz serię', run: () => setLater(null) },
+    finish: { label: 'Zakończ trening', run: finish },
+    startSet: { label: 'Start serii', run: () => startSet(id), quiet: counting },
+  };
+  // Behind the window for saving a set the button is already the one that comes after it.
+  const main = mainButton[(entryOpen && screen.actionAfterSave) || screen.mainAction];
 
   return (
     <div className="workout">
