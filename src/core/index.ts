@@ -103,10 +103,10 @@ export {
   useExerciseProgress,
   useExerciseHistory,
   useBody,
+  useMeasurements,
   saveMeasurements,
-  deleteMeasurement,
-  createMetric,
-  archiveMetric,
+  deleteMeasuredDay,
+  WrongValues,
   usePhotos,
   addPhoto,
   updatePhoto,
@@ -117,7 +117,9 @@ export {
   type ExerciseProgressData,
   type ExerciseHistoryData,
   type BodyData,
+  type MeasurementsData,
 } from './api/progress';
+export { measuredDay, valuesBefore, type MeasuredDay, type MeasuredValue } from './domain/bodyDay';
 
 // Postępy: the goal of the body and the reminders, both set in Ustawienia
 export {
@@ -199,6 +201,6 @@ export { sideOfSet, type WorkoutView } from './domain/workoutView';
 export type { PlanTime } from './domain/planTime';
 export { ARCHIVE_ORDERS, PLAN_ORDERS, sortArchived, sortPlans, type Archived, type ArchiveOrder, type PlanOrder } from './domain/planOrder';
 export type { ChartMetric } from './domain/records';
-export type { MetricSummary, RecordEvent } from './domain/progress';
+export type { RecordEvent } from './domain/progress';
 export type { WeekDay, WeekSummary } from './domain/weekSummary';
 export type { ImportPreview } from './import/applyImport';

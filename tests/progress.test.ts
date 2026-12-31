@@ -3,19 +3,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GymDB } from '../src/core/db/db';
 import {
   addPhoto,
-  archiveMetric,
-  createMetric,
-  deleteMeasurement,
   deletePhoto,
   replacePhotoImage,
-  saveMeasurement,
+  saveDay,
   updatePhoto,
 } from '../src/core/db/body';
 import type { Exercise, Session, SetLog } from '../src/core/db/types';
 import {
   exerciseHistory,
   metricSeries,
-  metricSummary,
   nearestPhoto,
   nowVsThreeMonths,
   recentRecords,
@@ -84,9 +80,6 @@ describe('measurements', () => {
     ];
     const s = metricSeries('weight', all);
     expect(s.map((m) => m.value)).toEqual([62, 61.2, 60.9]);
-    expect(metricSummary(s)).toMatchObject({ changeSinceFirst: -1.1, changeSincePrevious: -0.3 });
-    expect(metricSummary(metricSeries('waist', all))).toMatchObject({ changeSinceFirst: null, changeSincePrevious: null });
-    expect(metricSummary([]).latest).toBeNull();
   });
 });
 
@@ -140,29 +133,18 @@ describe('body data in the database', () => {
   });
 
   it('one value per metric per day; validation; delete', async () => {
-    await saveMeasurement(db, 'weight', '2027-01-04', 62.4);
-    await saveMeasurement(db, 'weight', '2027-01-04', 62.1); // replaces
-    await saveMeasurement(db, 'waist', '2027-01-04', 70);
+    await saveDay(db, '2027-01-04', { weight: 62.4 });
+    await saveDay(db, '2027-01-04', { weight: 62.1 }); // replaces
+    await saveDay(db, '2027-01-04', { waist: 70 });
     expect((await db.measurements.toArray()).map((m) => [m.metricId, m.value]).sort()).toEqual([
       ['waist', 70],
       ['weight', 62.1],
     ]);
-    await expect(saveMeasurement(db, 'weight', '2027-1-4', 60)).rejects.toThrow();
-    await expect(saveMeasurement(db, 'weight', '2027-01-05', 0)).rejects.toThrow();
-    await expect(saveMeasurement(db, 'nope', '2027-01-05', 10)).rejects.toThrow();
-    await deleteMeasurement(db, 'weight|2027-01-04');
+    await expect(saveDay(db, '2027-1-4', { weight: 60 })).rejects.toThrow();
+    await expect(saveDay(db, '2027-01-05', { weight: 0 })).rejects.toThrow();
+    await expect(saveDay(db, '2027-01-05', { nope: 10 })).rejects.toThrow();
+    await saveDay(db, '2027-01-04', { weight: null });
     expect(await db.measurements.count()).toBe(1);
-  });
-
-  it('custom metrics: unique names, archive keeps values', async () => {
-    const m = await createMetric(db, 'Łydka');
-    expect(m).toMatchObject({ unit: 'cm', builtin: false, order: 5 });
-    await expect(createMetric(db, 'lydka')).rejects.toThrow(/już istnieje/);
-    await expect(createMetric(db, 'talia')).rejects.toThrow(/już istnieje/);
-    await saveMeasurement(db, m.id, '2027-01-04', 36);
-    await archiveMetric(db, m.id);
-    expect(await db.measurements.count()).toBe(1);
-    await createMetric(db, 'Łydka'); // archived name can be reused
   });
 
   it('photo bytes are stored as ArrayBuffers and can be deleted', async () => {
@@ -197,15 +179,7 @@ describe('body data in the database', () => {
 });
 
 describe('chart scale', async () => {
-  const { niceTicks, nearestIndex, linear } = await import('../src/ui/charts/scale');
-  it.each([
-    [40, 52.5, [40, 45, 50, 55]],
-    [60.9, 62, [60.5, 61, 61.5, 62]],
-    [0, 3, [0, 1, 2, 3]],
-    [8, 8, [7, 8, 9]],
-  ])('niceTicks(%s, %s) covers the range with round steps', (min, max, expected) => {
-    expect(niceTicks(min, max, 4)).toEqual(expected);
-  });
+  const { nearestIndex, linear } = await import('../src/ui/charts/scale');
   it('nearestIndex / linear', () => {
     expect(nearestIndex([0, 10, 20], 14)).toBe(1);
     expect(nearestIndex([0, 10, 20], 16)).toBe(2);

@@ -1,13 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as body from '../db/body';
 import { bodyGoal, bodyMonths } from '../db/bodyGoal';
-import { db } from '../db/db';
+import { BUILTIN_METRICS, db } from '../db/db';
 import type { Exercise, Measurement, Metric, Photo, PhotoPose, SetLog } from '../db/types';
-import { changeSince, countedFrom, type BodyChange } from '../domain/bodyGoal';
+import { measuredDays } from '../domain/bodyDay';
+import type { BodyMonths } from '../domain/bodyGoal';
 import { dateKey } from '../domain/dates';
 import { parseNumber } from '../domain/numbers';
 import { exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/exerciseChart';
-import { exerciseHistory, metricSeries, metricSummary, type MetricSummary } from '../domain/progress';
+import { exerciseHistory, metricSeries } from '../domain/progress';
 import { bestSet, chartSeries, recordSetIds, type ChartMetric } from '../domain/records';
 import { processPhoto } from '../photos/processImage';
 
@@ -63,58 +64,78 @@ export interface ExerciseHistoryData extends Pick<ExerciseProgressData, 'exercis
 
 // --- Body measurements ---------------------------------------------------------------------------
 
+/** The built-in ones, in their order. Own ones could be added once; an old backup may still have them. */
+const BUILTIN = new Set(BUILTIN_METRICS.map((m) => m.id));
+const metricsInUse = async (): Promise<Metric[]> => (await db.metrics.toArray()).filter((m) => BUILTIN.has(m.id)).sort((a, b) => a.order - b.order);
+
 export interface BodyData {
-  /** Measurements in use (not removed), in their order. */
   metrics: Metric[];
-  /** Those with values: all entries (oldest first) and the latest value with changes. */
+  /** Those with values: all entries (oldest first) and the latest one. */
   withValues: {
     metric: Metric;
     series: Measurement[];
-    summary: MetricSummary;
-    /** Since the start date of the goal, or over the chosen period; null with nothing to compare. */
-    change: BodyChange | null;
+    latest: Measurement;
   }[];
-  /** Those without any value yet. */
-  empty: Metric[];
 }
 
 export function useBody(): BodyData | undefined {
   const data = useLiveQuery(async () => ({
-    metrics: (await db.metrics.toArray()).filter((m) => !m.archived).sort((a, b) => a.order - b.order),
+    metrics: await metricsInUse(),
     measurements: await db.measurements.toArray(),
-    goal: await bodyGoal(db),
-    months: await bodyMonths(db),
   }));
   if (!data) return undefined;
-  // A goal still being set does not count yet.
-  const from = countedFrom(data.goal?.target == null ? null : data.goal.startDate, data.months, dateKey(new Date()));
   const withValues = data.metrics
     .map((metric) => ({ metric, series: metricSeries(metric.id, data.measurements) }))
-    .filter((x) => x.series.length > 0)
-    .map((x) => ({ ...x, summary: metricSummary(x.series), change: changeSince(x.series, from) }));
-  const has = new Set(withValues.map((x) => x.metric.id));
-  return { metrics: data.metrics, withValues, empty: data.metrics.filter((m) => !has.has(m.id)) };
+    .flatMap((x) => {
+      const latest = x.series.at(-1);
+      return latest ? [{ ...x, latest }] : [];
+    });
+  return { metrics: data.metrics, withValues };
+}
+
+export interface MeasurementsData {
+  metrics: Metric[];
+  measurements: Measurement[];
+  /** Days with values, oldest first. */
+  days: string[];
+  period: { startDate: string | null; months: BodyMonths };
+}
+
+/** For "Postępy" › "Pomiary"; `measuredDay` gives one day of it. `undefined` while loading. */
+export function useMeasurements(): MeasurementsData | undefined {
+  return useLiveQuery(async () => {
+    const [metrics, all, goal, months] = await Promise.all([metricsInUse(), db.measurements.toArray(), bodyGoal(db), bodyMonths(db)]);
+    const used = new Set(metrics.map((m) => m.id));
+    const measurements = all.filter((m) => used.has(m.metricId));
+    // A goal still being set does not count yet.
+    return { metrics, measurements, days: measuredDays(measurements), period: { startDate: goal?.target == null ? null : goal.startDate, months } };
+  });
+}
+
+/** Something typed that is not a number above 0; `metricIds` says where. */
+export class WrongValues extends Error {
+  constructor(readonly metricIds: string[]) {
+    super('Wpisz liczbę większą od 0');
+  }
 }
 
 /**
- * Saves the typed values (empty ones are skipped) for `date` ('YYYY-MM-DD'); the same date
- * replaces the earlier entry. Returns how many were saved; throws with a Polish message.
+ * Saves what was changed on a day, as typed, by metric id: '' takes the value of that day away. Nothing is
+ * saved when anything is wrong; then it throws with a Polish message.
  */
-export async function saveMeasurements(date: string, typed: Record<string, string>, metrics: Metric[]): Promise<number> {
-  const entries = Object.entries(typed).filter(([, v]) => v.trim() !== '');
-  if (!entries.length) throw new Error('Wpisz co najmniej jedną wartość');
-  const parsed = entries.map(([id, v]) => [id, parseNumber(v)] as const);
-  const bad = parsed.find(([, v]) => v === null || v <= 0);
-  if (bad) throw new Error(`Zła wartość: ${metrics.find((m) => m.id === bad[0])?.name}`);
-  for (const [id, v] of parsed) await body.saveMeasurement(db, id, date, v!);
-  return parsed.length;
+export async function saveMeasurements(date: string, typed: Record<string, string>): Promise<void> {
+  if (!date) throw new Error('Wybierz datę');
+  if (date > dateKey(new Date())) throw new Error('Ten dzień jeszcze nie nadszedł');
+  const values = Object.entries(typed).map(([id, v]) => [id, v.trim() === '' ? null : (parseNumber(v) ?? NaN)] as const);
+  const wrong = values.filter(([, v]) => v !== null && !(v > 0)).map(([id]) => id);
+  if (wrong.length > 0) throw new WrongValues(wrong);
+  await body.saveDay(db, date, Object.fromEntries(values));
 }
 
-export const deleteMeasurement = (id: string) => body.deleteMeasurement(db, id);
-/** Own measurement (e.g. "Udo"). Throws with a Polish message. */
-export const createMetric = (name: string, unit: Metric['unit']) => body.createMetric(db, name, unit);
-/** Hidden from the list; saved values stay. */
-export const archiveMetric = (id: string) => body.archiveMetric(db, id);
+/** "Usuń pomiary z tego dnia". */
+export async function deleteMeasuredDay(date: string): Promise<void> {
+  await body.saveDay(db, date, Object.fromEntries((await metricsInUse()).map((m) => [m.id, null])));
+}
 
 // --- Photos ----------------------------------------------------------------------------------------
 

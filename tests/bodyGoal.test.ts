@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createBackup, parseBackup, restoreBackup } from '../src/core/backup/backup';
-import { archiveMetric, createMetric, deleteMeasurement, saveMeasurement } from '../src/core/db/body';
+import { saveDay } from '../src/core/db/body';
 import * as store from '../src/core/db/bodyGoal';
 import { GymDB } from '../src/core/db/db';
 import type { Measurement } from '../src/core/db/types';
@@ -166,7 +166,7 @@ describe('the goal in the database', () => {
   let n = 0;
   beforeEach(async () => {
     db = new GymDB(`goal-${n++}`);
-    await saveMeasurement(db, 'thigh', '2026-12-01', 60);
+    await saveDay(db, '2026-12-01', { thigh: 60 });
   });
   afterEach(() => db.delete());
 
@@ -208,7 +208,7 @@ describe('the goal in the database', () => {
   });
 
   it('proposes the measurement from the start date, only when it differs from the start', async () => {
-    await saveMeasurement(db, 'thigh', '2026-12-20', 68);
+    await saveDay(db, '2026-12-20', { thigh: 68 });
     await store.chooseGoalMetric(db, 'thigh');
     expect(await store.goalStartThen(db)).toBeNull(); // no date
     const at = async (startDate: string) => {
@@ -244,15 +244,15 @@ describe('the goal in the database', () => {
 
   it('"Jeszcze nie" after a mistake: once it is corrected, reaching the goal asks again', async () => {
     await set();
-    await saveMeasurement(db, 'thigh', TODAY, 860);
+    await saveDay(db, TODAY, { thigh: 860 });
     await store.putOffGoalQuestion(db, 'reached');
-    await saveMeasurement(db, 'waist', TODAY, 70);
+    await saveDay(db, TODAY, { waist: 70 });
     expect((await store.bodyGoal(db))?.reachedSeen).toBe(true);
-    await saveMeasurement(db, 'thigh', TODAY, 68);
+    await saveDay(db, TODAY, { thigh: 68 });
     expect((await store.bodyGoal(db))?.reachedSeen).toBeUndefined();
-    await saveMeasurement(db, 'thigh', TODAY, 85);
+    await saveDay(db, TODAY, { thigh: 85 });
     await store.putOffGoalQuestion(db, 'reached');
-    await deleteMeasurement(db, `thigh|${TODAY}`);
+    await saveDay(db, TODAY, { thigh: null });
     expect((await store.bodyGoal(db))?.reachedSeen).toBeUndefined();
   });
 
@@ -261,14 +261,6 @@ describe('the goal in the database', () => {
     await store.putOffGoalQuestion(db, 'late');
     await store.changeGoal(db, { endDate: '2027-07-05' }, TODAY);
     expect((await store.bodyGoal(db))?.lateSeen).toBeUndefined();
-  });
-
-  it('the measurement of the goal cannot be taken off the list', async () => {
-    const own = await createMetric(db, 'Łydka');
-    await store.chooseGoalMetric(db, own.id);
-    await expect(archiveMetric(db, own.id)).rejects.toThrow('jest Twoim celem');
-    await store.deleteGoal(db);
-    await archiveMetric(db, own.id);
   });
 
   it('reminders and the period: defaults, then what was chosen', async () => {

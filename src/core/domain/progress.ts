@@ -90,28 +90,8 @@ export function measurementId(metricId: string, date: string): string {
   return `${metricId}|${date}`;
 }
 
-export interface MetricSummary {
-  latest: Measurement | null;
-  /** latest − first, null with fewer than 2 entries. */
-  changeSinceFirst: number | null;
-  /** latest − previous, null with fewer than 2 entries. */
-  changeSincePrevious: number | null;
-}
-
 export function metricSeries(metricId: string, all: Measurement[]): Measurement[] {
   return all.filter((m) => m.metricId === metricId).sort((a, b) => a.date.localeCompare(b.date));
-}
-
-export function metricSummary(series: Measurement[]): MetricSummary {
-  const latest = series[series.length - 1] ?? null;
-  const first = series[0];
-  const prev = series[series.length - 2];
-  const round = (n: number) => Math.round(n * 100) / 100;
-  return {
-    latest,
-    changeSinceFirst: latest && first && series.length > 1 ? round(latest.value - first.value) : null,
-    changeSincePrevious: latest && prev ? round(latest.value - prev.value) : null,
-  };
 }
 
 // --- Photos -------------------------------------------------------------------------------
