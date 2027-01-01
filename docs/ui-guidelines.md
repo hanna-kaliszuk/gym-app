@@ -129,7 +129,13 @@ Mockup: the private canvas, page "Dziś", accepted on 2026-12-31. "Zacznij" stay
 
 | What | Rule | Status |
 | --- | --- | --- |
-| Order | The week, the workout card, the line about the backup (when due), the activities, the goal. 24 px between them, 12 px over the backup line; 16 px on low phones (up to 700 px) | agreed |
+| Order | The reminders (when due), the week, the workout card, the line about the backup (when due), the activities, the goal. 24 px between them, 12 px over the backup line; 16 px on low phones (up to 700 px) | agreed |
+| Reminders | "Pora na pomiary" and "Pora na zdjęcia", over the week, measurements first. 60 px, two at once 52 px each, 8 px apart. An icon in a dark circle, the name, the days at the right edge on the line of the name ("DZIŚ", "OD 3 DNI"), a plus. Mockup: the private canvas, page "Dziś: przypomnienia", accepted on 2027-01-01. In the code: `Reminders` | agreed |
+| — the colour | From sand towards burgundy, a step a day, until the next term; then the colour and the days start again. Stretched over the chosen period (1, 2 or 4 weeks). In the second half the text is light; the middle, where no text would reach 4.5:1, is jumped over. Tokens `--due-*`, `--overdue-*` | agreed |
+| — a tap | Opens adding right there, without going to "Postępy" | agreed |
+| — when it goes away | After adding, or when turned off in "Ustawienia". No cross. It stays on the last day of the goal too: the goal card may be under the bar | agreed |
+| — the mark at "Postępy" | The orange exclamation mark, as at "Ustawienia", on every tab as long as anything is due | agreed |
+| — dropped | A neutral card under the activities (easy to miss, looked like one more activity), a window at the first opening of the app | agreed |
 | A tap on a day of the week strip | Opens a window in the middle, also for today and the days ahead. The strip has no new marks for it: a day only shrinks when pressed. Mockup: the private canvas, page "Dziś: dzień w pasku", accepted on 2027-01-01. In the code: `DayWindow`, `DayAhead` | agreed |
 | — its top | In the line of the cross, where "Postępy" has "‹ Grudzień": "Wczoraj", "2 dni temu", "Dziś", "Jutro", "Za 2 dni". Under it the date | agreed |
 | — a past day and today | The same view as in "Postępy", with the pencil; today also before anything is done | agreed |

@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.3',
+    date: '2027-01-01',
+    changes: [
+      '„Dziś” says at the top when it is time to measure or to take photos; a tap opens adding right there. The colour gets darker with each day of delay.',
+      'An exclamation mark at „Postępy” as long as measurements or photos are due.',
+    ],
+  },
+  {
     version: '2027-01-01.2',
     date: '2027-01-01',
     changes: [
