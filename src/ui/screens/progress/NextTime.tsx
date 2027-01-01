@@ -1,18 +1,19 @@
-import { plural, type ReminderState } from '../../../core';
-import { DAY_MONTH, dateOf } from '../../format';
+import { reminderDelay, type ReminderState } from '../../../core';
+import { DAY_MONTH, dateOf, sinceTerm } from '../../format';
 
 /** When to measure or take photos next; nothing when the reminder is turned off. */
-export function NextTime({ next: name, due: dueName, reminder: { next, daysLeft, due } }: { next: string; due: string; reminder: ReminderState }) {
-  if (next === null || daysLeft === null) return null;
-  if (!due)
+export function NextTime({ next: name, due: dueName, reminder }: { next: string; due: string; reminder: ReminderState }) {
+  const delay = reminderDelay(reminder);
+  if (reminder.next === null) return null;
+  if (!delay)
     return (
       <p>
-        {name} <b>{DAY_MONTH.format(dateOf(next))}</b>
+        {name} <b>{DAY_MONTH.format(dateOf(reminder.next))}</b>
       </p>
     );
   return (
     <p>
-      <b>{dueName}</b> {daysLeft < 0 ? `od ${-daysLeft} ${plural(-daysLeft, 'dnia', 'dni', 'dni')}` : 'dziś'}
+      <b>{dueName}</b> {sinceTerm(delay.days)}
     </p>
   );
 }

@@ -18,6 +18,7 @@ export const CHANGELOG: Release[] = [
     changes: [
       '„Dziś” says at the top when it is time to measure or to take photos; a tap opens adding right there. The colour gets darker with each day of delay.',
       'An exclamation mark at „Postępy” as long as measurements or photos are due.',
+      'The days of delay start again at every next term, on „Dziś”, in „Postępy” and in „Ustawienia”.',
     ],
   },
   {

@@ -107,3 +107,6 @@ export const LAST_MONTHS: Record<1 | 3 | 6 | 12, string> = { 1: 'ostatniego mies
 /** For Choice: the periods of a chart. */
 export const monthOptions = <T extends 1 | 3 | 6 | 12>(list: T[]): { value: T; label: string }[] =>
   list.map((value) => ({ value, label: months(value) }));
+
+/** "dziś", "od 3 dni": how long ago the term of a reminder was. */
+export const sinceTerm = (days: number) => (days === 0 ? 'dziś' : `od ${days} ${plural(days, 'dnia', 'dni', 'dni')}`);

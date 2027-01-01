@@ -319,7 +319,7 @@ A group of the list in "Ustawienia", between "Trening" and "Aplikacja", with two
 | "Wyświetlanie pomiarów" | The period of the charts of the body: a month, 3 months, 6 months, a year. Also without a goal; hidden with a start date, as everything counts from it. A card; where it does not fit, one more row, which opens the phone's own list | agreed |
 | "Usuń cel" and "Zakończ cel" | Side by side at the bottom: deleting flat, ending raised. Both ask. Ending takes nothing away, so "Zakończ" is orange there. No "Zakończ cel" before there is a target | agreed |
 | One screen | The rows are 56 px high and get lower, down to 44 px, before the page scrolls. Only the smallest phones (568 px) scroll | agreed |
-| Reminders | Two cards, "Następny pomiar" and "Następne zdjęcia": the day in large text, "za 6 dni" on the right, and how often (every week, 2 weeks, 4 weeks, never). Overdue: "teraz", "8 dni po terminie". Before the first entry: "jeszcze bez pomiarów", "jeszcze bez zdjęć" | agreed |
+| Reminders | Two cards, "Następny pomiar" and "Następne zdjęcia": the day in large text, "za 6 dni" on the right, and how often (every week, 2 weeks, 4 weeks, never). Overdue: "teraz", "8 dni po terminie"; at the next term again "dziś", as on "Dziś" and in "Pomiary" and "Zdjęcia". Before the first entry: "jeszcze bez pomiarów", "jeszcze bez zdjęć" | agreed |
 | — on the day, and turned off | "dziś"; "bez przypomnień" | proposed |
 
 ### Lists that fit on the screen

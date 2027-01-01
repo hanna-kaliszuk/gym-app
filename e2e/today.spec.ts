@@ -387,6 +387,18 @@ test('a reminder gets darker every day until the next term, then starts again; a
   await page.reload();
   await expect(card).toHaveText('Pora na pomiary dziś');
   expect(await look()).toEqual(first);
+
+  // The same days everywhere
+  await page.clock.setSystemTime(new Date(2027, 2, 21, 12));
+  await page.reload();
+  await expect(card).toHaveText('Pora na pomiary od 1 dnia');
+  const bar = page.locator('.tabbar');
+  await bar.getByRole('button', { name: 'Postępy' }).click();
+  await page.getByRole('tab', { name: 'Pomiary' }).click();
+  await expect(page.getByRole('region', { name: 'Dodawanie pomiarów' })).toContainText('Pora na pomiary od 1 dnia');
+  await bar.getByRole('button', { name: 'Ustawienia' }).click();
+  await page.getByRole('button', { name: 'Przypomnienia', exact: true }).click();
+  await expect(page.locator('.reminder', { hasText: 'Następny pomiar' }).locator('.next')).toHaveText('teraz1 dzień po terminie');
 });
 
 test('measurements and photos at once: measurements first, both lower; the one about photos opens adding photos', async ({ page }) => {

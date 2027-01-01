@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { plural, reminderDelay, useBodyReminders, usePhotos, type ReminderState } from '../../core';
+import { reminderDelay, useBodyReminders, usePhotos, type ReminderState } from '../../core';
 import { CameraIcon, PlusIcon, RulerIcon } from '../components';
+import { sinceTerm } from '../format';
 import { AddPhotosWindow } from './progress/AddPhotosWindow';
 import { MeasureWindow } from './progress/MeasureWindow';
 
@@ -44,7 +45,7 @@ function Reminder({ name, icon, reminder, onAdd }: { name: string; icon: ReactNo
     <button className={late ? 'late' : undefined} style={{ '--mix': `${mix.toFixed(1)}%` } as CSSProperties} onClick={onAdd}>
       <span className="reminder-icon">{icon}</span>
       <span className="reminder-text">
-        <b>{name}</b> <span>{days === 0 ? 'dziś' : `od ${days} ${plural(days, 'dnia', 'dni', 'dni')}`}</span>
+        <b>{name}</b> <span>{sinceTerm(days)}</span>
       </span>
       <PlusIcon />
     </button>

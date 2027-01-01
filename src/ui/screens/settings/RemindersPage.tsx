@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { plural, saveBodyReminders, useBodyReminders, type BodyReminders, type ReminderState, type ReminderWeeks } from '../../../core';
+import { plural, reminderDelay, saveBodyReminders, useBodyReminders, type BodyReminders, type ReminderState, type ReminderWeeks } from '../../../core';
 import { Choice } from '../../components';
 import { dateOf, DAY_MONTH } from '../../format';
 
@@ -40,19 +40,20 @@ export function RemindersPage() {
 
 function Reminder({ title, none, label, state, onChange }: { title: string; none: string; label: string; state: ReminderState; onChange: (weeks: ReminderWeeks) => void }) {
   const { weeks, next, daysLeft } = state;
+  const delay = reminderDelay(state);
   return (
     <section className="setting-card reminder">
       <h2>{title}</h2>
       <div className="next">
         {next === null || daysLeft === null ? (
           <b className="muted">{weeks === null ? 'bez przypomnień' : none}</b>
-        ) : daysLeft < 0 ? (
+        ) : delay?.days === 0 ? (
+          <b>dziś</b>
+        ) : delay ? (
           <>
             <b>teraz</b>
-            <span>{days(-daysLeft)} po terminie</span>
+            <span>{days(delay.days)} po terminie</span>
           </>
-        ) : daysLeft === 0 ? (
-          <b>dziś</b>
         ) : (
           <>
             <b>{DAY_MONTH.format(dateOf(next))}</b>
