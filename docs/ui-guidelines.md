@@ -339,6 +339,19 @@ A group of the list in "Ustawienia", between "Trening" and "Aplikacja", with two
 | — small phones | At least 2 rows on a card (3 exercises of a workout), then the page scrolls | agreed |
 | — sorting and search | Start again from the first card | agreed |
 
+## "Ustawienia" › "Trening": "Wyzeruj kolejkę"
+
+Mockup: a private canvas of its own, boards 1–7, accepted on 2027-01-01. In the code: `ResetQueue`, class `queue-turns`; the rules are in `core/domain/queue.ts` (`queueReset`).
+
+| What | Rule | Status |
+| --- | --- | --- |
+| What it does | The plan of the nearest training day is next, so the queue agrees with the calendar again; today counts until there is a workout. Not the first plan of the week. Plans and history do not change | agreed |
+| The row | The last one of "Trening", always there. Under it what is next now: "następny: Plan A", on one line, cut with "…"; without training days "żaden plan nie ma dnia" | agreed |
+| The question | "Wyzerować kolejkę?", a card with two parts: "TERAZ NASTĘPNY" with the plan and its day ("Z WTORKU") in muted text, "PO WYZEROWANIU" with the plan in bold and when it is ("DZIŚ", "JUTRO", "CZWARTEK"). The day is in the line of the small capitals: next to a long name it squeezed it. A name takes at most two lines | agreed |
+| — its buttons | "Wyzeruj" is orange although it cannot be undone: nothing is deleted. No way to undo it | agreed |
+| — afterwards | The note "Kolejka wyzerowana", and the new plan under the row | agreed |
+| Nothing to reset | Only information, closed with the cross: "Kolejka zgadza się z kalendarzem" with the green tick and what is next; "Nie ma jeszcze kolejki"; "Najpierw zakończ trening" | agreed |
+
 ## Buttons
 
 | What | Rule | Status |
