@@ -342,6 +342,7 @@ const due = (late: number | null, photosLate: number | null = null): Record<stri
   };
 };
 const reminders = (page: Page) => page.getByRole('region', { name: 'Przypomnienia' });
+const mark = (page: Page) => page.locator('.tabbar .tab-mark');
 
 test('time to measure: over the week, until it is measured', async ({ page }) => {
   await start(page, due(3));
@@ -356,10 +357,12 @@ test('time to measure: over the week, until it is measured', async ({ page }) =>
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
   await expect(card).toBeVisible();
   await card.click();
+  await expect(mark(page)).toHaveCount(1);
   await dialog.getByLabel('Talia').fill('71');
   await dialog.getByRole('button', { name: 'Zapisz' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(reminders(page)).toHaveCount(0);
+  await expect(mark(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Dziś', level: 1 })).toBeVisible();
 });
 
@@ -397,13 +400,20 @@ test('measurements and photos at once: measurements first, both lower; the one a
   const [x, y] = [await box(cards.nth(0).locator('.reminder-text')), await box(cards.nth(1).locator('.reminder-text'))];
   expect(x.x + x.width).toBeCloseTo(y.x + y.width, 0);
   await cards.nth(1).click();
-  await expect(page.getByRole('dialog', { name: 'Dodaj zdjęcia' })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Dodaj zdjęcia' });
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  // The mark at the icon of „Postępy” stays on the other tabs
+  const progress = page.locator('.tabbar').getByRole('button', { name: 'Postępy, pora na pomiary i zdjęcia' });
+  await expect(progress.locator('.tab-mark')).toBeVisible();
+  await page.locator('.tabbar').getByRole('button', { name: 'Plany' }).click();
+  await expect(progress.locator('.tab-mark')).toBeVisible();
 });
 
 test('no reminder before the term, before the first entry, or turned off', async ({ page }) => {
   await start(page, due(-1));
   await expect(page.locator('.week')).toBeVisible();
   await expect(reminders(page)).toHaveCount(0);
+  await expect(mark(page)).toHaveCount(0);
   const off = { key: 'bodyReminders', value: { measurements: null, photos: 4 } };
   await seed(page, { ...due(5), settings: [off] });
   await expect(page.locator('.week')).toBeVisible();

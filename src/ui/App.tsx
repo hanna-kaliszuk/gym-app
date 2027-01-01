@@ -7,7 +7,8 @@ import { StartSheet } from './screens/StartSheet';
 import { TrainingScreen } from './screens/TrainingScreen';
 import { ActiveWorkout } from './screens/workout/ActiveWorkout';
 import { WorkoutSummary } from './screens/workout/WorkoutSummary';
-import { useTrainingHome, useUpdateReady } from '../core';
+import { useBodyReminders, useTrainingHome, useUpdateReady } from '../core';
+import { useNow } from './hooks';
 import { applyTheme, useTheme } from './theme';
 import { ShellProvider, useShellState } from './shell';
 import { TitleContext, type PageTitle } from './title';
@@ -32,6 +33,9 @@ export function App() {
   const theme = useTheme();
   const updateReady = useUpdateReady();
   const home = useTrainingHome();
+  // The app can stay open overnight: a reminder may come due.
+  useNow(60_000);
+  const reminders = useBodyReminders();
   // Tapping Dziś, Plany or Postępy always shows its start page (remount), even from a page opened inside.
   const [todayKey, setTodayKey] = useState(0);
   const [plansKey, setPlansKey] = useState(0);
@@ -52,6 +56,9 @@ export function App() {
   }, [updateReady, onUpdatesPage]);
   const updateMark = updateReady && updateLater;
 
+  const due = [reminders?.measurements.due && 'pomiary', reminders?.photos.due && 'zdjęcia'].filter(Boolean);
+  const dueMark = due.length > 0 && `pora na ${due.join(' i ')}`;
+
   function open(next: Tab | 'workout') {
     setPlace(next);
     setSummaryId(null);
@@ -67,10 +74,11 @@ export function App() {
     if (next === 'progress') setProgressKey((k) => k + 1);
   }
 
-  const tabButton = (id: Tab, icon: ReactNode, mark = false) => (
+  /** `mark`: what the exclamation mark at the icon means, for a screen reader. */
+  const tabButton = (id: Tab, icon: ReactNode, mark: string | false = false) => (
     <button
       aria-current={tab === id ? 'page' : undefined}
-      aria-label={mark ? `${TITLES[id]}, dostępna nowa wersja` : undefined}
+      aria-label={mark ? `${TITLES[id]}, ${mark}` : undefined}
       onClick={() => shell.leave(() => open(id))}
     >
       <span className="tab-icon">
@@ -167,7 +175,7 @@ export function App() {
         {!inWorkout && !whole && (
           <nav className="tabbar" aria-label="Zakładki">
             {tabButton('plans', <ListIcon />)}
-            {tabButton('progress', <ChartIcon />)}
+            {tabButton('progress', <ChartIcon />, dueMark)}
             <button
               className="start-round"
               aria-label={active ? 'Wróć do treningu' : 'Wybierz trening'}
@@ -183,7 +191,7 @@ export function App() {
               <PlayIcon />
             </button>
             {tabButton('today', <HomeIcon />)}
-            {tabButton('settings', <SlidersIcon />, updateMark)}
+            {tabButton('settings', <SlidersIcon />, updateMark && 'dostępna nowa wersja')}
           </nav>
         )}
         {starting && home && (
