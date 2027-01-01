@@ -1,3 +1,5 @@
+import { T } from '../texts';
+
 /** Parses user input like "42,5", "42.5", " 40 " → number. Returns null if invalid. */
 export function parseNumber(input: string): number | null {
   const s = input.trim().replace(/\s+/g, '').replace(',', '.');
@@ -6,11 +8,11 @@ export function parseNumber(input: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Formats a number Polish-style: 42.5 → "42,5", 40 → "40". */
+/** Formats a number as the language writes it: 42.5 → "42,5" in Polish, 40 → "40". */
 export function formatNumber(n: number, maxDecimals = 2): string {
   const factor = 10 ** maxDecimals;
   const rounded = Math.round(n * factor) / factor;
-  return String(rounded).replace('.', ',');
+  return String(rounded).replace('.', T.decimalMark);
 }
 
 /** Rounds a load to avoid float drift (40 + 2.5 + 2.5 …). */

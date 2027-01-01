@@ -3,6 +3,11 @@ export const pl = {
   /** In the manifest: the name under the icon. */
   app: { name: 'Trening', description: 'Dziennik treningowy offline' },
 
+  /** How names are put in order. */
+  locale: 'pl-PL',
+  /** In numbers: 42,5. */
+  decimalMark: ',',
+
   /** Monday first. */
   weekdays: ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'] as readonly string[],
 

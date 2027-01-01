@@ -18,6 +18,7 @@ import { reminderState, type BodyReminders, type ReminderState } from '../domain
 import { dateKey } from '../domain/dates';
 import { UserError } from '../domain/errors';
 import { parseNumber } from '../domain/numbers';
+import { named } from '../domain/metricName';
 import { T } from '../texts';
 
 export interface BodyGoalData {
@@ -44,7 +45,7 @@ export function useBodyGoal(): BodyGoalData | undefined {
     const [goal, last, months] = await Promise.all([store.bodyGoal(db), store.lastBodyGoal(db), store.bodyMonths(db)]);
     const load = async (metricId: string | undefined) => {
       const metric = metricId === undefined ? undefined : await db.metrics.get(metricId);
-      return metric && { metric, series: await store.seriesOf(db, metric.id) };
+      return metric && { metric: named(metric), series: await store.seriesOf(db, metric.id) };
     };
     return { goal, last, months, own: await load(goal?.metricId), lastOwn: await load(last?.metricId) };
   });
@@ -88,7 +89,7 @@ export function usePastGoals(): PastGoal[] | undefined {
     return goals.flatMap((goal) => {
       const { metric, series } = own.get(goal.metricId)!;
       const view = metric && finishedView(goal, series, months);
-      return metric && view ? [{ id: goal.id, metric, goal, view }] : [];
+      return metric && view ? [{ id: goal.id, metric: named(metric), goal, view }] : [];
     });
   });
 }

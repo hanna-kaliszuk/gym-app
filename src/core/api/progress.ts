@@ -12,6 +12,7 @@ import { exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/e
 import type { PhotoCrop } from '../domain/photoCrop';
 import { exerciseHistory, metricSeries } from '../domain/progress';
 import { bestSet, recordSetIds } from '../domain/records';
+import { named } from '../domain/metricName';
 import { processPhoto } from '../photos/processImage';
 import { T } from '../texts';
 
@@ -62,7 +63,7 @@ export interface ExerciseHistoryData extends Pick<ExerciseProgressData, 'exercis
 
 /** The built-in ones, in their order. Own ones could be added once; an old backup may still have them. */
 const BUILTIN = new Set(BUILTIN_METRICS.map((m) => m.id));
-const metricsInUse = async (): Promise<Metric[]> => (await db.metrics.toArray()).filter((m) => BUILTIN.has(m.id)).sort((a, b) => a.order - b.order);
+const metricsInUse = async (): Promise<Metric[]> => (await db.metrics.toArray()).filter((m) => BUILTIN.has(m.id)).map(named).sort((a, b) => a.order - b.order);
 
 export interface BodyData {
   metrics: Metric[];

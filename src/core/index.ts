@@ -8,8 +8,9 @@
  * them (tests/architecture.test.ts enforces it). See docs/architecture.md.
  */
 
-// Starting the app
+// Starting the app, and its language
 export { startCore } from './api/settings';
+export { asksForLanguage, LANGUAGE, saveLanguage, type Language } from './api/language';
 
 // Trening: start screen, active workout, finished workouts
 export { useTrainingHome, startWorkout, setActivityDone, type TrainingHome } from './api/training';
@@ -196,7 +197,7 @@ export {
 // Errors: what to show when an action fails
 export { errorText } from './domain/errors';
 
-// Helpers for showing values (numbers in Polish format, dates, plurals)
+// Helpers for showing values (numbers as the language writes them, dates, plurals)
 export { parseNumber, formatNumber, stepLoad, formatDuration, plural } from './domain/numbers';
 export { dateKey, daysBetween, WEEKDAY_NAMES } from './domain/dates';
 export { isPaused } from './domain/pauses';

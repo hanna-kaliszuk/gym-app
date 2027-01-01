@@ -97,7 +97,9 @@ new — more data or a new action — add it to `src/core/api/…` and export it
 **No text for the user is written straight in the code.** Those of the core are in `src/core/texts/pl.ts`,
 used as `T.plan.nameTaken`; one with a value inside is a function: `T.planFile.unknownDay(day)`. A whole
 sentence is one entry, never glued from pieces, as other languages order the words differently. Another
-language is another file of the same shape. `tests/coreTexts.test.ts` checks it. The words a plan file is
+language is another file of the same shape (`en.ts`), added to `texts/index.ts`; `tests/languages.test.ts` checks
+that none has a text missing or left in Polish. `src/core/language.ts` keeps the choice; the texts are
+taken once, so a change of language opens the app again. `tests/coreTexts.test.ts` checks the code. The words a plan file is
 written with (`planMarkdown.ts`) are its format, not texts of the app.
 
 ## Tests
