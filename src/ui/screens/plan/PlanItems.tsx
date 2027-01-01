@@ -1,6 +1,7 @@
 import type { Exercise, PlanItem } from '../../../core';
 import { formatRest, OrderIcon } from '../../components';
 import { limits } from './PlanEditWindows';
+import { T } from '../../texts';
 
 /** A row of a plan, also one not saved yet. */
 export interface PlanRow {
@@ -30,7 +31,7 @@ export function ItemName({ item, exercise, position }: Pick<PlanRow, 'item' | 'e
           <span>
             {item.sets} × {limits({ exercise })}
           </span>{' '}
-          · <span>przerwa {formatRest(item.restSec)}</span>
+          · <span>{T.plan.restOf(formatRest(item.restSec))}</span>
         </span>
       </span>
     </>
@@ -41,10 +42,10 @@ export function ItemName({ item, exercise, position }: Pick<PlanRow, 'item' | 'e
 export function OrderButton({ ordering, disabled, onChange }: { ordering: boolean; disabled?: boolean; onChange: (ordering: boolean) => void }) {
   return ordering ? (
     <button className="done-btn" onClick={() => onChange(false)}>
-      <span>Gotowe</span>
+      <span>{T.common.done}</span>
     </button>
   ) : (
-    <button className="icon-btn sort" aria-label="Zmień kolejność" disabled={disabled} onClick={() => onChange(true)}>
+    <button className="icon-btn sort" aria-label={T.plan.changeOrder} disabled={disabled} onClick={() => onChange(true)}>
       <OrderIcon />
     </button>
   );

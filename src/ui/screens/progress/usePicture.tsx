@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { errorText, preparePicture, type Picture } from '../../../core';
+import { T } from '../../texts';
 
 /** Choosing a picture from the phone: put `input` anywhere, call `choose`, and the ready picture goes to `onPicture`. */
 export function usePicture(onError: (text: string) => void) {
@@ -12,7 +13,7 @@ export function usePicture(onError: (text: string) => void) {
     try {
       then.current(await preparePicture(file));
     } catch (e) {
-      onError(errorText(e, 'Nie udało się dodać zdjęcia'));
+      onError(errorText(e, T.photo.notAdded));
     } finally {
       setLoading(false);
     }

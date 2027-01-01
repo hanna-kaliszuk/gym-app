@@ -20,6 +20,7 @@ import { DayPage } from './DayPage';
 import { PlanEditor } from './PlanEditor';
 import { PlanSort } from './PlanSort';
 import { AddPlan, dayTitle } from './PlanWindows';
+import { T } from '../../texts';
 
 type View =
   | { kind: 'plans' }
@@ -39,7 +40,7 @@ export function PlanTab() {
       <PlanEditor
         key={view.id}
         planId={view.id}
-        backLabel={view.day === undefined ? 'Plany' : dayTitle(view.day)}
+        backLabel={view.day === undefined ? T.plan.title : dayTitle(view.day)}
         onBack={() => setView(view.day === undefined ? { kind: 'plans' } : { kind: 'day', day: view.day })}
       />
     );
@@ -107,11 +108,11 @@ function PlanList({
   return (
     <div className="plans" data-fit>
       <div role="status">
-        {file.done && <p className="muted page-message">Zaimportowano.</p>}
+        {file.done && <p className="muted page-message">{T.importing.done}</p>}
         {file.error && <p className="page-message error">{file.error}</p>}
       </div>
 
-      <h2 className="list-title">Twój tydzień</h2>
+      <h2 className="list-title">{T.plan.yourWeek}</h2>
       <ul className="plan-week">
         {data.days.map(({ weekday: day, plans }) => (
           <DayRow key={day} day={day} plans={plans} today={day === data.today.weekday ? data.today : null} onClick={() => onOpenDay(day)} />
@@ -119,10 +120,10 @@ function PlanList({
       </ul>
 
       <div className="today-head all-head">
-        <h2>Wszystkie plany</h2>
-        {canSort && <PlanSort label="Kolejność planów" value={order} onChange={choose} orders={PLAN_ORDERS} />}
+        <h2>{T.plan.all}</h2>
+        {canSort && <PlanSort label={T.plan.order} value={order} onChange={choose} orders={PLAN_ORDERS} />}
         {plans.length > 0 && (
-          <button className="icon-btn" aria-label="Dodaj plan" onClick={() => setOpen(true)}>
+          <button className="icon-btn" aria-label={T.plan.add} onClick={() => setOpen(true)}>
             <span>
               <PlusIcon />
             </span>
@@ -131,7 +132,7 @@ function PlanList({
       </div>
       {plans.length === 0 ? (
         <button className="add-flat" onClick={() => setOpen(true)}>
-          Dodaj plan
+          {T.plan.add}
           <span className="row-plus">
             <PlusIcon />
           </span>
@@ -178,10 +179,10 @@ function PlanList({
 function DayRow({ day, plans, today, onClick }: { day: Weekday; plans: Plan[]; today: { done: boolean } | null; onClick: () => void }) {
   const free = plans.length === 0;
   const name = dayTitle(day);
-  const label = `${name}${today ? ', dziś' : ''}${today?.done ? ', trening zrobiony' : ''}`;
+  const label = today?.done ? T.plan.dayTodayDone(name) : today ? T.plan.dayToday(name) : name;
   return (
     <li className={`${free ? 'free' : 'has'} ${today ? 'now' : ''} ${today?.done ? 'done' : ''}`}>
-      <button aria-label={`${label}: ${free ? 'bez planu' : plans.map((p) => p.name).join(', ')}`} onClick={onClick}>
+      <button aria-label={T.plan.dayPlans(label, free ? T.plan.noPlan : plans.map((p) => p.name).join(', '))} onClick={onClick}>
         <span>{name}</span>
         <span className="day-plan">
           {plans.map((p, i) => (

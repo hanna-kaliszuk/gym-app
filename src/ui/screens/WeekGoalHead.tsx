@@ -1,5 +1,6 @@
-import { plural, type WeekSummary } from '../../core';
+import { type WeekSummary } from '../../core';
 import { CheckIcon } from '../components';
+import { T } from '../texts';
 
 /** "Ten tydzień   2 z 3": done / planned, with a tick once the goal is met; without a goal "1 trening". */
 export function WeekGoalHead({
@@ -12,10 +13,10 @@ export function WeekGoalHead({
 }) {
   return (
     <div className="goal-head">
-      <h2>Ten tydzień</h2>
+      <h2>{T.today.thisWeek}</h2>
       {planned > 0 ? (
-        <p role="img" aria-label={`Treningi: ${done}, cel: ${planned}${met ? ', cel osiągnięty' : ''}`}>
-          <strong>{done}</strong> z {planned}
+        <p role="img" aria-label={T.today.goal(done, planned, met)}>
+          {T.common.ofAll(<strong>{done}</strong>, planned)}
           {tick && met && (
             <span className="goal-tick">
               <CheckIcon />
@@ -24,7 +25,7 @@ export function WeekGoalHead({
         </p>
       ) : (
         <p>
-          <strong>{done}</strong> {plural(done, 'trening', 'treningi', 'treningów')}
+          <strong>{done}</strong> {T.today.workouts(done)}
         </p>
       )}
     </div>

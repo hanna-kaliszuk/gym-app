@@ -6,6 +6,7 @@ import { CropWindow } from './CropWindow';
 import { FramedPhoto } from './PhotoImage';
 import { POSES } from './photoTexts';
 import { usePicture } from './usePicture';
+import { T } from '../../texts';
 
 /** The day, the pose and the picture of a photo; saved together. A new picture is cropped at once. */
 export function EditPhotoWindow({ photo, photos, onClose }: { photo: Photo; photos: Photo[]; onClose: () => void }) {
@@ -27,12 +28,12 @@ export function EditPhotoWindow({ photo, photos, onClose }: { photo: Photo; phot
       if (changed) await savePhoto(photo.id, { date, pose, ...replaced });
       onClose();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
       setSaving(false);
     }
   };
 
-  const title = 'Popraw zdjęcie';
+  const title = T.photo.edit;
   return (
     <Dialog label={title} className="window photo" tapOutside={false} onClose={cancel}>
       <h2>{title}</h2>
@@ -40,7 +41,7 @@ export function EditPhotoWindow({ photo, photos, onClose }: { photo: Photo; phot
         <FramedPhoto {...(replaced ?? { picture: photo, crop: photo.crop })} />
         <div>
           <TextField
-            label="Data"
+            label={T.common.date}
             type="date"
             max={dateKey(new Date())}
             value={date}
@@ -51,12 +52,12 @@ export function EditPhotoWindow({ photo, photos, onClose }: { photo: Photo; phot
           />
           <button className="btn secondary neutral" disabled={picture.loading} onClick={() => picture.choose(setCropping)}>
             <CameraIcon />
-            Zamień zdjęcie
+            {T.photo.replace}
           </button>
         </div>
       </div>
-      <h3>Ujęcie</h3>
-      <Choice label="Ujęcie" options={POSES} value={pose} onChange={setPose} />
+      <h3>{T.photo.pose}</h3>
+      <Choice label={T.photo.pose} options={POSES} value={pose} onChange={setPose} />
       {picture.input}
       {error && (
         <p className="error hint" role="alert">
@@ -65,10 +66,10 @@ export function EditPhotoWindow({ photo, photos, onClose }: { photo: Photo; phot
       )}
       <div className="row even">
         <button className="btn secondary cancel" onClick={cancel}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={saving || picture.loading} onClick={() => void save()}>
-          Zapisz
+          {T.common.save}
         </button>
       </div>
       {cropping && (
@@ -88,7 +89,7 @@ export function EditPhotoWindow({ photo, photos, onClose }: { photo: Photo; phot
       )}
       {leaving && (
         <LeaveUnsaved onLeave={onClose} onClose={() => setLeaving(false)}>
-          Zmiany w&nbsp;zdjęciu nie zostaną zapisane.
+          {T.photo.changesLost}
         </LeaveUnsaved>
       )}
     </Dialog>

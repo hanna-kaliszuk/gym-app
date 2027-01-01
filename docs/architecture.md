@@ -23,6 +23,7 @@ src/
     components.tsx  shared pieces (back link, stepper, weekday pickers)
     SwipeRow.tsx    a row of a list; a swipe to the left opens it, with buttons to delete or archive it
     charts/         line chart, weekly bars, calendar, week strip
+    texts/          every text of the screens (pl.tsx), used as T.plan.create
     format.ts       how results are written ("10 × 40 kg")
     hooks.ts        ticking clock, keep-screen-on
     title.ts        title of a page opened inside a tab
@@ -66,14 +67,23 @@ The full list, grouped by feature, is in `src/core/index.ts`.
 | --- | --- |
 | Colors, fonts, sizes, shadows, dark theme | `src/ui/styles/tokens.css` |
 | Spacing, cards, buttons, layout | `src/ui/styles/theme.css` |
-| A screen's layout, texts, order, what is shown | `src/ui/screens/…` |
+| A screen's layout, order, what is shown | `src/ui/screens/…` |
 | Bottom bar, top bar, navigation | `src/ui/App.tsx` |
 | Shared controls | `src/ui/components.tsx` |
 | Charts' look | `src/ui/charts/` |
 | How results are written | `src/ui/format.ts` |
+| Words: buttons, titles, questions, notes | `src/ui/texts/pl.tsx` |
 
 None of these can break the data or the rules: the UI can only call the core's actions, which
 check everything themselves. A redesign can even replace `src/ui` completely.
+
+## Texts of the screens
+
+**No text is written straight in a screen.** All of them are in `src/ui/texts/pl.tsx`, grouped by where
+they are shown, and used as `T.plan.create`. One with a value inside is a function:
+`T.plan.changesLost(name)`; one with a bold name inside takes the name as an element. A whole sentence is
+one entry, never glued from pieces, as other languages order the words differently. `T.locale` says how
+dates are written. Another language is another file of the same shape. `tests/uiTexts.test.ts` checks it.
 
 ## Changing a feature or rule
 

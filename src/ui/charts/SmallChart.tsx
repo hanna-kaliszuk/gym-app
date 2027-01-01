@@ -4,13 +4,14 @@ import { formatSets, SHORT_DATE } from '../format';
 import { useSize, useTouchedPoint } from '../hooks';
 import { fitting, overLine } from './overLine';
 import { linear, nearestIndex, roomyTicks } from './scale';
+import { T } from '../texts';
 
 const TOP = 8;
 /** Under the chart: the names of the months. */
 const NAMES = 22;
 
-const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
-const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
+const MONTH = new Intl.DateTimeFormat(T.locale, { month: 'short' });
+const DAY = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'short' });
 /** A shorter period than this has the dates of Mondays instead of the names of months. */
 const FEW_DAYS = 45;
 /** Dots closer to each other than this only blur the line. */
@@ -188,7 +189,7 @@ export function SmallChart({
             {shown && shown !== best && <circle className="dot now" cx={x(shown.date)} cy={y(shown.value)} r="7" />}
             {best && <path className="best-mark" d={diamond(x(best.date), y(best.value), best === shown ? 9 : 7.5)} />}
           </svg>
-          <div className="hit" role="img" tabIndex={0} aria-label="Wykres: strzałki pokazują kolejne treningi" {...handlers} />
+          <div className="hit" role="img" tabIndex={0} aria-label={T.progress.chartArrows} {...handlers} />
           <div role="status">
             {shown && place && (
               <p

@@ -1,9 +1,10 @@
 import type { KeyboardEvent } from 'react';
 import { formatNumber, parseNumber, setEntryRules, stepLoad, type Exercise } from '../../../core';
+import { T } from '../../texts';
 
 export function loadLabel(ex: Exercise): string {
-  if (ex.type === 'assisted') return 'Wspomaganie';
-  return setEntryRules(ex).loadOptional ? 'Obciążenie' : 'Ciężar';
+  if (ex.type === 'assisted') return T.workout.assistance;
+  return setEntryRules(ex).loadOptional ? T.workout.load : T.workout.weight;
 }
 
 /** The load as text for a field: "42,5", or empty while it is not known. */
@@ -38,7 +39,7 @@ export function LoadField({
   const placeholder = loadOptional ? '0' : '';
   const bump = (step: number) => onChange(formatNumber(stepLoad(parseNumber(value), step)));
   const less = (
-    <button type="button" className="round" aria-label={`Zmniejsz ${label.toLowerCase()}`} onClick={() => bump(-loadStep)}>
+    <button type="button" className="round" aria-label={T.workout.decrease(label.toLowerCase())} onClick={() => bump(-loadStep)}>
       −
     </button>
   );
@@ -50,7 +51,7 @@ export function LoadField({
           {/* The same text, unseen: it makes the input as wide as what is in it. */}
           <span aria-hidden="true">{value || placeholder}</span>
           <input
-            aria-label={`${label} (kg)`}
+            aria-label={T.workout.inKg(label)}
             aria-invalid={invalid}
             inputMode="decimal"
             enterKeyHint="done"
@@ -62,11 +63,11 @@ export function LoadField({
           />
         </span>
         <span className="load-unit" aria-hidden="true">
-          KG
+          {T.units.bigKg}
         </span>
       </label>
       {!between && less}
-      <button type="button" className="round" aria-label={`Zwiększ ${label.toLowerCase()}`} onClick={() => bump(loadStep)}>
+      <button type="button" className="round" aria-label={T.workout.increase(label.toLowerCase())} onClick={() => bump(loadStep)}>
         +
       </button>
     </div>

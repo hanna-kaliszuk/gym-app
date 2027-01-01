@@ -1,4 +1,5 @@
 import { linear } from './scale';
+import { T } from '../texts';
 
 /* Where things are on the chart of the goal, in px. Apart from the drawing, so that it can be tested. */
 
@@ -35,8 +36,8 @@ export interface TimeMark {
   text: string;
 }
 
-const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
-const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
+const MONTH = new Intl.DateTimeFormat(T.locale, { month: 'short' });
+const DAY = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'short' });
 /** Room for "sty 2027". */
 const NAME_ROOM = 58;
 const FEW_DAYS = 75;

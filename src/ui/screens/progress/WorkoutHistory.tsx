@@ -16,6 +16,7 @@ import { RoundButton } from '../DayHistory';
 import { ChooseExercise } from '../exercises/ChooseExercise';
 import { ExerciseRow, SetsWindow, type Done } from '../WorkoutExercises';
 import { WorkoutTimesWindow } from './WorkoutTimesWindow';
+import { T } from '../../texts';
 
 /** One finished workout, all on one screen: when, which plan, how long, and what was done. */
 export function WorkoutHistory({
@@ -48,14 +49,14 @@ export function WorkoutHistory({
   /** Chosen to be added; it is in the workout once its sets are saved. */
   const [added, setAdded] = useState<Done | null>(null);
   const library = useChartExercises();
-  useTitle('Historia treningu');
+  useTitle(T.finished.history);
 
   if (data === undefined) return null;
   if (data === null)
     return (
       <>
         <BackLink onClick={onBack} label={backLabel} />
-        <p className="muted">Nie znaleziono treningu.</p>
+        <p className="muted">{T.finished.notFound}</p>
       </>
     );
   const { session, timesKnown, totalMin: minutes, setCount, exercises } = data;
@@ -71,29 +72,29 @@ export function WorkoutHistory({
     <div className="workout-history" data-fit>
       <div className="back-row">
         <BackLink onClick={onBack} label={backLabel} />
-        <RoundButton label="Popraw datę i czas" onClick={() => setCorrecting(true)}>
+        <RoundButton label={T.finished.correctTimes} onClick={() => setCorrecting(true)}>
           <PencilIcon />
         </RoundButton>
       </div>
       <ul className="workout-facts">
         <li>
-          <span className="caps">Data</span>
+          <span className="caps">{T.common.date}</span>
           <b>{DOT_DATE.format(session.startedAt)}</b>
         </li>
         <li>
-          <span className="caps">Plan</span>
+          <span className="caps">{T.finished.plan}</span>
           <b>{session.planName}</b>
         </li>
         <li>
-          <span className="caps">Czas</span>
-          {minutes !== null ? <b>{minutes} min</b> : <span className="muted">nieznany</span>}
+          <span className="caps">{T.common.time}</span>
+          {minutes !== null ? <b>{T.units.inMinutes(minutes)}</b> : <span className="muted">{T.finished.unknownTime}</span>}
         </li>
       </ul>
-      <section aria-label="Ćwiczenia">
+      <section aria-label={T.finished.exercises}>
         <div className="exercises-head">
-          <h2>Ćwiczenia</h2>
+          <h2>{T.finished.exercises}</h2>
           {others.length > 0 && (
-            <RoundButton label="Dodaj ćwiczenie" onClick={() => setChoosing(true)}>
+            <RoundButton label={T.finished.addExercise} onClick={() => setChoosing(true)}>
               <PlusIcon />
             </RoundButton>
           )}
@@ -111,18 +112,18 @@ export function WorkoutHistory({
       </section>
       {failed && (
         <p className="error small" role="alert">
-          Nie udało się usunąć. Spróbuj jeszcze raz.
+          {T.common.notDeleted}
         </p>
       )}
       <button className="btn flat" onClick={() => setAsking(true)}>
-        Usuń trening
+        {T.finished.remove}
       </button>
 
       {open && <SetsWindow key={open.exercise.id} sessionId={session.id} done={open} timesKnown={timesKnown} onDetails={() => onOpenExercise(open.exercise.id)} onClose={() => onOpen(null)} />}
       {correcting && <WorkoutTimesWindow session={session} minutes={minutes} onClose={() => setCorrecting(false)} />}
       {choosing && (
         <ChooseExercise
-          title="Dodaj ćwiczenie"
+          title={T.finished.addExercise}
           exercises={others}
           onChoose={(id) => {
             setChoosing(false);

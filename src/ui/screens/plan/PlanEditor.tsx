@@ -25,11 +25,12 @@ import { SwipeRow, useLeavingRow } from '../../SwipeRow';
 import { useTitle } from '../../title';
 import { ExerciseForm } from '../exercises/ExerciseForm';
 import { ExercisePage } from '../exercises/ExercisePage';
-import { ChooseExercises, countExercises, LIST_START } from './ChooseExercises';
+import { ChooseExercises, LIST_START } from './ChooseExercises';
 import { OrderList } from './OrderList';
 import { PlanDaysWindow } from './PlanDaysWindow';
 import { ArchivePlan, DeletePlan, PlanItemWindow, RenamePlan } from './PlanEditWindows';
 import { Arrow, ItemName, OrderButton, planRows } from './PlanItems';
+import { T } from '../../texts';
 
 type Items = PlanDraft['items'];
 /** A page opened from the plan; what was changed in the plan waits for the way back. */
@@ -66,7 +67,7 @@ export function PlanEditor({
   useEffect(() => {
     if (draft && saved && !changed) setDraft(null);
   }, [draft, saved, changed]);
-  useUnsaved(changed ? `Zmiany w\u00a0planie „${saved.name}” przepadną.` : null);
+  useUnsaved(changed ? T.plan.changesLost(saved.name) : null);
 
   useWholeScreen(inside?.kind === 'pick' || inside?.kind === 'new');
 
@@ -85,7 +86,7 @@ export function PlanEditor({
         <ExerciseForm
           name={inside.name}
           forPlan
-          backLabel="Dodaj ćwiczenia"
+          backLabel={T.plan.chooseExercises}
           onDone={(id) => {
             setPicked((ids) => [...ids, id]);
             setPlace(LIST_START); // the new one is not hidden by the search
@@ -99,7 +100,7 @@ export function PlanEditor({
       const chosen = picked.filter((id) => !inPlan.includes(id) && exercises.some((e) => e.id === id));
       return (
         <ChooseExercises
-          title="Dodaj ćwiczenia"
+          title={T.plan.chooseExercises}
           back={planTitle(now.name)}
           onBack={toPlan}
           exercises={exercises}
@@ -109,7 +110,7 @@ export function PlanEditor({
           onNew={(name) => setInside({ kind: 'new', name })}
           place={place}
           onPlace={setPlace}
-          confirm={chosen.length > 0 ? `Dodaj ${countExercises(chosen.length)}` : 'Dodaj'}
+          confirm={chosen.length > 0 ? T.plan.addCount(chosen.length) : T.common.add}
           onConfirm={() => {
             setItems((items) => chosen.reduce(withExercise, items));
             setPicked([]);
@@ -194,7 +195,7 @@ function PlanPage({
       await action();
       return true;
     } catch (e) {
-      setError(errorText(e, 'Nie udało się. Spróbuj jeszcze raz.'));
+      setError(errorText(e, T.common.failed));
       return false;
     } finally {
       setSaving(false);
@@ -202,7 +203,7 @@ function PlanPage({
   }
 
   async function save() {
-    if (await run(() => savePlan(plan.id, draft))) shell.say('Zmiany zapisane');
+    if (await run(() => savePlan(plan.id, draft))) shell.say(T.plan.changesSaved);
   }
 
   async function leavePage(action: () => Promise<void>) {
@@ -217,7 +218,7 @@ function PlanPage({
         <ul className="list surface-list">
           <li className="tap-row">
             <button onClick={() => setOpen('days')}>
-              <span className="activity-name">Dni treningowe</span>
+              <span className="activity-name">{T.plan.trainingDays}</span>
               <span className="activity-time">{formatWeekdays(draft.weekdays)}</span>
               <Arrow />
             </button>
@@ -225,18 +226,18 @@ function PlanPage({
           {/* Worked out by the app: nothing to tap. */}
           <li className="tap-row plan-time">
             <span className="activity-name">
-              Czas treningu
+              {T.plan.time}
               {time.workouts > 0 && <span className="muted small">{timeSource(time.workouts)}</span>}
             </span>
-            <span className="activity-time">{time.minutes === null ? 'po pierwszym treningu' : timeNote(time)}</span>
+            <span className="activity-time">{time.minutes === null ? T.plan.afterFirst : timeNote(time)}</span>
           </li>
         </ul>
 
         <div className="today-head all-head">
-          <h2>Ćwiczenia</h2>
+          <h2>{T.exercise.title}</h2>
           {(canOrder || rows.length > 1) && <OrderButton ordering={canOrder} disabled={locked} onChange={setOrdering} />}
           {!canOrder && rows.length > 0 && (
-            <button className="icon-btn" aria-label="Dodaj ćwiczenie" onClick={addExercise}>
+            <button className="icon-btn" aria-label={T.exercise.add} onClick={addExercise}>
               <span>
                 <PlusIcon />
               </span>
@@ -247,7 +248,7 @@ function PlanPage({
           // The one thing to do here, unless something waits to be saved.
           <button className={`btn ${changed ? 'raised' : 'action'} with-icon`} onClick={addExercise}>
             <PlusIcon />
-            Dodaj ćwiczenie
+            {T.exercise.add}
           </button>
         ) : canOrder ? (
           <OrderList
@@ -272,7 +273,7 @@ function PlanPage({
             ))}
           </ul>
         )}
-        {locked && <p className="muted page-note">Ten plan jest w trakcie treningu. Kolejność zmienisz po jego zakończeniu.</p>}
+        {locked && <p className="muted page-note">{T.plan.orderInWorkout}</p>}
 
         {!canOrder && (changed || !locked) && (
           <div className="plan-end">
@@ -283,17 +284,17 @@ function PlanPage({
             )}
             {changed ? (
               <button className="btn action" disabled={saving} onClick={() => void save()}>
-                Zapisz zmiany
+                {T.plan.saveChanges}
               </button>
             ) : (
               <>
                 <button className="btn flat with-icon" onClick={() => setOpen('delete')}>
                   <TrashIcon />
-                  Usuń plan
+                  {T.plan.remove}
                 </button>
                 <button className="btn flat with-icon" onClick={() => setOpen('archive')}>
                   <BoxIcon />
-                  Archiwizuj
+                  {T.common.archive}
                 </button>
               </>
             )}

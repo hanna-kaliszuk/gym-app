@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorText } from '../../../core';
 import { Dialog } from '../../components';
 import { LeaveUnsaved } from '../RemoveFromDay';
+import { T } from '../../texts';
 
 /**
  * One thing about the goal, saved by itself. The line under the field has always room for two lines,
@@ -45,7 +46,7 @@ export function GoalFieldWindow({
     try {
       await onSave(value);
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
       setSaving(false);
     }
   }
@@ -70,10 +71,10 @@ export function GoalFieldWindow({
       </div>
       <div className="row even">
         <button className="btn secondary cancel" onClick={cancel}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={saving} onClick={() => void save()}>
-          Zapisz
+          {T.common.save}
         </button>
       </div>
       {leaving && (

@@ -3,34 +3,32 @@ import { addOneOffActivity, archiveActivity, deleteActivity, errorText, saveActi
 import { BoxIcon, Dialog, TextField, TrashIcon, WeekdayChips } from '../components';
 import { useLeavingRow } from '../SwipeRow';
 import { FROM_DAY, RemoveActivity } from './RemoveFromDay';
+import { T } from '../texts';
 
 /** Deleting or archiving an activity: its row folds up (`leaving` = its id), then it is gone. Ask first. */
 export function useDeleteActivity() {
   const { leaving, leave, error } = useLeavingRow();
-  const remove = ({ id }: Activity) => leave(id, () => deleteActivity(id), 'Nie udało się usunąć. Spróbuj jeszcze raz.');
-  const archive = ({ id }: Activity) => leave(id, () => archiveActivity(id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.');
+  const remove = ({ id }: Activity) => leave(id, () => deleteActivity(id), T.common.notDeleted);
+  const archive = ({ id }: Activity) => leave(id, () => archiveActivity(id), T.common.notArchived);
   return { leaving, remove, archive, error };
 }
 
 /** The question before deleting. */
 export function DeleteActivity({ activity, onDelete, onClose }: { activity: Activity; onDelete: () => void; onClose: () => void }) {
   return (
-    <Dialog label="Usunąć aktywność?" className="window" role="alertdialog" onClose={onClose}>
-      <h2>Usunąć aktywność?</h2>
+    <Dialog label={T.activity.askDelete} className="window" role="alertdialog" onClose={onClose}>
+      <h2>{T.activity.askDelete}</h2>
       <p className="muted">
-        <strong>{activity.name}</strong>{' '}
-        {activity.onceOn
-          ? 'zniknie z dzisiejszej listy.'
-          : `${activity.inArchive ? 'zniknie na zawsze' : 'zniknie ze wszystkich dni'}. To, co już odhaczone, zostanie w\u00a0historii.`}
+        {(activity.onceOn ? T.activity.goneToday : activity.inArchive ? T.activity.goneForever : T.activity.goneFromAllDays)(<strong>{activity.name}</strong>)}
         <br />
-        <strong>Tej operacji nie da się cofnąć!</strong>
+        <strong>{T.common.noUndo}</strong>
       </p>
       <div className="row even">
         <button className="btn" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn secondary neutral" onClick={onDelete}>
-          Usuń
+          {T.common.remove}
         </button>
       </div>
     </Dialog>
@@ -40,17 +38,17 @@ export function DeleteActivity({ activity, onDelete, onClose }: { activity: Acti
 /** The question before archiving. */
 export function ArchiveActivity({ activity, onArchive, onClose }: { activity: Activity; onArchive: () => void; onClose: () => void }) {
   return (
-    <Dialog label="Zarchiwizować aktywność?" className="window" role="alertdialog" onClose={onClose}>
-      <h2>Zarchiwizować aktywność?</h2>
+    <Dialog label={T.activity.askArchive} className="window" role="alertdialog" onClose={onClose}>
+      <h2>{T.activity.askArchive}</h2>
       <p className="muted">
-        <strong>{activity.name}</strong> zniknie ze wszystkich dni. Przywrócisz ją z&nbsp;Archiwum.
+        {T.activity.archived(<strong>{activity.name}</strong>)}
       </p>
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" onClick={onArchive}>
-          Archiwizuj
+          {T.common.archive}
         </button>
       </div>
     </Dialog>
@@ -90,7 +88,7 @@ export function ActivityForm({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [archiving, setArchiving] = useState(false);
-  const title = activity ? 'Edytuj aktywność' : 'Nowa aktywność';
+  const title = activity ? T.activity.edit : T.activity.create;
 
   async function save() {
     setSaving(true); // a double tap must not add it twice
@@ -100,7 +98,7 @@ export function ActivityForm({
       if (!err) return onClose();
       setError(err);
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
     }
     setSaving(false);
   }
@@ -132,23 +130,23 @@ export function ActivityForm({
     // A tap outside does not close it: nothing typed is lost.
     <Dialog label={title} className="window" tapOutside={false} onClose={onClose}>
       <h2>{title}</h2>
-      <TextField label="Nazwa" placeholder="np. Tenis" value={name} onChange={(e) => setName(e.target.value)} />
-      <TextField label="Czas" unit="min" inputMode="numeric" placeholder="opcjonalnie" value={duration} onChange={(e) => setDuration(e.target.value)} />
+      <TextField label={T.common.name} placeholder={T.activity.nameExample} value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField label={T.common.time} unit={T.units.min} inputMode="numeric" placeholder={T.common.optional} value={duration} onChange={(e) => setDuration(e.target.value)} />
       {/* Opened from one day, it could look as if the changes were only for that day. */}
       {activity && day !== undefined && activity.weekdays.length > 1 && (
-        <p className="muted small">Nazwa i{'\u00a0'}czas są wspólne dla wszystkich dni.</p>
+        <p className="muted small">{T.activity.shared}</p>
       )}
       {today ? (
-        <div className="kinds" role="radiogroup" aria-label="Kiedy">
-          {kind(true, 'Tylko dziś')}
-          {kind(false, 'W wybrane dni')}
+        <div className="kinds" role="radiogroup" aria-label={T.activity.when}>
+          {kind(true, T.activity.onlyToday)}
+          {kind(false, T.activity.onDays)}
         </div>
       ) : (
-        !onlyOn && <h3>Dni</h3>
+        !onlyOn && <h3>{T.common.days}</h3>
       )}
       {!once && <WeekdayChips value={weekdays} onChange={setWeekdays} />}
-      {onlyOn && <p className="muted small hint">Tylko {onlyOn.name}, bez stałych dni.</p>}
-      {today && <p className="muted small">{once ? 'Od razu odhaczona, bez stałych dni.' : 'Co tydzień w te dni.'}</p>}
+      {onlyOn && <p className="muted small hint">{T.activity.onlyOn(onlyOn.name)}</p>}
+      {today && <p className="muted small">{once ? T.activity.doneAtOnce : T.activity.everyWeek}</p>}
       {error && (
         <p className="error small" role="alert">
           {error}
@@ -156,22 +154,22 @@ export function ActivityForm({
       )}
       <div className="row">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={saving} onClick={() => void save()}>
-          {activity ? 'Zapisz' : 'Dodaj'}
+          {activity ? T.common.save : T.common.add}
         </button>
       </div>
       {onArchive && (
         <button className="btn quiet with-icon" onClick={() => setArchiving(true)}>
           <BoxIcon />
-          Archiwizuj aktywność
+          {T.activity.archive}
         </button>
       )}
       {onDelete && (
         <button className="btn quiet with-icon" onClick={() => setDeleting(true)}>
           <TrashIcon />
-          {day === undefined ? 'Usuń aktywność' : `Usuń ${FROM_DAY[day]}`}
+          {day === undefined ? T.activity.remove : T.activity.removeFrom(FROM_DAY[day])}
         </button>
       )}
     </Dialog>

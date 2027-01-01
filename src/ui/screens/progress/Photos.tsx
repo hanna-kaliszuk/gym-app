@@ -18,7 +18,8 @@ import { DayCalendar } from './DayCalendar';
 import { NextTime } from './NextTime';
 import { FramedPhoto } from './PhotoImage';
 import { PhotoWindow } from './PhotoWindow';
-import { FROM_POSE, poseLabel, POSES } from './photoTexts';
+import { poseLabel, POSES } from './photoTexts';
+import { T } from '../../texts';
 
 /** What „Zdjęcia” shows; kept by the screen, so that coming back to the tab shows the same. */
 export interface PhotosView {
@@ -48,8 +49,8 @@ export function Photos({ view: { pose, chosen }, onView }: { view: PhotosView; o
         ) : (
           <>
             <div className="photos-head">
-              <h2>Porównanie</h2>
-              <Choice label="Ujęcie" options={POSES} value={pose} onChange={(next) => onView({ pose: next, chosen: null })} />
+              <h2>{T.photo.compare}</h2>
+              <Choice label={T.photo.pose} options={POSES} value={pose} onChange={(next) => onView({ pose: next, chosen: null })} />
             </div>
             <Pair pair={pair} pose={pose} onChoose={(next) => onView({ pose, chosen: next })} onOpen={setOpenId} onCalendar={setWindow} onAdd={() => setWindow('add')} />
             <Add reminder={reminder} onAdd={() => setWindow('add')} />
@@ -64,8 +65,8 @@ export function Photos({ view: { pose, chosen }, onView }: { view: PhotosView; o
         <DayCalendar
           days={pair.photos.map((p) => p.date)}
           date={inCalendar.date}
-          mark="zdjęcie"
-          legend={'dni ze\u00a0zdjęciami'}
+          mark={T.photo.mark}
+          legend={T.photo.daysWith}
           only
           onChoose={(date) => {
             const next = choosePhotoDay(pair, window as PairSide, date);
@@ -83,11 +84,11 @@ function None({ onAdd }: { onAdd: () => void }) {
   return (
     <section className="measure-none">
       <CameraIcon />
-      <h2>Nie masz jeszcze zdjęć</h2>
-      <p>Zostają tylko w&nbsp;tym telefonie.</p>
+      <h2>{T.photo.none}</h2>
+      <p>{T.photo.onlyHere}</p>
       <button className="btn action" onClick={onAdd}>
         <CameraIcon />
-        Dodaj pierwsze zdjęcia
+        {T.photo.addFirst}
       </button>
     </section>
   );
@@ -95,11 +96,11 @@ function None({ onAdd }: { onAdd: () => void }) {
 
 function Add({ reminder, onAdd }: { reminder: ReminderState; onAdd: () => void }) {
   return (
-    <section className="measure-add" aria-label="Dodawanie zdjęć">
-      <NextTime next="Następne zdjęcia" due="Pora na zdjęcia" reminder={reminder} />
+    <section className="measure-add" aria-label={T.photo.adding}>
+      <NextTime next={T.photo.next} due={T.photo.due} reminder={reminder} />
       <button className="btn action" onClick={onAdd}>
         <CameraIcon />
-        Dodaj zdjęcia
+        {T.photo.add}
       </button>
     </section>
   );
@@ -127,14 +128,14 @@ function Pair({
       <div className="photo-pair">
         <button className="no-photo wide" onClick={onAdd}>
           <CameraIcon />
-          <b>Brak zdjęć {FROM_POSE[pose]}</b>
-          <span>Możesz je dodać razem z&nbsp;następnymi.</span>
+          <b>{T.photo.noneOfPose[pose]}</b>
+          <span>{T.photo.addWithNext}</span>
         </button>
       </div>
     );
   const side = (which: PairSide, photo: Photo) => (
     <Side
-      name={which === 'left' ? 'Wcześniej' : 'Później'}
+      name={which === 'left' ? T.photo.earlier : T.photo.later}
       photo={photo}
       steps={right ? steps[which] : null}
       onChoose={onChoose}
@@ -150,7 +151,7 @@ function Pair({
       ) : (
         <button className="no-photo" onClick={onAdd}>
           <CameraIcon />
-          <span>Tu pojawi się następne zdjęcie</span>
+          <span>{T.photo.nextHere}</span>
         </button>
       )}
     </div>
@@ -182,17 +183,17 @@ function Side({
   );
   return (
     <div role="group" aria-label={name}>
-      <button className="photo-btn" aria-label={`Otwórz zdjęcie: ${poseLabel(photo.pose).toLowerCase()}, ${LONG_DATE.format(day)}`} onClick={onOpen}>
+      <button className="photo-btn" aria-label={T.photo.open(poseLabel(photo.pose).toLowerCase(), LONG_DATE.format(day))} onClick={onOpen}>
         <FramedPhoto picture={photo} crop={photo.crop} />
       </button>
       <div className="photo-day">
         {steps ? (
           <>
-            {arrow('Wcześniejsze zdjęcie', steps.earlier, true)}
-            <button aria-label={`${date}, wybierz dzień`} onClick={onCalendar}>
+            {arrow(T.photo.earlierPhoto, steps.earlier, true)}
+            <button aria-label={T.photo.chooseDay(date)} onClick={onCalendar}>
               {date}
             </button>
-            {arrow('Późniejsze zdjęcie', steps.later, false)}
+            {arrow(T.photo.laterPhoto, steps.later, false)}
           </>
         ) : (
           <span>{date}</span>

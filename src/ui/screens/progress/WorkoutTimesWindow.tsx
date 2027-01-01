@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { changeWorkoutTimes, dateKey, errorText, type Session } from '../../../core';
 import { Dialog, TextField } from '../../components';
 import { LeaveUnsaved } from '../RemoveFromDay';
+import { T } from '../../texts';
 
 /** The day of a finished workout and how long it took. For one written down afterwards it may be not known. */
 export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Session; minutes: number | null; onClose: () => void }) {
@@ -11,7 +12,7 @@ export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Ses
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const title = 'Data i czas';
+  const title = T.finished.times;
 
   const typed = (set: (value: string) => void) => (e: { target: { value: string } }) => {
     setError(null);
@@ -28,7 +29,7 @@ export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Ses
       await changeWorkoutTimes(session.id, { date, ...(typedIn === start.length ? {} : { minutes: typedIn === '' ? null : Number(typedIn) }) });
       onClose();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
       setSaving(false);
     }
   }
@@ -38,8 +39,8 @@ export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Ses
     <Dialog label={title} className="window" tapOutside={false} onClose={cancel}>
       <h2>{title}</h2>
       <div className="times-form">
-        <TextField label="Data" type="date" value={date} max={dateKey(new Date())} onChange={typed(setDate)} />
-        <TextField label="Czas trwania" unit="min" inputMode="numeric" placeholder="brak" value={length} onChange={typed(setLength)} />
+        <TextField label={T.common.date} type="date" value={date} max={dateKey(new Date())} onChange={typed(setDate)} />
+        <TextField label={T.finished.length} unit={T.units.min} inputMode="numeric" placeholder={T.workout.noLoad} value={length} onChange={typed(setLength)} />
       </div>
       {error && (
         <p className="error small" role="alert">
@@ -48,15 +49,15 @@ export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Ses
       )}
       <div className="row even">
         <button className="btn secondary cancel" onClick={cancel}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={saving} onClick={() => void save()}>
-          Zapisz
+          {T.common.save}
         </button>
       </div>
       {leaving && (
         <LeaveUnsaved onLeave={onClose} onClose={() => setLeaving(false)}>
-          Zmiany daty i&nbsp;czasu przepadną.
+          {T.finished.timesLost}
         </LeaveUnsaved>
       )}
     </Dialog>

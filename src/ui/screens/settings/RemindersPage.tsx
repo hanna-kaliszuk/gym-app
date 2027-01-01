@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { plural, reminderDelay, saveBodyReminders, useBodyReminders, type BodyReminders, type ReminderState, type ReminderWeeks } from '../../../core';
+import { reminderDelay, saveBodyReminders, useBodyReminders, type BodyReminders, type ReminderState, type ReminderWeeks } from '../../../core';
 import { Choice } from '../../components';
 import { dateOf, DAY_MONTH } from '../../format';
+import { T } from '../../texts';
 
 /** 0 = never: Choice has no empty value. */
 const WEEKS: { value: 0 | 1 | 2 | 4; label: string }[] = [
-  { value: 1, label: 'Co tydz.' },
-  { value: 2, label: 'Co 2 tyg.' },
-  { value: 4, label: 'Co 4 tyg.' },
-  { value: 0, label: 'Nigdy' },
+  { value: 1, label: T.reminders.everyWeek },
+  { value: 2, label: T.reminders.every2Weeks },
+  { value: 4, label: T.reminders.every4Weeks },
+  { value: 0, label: T.reminders.never },
 ];
-
-const days = (n: number) => `${n} ${plural(n, 'dzień', 'dni', 'dni')}`;
 
 /** Two cards, each with the next day and how often; a tap on a choice saves it. */
 export function RemindersPage() {
@@ -27,11 +26,11 @@ export function RemindersPage() {
 
   return (
     <div>
-      <Reminder title="Następny pomiar" none="jeszcze bez pomiarów" label="Pomiary: jak często" state={reminders.measurements} onChange={(measurements) => save({ measurements })} />
-      <Reminder title="Następne zdjęcia" none="jeszcze bez zdjęć" label="Zdjęcia: jak często" state={reminders.photos} onChange={(photos) => save({ photos })} />
+      <Reminder title={T.reminders.nextMeasurement} none={T.reminders.noMeasurements} label={T.reminders.measurementsHowOften} state={reminders.measurements} onChange={(measurements) => save({ measurements })} />
+      <Reminder title={T.reminders.nextPhotos} none={T.reminders.noPhotos} label={T.reminders.photosHowOften} state={reminders.photos} onChange={(photos) => save({ photos })} />
       {failed && (
         <p className="error" role="alert">
-          Nie udało się zapisać. Spróbuj jeszcze raz.
+          {T.common.notSavedRetry}
         </p>
       )}
     </div>
@@ -46,18 +45,18 @@ function Reminder({ title, none, label, state, onChange }: { title: string; none
       <h2>{title}</h2>
       <div className="next">
         {next === null || daysLeft === null ? (
-          <b className="muted">{weeks === null ? 'bez przypomnień' : none}</b>
+          <b className="muted">{weeks === null ? T.reminders.off : none}</b>
         ) : delay?.days === 0 ? (
-          <b>dziś</b>
+          <b>{T.dates.todayInside}</b>
         ) : delay ? (
           <>
-            <b>teraz</b>
-            <span>{days(delay.days)} po terminie</span>
+            <b>{T.reminders.now}</b>
+            <span>{T.reminders.late(delay.days)}</span>
           </>
         ) : (
           <>
             <b>{DAY_MONTH.format(dateOf(next))}</b>
-            <span>{daysLeft === 1 ? 'jutro' : `za ${days(daysLeft)}`}</span>
+            <span>{daysLeft === 1 ? T.dates.tomorrowInside : T.reminders.inDays(daysLeft)}</span>
           </>
         )}
       </div>

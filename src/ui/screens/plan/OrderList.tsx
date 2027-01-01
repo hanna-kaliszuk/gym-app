@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { T } from '../../texts';
 
 /** In px from the top and the bottom of the screen: held there, the page scrolls by itself. */
 const EDGE_TOP = 110;
@@ -123,12 +124,12 @@ export function OrderList<T extends { key: string; name: string }>({
               className="grip"
               role="slider"
               tabIndex={0}
-              aria-label={`${row.name}: kolejność`}
+              aria-label={T.plan.orderOf(row.name)}
               aria-orientation="vertical"
               aria-valuemin={1}
               aria-valuemax={shown.length}
               aria-valuenow={i + 1}
-              aria-valuetext={`${i + 1} z ${shown.length}`}
+              aria-valuetext={T.common.place(i + 1, shown.length)}
               onKeyDown={(e) => key(e, i)}
               onPointerDown={(e) => down(e, i)}
               onPointerMove={(e) => {

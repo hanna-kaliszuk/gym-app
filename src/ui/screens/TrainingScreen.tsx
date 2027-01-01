@@ -21,6 +21,7 @@ import { PastWorkout } from './progress/PastWorkout';
 import { Reminders } from './Reminders';
 import { useStartWorkout } from './StartSheet';
 import { WeekGoalHead } from './WeekGoalHead';
+import { T } from '../texts';
 
 interface Links {
   onOpenBackup: () => void;
@@ -43,7 +44,7 @@ export function TrainingScreen(links: Links) {
   const [adding, setAdding] = useState<string | null>(null);
   useReturnScroll(trail.length > 0 ? historyPageName(trail) : adding ? `past ${adding}` : 'start');
 
-  if (trail.length > 0) return <HistoryPages trail={trail} onTrail={setTrail} months={3} backLabel="Dziś" />;
+  if (trail.length > 0) return <HistoryPages trail={trail} onTrail={setTrail} months={3} backLabel={T.nav.today} />;
   if (day && adding) return <PastWorkout planId={adding} date={day} onDone={() => setAdding(null)} />;
   if (!data) return null;
   return (
@@ -67,16 +68,16 @@ function FirstPlan({ onNew }: { onNew: () => void }) {
   const file = usePlanImport();
   return (
     <>
-      <section className="start-card plan first-plan" aria-label="Pierwszy plan">
-        <h2>Zacznij od planu</h2>
-        <p>Bez niego nie zaczniesz treningu.</p>
+      <section className="start-card plan first-plan" aria-label={T.today.firstPlan}>
+        <h2>{T.today.startWithPlan}</h2>
+        <p>{T.today.noPlanNoWorkout}</p>
         <button className="btn action with-icon" onClick={file.choose}>
           <FileIcon />
-          Wczytaj z pliku .md
+          {T.today.fromFile}
         </button>
         <button className="btn raised with-icon" onClick={onNew}>
           <PencilIcon />
-          Stwórz własny plan
+          {T.today.ownPlan}
         </button>
         <div role="status">{file.error && <p className="error">{file.error}</p>}</div>
       </section>
@@ -99,7 +100,7 @@ function Home({ data, onOpenDay, onOpenBackup, onOpenWorkout, onOpenGoal }: Link
     <>
       <div className="home">
         <Reminders />
-        <section className="week" aria-label="Ten tydzień">
+        <section className="week" aria-label={T.today.thisWeek}>
           <WeekGoalHead week={data.week} tick />
           <WeekStrip days={data.week.days} onOpen={onOpenDay} />
         </section>
@@ -113,19 +114,19 @@ function Home({ data, onOpenDay, onOpenBackup, onOpenWorkout, onOpenGoal }: Link
         {data.backupReminder && (
           <button className="backup-line" onClick={onOpenBackup}>
             <WarningIcon />
-            <span>{data.backupReminder.everExported ? 'Ostatnia kopia ma ponad 30 dni' : 'Nie masz jeszcze kopii zapasowej'}</span>
+            <span>{data.backupReminder.everExported ? T.today.oldBackup : T.today.noBackup}</span>
             <span className="chevron" aria-hidden="true">
               ›
             </span>
           </button>
         )}
 
-        <section className="today-list" aria-label="Dzisiejsze aktywności">
+        <section className="today-list" aria-label={T.today.activities}>
           <ul className="list surface-list activity-list">
             {today.map(({ activity: a, done }) => (
               <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
             ))}
-            <AddRow onClick={() => setAdding(true)}>Dodaj aktywność</AddRow>
+            <AddRow onClick={() => setAdding(true)}>{T.day.addActivity}</AddRow>
           </ul>
           {adding && <OtherActivity data={data} leaving={leaving} onDelete={remove} onClose={() => setAdding(false)} />}
           {error}
@@ -154,22 +155,22 @@ function TodayWorkout({ data, minutes, onOpenWorkout }: { data: TrainingHome; mi
 
   if (activeWorkout)
     return (
-      <StartCard look="plan" title={planTitle(activeWorkout.planName)} lines={['Trening w toku']}>
-        <button className="btn start-btn" aria-label="Wróć do treningu" onClick={onOpenWorkout}>
+      <StartCard look="plan" title={planTitle(activeWorkout.planName)} lines={[T.today.inProgress]}>
+        <button className="btn start-btn" aria-label={T.nav.backToWorkout} onClick={onOpenWorkout}>
           <PlayIcon />
-          Wróć
+          {T.common.back}
         </button>
       </StartCard>
     );
 
-  if (!plan) return <StartCard title="Plany są jeszcze puste" lines={['Dodaj ćwiczenia w zakładce Plany, żeby zacząć trening.']} />;
+  if (!plan) return <StartCard title={T.today.emptyPlans} lines={[T.today.addExercises]} />;
 
   if (today === 'todo')
     return (
       <StartCard look="plan" title={planTitle(plan.name)} lines={planFactParts(plan, minutes)}>
-        <button className="btn start-btn" aria-label="Zacznij trening" onClick={() => void start(plan)}>
+        <button className="btn start-btn" aria-label={T.today.startWorkout} onClick={() => void start(plan)}>
           <PlayIcon />
-          Zacznij
+          {T.today.start}
         </button>
         {error && (
           <p className="error small" role="alert">
@@ -182,15 +183,15 @@ function TodayWorkout({ data, minutes, onOpenWorkout }: { data: TrainingHome; mi
   if (today === 'unplanned')
     return (
       <StartCard
-        title="Żaden plan nie ma dnia"
-        lines={['Trening zaczniesz okrągłym przyciskiem na dole. Dni ustawisz w zakładce Plany.']}
+        title={T.today.noDays}
+        lines={[T.today.howToStart]}
       />
     );
 
   const next = data.next ? [nextWorkout(data.next)] : [];
-  if (today === 'rest') return <StartCard look="rest" title="Dziś wolne" lines={next} />;
+  if (today === 'rest') return <StartCard look="rest" title={T.today.dayOff} lines={next} />;
   return (
-    <StartCard look="done" title="Trening zrobiony" lines={next}>
+    <StartCard look="done" title={T.today.workoutDone} lines={next}>
       <span className="start-tick">
         <CheckIcon />
       </span>
@@ -201,7 +202,7 @@ function TodayWorkout({ data, minutes, onOpenWorkout }: { data: TrainingHome; mi
 /** `look`: a plan (large name), done (green), a day off (sand); without it, a plain message. */
 function StartCard({ look, title, lines, children }: { look?: 'plan' | 'done' | 'rest'; title: string; lines: string[]; children?: ReactNode }) {
   return (
-    <section className={`start-card ${look ?? ''}`} aria-label="Dzisiejszy trening">
+    <section className={`start-card ${look ?? ''}`} aria-label={T.today.workout}>
       <div className="start-text">
         <h2>{title}</h2>
         {lines.length > 0 && (
@@ -221,7 +222,7 @@ function StartCard({ look, title, lines, children }: { look?: 'plan' | 'done' | 
 
 /** "Następny: Plan B, wtorek". */
 function nextWorkout({ daysAway, weekday, planName }: NonNullable<TrainingHome['next']>): string {
-  return `Następny: ${planName ? `${planTitle(planName)}, ` : ''}${dayFromNow(daysAway, weekday)}`;
+  return T.today.next(planName ? planTitle(planName) : null, dayFromNow(daysAway, weekday));
 }
 
 /**
@@ -255,7 +256,7 @@ function ActivityRow({
     <SwipeRow leaving={leaving} onDelete={onDelete}>
       <button aria-pressed={on} onClick={() => void toggle()}>
         <span className="activity-name">{a.name}</span>
-        {a.durationMin ? <span className="activity-time"> {a.durationMin} min</span> : null}
+        {a.durationMin ? <span className="activity-time"> {T.units.inMinutes(a.durationMin)}</span> : null}
         <span className="activity-mark" aria-hidden="true">
           <span>
             <CheckIcon />
@@ -313,16 +314,16 @@ function OtherActivity({
       />
     );
   return (
-    <Dialog label="Dodaj kolejną aktywność" className="window" onClose={onClose}>
-      <h2>Dodaj kolejną aktywność</h2>
+    <Dialog label={T.today.addAnother} className="window" onClose={onClose}>
+      <h2>{T.today.addAnother}</h2>
       <ul className="list surface-list activity-list">
         {shown.map(({ activity: a, done }) => (
           <ActivityRow key={a.id} activity={a} checked={done} leaving={a.id === leaving} onDelete={() => setAsking(a)} />
         ))}
-        <AddRow onClick={() => setStep('new')}>Nowa aktywność</AddRow>
+        <AddRow onClick={() => setStep('new')}>{T.activity.create}</AddRow>
       </ul>
       <button className="btn secondary" onClick={onClose}>
-        Gotowe
+        {T.common.done}
       </button>
     </Dialog>
   );

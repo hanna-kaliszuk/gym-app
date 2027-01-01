@@ -2,18 +2,19 @@ import { useState } from 'react';
 import { errorText, formatNumber, parseNumber, saveExercise, type Exercise, type ExerciseInput } from '../../../core';
 import { Choice, Dialog, TextField } from '../../components';
 import { TYPE_LABEL, TYPES } from './ExerciseForm';
+import { T } from '../../texts';
 
 /** What one window changes; the two limits go together. */
 export type EditedField = 'name' | 'type' | 'unilateral' | 'limits' | 'increment' | 'startLoad';
 
 export const fieldName = ({ type }: Exercise, field: EditedField): string =>
   ({
-    name: 'Nazwa ćwiczenia',
-    type: 'Typ',
-    unilateral: 'Strony',
-    limits: type === 'time' ? 'Zakres czasu' : 'Zakres powtórzeń',
-    increment: 'Skok',
-    startLoad: type === 'assisted' ? 'Wspomaganie na start' : 'Ciężar startowy',
+    name: T.exercise.fullName,
+    type: T.exercise.type,
+    unilateral: T.exercise.sides,
+    limits: type === 'time' ? T.exercise.timeRange : T.exercise.repsRange,
+    increment: T.exercise.increment,
+    startLoad: type === 'assisted' ? T.exercise.startAssistance : T.exercise.startLoad,
   })[field];
 
 /** One setting of an exercise, saved by itself. */
@@ -53,7 +54,7 @@ export function ExerciseFieldWindow({ exercise, field, onClose }: { exercise: Ex
       if (first === undefined) return onClose();
       setError(first);
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
     }
     setSaving(false);
   }
@@ -63,7 +64,7 @@ export function ExerciseFieldWindow({ exercise, field, onClose }: { exercise: Ex
       label={label}
       unit={unit}
       inputMode={field === 'name' ? undefined : field === 'limits' ? 'numeric' : 'decimal'}
-      placeholder={field === 'startLoad' ? 'opcjonalnie' : undefined}
+      placeholder={field === 'startLoad' ? T.common.optional : undefined}
       value={value}
       onChange={(e) => {
         setError(null);
@@ -78,7 +79,7 @@ export function ExerciseFieldWindow({ exercise, field, onClose }: { exercise: Ex
     <Dialog label={title} className="window" tapOutside={false} onClose={onClose}>
       <h2>{title}</h2>
       {field === 'type' ? (
-        <ul className="list surface-list" role="radiogroup" aria-label="Typ">
+        <ul className="list surface-list" role="radiogroup" aria-label={T.exercise.type}>
           {TYPES.map((t) => (
             <li key={t} className="tap-row" role="none">
               <button role="radio" aria-checked={type === t} onClick={() => setType(t)}>
@@ -91,23 +92,23 @@ export function ExerciseFieldWindow({ exercise, field, onClose }: { exercise: Ex
       ) : field === 'unilateral' ? (
         <>
           <Choice
-            label="Strony"
+            label={T.exercise.sides}
             options={[
-              { value: 'both', label: 'Obustronne' },
-              { value: 'one', label: 'Jednostronne' },
+              { value: 'both', label: T.exercise.bothSides },
+              { value: 'one', label: T.exercise.oneSided },
             ]}
             value={unilateral ? 'one' : 'both'}
             onChange={(side) => setUnilateral(side === 'one')}
           />
-          <p className="muted form-note">{unilateral ? 'Każda seria to jedna strona.' : 'Każda seria to obie strony.'}</p>
+          <p className="muted form-note">{unilateral ? T.exercise.setIsOneSide : T.exercise.setIsBothSides}</p>
         </>
       ) : field === 'limits' ? (
         <div className="two">
-          {input('Dolny limit', text, setText, seconds ? 's' : 'powt.')}
-          {input('Górny limit', upper, setUpper, seconds ? 's' : 'powt.')}
+          {input(T.exercise.lower, text, setText, seconds ? T.units.seconds : T.units.reps)}
+          {input(T.exercise.upper, upper, setUpper, seconds ? T.units.seconds : T.units.reps)}
         </div>
       ) : (
-        input(field === 'name' ? 'Nazwa' : title, text, setText, field === 'name' ? undefined : 'kg')
+        input(field === 'name' ? T.common.name : title, text, setText, field === 'name' ? undefined : T.units.kg)
       )}
       {error && (
         <p className="error small" role="alert">
@@ -116,10 +117,10 @@ export function ExerciseFieldWindow({ exercise, field, onClose }: { exercise: Ex
       )}
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={saving} onClick={() => void save()}>
-          Zapisz
+          {T.common.save}
         </button>
       </div>
     </Dialog>

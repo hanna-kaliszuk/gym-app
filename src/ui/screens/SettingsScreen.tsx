@@ -14,26 +14,27 @@ import { useShell } from '../shell';
 import { ResetData } from './settings/ResetData';
 import { ResetQueue } from './settings/ResetQueue';
 import { UpdatesCard } from './settings/UpdatesCard';
+import { T } from '../texts';
 
 export type SettingsPage = 'list' | 'exercises' | 'activities' | 'chart' | 'goal' | 'reminders' | 'goalArchive' | 'archive' | 'backup' | 'updates' | 'reset';
 
 /** Title at the top of the screen, unless the page sets its own (see useTitle). */
-export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? 'Ustawienia' : PAGES[page].title);
+export const settingsTitle = (page: SettingsPage): string => (page === 'list' ? T.settings.title : PAGES[page].title);
 
 /** Where a page can lead. */
 type Go = { back: () => void; backup: () => void; afterReset: () => void };
 
 const PAGES: Record<Exclude<SettingsPage, 'list'>, { title: string; content: (go: Go) => ReactNode }> = {
-  exercises: { title: 'Ćwiczenia', content: ({ back }) => <ExercisesPage onBack={back} /> },
-  activities: { title: 'Aktywności', content: () => <ActivitiesEditor /> },
-  chart: { title: 'Wykresy', content: () => <ChartPage /> },
-  goal: { title: 'Cel', content: () => <GoalPage /> },
-  reminders: { title: 'Przypomnienia', content: () => <RemindersPage /> },
-  goalArchive: { title: 'Archiwum celów', content: ({ back }) => <GoalArchivePage onBack={back} /> },
-  archive: { title: 'Archiwum', content: ({ back }) => <ArchivePage onBack={back} /> },
-  backup: { title: 'Kopia zapasowa', content: () => <BackupCard /> },
-  updates: { title: 'Aktualizacje', content: () => <UpdatesCard /> },
-  reset: { title: 'Wyzeruj dane', content: ({ backup, afterReset }) => <ResetData onDone={afterReset} onBackup={backup} /> },
+  exercises: { title: T.exercise.title, content: ({ back }) => <ExercisesPage onBack={back} /> },
+  activities: { title: T.activity.title, content: () => <ActivitiesEditor /> },
+  chart: { title: T.settings.charts, content: () => <ChartPage /> },
+  goal: { title: T.goal.title, content: () => <GoalPage /> },
+  reminders: { title: T.reminders.title, content: () => <RemindersPage /> },
+  goalArchive: { title: T.goal.archive, content: ({ back }) => <GoalArchivePage onBack={back} /> },
+  archive: { title: T.settings.archive, content: ({ back }) => <ArchivePage onBack={back} /> },
+  backup: { title: T.settings.backup, content: () => <BackupCard /> },
+  updates: { title: T.settings.updates, content: () => <UpdatesCard /> },
+  reset: { title: T.settings.reset, content: ({ backup, afterReset }) => <ResetData onDone={afterReset} onBackup={backup} /> },
 };
 
 /** With their own way back: one thing from the list opens inside them. */
@@ -54,7 +55,7 @@ export function SettingsScreen({
   if (page === 'list') return <SettingsList onPage={onPage} />;
   return (
     <div className="settings">
-      {!OWN_WAY_BACK.has(page) && <BackLink onClick={() => onPage('list')} label="Ustawienia" />}
+      {!OWN_WAY_BACK.has(page) && <BackLink onClick={() => onPage('list')} label={T.settings.title} />}
       {PAGES[page].content({ back: () => onPage('list'), backup: () => onPage('backup'), afterReset: onReset })}
     </div>
   );
@@ -71,29 +72,29 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
 
   return (
     <div className="settings">
-      <Group title="Trening">
+      <Group title={T.settings.training}>
         <Row title={PAGES.exercises.title} onClick={() => onPage('exercises')} />
         <Row title={PAGES.activities.title} onClick={() => onPage('activities')} />
         <Row title={PAGES.chart.title} onClick={() => onPage('chart')} />
         <Row title={PAGES.archive.title} onClick={() => onPage('archive')} />
-        <Row title="Wyzeruj kolejkę" onClick={() => setResetting(true)}>
-          {queue.next ? <span className="one-line">{`następny: ${planTitle(queue.next.planName)}`}</span> : 'żaden plan nie ma dnia'}
+        <Row title={T.queue.reset} onClick={() => setResetting(true)}>
+          {queue.next ? <span className="one-line">{T.queue.next(planTitle(queue.next.planName))}</span> : T.queue.noDays}
         </Row>
       </Group>
-      <Group title="Progres">
+      <Group title={T.settings.progress}>
         <Row title={PAGES.goal.title} onClick={() => onPage('goal')} />
         <Row title={PAGES.reminders.title} onClick={() => onPage('reminders')} />
         <Row title={PAGES.goalArchive.title} onClick={() => onPage('goalArchive')} />
       </Group>
-      <Group title="Aplikacja">
-        <Row title="Kopia zapasowa" onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : undefined}>
-          {lastExport === null ? 'nie masz jeszcze kopii' : `ostatnia: ${LONG_DATE.format(lastExport)}`}
+      <Group title={T.settings.app}>
+        <Row title={T.settings.backup} onClick={() => onPage('backup')} mark={lastExport === null || home.backupReminder ? 'warning' : undefined}>
+          {lastExport === null ? T.settings.noBackup : T.settings.lastBackup(LONG_DATE.format(lastExport))}
         </Row>
-        <Row title="Aktualizacje" onClick={() => onPage('updates')} mark={updateReady ? 'update' : undefined}>
-          {updateReady ? 'dostępna nowa wersja' : `wersja ${APP_VERSION.version}`}
+        <Row title={T.settings.updates} onClick={() => onPage('updates')} mark={updateReady ? 'update' : undefined}>
+          {updateReady ? T.settings.newVersion : T.settings.version(APP_VERSION.version)}
         </Row>
         <Row title={PAGES.reset.title} onClick={() => onPage('reset')}>
-          usuwa wszystko z{'\u00a0'}aplikacji
+          {T.settings.resetAbout}
         </Row>
       </Group>
       {resetting && (
@@ -101,7 +102,7 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
           state={queue}
           onDone={() => {
             setResetting(false);
-            say('Kolejka wyzerowana');
+            say(T.queue.done);
           }}
           onClose={() => setResetting(false)}
         />

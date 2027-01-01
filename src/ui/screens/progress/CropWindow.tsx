@@ -3,6 +3,7 @@ import { dragCrop, errorText, MIDDLE, zoomCrop, type Photo, type PhotoCrop, type
 import { Dialog } from '../../components';
 import { dateOf, dayOf } from '../../format';
 import { FramedPhoto, PhotoImage, pictureStyle } from './PhotoImage';
+import { T } from '../../texts';
 
 const KEYS: Record<string, [number, number]> = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] };
 
@@ -61,19 +62,19 @@ export function CropWindow({
     try {
       await onDone(crop);
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
       setSaving(false);
     }
   };
 
-  const title = 'Kadruj zdjęcie';
+  const title = T.photo.cropTitle;
   return (
     <Dialog label={title} className="window photo" tapOutside={false} onClose={onClose}>
       <h2>{title}</h2>
       <div
         className="photo-crop"
         role="group"
-        aria-label="Zdjęcie: strzałki przesuwają, plus i minus zmieniają powiększenie"
+        aria-label={T.photo.cropKeys}
         tabIndex={0}
         onPointerDown={down}
         onPointerMove={move}
@@ -92,16 +93,15 @@ export function CropWindow({
         </p>
       ) : (
         <p className="muted hint">
-          Przesuń i&nbsp;powiększ palcami
-          {before && `, żeby pasowało do zdjęcia z\u00a0${dayOf(dateOf(before.date).getTime()).replaceAll(' ', '\u00a0')}`}.
+          {before ? T.photo.cropToMatch(dayOf(dateOf(before.date).getTime()).replaceAll(' ', '\u00a0')) : T.photo.cropHint}
         </p>
       )}
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={saving} onClick={() => void done()}>
-          Gotowe
+          {T.common.done}
         </button>
       </div>
     </Dialog>

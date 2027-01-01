@@ -1,22 +1,23 @@
 import type { ArchiveOrder } from '../../../core';
 import { SortIcon } from '../../components';
+import { T } from '../../texts';
 
 const GROUPS: [ArchiveOrder, string][][] = [
   [
-    ['days', 'Dni: od poniedziałku'],
-    ['days-desc', 'Dni: od niedzieli'],
+    ['days', T.sort.daysUp],
+    ['days-desc', T.sort.daysDown],
   ],
   [
-    ['time', 'Czas: od najkrótszego'],
-    ['time-desc', 'Czas: od najdłuższego'],
+    ['time', T.sort.timeUp],
+    ['time-desc', T.sort.timeDown],
   ],
   [
-    ['name', 'Nazwa: od A do Z'],
-    ['name-desc', 'Nazwa: od Z do A'],
+    ['name', T.sort.nameUp],
+    ['name-desc', T.sort.nameDown],
   ],
   [
-    ['done', 'Ostatnio robione'],
-    ['archived', 'Ostatnio zarchiwizowane'],
+    ['done', T.sort.done],
+    ['archived', T.sort.archived],
   ],
 ];
 

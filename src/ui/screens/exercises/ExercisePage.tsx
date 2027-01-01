@@ -19,12 +19,13 @@ import { HistoryPages, historyPageName, type HistoryPage } from '../progress/His
 import { ExerciseFieldWindow, fieldName, type EditedField } from './ExerciseFieldWindow';
 import { TYPE_LABEL } from './ExerciseForm';
 import { ArchiveExercise, DeleteExercise } from './ExerciseWindows';
+import { T } from '../../texts';
 
 type Tab = 'details' | 'results';
 
 const TABS: [Tab, string][] = [
-  ['details', 'Szczegóły'],
-  ['results', 'Wyniki'],
+  ['details', T.exercise.details],
+  ['results', T.exercise.results],
 ];
 
 /** One exercise of the library: its settings, and how it went. A workout opened from the results shows here too. */
@@ -83,7 +84,7 @@ function Tabs({
   return (
     <div className="exercise-history exercise-page" data-fit>
       <BackLink onClick={onBack} label={backLabel} />
-      <div className="kinds" role="tablist" aria-label="Ćwiczenie">
+      <div className="kinds" role="tablist" aria-label={T.exercise.one}>
         {TABS.map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => onTab(id)}>
             {label}
@@ -110,11 +111,11 @@ function Details({ exercise, onGone }: { exercise: Exercise; onGone: () => void 
   if (!usage) return null;
 
   const rows: [EditedField, string, string][] = [
-    ['type', 'Typ', TYPE_LABEL[exercise.type]],
-    ['unilateral', 'Strony', exercise.unilateral ? 'Jednostronne' : 'Obustronne'],
+    ['type', T.exercise.type, TYPE_LABEL[exercise.type]],
+    ['unilateral', T.exercise.sides, exercise.unilateral ? T.exercise.oneSided : T.exercise.bothSides],
     ['limits', fieldName(exercise, 'limits'), limits({ exercise })],
-    ['increment', 'Skok', `${formatNumber(exercise.increment)} kg`],
-    ['startLoad', fieldName(exercise, 'startLoad'), exercise.startLoad === undefined ? 'brak' : `${formatNumber(exercise.startLoad)} kg`],
+    ['increment', T.exercise.increment, T.units.inKg(formatNumber(exercise.increment))],
+    ['startLoad', fieldName(exercise, 'startLoad'), exercise.startLoad === undefined ? T.exercise.noStartLoad : T.units.inKg(formatNumber(exercise.startLoad))],
   ];
 
   async function leave(action: Promise<void>, failed: string) {
@@ -140,8 +141,8 @@ function Details({ exercise, onGone }: { exercise: Exercise; onGone: () => void 
           </li>
         ))}
         <li>
-          <b>W planach</b>
-          <span>{usage.inPlans.join(', ') || 'w żadnym'}</span>
+          <b>{T.exercise.inPlans}</b>
+          <span>{usage.inPlans.join(', ') || T.exercise.inNoPlan}</span>
         </li>
       </ul>
       {failure && (
@@ -152,25 +153,25 @@ function Details({ exercise, onGone }: { exercise: Exercise; onGone: () => void 
       <div className="plan-end">
         <button className="btn flat with-icon" onClick={() => setAsking('delete')}>
           <TrashIcon />
-          Usuń ćwiczenie
+          {T.exercise.remove}
         </button>
         <button className="btn flat with-icon" onClick={() => setAsking('archive')}>
           <BoxIcon />
-          Archiwizuj
+          {T.common.archive}
         </button>
       </div>
       {editing && <ExerciseFieldWindow exercise={exercise} field={editing} onClose={() => setEditing(null)} />}
       {asking === 'archive' && (
         <ArchiveExercise
           exercise={exercise}
-          onArchive={() => void leave(archiveExercise(exercise.id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.')}
+          onArchive={() => void leave(archiveExercise(exercise.id), T.common.notArchived)}
           onClose={() => setAsking(null)}
         />
       )}
       {asking === 'delete' && (
         <DeleteExercise
           exercise={exercise}
-          onDelete={() => void leave(deleteExercise(exercise.id), 'Nie udało się usunąć. Spróbuj jeszcze raz.')}
+          onDelete={() => void leave(deleteExercise(exercise.id), T.common.notDeleted)}
           onClose={() => setAsking(null)}
         />
       )}

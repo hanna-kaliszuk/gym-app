@@ -3,6 +3,7 @@ import { dateKey, deleteMeasuredDay, errorText, formatNumber, saveMeasurements, 
 import { CrossIcon, Dialog, TextField } from '../../components';
 import { dateOf, dayOf } from '../../format';
 import { LeaveUnsaved } from '../RemoveFromDay';
+import { T } from '../../texts';
 
 /**
  * All measurements of one day at once. Without `date` a new entry, of today or another chosen day;
@@ -32,7 +33,7 @@ export function MeasureWindow({ date: given, onSaved, onDeleted, onClose }: { da
   const changed = Object.keys(changes).length > 0;
   // A day without anything is chosen from the calendar to add to it.
   const editing = given !== undefined && days.includes(given);
-  const title = editing ? 'Popraw pomiary' : 'Dodaj pomiary';
+  const title = editing ? T.measure.correct : T.measure.add;
 
   const type = (id: string, text: string) => {
     setError(null);
@@ -47,7 +48,7 @@ export function MeasureWindow({ date: given, onSaved, onDeleted, onClose }: { da
       onClose();
     } catch (e) {
       setAsking(null);
-      setError({ text: errorText(e, 'Nie udało się zapisać'), metricIds: e instanceof WrongValues ? e.metricIds : [] });
+      setError({ text: errorText(e, T.common.notSaved), metricIds: e instanceof WrongValues ? e.metricIds : [] });
       setSaving(false);
     }
   };
@@ -64,7 +65,7 @@ export function MeasureWindow({ date: given, onSaved, onDeleted, onClose }: { da
       <div className={editing ? 'two measure-fields clearable' : 'two measure-fields'} ref={fields}>
         {given === undefined ? (
           <TextField
-            label="Data"
+            label={T.common.date}
             type="date"
             max={dateKey(new Date())}
             value={date}
@@ -74,7 +75,7 @@ export function MeasureWindow({ date: given, onSaved, onDeleted, onClose }: { da
             }}
           />
         ) : (
-          <TextField label="Data" readOnly value={dayOf(dateOf(given).getTime())} />
+          <TextField label={T.common.date} readOnly value={dayOf(dateOf(given).getTime())} />
         )}
         {metrics.map((m) => (
           <div key={m.id} className="measure-field">
@@ -83,13 +84,13 @@ export function MeasureWindow({ date: given, onSaved, onDeleted, onClose }: { da
               unit={m.unit}
               inputMode="decimal"
               value={value(m.id)}
-              placeholder={editing ? 'brak' : before[m.id] === undefined ? '' : formatNumber(before[m.id]!)}
+              placeholder={editing ? T.measure.noValue : before[m.id] === undefined ? '' : formatNumber(before[m.id]!)}
               invalid={error?.metricIds.includes(m.id)}
               onChange={(e) => type(m.id, e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void save()}
             />
             {editing && value(m.id) !== '' && (
-              <button className="clear-field" aria-label={`Wyczyść: ${m.name.toLowerCase()}`} onClick={() => type(m.id, '')}>
+              <button className="clear-field" aria-label={T.measure.clear(m.name.toLowerCase())} onClick={() => type(m.id, '')}>
                 <CrossIcon />
               </button>
             )}
@@ -101,24 +102,24 @@ export function MeasureWindow({ date: given, onSaved, onDeleted, onClose }: { da
           {error.text}
         </p>
       ) : (
-        !editing && <p className="muted hint">{Object.keys(before).length > 0 ? 'W pustych polach widać ostatnie pomiary. Uzupełnij je aktualnymi danymi.' : 'Puste pola się nie zapiszą.'}</p>
+        !editing && <p className="muted hint">{Object.keys(before).length > 0 ? T.measure.emptyShowLast : T.measure.emptyNotSaved}</p>
       )}
       <div className="row even">
         <button className="btn secondary cancel" onClick={cancel}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={saving || metrics.every((m) => value(m.id).trim() === '')} onClick={() => void save()}>
-          Zapisz
+          {T.common.save}
         </button>
       </div>
       {editing && (
         <button className="btn secondary quiet" onClick={() => setAsking('delete')}>
-          Usuń pomiary z tego dnia
+          {T.measure.removeDay}
         </button>
       )}
       {asking === 'leave' && (
         <LeaveUnsaved onLeave={onClose} onClose={() => setAsking(null)}>
-          {editing ? `Zmiany w\u00a0pomiarach z\u00a0dnia ${dayOf(dateOf(date).getTime())} nie zostaną zapisane.` : 'Wpisane pomiary nie zostaną zapisane.'}
+          {editing ? T.measure.changesLost(dayOf(dateOf(date).getTime())) : T.measure.typedLost}
         </LeaveUnsaved>
       )}
       {asking === 'delete' && (
@@ -138,20 +139,20 @@ export function MeasureWindow({ date: given, onSaved, onDeleted, onClose }: { da
 }
 
 function DeleteDay({ date, onDelete, onClose }: { date: string; onDelete: () => void; onClose: () => void }) {
-  const title = 'Usunąć pomiary?';
+  const title = T.measure.askDelete;
   return (
     <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
       <h2>{title}</h2>
       <p className="muted">
-        <span className="main-text">Znikną wszystkie wyniki z&nbsp;dnia {dayOf(dateOf(date).getTime())}.</span>
-        <strong>Tej operacji nie da się cofnąć!</strong>
+        <span className="main-text">{T.measure.dayGone(dayOf(dateOf(date).getTime()))}</span>
+        <strong>{T.common.noUndo}</strong>
       </p>
       <div className="row even">
         <button className="btn" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn secondary neutral" onClick={onDelete}>
-          Usuń
+          {T.common.remove}
         </button>
       </div>
     </Dialog>

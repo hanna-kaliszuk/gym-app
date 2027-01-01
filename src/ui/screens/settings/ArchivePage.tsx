@@ -9,12 +9,13 @@ import { TypeFilter } from '../exercises/TypeFilter';
 import { PlanSort } from '../plan/PlanSort';
 import { ArchivedActivity, ArchivedExercise, ArchivedPlan } from './ArchivedPages';
 import { RestoreQuestion, restoringActivity, restoringExercise, restoringPlan, type Restoring } from './restoring';
+import { T } from '../../texts';
 
 type Tab = keyof Archive;
 const TABS: { id: Tab; name: string; none: string }[] = [
-  { id: 'plans', name: 'Plany', none: 'Brak planów w archiwum.' },
-  { id: 'exercises', name: 'Ćwiczenia', none: 'Brak ćwiczeń w archiwum.' },
-  { id: 'activities', name: 'Aktywności', none: 'Brak aktywności w archiwum.' },
+  { id: 'plans', name: T.archive.plans, none: T.archive.noPlans },
+  { id: 'exercises', name: T.archive.exercises, none: T.archive.noExercises },
+  { id: 'activities', name: T.archive.activities, none: T.archive.noActivities },
 ];
 
 /** Each tab has its own order. Exercises have neither days nor a time. */
@@ -89,7 +90,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
     plans: () =>
       sortArchived(data.plans, order).flatMap((item) => {
         const { thing: p, exercises } = item;
-        if (matchesSearch(p.name, query)) return [row(restoringPlan(p), note(item, order, daysNote(p.weekdays), 'ok.\u00a0'))];
+        if (matchesSearch(p.name, query)) return [row(restoringPlan(p), note(item, order, daysNote(p.weekdays), T.plan.aboutMinutes))];
         // Found by what is in it: say which exercises.
         const found = exercises.filter((e) => matchesSearch(e, query));
         if (found.length === 0) return [];
@@ -97,7 +98,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
           row(
             restoringPlan(p),
             <>
-              ma:{' '}
+              {T.archive.has}{' '}
               {found.map((e, i) => (
                 <span key={e}>
                   {i > 0 && ', '}
@@ -120,9 +121,9 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
 
   return (
     <>
-      <BackLink onClick={onBack} label="Ustawienia" />
+      <BackLink onClick={onBack} label={T.settings.title} />
       <div className="archive">
-        <div className="kinds" role="tablist" aria-label="Archiwum">
+        <div className="kinds" role="tablist" aria-label={T.archive.title}>
           {TABS.map((t) => (
             <button key={t.id} role="tab" aria-selected={t.id === tab} onClick={() => choose(t.id)}>
               {t.name}
@@ -136,15 +137,15 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
               <input
                 ref={field}
                 type="search"
-                aria-label={`Szukaj w zakładce ${name}`}
-                placeholder="Szukaj"
+                aria-label={T.archive.searchIn(name)}
+                placeholder={T.common.search}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
               {query && (
                 <button
                   className="clear"
-                  aria-label="Wyczyść"
+                  aria-label={T.common.clear}
                   onClick={() => {
                     setQuery('');
                     field.current?.focus();
@@ -156,7 +157,7 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
                 </button>
               )}
             </label>
-            <PlanSort label={`Kolejność w zakładce ${name}`} value={order} onChange={sort} orders={ORDERS[tab]} />
+            <PlanSort label={T.archive.orderIn(name)} value={order} onChange={sort} orders={ORDERS[tab]} />
             {tab === 'exercises' && <TypeFilter value={type} onChange={setChosenType} />}
           </div>
         )}
@@ -164,19 +165,18 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
         <div role="tabpanel" aria-label={name}>
           {empty ? (
             <div className="none">
-              <h2>Archiwum jest puste</h2>
-              Tu trafiają zarchiwizowane plany, ćwiczenia i&nbsp;aktywności.
+              <h2>{T.archive.empty}</h2>
+              {T.archive.about}
             </div>
           ) : data[tab].length === 0 ? (
             <p className="none">{none}</p>
           ) : rows.length === 0 ? (
             <p className="none" role="status">
-              {query.trim() ? `Nic nie pasuje do „${query.trim()}”` : 'Nie ma ćwiczeń'}
-              {type && ` w\u00a0typie „${TYPE_LABEL[type]}”`}.
+              {!type ? T.archive.notFound(query.trim()) : query.trim() ? T.archive.notFoundOfType(query.trim(), TYPE_LABEL[type]) : T.archive.noneOfType(TYPE_LABEL[type])}
               {type && (
                 <>
                   <br />
-                  Spróbuj zmienić filtry.
+                  {T.archive.tryFilters}
                 </>
               )}
             </p>
@@ -201,10 +201,10 @@ export function ArchivePage({ onBack }: { onBack: () => void }) {
 }
 
 /** Under the name: what the list is sorted by, or the `usual` note. */
-function note({ thing, minutes, lastAt }: Archived<{ archivedAt?: number }>, order: ArchiveOrder, usual: string, about = ''): string {
-  if (order === 'time' || order === 'time-desc') return minutes === null ? 'brak\u00a0czasu' : `${about}${minutes}\u00a0min`;
-  if (order === 'done') return lastAt === null ? 'jeszcze ani razu' : `ostatnio ${SHORT_DATE.format(lastAt)}`;
-  if (order === 'archived') return thing.archivedAt === undefined ? 'brak daty' : `w archiwum od ${SHORT_DATE.format(thing.archivedAt)}`;
+function note({ thing, minutes, lastAt }: Archived<{ archivedAt?: number }>, order: ArchiveOrder, usual: string, inMinutes = T.units.minutesInOneLine): string {
+  if (order === 'time' || order === 'time-desc') return minutes === null ? T.plan.noTime : inMinutes(minutes);
+  if (order === 'done') return lastAt === null ? T.archive.neverDone : T.archive.lastOn(SHORT_DATE.format(lastAt));
+  if (order === 'archived') return thing.archivedAt === undefined ? T.archive.noDate : T.archive.since(SHORT_DATE.format(thing.archivedAt));
   return usual;
 }
 

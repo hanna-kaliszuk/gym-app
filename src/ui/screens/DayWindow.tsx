@@ -4,6 +4,7 @@ import { CrossIcon, Dialog } from '../components';
 import { weekDayName } from '../format';
 import { DayAhead } from './DayAhead';
 import { DayHistory, dayName, RoundButton } from './DayHistory';
+import { T } from '../texts';
 
 /** One day of the week strip on „Dziś”, 'YYYY-MM-DD': what was done on it, or what is planned for it. */
 export function DayWindow({
@@ -39,7 +40,7 @@ export function DayWindow({
     <Dialog label={days > 0 ? weekDayName(date) : dayName(date)} className="window day" onClose={onClose}>
       <div className="calendar-head" ref={head}>
         <span className="day-when">{whenName(days)}</span>
-        <RoundButton label="Zamknij" onClick={onClose}>
+        <RoundButton label={T.common.close} onClick={onClose}>
           <CrossIcon />
         </RoundButton>
       </div>
@@ -50,8 +51,8 @@ export function DayWindow({
 
 /** Only for days of one week, so „dni” is always right. */
 function whenName(days: number): string {
-  if (days === 0) return 'Dziś';
-  if (days === -1) return 'Wczoraj';
-  if (days === 1) return 'Jutro';
-  return days < 0 ? `${-days} dni temu` : `Za ${days} dni`;
+  if (days === 0) return T.dates.today;
+  if (days === -1) return T.dates.yesterday;
+  if (days === 1) return T.dates.tomorrow;
+  return days < 0 ? T.dates.daysAgo(-days) : T.dates.inDays(days);
 }

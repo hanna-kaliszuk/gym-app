@@ -3,9 +3,10 @@ import { resetAllData, useLastExport } from '../../../core';
 import { LONG_DATE } from '../../format';
 import { useKeyboardHeight } from '../../hooks';
 import { applyTheme } from '../../theme';
+import { T } from '../../texts';
 
 /** Has to be typed in, letter by letter, before anything is deleted. */
-const PHRASE = 'chcewyzerowacwszystkiedane';
+const PHRASE = T.reset.phrase;
 
 /** The page that deletes everything in the app: first what will happen, then the phrase. */
 export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: () => void }) {
@@ -40,31 +41,30 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
   return (
     <div style={keyboard > 0 ? { paddingBottom: keyboard + 88 } : undefined}>
       <div className="surface-card reset-card">
-        <h2>Tej operacji nie da się cofnąć!</h2>
+        <h2>{T.common.noUndo}</h2>
         <p>
-          Znikną wszystkie plany, ćwiczenia, treningi, aktywności, pomiary i{'\u00a0'}zdjęcia. Aplikacja zostanie
-          wyzerowana.
+          {T.reset.everythingGone}
         </p>
-        <p>Jeśli chcesz coś zachować, najpierw zrób kopię zapasową.</p>
+        <p>{T.reset.backupFirst}</p>
         <p>
           {lastExport === undefined
             ? '\u00a0'
             : lastExport === null
-              ? 'Nie masz jeszcze kopii.'
-              : `Ostatnia kopia: ${LONG_DATE.format(lastExport)}.`}
+              ? T.reset.noBackup
+              : T.reset.lastBackup(LONG_DATE.format(lastExport))}
         </p>
         <button className="btn action update-btn" onClick={onBackup}>
-          Kopia zapasowa
+          {T.reset.backup}
         </button>
       </div>
       <p className="page-note reset-ask" id="reset-phrase">
-        Aby usunąć wszystkie dane, przepisz: <strong className="reset-phrase">{PHRASE}</strong>
+        {T.reset.type(<strong className="reset-phrase">{PHRASE}</strong>)}
       </p>
       <label className="well-field reset-field">
         <input
           ref={input}
           style={keyboard > 0 ? { scrollMarginBottom: keyboard + 124 } : undefined}
-          aria-label="Potwierdzenie"
+          aria-label={T.reset.confirmation}
           aria-describedby="reset-phrase reset-hint"
           aria-invalid={mistyped || undefined}
           autoCapitalize="none"
@@ -80,7 +80,7 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
       </label>
       {/* Its place is always kept, so that the button does not jump. */}
       <p className="reset-hint error" id="reset-hint" role="status">
-        {failed ? 'Nie udało się wyzerować. Dane nie zostały zmienione.' : mistyped && 'Tekst się nie zgadza.'}
+        {failed ? T.reset.failed : mistyped && T.reset.mistyped}
       </p>
       <button
         className="btn raised reset-btn"
@@ -88,7 +88,7 @@ export function ResetData({ onDone, onBackup }: { onDone: () => void; onBackup: 
         disabled={!allowed || busy}
         onClick={() => void reset()}
       >
-        {busy ? 'Zeruję…' : 'Wyzeruj dane'}
+        {busy ? T.reset.resetting : T.reset.reset}
       </button>
     </div>
   );

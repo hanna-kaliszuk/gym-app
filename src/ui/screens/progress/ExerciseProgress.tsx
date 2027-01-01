@@ -2,6 +2,7 @@ import { useExerciseHistory, type ChartMonths } from '../../../core';
 import { BackLink } from '../../components';
 import { useTitle } from '../../title';
 import { ExerciseResults } from './ExerciseResults';
+import { T } from '../../texts';
 
 /** The history of one exercise: how it changed in a period, its record, and its last workouts. */
 export function ExerciseProgress({
@@ -26,7 +27,7 @@ export function ExerciseProgress({
   onOpenSession: (sessionId: string) => void;
 }) {
   const data = useExerciseHistory(exerciseId, months);
-  useTitle('Historia ćwiczenia');
+  useTitle(T.finished.exerciseHistory);
 
   if (data === undefined) return null;
   if (data === null) return <BackLink onClick={onBack} />;

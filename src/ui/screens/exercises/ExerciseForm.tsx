@@ -11,13 +11,9 @@ import {
 } from '../../../core';
 import { BackLink, CheckIcon, TextField } from '../../components';
 import { useTitle } from '../../title';
+import { T } from '../../texts';
 
-export const TYPE_LABEL: Record<ExerciseType, string> = {
-  weight: 'Ciężar i powtórzenia',
-  assisted: 'Wspomaganie i powtórzenia',
-  bodyweight: 'Powtórzenia',
-  time: 'Czas',
-};
+export const TYPE_LABEL: Record<ExerciseType, string> = T.exercise.types;
 /** In the order in which they are listed. */
 export const TYPES = Object.keys(TYPE_LABEL) as ExerciseType[];
 
@@ -57,11 +53,11 @@ export function ExerciseForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const usage = useExerciseUsage(undefined);
-  useTitle('Nowe ćwiczenie');
+  useTitle(T.exercise.create);
   useLayoutEffect(() => window.scrollTo(0, 0), []);
 
   const plans = usage?.plans ?? [];
-  const unit = type === 'time' ? 's' : 'powt.';
+  const unit = type === 'time' ? T.units.seconds : T.units.reps;
 
   function chooseType(next: ExerciseType) {
     setType(next);
@@ -90,7 +86,7 @@ export function ExerciseForm({
       setErrors(errs);
       if (id) return onDone(id);
     } catch (e) {
-      setFailure(errorText(e, 'Nie udało się zapisać'));
+      setFailure(errorText(e, T.common.notSaved));
     }
     setSaving(false);
   }
@@ -111,11 +107,11 @@ export function ExerciseForm({
   return (
     <div className="exercise-form">
       <BackLink onClick={onCancel} label={backLabel} />
-      {field('name', 'Nazwa', name, setName, { placeholder: 'po angielsku', autoCapitalize: 'sentences' })}
+      {field('name', T.common.name, name, setName, { placeholder: T.exercise.nameHint, autoCapitalize: 'sentences' })}
       {errorsOf('name')}
 
-      <h2 className="list-title">Typ</h2>
-      <ul className="list surface-list" role="radiogroup" aria-label="Typ">
+      <h2 className="list-title">{T.exercise.type}</h2>
+      <ul className="list surface-list" role="radiogroup" aria-label={T.exercise.type}>
         {TYPES.map((t) => (
           <li key={t} className="tap-row" role="none">
             <button role="radio" aria-checked={type === t} onClick={() => chooseType(t)}>
@@ -125,34 +121,34 @@ export function ExerciseForm({
           </li>
         ))}
       </ul>
-      <div className="kinds" role="radiogroup" aria-label="Strony">
+      <div className="kinds" role="radiogroup" aria-label={T.exercise.sides}>
         <Side chosen={!unilateral} onClick={() => setUnilateral(false)}>
-          Obustronne
+          {T.exercise.bothSides}
         </Side>
         <Side chosen={unilateral} onClick={() => setUnilateral(true)}>
-          Jednostronne
+          {T.exercise.oneSided}
         </Side>
       </div>
-      {unilateral && <p className="muted form-note">Każda seria to jedna strona.</p>}
+      {unilateral && <p className="muted form-note">{T.exercise.setIsOneSide}</p>}
 
-      <h2 className="list-title">Cele</h2>
+      <h2 className="list-title">{T.exercise.targets}</h2>
       <div className="two">
-        {field('lower', 'Dolny limit', lower, setLower, { unit, inputMode: 'numeric' })}
-        {field('upper', 'Górny limit', upper, setUpper, { unit, inputMode: 'numeric' })}
+        {field('lower', T.exercise.lower, lower, setLower, { unit, inputMode: 'numeric' })}
+        {field('upper', T.exercise.upper, upper, setUpper, { unit, inputMode: 'numeric' })}
       </div>
       <div className="two">
-        {field('increment', 'Skok', increment, setIncrement, { unit: 'kg', inputMode: 'decimal' })}
-        {field('startLoad', type === 'assisted' ? 'Na start' : 'Ciężar startowy', startLoad, setStartLoad, {
-          unit: 'kg',
+        {field('increment', T.exercise.increment, increment, setIncrement, { unit: T.units.kg, inputMode: 'decimal' })}
+        {field('startLoad', type === 'assisted' ? T.exercise.startAssistanceShort : T.exercise.startLoad, startLoad, setStartLoad, {
+          unit: T.units.kg,
           inputMode: 'decimal',
-          placeholder: 'opcjonalnie',
+          placeholder: T.common.optional,
         })}
       </div>
       {errorsOf('lower', 'upper', 'increment', 'startLoad')}
 
       {!forPlan && plans.length > 0 && (
         <>
-          <h2 className="list-title">Dodaj do planów</h2>
+          <h2 className="list-title">{T.exercise.addToPlans}</h2>
           <ul className="list surface-list">
             {plans.map((p) => {
               const on = planIds.includes(p.id);
@@ -179,7 +175,7 @@ export function ExerciseForm({
         </p>
       )}
       <button className="btn action" disabled={saving} onClick={() => void save()}>
-        Dodaj ćwiczenie
+        {T.exercise.add}
       </button>
     </div>
   );

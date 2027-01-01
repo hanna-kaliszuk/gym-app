@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type InputHTMLAttributes } from 'react';
 import { WEEKDAY_NAMES, type Weekday } from '../core';
 import { useKeyboardHeight } from './hooks';
+import { T } from './texts';
 
 /**
  * Local copy of a stored value that updates immediately on input and re-syncs when the stored
@@ -13,9 +14,9 @@ export function useOptimistic<T>(stored: T): [T, (v: T) => void] {
   return [v, setV];
 }
 
-export const WEEKDAY_SHORT = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'] as const;
+export const WEEKDAY_SHORT = T.dates.weekdaysShort;
 
-export function BackLink({ onClick, label = 'Wróć' }: { onClick: () => void; label?: string }) {
+export function BackLink({ onClick, label = T.common.back }: { onClick: () => void; label?: string }) {
   return (
     <button className="link back" onClick={onClick}>
       ‹ {label}
@@ -146,11 +147,11 @@ export function MiniStepper({
   };
   return (
     <div className="mini-stepper" role="group" aria-label={label}>
-      <button aria-label={`${label}: mniej`} disabled={shown <= min} onClick={() => set(Math.max(min, shown - step))}>
+      <button aria-label={T.workout.less(label)} disabled={shown <= min} onClick={() => set(Math.max(min, shown - step))}>
         −
       </button>
       <span>{format(shown)}</span>
-      <button aria-label={`${label}: więcej`} disabled={shown >= max} onClick={() => set(Math.min(max, shown + step))}>
+      <button aria-label={T.workout.moreOf(label)} disabled={shown >= max} onClick={() => set(Math.min(max, shown + step))}>
         +
       </button>
     </div>
@@ -160,7 +161,7 @@ export function MiniStepper({
 /** Multi-select of weekdays as 7 toggle chips. */
 export function WeekdayChips({ value, onChange }: { value: Weekday[]; onChange: (d: Weekday[]) => void }) {
   return (
-    <div className="chips" role="group" aria-label="Dni tygodnia">
+    <div className="chips" role="group" aria-label={T.dates.weekdays}>
       {WEEKDAY_SHORT.map((s, i) => {
         const d = i as Weekday;
         const on = value.includes(d);
@@ -180,7 +181,7 @@ export function WeekdayChips({ value, onChange }: { value: Weekday[]; onChange: 
   );
 }
 
-export const formatRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`);
+export const formatRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : T.units.inSeconds(s));
 
 /**
  * False for a moment after mounting. For a button that appears where another one was just
@@ -425,7 +426,7 @@ export function TickWindow({ title, onClose, children }: { title: string; onClos
   return (
     <Dialog label={title} className="window" onClose={onClose}>
       <div className="today-head wiped">
-        <button className="icon-btn" aria-label="Zamknij" onClick={onClose}>
+        <button className="icon-btn" aria-label={T.common.close} onClick={onClose}>
           <span>
             <CrossIcon />
           </span>

@@ -32,6 +32,7 @@ import { useKeyboardHeight, useNow, useWakeLock } from '../../hooks';
 import { LoadField, loadText } from './LoadField';
 import { MoreSheet } from './MoreSheet';
 import { SetWindow } from './SetWindow';
+import { T } from '../../texts';
 
 /**
  * The workout in progress. What happens now is at the top; the main button is always in the same
@@ -64,7 +65,7 @@ export function ActiveWorkout({
 
   if (!screen) return null;
   const { view: v, exercise: ex, aboutNext: onNext, shown, coming, upNext, isLast, blocked } = screen;
-  if (!ex || !shown) return <p className="error">Brak ćwiczenia w bazie.</p>;
+  if (!ex || !shown) return <p className="error">{T.workout.missingExercise}</p>;
   const id = session.id;
   const resting = v.phase === 'ready' || v.phase === 'rest';
   const warmup = v.phase === 'warmup';
@@ -103,12 +104,12 @@ export function ActiveWorkout({
   const counting = v.restLeftSec !== null && v.restLeftSec > 0;
   // `quiet` = not orange: while the rest is counting down, nothing should hurry.
   const mainButton: Record<MainAction, { label: string; run: () => unknown; quiet?: boolean }> = {
-    resume: { label: 'Wznów trening', run: () => resumeWorkout(id) },
-    endWarmup: { label: 'Koniec rozgrzewki', run: () => endWarmup(id) },
-    endSet: { label: 'Koniec serii', run: () => endSet(id) },
-    saveSet: { label: 'Zapisz serię', run: () => setLater(null) },
-    finish: { label: 'Zakończ trening', run: finish },
-    startSet: { label: 'Start serii', run: () => startSet(id), quiet: counting },
+    resume: { label: T.workout.resume, run: () => resumeWorkout(id) },
+    endWarmup: { label: T.workout.endWarmup, run: () => endWarmup(id) },
+    endSet: { label: T.workout.endSet, run: () => endSet(id) },
+    saveSet: { label: T.workout.saveSet, run: () => setLater(null) },
+    finish: { label: T.workout.finish, run: finish },
+    startSet: { label: T.workout.startSet, run: () => startSet(id), quiet: counting },
   };
   // Behind the window for saving a set the button is already the one that comes after it.
   const main = mainButton[(entryOpen && screen.actionAfterSave) || screen.mainAction];
@@ -120,19 +121,19 @@ export function ActiveWorkout({
           <span className="done-mark">
             <CheckIcon />
           </span>
-          <h2 aria-live="polite">Wszystko zrobione</h2>
+          <h2 aria-live="polite">{T.workout.allDone}</h2>
         </section>
       ) : (
         <section className="card timer-card">
           <h2 className="ex-name" aria-live="polite">
-            {warmup ? 'Rozgrzewka' : shown.exercise.name}
+            {warmup ? T.workout.warmup : shown.exercise.name}
           </h2>
           <Timer v={v} set={setTitle(shown.exercise, shown.setNumber, shown.plannedSets)} />
           {/* Only during a set: in a rest only the coming load is set. */}
           {v.phase === 'set' && (
             <p className="set-goal" aria-live="polite">
-              <span className="caps">Cel</span> <strong>{formatTarget(shown.exercise.type, shown.target)}</strong>
-              {shown.exercise.unilateral && <span className="caps"> na stronę</span>}
+              <span className="caps">{T.workout.target}</span> <strong>{formatTarget(shown.exercise.type, shown.target)}</strong>
+              {shown.exercise.unilateral && <span className="caps"> {T.workout.perSide}</span>}
             </p>
           )}
         </section>
@@ -141,7 +142,7 @@ export function ActiveWorkout({
       {resting && !v.paused && coming && (
         <section className="card next-set">
           <p className="caps">
-            <span>Następna seria</span> <span>{loadNote(coming.exercise)}</span>
+            <span>{T.workout.nextSet}</span> <span>{loadNote(coming.exercise)}</span>
           </p>
           <LoadField exercise={coming.exercise} value={comingText} onChange={changeLoad} />
         </section>
@@ -166,10 +167,10 @@ export function ActiveWorkout({
         <p className="next-line">
           {upNext ? (
             <>
-              <span className="caps">Następne</span> <strong>{upNext.name}</strong>
+              <span className="caps">{T.workout.next}</span> <strong>{upNext.name}</strong>
             </>
           ) : (
-            isLast && !shown.finished && <span className="caps">To ostatnie ćwiczenie</span>
+            isLast && !shown.finished && <span className="caps">{T.workout.lastExercise}</span>
           )}
         </p>
         <div className="main-row">
@@ -177,7 +178,7 @@ export function ActiveWorkout({
             {main.label}
           </MainButton>
           {!v.paused && (
-            <button className="btn raised pause-btn" aria-label="Pauza" onClick={() => pauseWorkout(id)}>
+            <button className="btn raised pause-btn" aria-label={T.workout.pause} onClick={() => pauseWorkout(id)}>
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <rect x="6" y="4" width="4.5" height="16" rx="1.2" />
                 <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />
@@ -189,11 +190,11 @@ export function ActiveWorkout({
           {/* Without a rest to lengthen "Więcej" takes the whole row. */}
           {v.restLeftSec !== null && !v.paused && (
             <button className="btn raised low" onClick={() => addRest(id)}>
-              +10 s
+              {T.workout.moreRest}
             </button>
           )}
           <button className="btn raised low" onClick={() => setMore(true)}>
-            Więcej
+            {T.workout.more}
           </button>
         </div>
       </section>
@@ -201,20 +202,20 @@ export function ActiveWorkout({
       {entryOpen && (
         <SetWindow
           key={setKey}
-          label="Zapisz serię"
+          label={T.workout.saveSet}
           note={setTitle(ex, v.setNumber, v.plannedSets)}
           exercise={ex}
           initial={screen.entryInitial}
           goal={entryTarget.value}
           measured={screen.measured}
           onLoadChange={(load) => setEntryLoad({ set: `${id}-${setKey}`, load })}
-          submitLabel="Zapisz serię"
+          submitLabel={T.workout.saveSet}
           onSubmit={async (r) => {
             await saveSet(id, r);
             setTyped(null);
             if (finishing) await finish();
           }}
-          cancelLabel="Później"
+          cancelLabel={T.workout.later}
           onCancel={() => {
             // Opened again, the window starts from the saved load.
             setEntryLoad(null);
@@ -227,17 +228,17 @@ export function ActiveWorkout({
       {edited && (
         <SetWindow
           key={edited.id}
-          label="Popraw serię"
-          note={`Popraw serię ${editedSets.indexOf(edited) + 1}${edited.side ? ` · ${edited.side}` : ''}`}
+          label={T.workout.correctSet}
+          note={T.workout.correctSetNumber(editedSets.indexOf(edited) + 1) + (edited.side ? ` · ${edited.side}` : '')}
           exercise={editedExercise}
           initial={{ load: edited.load, value: edited.value }}
           loadOpen
-          submitLabel="Zapisz"
+          submitLabel={T.common.save}
           onSubmit={async (r) => {
             await correctSet(edited.id, r);
             setEditing(null);
           }}
-          cancelLabel="Anuluj"
+          cancelLabel={T.common.cancel}
           onCancel={() => setEditing(null)}
         />
       )}
@@ -247,11 +248,11 @@ export function ActiveWorkout({
           unsaved={v.phase === 'set' || saving ? `${ex.name}, ${setTitle(ex, v.setNumber, v.plannedSets)}` : null}
           onClose={() => setMore(false)}
           exercises={screen.exercises}
-          goToBlocked={blocked.goTo && { paused: 'Najpierw wznów trening.', unsavedSet: 'Najpierw zakończ i zapisz bieżącą serię.' }[blocked.goTo]}
+          goToBlocked={blocked.goTo && { paused: T.workout.resumeFirst, unsavedSet: T.workout.saveSetFirst }[blocked.goTo]}
           onGoTo={(index) => goToExercise(id, index)}
-          skipLabel={`Pomiń ${shown.exercise.name}`}
+          skipLabel={T.workout.skip(shown.exercise.name)}
           onSkip={blocked.skip === null ? () => skipExercise(id) : undefined}
-          extraSetLabel={`Seria dodatkowa: ${ex.name}`}
+          extraSetLabel={T.workout.extraSetOf(ex.name)}
           onExtraSet={blocked.extraSet === null ? () => startSet(id, { extra: true }) : undefined}
           onCorrectLast={blocked.correctLast === null ? () => setEditing(v.setsDone[v.setsDone.length - 1]!.id) : undefined}
           onSaveAndFinish={saveAndFinish}
@@ -312,9 +313,9 @@ function SetTable({
         {name && <caption>{name}</caption>}
         <thead>
           <tr>
-            <th scope="col">Seria</th>
-            {last.length > 0 && <th scope="col">Ostatnio</th>}
-            <th scope="col">Dziś</th>
+            <th scope="col">{T.workout.set}</th>
+            {last.length > 0 && <th scope="col">{T.workout.lastTime}</th>}
+            <th scope="col">{T.workout.today}</th>
           </tr>
         </thead>
         <tbody>
@@ -325,12 +326,12 @@ function SetTable({
               <tr key={i} aria-current={i + 1 === current ? 'step' : undefined}>
                 <th scope="row">
                   {i + 1} {today?.side ?? sideOfSet(exercise, i)}
-                  {i >= planned ? <span className="muted small"> dod.</span> : null}
+                  {i >= planned ? <span className="muted small"> {T.workout.extraShort}</span> : null}
                 </th>
                 {last.length > 0 && <td className="muted">{before ? formatResult(exercise.type, before) : '–'}</td>}
                 <td>
                   {today ? (
-                    <button className="link" aria-label={`Popraw serię ${i + 1}: ${formatResult(exercise.type, today)}`} onClick={() => onEdit(today.id)}>
+                    <button className="link" aria-label={T.workout.correctSetResult(i + 1, formatResult(exercise.type, today))} onClick={() => onEdit(today.id)}>
                       {formatResult(exercise.type, today)}
                       <PencilIcon />
                     </button>
@@ -352,13 +353,13 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** "seria 2/3", "seria 2/3 · P", "seria dodatkowa". */
 function setTitle(exercise: Exercise, number: number, planned: number): string {
   const side = sideOfSet(exercise, number - 1);
-  return (number > planned ? 'seria dodatkowa' : `seria ${number}/${planned}`) + (side ? ` · ${side}` : '');
+  return (number > planned ? T.workout.extraSet : T.workout.setOf(number, planned)) + (side ? ` · ${side}` : '');
 }
 
 /** What the load of the coming set means, unless it is simply the weight. */
 function loadNote(exercise: Exercise): string {
-  const kind = exercise.type === 'assisted' ? 'wspomaganie' : setEntryRules(exercise).loadOptional ? 'obciążenie' : '';
-  return [kind, exercise.unilateral ? 'na stronę' : ''].filter(Boolean).join(' · ');
+  const kind = exercise.type === 'assisted' ? T.workout.assistanceInside : setEntryRules(exercise).loadOptional ? T.workout.loadInside : '';
+  return [kind, exercise.unilateral ? T.workout.perSide : ''].filter(Boolean).join(' · ');
 }
 
 /** While paused it is frozen at the moment of pausing: what it shows continues after "Wznów". */
@@ -366,7 +367,7 @@ function Timer({ v, set }: { v: WorkoutView; set: string }) {
   const shown = v.restLeftSec === null ? v.phaseElapsedSec : Math.abs(v.restLeftSec);
   const digits = (v.restLeftSec !== null && v.restLeftSec < 0 ? '+' : '') + formatDuration(shown);
   // In the warm-up the heading already says it.
-  const word = v.paused ? 'Pauza' : v.phase === 'warmup' || v.phase === 'set' ? '' : 'Przerwa';
+  const word = v.paused ? T.workout.pause : v.phase === 'warmup' || v.phase === 'set' ? '' : T.workout.rest;
   const title = v.phase === 'warmup' ? word : word ? `${word} · ${set}` : capital(set);
   return (
     <div className={`timer ${v.paused ? 'paused' : ''}`}>

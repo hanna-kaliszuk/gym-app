@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { matchesSearch, plural, type Exercise, type ExerciseType } from '../../../core';
+import { matchesSearch, type Exercise, type ExerciseType } from '../../../core';
 import { PlusIcon, SearchIcon } from '../../components';
 import { SwipeCards } from '../../SwipeCards';
 import { TypeFilter } from '../exercises/TypeFilter';
 import { StepPage } from './StepPage';
+import { T } from '../../texts';
 
 /** What was searched for and where the list was; kept by the page, to be the same after coming back. */
 export interface ListPlace {
@@ -12,8 +13,6 @@ export interface ListPlace {
   card: number;
 }
 export const LIST_START: ListPlace = { query: '', type: '', card: 0 };
-
-export const countExercises = (n: number): string => `${n} ${plural(n, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')}`;
 
 interface ListProps {
   /** Without the archived ones, by name. */
@@ -60,10 +59,10 @@ function List({ exercises, inPlan = [], chosen, onToggle, onNew, place, onPlace 
 
   if (exercises.length === 0) {
     return (
-      <Nothing title="Nie masz jeszcze ćwiczeń" text={'Dodaj pierwsze, a\u00a0od\u00a0razu trafi do tego planu.'}>
+      <Nothing title={T.plan.noExercisesYet} text={T.plan.addFirstExercise}>
         <button className="btn action with-icon" onClick={() => onNew('')}>
           <PlusIcon />
-          Nowe ćwiczenie
+          {T.exercise.create}
         </button>
       </Nothing>
     );
@@ -75,25 +74,25 @@ function List({ exercises, inPlan = [], chosen, onToggle, onNew, place, onPlace 
           <SearchIcon />
           <input
             type="search"
-            aria-label="Szukaj ćwiczenia"
-            placeholder="Szukaj"
+            aria-label={T.exercise.search}
+            placeholder={T.common.search}
             value={query}
             onChange={(e) => onPlace({ ...place, query: e.target.value, card: 0 })}
           />
         </label>
         <TypeFilter value={type} onChange={(next) => onPlace({ ...place, type: next, card: 0 })} />
-        <button className="round-add" aria-label="Nowe ćwiczenie" onClick={() => onNew(shown.length === 0 ? searched : '')}>
+        <button className="round-add" aria-label={T.exercise.create} onClick={() => onNew(shown.length === 0 ? searched : '')}>
           <PlusIcon />
         </button>
       </div>
       {shown.length === 0 ? (
         <Nothing
-          title={searched && !type ? `Nie ma „${searched}”` : 'Nie ma takich ćwiczeń'}
-          text={`${type ? 'Zmień typ ćwiczeń albo dodaj nowe.' : 'Możesz dodać to ćwiczenie teraz.'}${chosen.length > 0 ? ' Zaznaczone wcześniej zostaną.' : ''}`}
+          title={searched && !type ? T.plan.noSuch(searched) : T.plan.noSuchExercises}
+          text={[type ? T.plan.changeType : T.plan.addItNow, chosen.length > 0 && T.plan.chosenStay].filter(Boolean).join(' ')}
         >
           <button className="btn raised with-icon" onClick={() => onNew(searched)}>
             <PlusIcon />
-            Nowe ćwiczenie
+            {T.exercise.create}
           </button>
         </Nothing>
       ) : (
@@ -109,7 +108,7 @@ function List({ exercises, inPlan = [], chosen, onToggle, onNew, place, onPlace 
               return (
                 <li key={e.id}>
                   <button disabled>
-                    <span className="pick-name">{e.name}</span> <span className="activity-time">w planie</span>
+                    <span className="pick-name">{e.name}</span> <span className="activity-time">{T.plan.alreadyIn}</span>
                   </button>
                 </li>
               );
@@ -118,7 +117,7 @@ function List({ exercises, inPlan = [], chosen, onToggle, onNew, place, onPlace 
             const at = index < 0 ? 0 : inPlan.length + index + 1;
             return (
               <li key={e.id}>
-                <button aria-pressed={at > 0} aria-label={at > 0 ? `${e.name}, ${at}. w planie` : e.name} onClick={() => onToggle(e.id)}>
+                <button aria-pressed={at > 0} aria-label={at > 0 ? T.plan.placeInPlan(e.name, at) : e.name} onClick={() => onToggle(e.id)}>
                   <span className="pick-name">{e.name}</span>
                   <span className="pick-mark">{at > 0 && at}</span>
                 </button>

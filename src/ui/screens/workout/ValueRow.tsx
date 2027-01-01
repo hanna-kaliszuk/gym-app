@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { onEnter } from './LoadField';
+import { T } from '../../texts';
 
 /**
  * A row of numbers: one tap picks the result. The picked one is a text field, so tapping it again
@@ -54,7 +55,7 @@ export function ValueRow({
       <span className="entry-line">
         <span>
           {label}
-          {unilateral ? <span className="muted"> · na stronę</span> : null}
+          {unilateral ? <span className="muted"> · {T.workout.perSide}</span> : null}
         </span>
         {aside}
       </span>

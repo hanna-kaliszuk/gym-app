@@ -6,6 +6,7 @@ import { CropWindow } from './CropWindow';
 import { FramedPhoto } from './PhotoImage';
 import { POSES } from './photoTexts';
 import { usePicture } from './usePicture';
+import { T } from '../../texts';
 
 type Chosen = { picture: Picture; crop?: PhotoCrop };
 
@@ -34,17 +35,17 @@ export function AddPhotosWindow({ photos, onSaved, onClose }: { photos: Photo[];
       onSaved?.(poses);
       onClose();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
       setSaving(false);
     }
   };
 
-  const title = 'Dodaj zdjęcia';
+  const title = T.photo.add;
   return (
     <Dialog label={title} className="window photo" tapOutside={false} onClose={cancel}>
       <h2>{title}</h2>
       <TextField
-        label="Data"
+        label={T.common.date}
         type="date"
         max={dateKey(new Date())}
         value={date}
@@ -61,14 +62,14 @@ export function AddPhotosWindow({ photos, onSaved, onClose }: { photos: Photo[];
               <span aria-hidden="true">{label}</span>
               <button
                 className={photo ? 'filled' : undefined}
-                aria-label={photo ? `${label}: kadruj zdjęcie` : `${label}: dodaj zdjęcie`}
+                aria-label={photo ? T.photo.cropOf(label) : T.photo.addTo(label)}
                 disabled={busy}
                 onClick={() => (photo ? setCropping({ pose, ...photo }) : picture.choose((chosen) => setCropping({ pose, picture: chosen })))}
               >
                 {photo ? <FramedPhoto {...photo} /> : <CameraIcon />}
               </button>
               {photo && (
-                <button className="take-out" aria-label={`${label}: usuń z pola`} onClick={() => setChosen({ ...chosen, [pose]: undefined })}>
+                <button className="take-out" aria-label={T.photo.takeOut(label)} onClick={() => setChosen({ ...chosen, [pose]: undefined })}>
                   <span>
                     <CrossIcon />
                   </span>
@@ -85,15 +86,15 @@ export function AddPhotosWindow({ photos, onSaved, onClose }: { photos: Photo[];
         </p>
       ) : (
         <p className="muted hint" role="status">
-          {picture.loading ? 'Wczytywanie zdjęcia…' : 'Puste pola się nie zapiszą.'}
+          {picture.loading ? T.photo.loading : T.photo.emptyNotSaved}
         </p>
       )}
       <div className="row even">
         <button className="btn secondary cancel" onClick={cancel}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={busy || poses.length === 0} onClick={() => void save()}>
-          Zapisz
+          {T.common.save}
         </button>
       </div>
       {cropping && (
@@ -110,7 +111,7 @@ export function AddPhotosWindow({ photos, onSaved, onClose }: { photos: Photo[];
       )}
       {leaving && (
         <LeaveUnsaved onLeave={onClose} onClose={() => setLeaving(false)}>
-          Wybrane zdjęcia nie zostaną zapisane.
+          {T.photo.chosenLost}
         </LeaveUnsaved>
       )}
     </Dialog>

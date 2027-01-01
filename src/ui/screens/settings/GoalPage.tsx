@@ -7,10 +7,11 @@ import { RemoveFromDay } from '../RemoveFromDay';
 import { ChooseMetric } from './ChooseMetric';
 import { FinishGoal, GoalDateWindow, GoalValueWindow, withUnit } from './GoalWindows';
 import { SettingRow } from './SettingRow';
+import { T } from '../../texts';
 
 type Open = { kind: 'metric' } | { kind: 'start' | 'target'; proposed?: Measurement } | { kind: 'startDate' | 'endDate' } | { kind: 'change'; metricId: string } | { kind: 'finish' | 'delete' };
 
-const day = (date: string | null) => (date ? SHORT_DATE.format(dateOf(date)) : 'bez daty');
+const day = (date: string | null) => (date ? SHORT_DATE.format(dateOf(date)) : T.dates.none);
 
 /** Height of what is on the page besides the rows, with the gaps. */
 const CARD_EDGES = 12;
@@ -77,28 +78,28 @@ function GoalRows({ room }: { room: number }) {
 
   return (
     <>
-      <section className="setting-card goal-rows" aria-label="Twój cel" style={{ '--row-h': `${fit.row}px` } as CSSProperties}>
-        {!goal && <p className="muted">Zacznij od wybrania pomiaru.</p>}
-        {settings && settings.target === null && <p className="muted">Teraz wpisz cel.</p>}
-        <SettingRow name="Pomiar" value={goal?.metric.name ?? 'wybierz'} onClick={() => setOpen({ kind: 'metric' })} />
+      <section className="setting-card goal-rows" aria-label={T.goal.yours} style={{ '--row-h': `${fit.row}px` } as CSSProperties}>
+        {!goal && <p className="muted">{T.goal.startWithMetric}</p>}
+        {settings && settings.target === null && <p className="muted">{T.goal.nowTarget}</p>}
+        <SettingRow name={T.goal.metric} value={goal?.metric.name ?? T.goal.choose} onClick={() => setOpen({ kind: 'metric' })} />
         {goal && settings ? (
           <>
-            <SettingRow name="Start" value={start === null ? 'pierwszy pomiar' : withUnit(start, goal.metric)} quiet={start === null} onClick={() => setOpen({ kind: 'start' })} />
-            <SettingRow name="Cel" value={settings.target === null ? 'wpisz' : withUnit(settings.target, goal.metric)} onClick={() => setOpen({ kind: 'target' })} />
-            <SettingRow name="Data startu" value={day(settings.startDate)} quiet={!settings.startDate} onClick={() => setOpen({ kind: 'startDate' })} />
+            <SettingRow name={T.goal.start} value={start === null ? T.goal.firstMeasurement : withUnit(start, goal.metric)} quiet={start === null} onClick={() => setOpen({ kind: 'start' })} />
+            <SettingRow name={T.goal.title} value={settings.target === null ? T.goal.enter : withUnit(settings.target, goal.metric)} onClick={() => setOpen({ kind: 'target' })} />
+            <SettingRow name={T.goal.startDate} value={day(settings.startDate)} quiet={!settings.startDate} onClick={() => setOpen({ kind: 'startDate' })} />
             <SettingRow
-              name="Data celu"
-              value={`${goal.endDatePassed ? 'minęła ' : ''}${day(settings.endDate)}`}
+              name={T.goal.endDate}
+              value={goal.endDatePassed ? T.goal.passed(day(settings.endDate)) : day(settings.endDate)}
               quiet={!settings.endDate}
               onClick={() => setOpen({ kind: 'endDate' })}
             />
           </>
         ) : (
-          ['Start', 'Cel', 'Data startu', 'Data celu'].map((name) => <SettingRow key={name} name={name} value="–" />)
+          [T.goal.start, T.goal.title, T.goal.startDate, T.goal.endDate].map((name) => <SettingRow key={name} name={name} value="–" />)
         )}
         {period && !fit.periodCard && (
-          <SettingRow name="Wyświetlanie pomiarów" value={periods.find((p) => p.value === data.months)!.label}>
-            <select aria-label="Wyświetlanie pomiarów" value={data.months} onChange={(e) => savePeriod(Number(e.target.value) as typeof data.months)}>
+          <SettingRow name={T.goal.showing} value={periods.find((p) => p.value === data.months)!.label}>
+            <select aria-label={T.goal.showing} value={data.months} onChange={(e) => savePeriod(Number(e.target.value) as typeof data.months)}>
               {periods.map((p) => (
                 <option key={p.value} value={p.value}>
                   {p.label}
@@ -110,25 +111,25 @@ function GoalRows({ room }: { room: number }) {
       </section>
       {period && fit.periodCard && (
         <section className="setting-card">
-          <h2>Wyświetlanie pomiarów</h2>
-          <p className="muted">Wybierz, z&nbsp;jakiego okresu dane mają być brane pod uwagę przy rysowaniu wykresu.</p>
-          <Choice label="Wyświetlanie pomiarów" options={periods} value={data.months} onChange={savePeriod} />
+          <h2>{T.goal.showing}</h2>
+          <p className="muted">{T.goal.aboutShowing}</p>
+          <Choice label={T.goal.showing} options={periods} value={data.months} onChange={savePeriod} />
         </section>
       )}
       {failed && (
         <p className="error" role="alert">
-          Nie udało się zapisać. Spróbuj jeszcze raz.
+          {T.common.notSavedRetry}
         </p>
       )}
       {goal && (
         <div className="plan-end">
           <button className="btn flat" onClick={() => setOpen({ kind: 'delete' })}>
-            Usuń cel
+            {T.goal.remove}
           </button>
           {/* Without a target there is nothing to end. */}
           {goal.view && (
             <button className="btn raised" onClick={() => setOpen({ kind: 'finish' })}>
-              Zakończ cel
+              {T.goal.finish}
             </button>
           )}
         </div>
@@ -148,20 +149,20 @@ function GoalRows({ room }: { room: number }) {
       )}
       {goal?.view && open?.kind === 'finish' && <FinishGoal metric={goal.metric} view={goal.view} onFinish={() => run(finishGoal())} onClose={close} />}
       {goal && open?.kind === 'delete' && (
-        <RemoveFromDay title="Usunąć cel?" onRemove={() => run(deleteGoal())} onClose={close}>
-          <span className="main-text">{goal.view ? 'Cel i\u00a0jego wykres znikną.' : 'Cel zniknie.'} Pomiary zostaną.</span>
-          <strong>Tej operacji nie da się cofnąć!</strong>
+        <RemoveFromDay title={T.goal.askDelete} onRemove={() => run(deleteGoal())} onClose={close}>
+          <span className="main-text">{goal.view ? T.goal.goalAndChartGone : T.goal.goalGone}</span>
+          <strong>{T.common.noUndo}</strong>
         </RemoveFromDay>
       )}
       {goal && settings && open?.kind === 'change' && (
-        <RemoveFromDay title="Zmienić pomiar?" confirm="Zmień" onRemove={() => run(chooseGoalMetric(open.metricId))} onClose={close}>
+        <RemoveFromDay title={T.goal.askChangeMetric} confirm={T.common.change} onRemove={() => run(chooseGoalMetric(open.metricId))} onClose={close}>
           {goal.view ? (
             <>
-              <span className="main-text">Cel „{goal.metric.name}” zniknie razem z&nbsp;wykresem{(settings.startDate || settings.endDate) && <> i&nbsp;datami</>}. Pomiary zostaną.</span>
-              Chcesz zachować wykres? Najpierw zakończ ten cel.
+              <span className="main-text">{(settings.startDate || settings.endDate ? T.goal.namedChartAndDatesGone : T.goal.namedAndChartGone)(goal.metric.name)}</span>
+              {T.goal.keepChart}
             </>
           ) : (
-            <span className="main-text">Cel „{goal.metric.name}” zniknie. Pomiary zostaną.</span>
+            <span className="main-text">{T.goal.namedGone(goal.metric.name)}</span>
           )}
         </RemoveFromDay>
       )}

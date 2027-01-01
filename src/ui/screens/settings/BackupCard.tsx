@@ -1,15 +1,14 @@
 import { useRef, useState } from 'react';
-import { errorText, exportBackup, plural, readBackupFile, restoreFromBackup, useLastExport, useTrainingHome, type ParsedBackup } from '../../../core';
+import { errorText, exportBackup, readBackupFile, restoreFromBackup, useLastExport, useTrainingHome, type ParsedBackup } from '../../../core';
 import { ArrowsIcon, CheckIcon, Dialog, StatusCard, WarningIcon } from '../../components';
 import { applyTheme } from '../../theme';
+import { T } from '../../texts';
 
-const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
-const DATE_TIME = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const DATE = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'long', year: 'numeric' });
+const DATE_TIME = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-/** The hour, and a number with its noun, stay in one line. */
+/** The hour stays in one line. */
 const dateTime = (at: number) => DATE_TIME.format(at).replace(/ (\S+) (\S+)$/, ' $1\u00a0$2');
-const count = (n: number, one: string, few: string, many: string) => `${n}\u00a0${plural(n, one, few, many)}`;
-
 /** Spec §11: export everything to one file, restore from it (with confirmation). */
 export function BackupCard() {
   const lastExport = useLastExport();
@@ -26,10 +25,10 @@ export function BackupCard() {
     try {
       const { outcome } = await exportBackup();
       // Saved: the card with its new date and tick says so.
-      if (outcome === 'cancelled') setMsg({ error: false, text: 'Anulowano. Kopia nie została zapisana.' });
+      if (outcome === 'cancelled') setMsg({ error: false, text: T.backup.cancelled });
       else setJustSaved(true);
     } catch (e) {
-      setMsg({ error: true, text: errorText(e, 'Nie udało się utworzyć kopii') });
+      setMsg({ error: true, text: errorText(e, T.backup.notMade) });
     } finally {
       setBusy(null);
     }
@@ -42,7 +41,7 @@ export function BackupCard() {
     try {
       setPending(await readBackupFile(file));
     } catch (e) {
-      setMsg({ error: true, text: errorText(e, 'Nie udało się odczytać pliku.') });
+      setMsg({ error: true, text: errorText(e, T.common.fileNotRead) });
     } finally {
       setBusy(null);
     }
@@ -56,10 +55,10 @@ export function BackupCard() {
       applyTheme(theme);
       setJustSaved(false);
       setPending(null);
-      setMsg({ error: false, text: 'Przywrócono dane z kopii.' });
+      setMsg({ error: false, text: T.backup.restored });
     } catch (e) {
       setPending(null); // the message is on the page, under the window
-      setMsg({ error: true, text: `Nie udało się przywrócić: dane nie zostały zmienione. ${errorText(e, '')}` });
+      setMsg({ error: true, text: T.backup.notRestored(errorText(e, '')) });
     } finally {
       setBusy(null);
     }
@@ -75,10 +74,10 @@ export function BackupCard() {
         )}
       </div>
       <button className="btn action page-btn" disabled={busy !== null} onClick={exportNow}>
-        Eksportuj kopię
+        {T.backup.export}
       </button>
       <button className="btn raised page-btn" disabled={busy !== null} onClick={() => input.current?.click()}>
-        {busy === 'read' ? 'Czytanie pliku…' : 'Przywróć z kopii…'}
+        {busy === 'read' ? T.backup.reading : T.backup.restoreFrom}
       </button>
       <input
         ref={input}
@@ -93,46 +92,37 @@ export function BackupCard() {
       />
       <div role="status">{msg && <p className={msg.error ? 'page-message error' : 'page-message'}>{msg.text}</p>}</div>
       <p className="muted page-note">
-        Wszystkie dane i zdjęcia w jednym pliku .zip. Plik zostaje tam, gdzie go zapiszesz: aplikacja niczego nie wysyła.
-        Nie ma hasła, więc trzymaj go w bezpiecznym miejscu.
+        {T.backup.about}
       </p>
 
       {pending && c && (
         <Dialog
-          label="Potwierdź przywrócenie"
+          label={T.backup.confirm}
           className="window"
           role="alertdialog"
           // Not in the middle of replacing the data.
           onClose={() => busy === null && setPending(null)}
         >
-          <h2>Przywrócić dane z kopii?</h2>
+          <h2>{T.backup.ask}</h2>
           <div className="surface-card">
             <p>
               <strong>{dateTime(pending.exportedAt)}</strong>
             </p>
             <p className="small muted">
-              {[
-                count(c.sessions, 'trening', 'treningi', 'treningów'),
-                count(c.sets, 'seria', 'serie', 'serii'),
-                count(c.plans, 'plan', 'plany', 'planów'),
-                count(c.exercises, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń'),
-                count(c.measurements, 'pomiar', 'pomiary', 'pomiarów'),
-                count(c.photos, 'zdjęcie', 'zdjęcia', 'zdjęć'),
-              ].join(', ')}
+              {T.backup.contents(c)}
             </p>
           </div>
           <p className="small">
-            <strong>Wszystkie obecne dane w aplikacji zostaną zastąpione danymi z kopii.</strong> Jeśli masz tu coś nowszego,
-            najpierw wyeksportuj kopię.
+            <strong>{T.backup.willReplace}</strong> {T.backup.exportFirst}
             <br />
-            <strong>Tej operacji nie da się cofnąć!</strong>
+            <strong>{T.common.noUndo}</strong>
           </p>
           <div className="row stack">
             <button className="btn" disabled={busy !== null} onClick={() => setPending(null)}>
-              Anuluj
+              {T.common.cancel}
             </button>
             <button className="btn secondary neutral" disabled={busy !== null} onClick={restore}>
-              {busy === 'restore' ? 'Przywracanie…' : 'Zastąp moje dane'}
+              {busy === 'restore' ? T.backup.restoring : T.backup.replace}
             </button>
           </div>
         </Dialog>
@@ -151,31 +141,31 @@ function Status({ busy, lastExport, old, justSaved }: { busy: boolean; lastExpor
   if (busy)
     return (
       <StatusCard
-        title="Tworzenie kopii…"
+        title={T.backup.making}
         mark={
           <span className="status-mark turning">
             <ArrowsIcon />
           </span>
         }
       >
-        To chwilę potrwa.
+        {T.backup.takesAWhile}
       </StatusCard>
     );
   if (lastExport === null)
     return (
-      <StatusCard title="Nie masz jeszcze kopii" mark={warning}>
-        Zapisz ją, żeby nie stracić danych.
+      <StatusCard title={T.backup.none} mark={warning}>
+        {T.backup.saveIt}
       </StatusCard>
     );
   if (old)
     return (
-      <StatusCard title={'Kopia starsza niż 30\u00a0dni'} mark={warning}>
-        Ostatnia kopia: <span className="version">{DATE.format(lastExport)}</span>
+      <StatusCard title={T.backup.old} mark={warning}>
+        {T.backup.lastOn(<span className="version">{DATE.format(lastExport)}</span>)}
       </StatusCard>
     );
   return (
     <StatusCard
-      title="Ostatnia kopia"
+      title={T.backup.last}
       mark={
         <span className={justSaved ? 'start-tick fresh' : 'start-tick'}>
           <CheckIcon />

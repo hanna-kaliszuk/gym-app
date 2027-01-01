@@ -13,10 +13,11 @@ import { applyTheme, useTheme } from './theme';
 import { ShellProvider, useShellState } from './shell';
 import { TitleContext, type PageTitle } from './title';
 import { UpdateWindow } from './UpdateWindow';
+import { T } from './texts';
 
 type Tab = 'today' | 'plans' | 'progress' | 'settings';
 
-const TITLES: Record<Tab, string> = { today: 'Dziś', plans: 'Plany', progress: 'Postępy', settings: 'Ustawienia' };
+const TITLES: Record<Tab, string> = { today: T.nav.today, plans: T.nav.plans, progress: T.nav.progress, settings: T.nav.settings };
 
 export function App() {
   // An unfinished workout is resumed by itself (e.g. after closing the app); without one,
@@ -56,8 +57,8 @@ export function App() {
   }, [updateReady, onUpdatesPage]);
   const updateMark = updateReady && updateLater;
 
-  const due = [reminders?.measurements.due && 'pomiary', reminders?.photos.due && 'zdjęcia'].filter(Boolean);
-  const dueMark = due.length > 0 && `pora na ${due.join(' i ')}`;
+  const due = { measurements: !!reminders?.measurements.due, photos: !!reminders?.photos.due };
+  const dueMark = (due.measurements || due.photos) && T.nav.due(due.measurements, due.photos);
 
   function open(next: Tab | 'workout') {
     setPlace(next);
@@ -100,12 +101,12 @@ export function App() {
           <header className="topbar">
             <div className="title-line">
               {inWorkout || pageTitle ? (
-                <h1>{inWorkout ? 'Trening' : pageTitle?.title}</h1>
+                <h1>{inWorkout ? T.nav.workout : pageTitle?.title}</h1>
               ) : (
                 <OneLineTitle>{tab === 'settings' ? settingsTitle(settings) : TITLES[tab]}</OneLineTitle>
               )}
               {!inWorkout && pageTitle?.onRename && (
-                <button className="icon-btn" aria-label="Zmień nazwę" onClick={pageTitle.onRename}>
+                <button className="icon-btn" aria-label={T.nav.rename} onClick={pageTitle.onRename}>
                   <PencilIcon />
                 </button>
               )}
@@ -113,14 +114,14 @@ export function App() {
             <div className="top-actions">
               {whole ? (
                 whole.onClose && (
-                  <button className="icon-btn close-page" aria-label="Zamknij" onClick={whole.onClose}>
+                  <button className="icon-btn close-page" aria-label={T.common.close} onClick={whole.onClose}>
                     <CrossIcon />
                   </button>
                 )
               ) : (
                 <button
                   className="icon-btn"
-                  aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
+                  aria-label={theme === 'dark' ? T.nav.lightTheme : T.nav.darkTheme}
                   onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
                 >
                   {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
@@ -173,12 +174,12 @@ export function App() {
         </main>
         {/* Not in a workout nor on its summary: only their own buttons there. */}
         {!inWorkout && !whole && (
-          <nav className="tabbar" aria-label="Zakładki">
+          <nav className="tabbar" aria-label={T.nav.tabs}>
             {tabButton('plans', <ListIcon />)}
             {tabButton('progress', <ChartIcon />, dueMark)}
             <button
               className="start-round"
-              aria-label={active ? 'Wróć do treningu' : 'Wybierz trening'}
+              aria-label={active ? T.nav.backToWorkout : T.nav.chooseWorkout}
               onClick={() =>
                 shell.leave(() => {
                   if (active) return open('workout');
@@ -191,7 +192,7 @@ export function App() {
               <PlayIcon />
             </button>
             {tabButton('today', <HomeIcon />)}
-            {tabButton('settings', <SlidersIcon />, updateMark && 'dostępna nowa wersja')}
+            {tabButton('settings', <SlidersIcon />, updateMark && T.nav.newVersion)}
           </nav>
         )}
         {starting && home && (
@@ -207,7 +208,7 @@ export function App() {
 
 /** Only says that „Wyzeruj dane” is done. */
 function WipedWindow({ onClose }: { onClose: () => void }) {
-  return <TickWindow title="Dane zostały usunięte pomyślnie" onClose={onClose} />;
+  return <TickWindow title={T.nav.dataDeleted} onClose={onClose} />;
 }
 
 /* The icon shows the theme a tap switches to. */

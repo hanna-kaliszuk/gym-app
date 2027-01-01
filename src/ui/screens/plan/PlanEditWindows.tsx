@@ -1,19 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { checkPlanName, formatNumber, REST_LIMITS, SETS_LIMITS, useNextTarget, type Exercise, type Plan, type PlanItem } from '../../../core';
 import { Dialog, formatRest, MiniStepper, TextField, TrashIcon } from '../../components';
-import { formatSetTargets, formatTarget, planTitle } from '../../format';
-
-const NB = '\u00a0';
+import { formatSetTargets, formatTarget } from '../../format';
+import { T } from '../../texts';
 
 /** "8–12", "30–45 s" */
-export const limits = ({ exercise: e }: { exercise: Exercise }): string => `${e.lower}–${e.upper}${e.type === 'time' ? `${NB}s` : ''}`;
+export const limits = ({ exercise: e }: { exercise: Exercise }): string => (e.type === 'time' ? T.plan.limitsSeconds(e.lower, e.upper) : `${e.lower}–${e.upper}`);
 
 /** "8–12 powt. · skok 2,5 kg"; a line never breaks inside a part. */
 export const limitsAndStep = (e: Exercise): string =>
-  `${limits({ exercise: e })}${e.type === 'time' ? '' : `${NB}powt.`} · skok${NB}${formatNumber(e.increment)}${NB}kg`;
-
-/** "plan Góra", in the middle of a sentence. */
-const thePlan = (plan: Plan): string => planTitle(plan.name).replace(/^plan/i, 'plan');
+  T.plan.withStep(e.type === 'time' ? limits({ exercise: e }) : T.plan.limitsReps(limits({ exercise: e })), formatNumber(e.increment));
 
 /** `name` as it is now, maybe not saved yet; „OK” keeps the new one on the page of the plan. */
 export function RenamePlan({ planId, name: before, onSave, onClose }: { planId: string; name: string; onSave: (name: string) => void; onClose: () => void }) {
@@ -30,9 +26,9 @@ export function RenamePlan({ planId, name: before, onSave, onClose }: { planId: 
 
   return (
     // A tap outside does not close it: nothing typed is lost.
-    <Dialog label="Nazwa planu" className="window" tapOutside={false} onClose={onClose}>
-      <h2>Nazwa planu</h2>
-      <TextField label="Nazwa" value={name} invalid={error !== null} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+    <Dialog label={T.plan.fullName} className="window" tapOutside={false} onClose={onClose}>
+      <h2>{T.plan.fullName}</h2>
+      <TextField label={T.common.name} value={name} invalid={error !== null} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
       {error && (
         <p className="error small" role="alert">
           {error}
@@ -40,10 +36,10 @@ export function RenamePlan({ planId, name: before, onSave, onClose }: { planId: 
       )}
       <div className="row">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={!ready} onClick={() => void save()}>
-          OK
+          {T.common.ok}
         </button>
       </div>
     </Dialog>
@@ -80,17 +76,17 @@ export function PlanItemWindow({
       <h2>{exercise.name}</h2>
       <div className="set-rows">
         <div>
-          <span>Serie</span>
-          <MiniStepper label="Serie" value={sets} {...SETS_LIMITS} onChange={setSets} />
+          <span>{T.plan.sets}</span>
+          <MiniStepper label={T.plan.sets} value={sets} {...SETS_LIMITS} onChange={setSets} />
         </div>
         <div>
-          <span>Przerwa</span>
-          <MiniStepper label="Przerwa" value={restSec} {...REST_LIMITS} format={formatRest} onChange={setRestSec} />
+          <span>{T.plan.rest}</span>
+          <MiniStepper label={T.plan.rest} value={restSec} {...REST_LIMITS} format={formatRest} onChange={setRestSec} />
         </div>
         {onOpenExercise && (
           <button onClick={() => onOpenExercise({ sets, restSec })}>
             <span className="activity-name">
-              Limity
+              {T.plan.limits}
               <span className="muted small">{limitsAndStep(exercise)}</span>
             </span>
             <span className="chevron" aria-hidden="true">
@@ -102,16 +98,16 @@ export function PlanItemWindow({
       {onOpenExercise && <NextTarget exercise={exercise} sets={sets} />}
       <div className="row">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" onClick={() => onSave({ sets, restSec })}>
-          OK
+          {T.common.ok}
         </button>
       </div>
       {onRemove && (
         <button className="btn flat with-icon" onClick={onRemove}>
           <TrashIcon />
-          Usuń z planu
+          {T.plan.takeOut}
         </button>
       )}
     </Dialog>
@@ -122,10 +118,9 @@ function NextTarget({ exercise, sets }: { exercise: Exercise; sets: number }) {
   const target = useNextTarget(exercise, sets);
   return (
     <p className="muted small hint">
-      Następny cel:{' '}
-      {target && (target.load === null ? formatTarget(exercise.type, target) : formatSetTargets(exercise.type, target.load, target.setValues))}.
+      {T.plan.nextTarget(target && (target.load === null ? formatTarget(exercise.type, target) : formatSetTargets(exercise.type, target.load, target.setValues)))}
       <br />
-      Limity są wspólne dla wszystkich planów.
+      {T.plan.limitsShared}
     </p>
   );
 }
@@ -138,10 +133,10 @@ function DeleteQuestion({ title, onDelete, onClose, children }: { title: string;
       <p className="muted">{children}</p>
       <div className="row even">
         <button className="btn" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn secondary neutral" onClick={onDelete}>
-          Usuń
+          {T.common.remove}
         </button>
       </div>
     </Dialog>
@@ -150,29 +145,29 @@ function DeleteQuestion({ title, onDelete, onClose, children }: { title: string;
 
 export function DeletePlan({ plan, onDelete, onClose }: { plan: Plan; onDelete: () => void; onClose: () => void }) {
   return (
-    <DeleteQuestion title={`Usunąć ${thePlan(plan)}?`} onDelete={onDelete} onClose={onClose}>
-      Spowoduje to jego usunięcie na zawsze. Ćwiczenia i{NB}historia treningów nie zmienią{NB}się.
+    <DeleteQuestion title={T.plan.askDelete(T.plan.namedInside(plan.name))} onDelete={onDelete} onClose={onClose}>
+      {T.plan.deleted}
       <br />
-      <strong>Tej operacji nie da się cofnąć!</strong>
+      <strong>{T.common.noUndo}</strong>
     </DeleteQuestion>
   );
 }
 
 /** „Archiwizuj” is the main button, unlike before deleting: it can be undone. */
 export function ArchivePlan({ plan, onArchive, onClose }: { plan: Plan; onArchive: () => void; onClose: () => void }) {
-  const title = `Zarchiwizować ${thePlan(plan)}?`;
+  const title = T.plan.askArchive(T.plan.namedInside(plan.name));
   return (
     <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
       <h2>{title}</h2>
       <p className="muted">
-        Zniknie ze swoich dni i{NB}z{NB}listy planów. Historia treningów zostaje, a{NB}plan przywrócisz z{NB}Archiwum.
+        {T.plan.archived}
       </p>
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" onClick={onArchive}>
-          Archiwizuj
+          {T.common.archive}
         </button>
       </div>
     </Dialog>

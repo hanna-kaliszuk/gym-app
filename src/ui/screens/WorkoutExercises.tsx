@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { changeSets, formatDuration, plural, setChanges, type TypedSet, type WorkoutSummaryView } from '../../core';
+import { changeSets, formatDuration, setChanges, type TypedSet, type WorkoutSummaryView } from '../../core';
 import { ChevronIcon, CrossIcon, Dialog, PlusIcon, QuestionIcon } from '../components';
 import { formatResult, formatSets } from '../format';
 import { RoundButton } from './DayHistory';
 import { SetsForm, SkipExercise } from './progress/SetsForm';
 import { RemoveFromDay } from './RemoveFromDay';
+import { T } from '../texts';
 
 /* The exercises of a finished workout: the same on its summary and in „Historia treningu”. */
 
@@ -16,10 +17,10 @@ export function ExerciseRow({ done: { exercise, skipped, sets }, records = true,
   if (sets.length === 0)
     return (
       <li className="left-out">
-        <button aria-label={`${exercise.name}, ${skipped ? 'pominięte' : 'bez serii'}: dodaj serie`} onClick={onOpen}>
+        <button aria-label={T.finished.addSetsTo(exercise.name, skipped ? T.finished.skipped : T.finished.noSets)} onClick={onOpen}>
           <span className="what">
             <b>{exercise.name}</b>
-            <span>{skipped ? 'pominięte' : 'bez serii'}</span>
+            <span>{skipped ? T.finished.skipped : T.finished.noSets}</span>
           </span>
           <PlusIcon />
         </button>
@@ -31,7 +32,7 @@ export function ExerciseRow({ done: { exercise, skipped, sets }, records = true,
         <span className="what">
           <span className="name">
             <b>{exercise.name}</b>
-            {records && sets.some((s) => s.isRecord) && <span className="record">rekord</span>}
+            {records && sets.some((s) => s.isRecord) && <span className="record">{T.results.record}</span>}
           </span>
           <span>{formatSets(exercise.type, sets.map((s) => s.set))}</span>
         </span>
@@ -81,17 +82,17 @@ export function SetsWindow({
       <div className="workouts-title">
         <div>
           <h2>{exercise.name}</h2>
-          {editing ? <span>{none ? 'Dodaj serie' : 'Popraw serie'}</span> : timesKnown && durationSec !== null && <span>czas {formatDuration(durationSec)}</span>}
+          {editing ? <span>{none ? T.finished.addSets : T.finished.correctSets}</span> : timesKnown && durationSec !== null && <span>{T.finished.timeOf(formatDuration(durationSec))}</span>}
         </div>
         {editing && !none && <SkipExercise addedLater={addedLater} onClick={() => setSkipping(true)} />}
         {!editing && (
           <div className="round-buttons">
             {onDetails && (
-              <RoundButton label="Szczegóły ćwiczenia" onClick={onDetails}>
+              <RoundButton label={T.finished.exerciseDetails} onClick={onDetails}>
                 <QuestionIcon />
               </RoundButton>
             )}
-            <RoundButton label="Zamknij" onClick={onClose}>
+            <RoundButton label={T.common.close} onClick={onClose}>
               <CrossIcon />
             </RoundButton>
           </div>
@@ -112,9 +113,9 @@ export function SetsWindow({
           <ul className="workout-rows sets">
             {sets.map(({ set, isRecord, durationSec: length, extra }, i) => {
               const facts = [
-                ...(timesKnown && set.restBeforeSec !== null ? [`przerwa ${formatDuration(set.restBeforeSec)}`] : []),
-                ...(timesKnown && length !== null ? [`seria ${formatDuration(length)}`] : []),
-                ...(extra ? ['dodatkowa'] : []),
+                ...(timesKnown && set.restBeforeSec !== null ? [T.finished.restOf(formatDuration(set.restBeforeSec))] : []),
+                ...(timesKnown && length !== null ? [T.finished.setOf(formatDuration(length))] : []),
+                ...(extra ? [T.finished.extra] : []),
               ];
               return (
                 <li key={set.id}>
@@ -125,7 +126,7 @@ export function SetsWindow({
                   <span className="what">
                     <span className="name">
                       <b>{formatResult(exercise.type, set)}</b>
-                      {isRecord && <span className="record">rekord</span>}
+                      {isRecord && <span className="record">{T.results.record}</span>}
                     </span>
                     {facts.length > 0 && <span>{facts.join(' · ')}</span>}
                   </span>
@@ -134,20 +135,20 @@ export function SetsWindow({
             })}
           </ul>
           <button className="btn secondary edit-sets" onClick={() => setChanging(true)}>
-            Edytuj
+            {T.common.edit}
           </button>
         </>
       )}
       {failed && (
         <p className="error small" role="alert">
-          Nie udało się zapisać. Spróbuj jeszcze raz.
+          {T.common.notSavedRetry}
         </p>
       )}
       {skipping && (
-        <RemoveFromDay title={addedLater ? 'Usunąć ćwiczenie z\u00a0treningu?' : 'Pominąć ćwiczenie?'} confirm={addedLater ? 'Usuń' : 'Pomiń'} onRemove={skip} onClose={() => setSkipping(false)}>
-          {`Z\u00a0tego treningu ${plural(sets.length, 'zniknie', 'znikną', 'zniknie')} ${sets.length}\u00a0${plural(sets.length, 'seria', 'serie', 'serii')}.`}
+        <RemoveFromDay title={addedLater ? T.finished.askRemoveExercise : T.finished.askSkipExercise} confirm={addedLater ? T.common.remove : T.finished.skip} onRemove={skip} onClose={() => setSkipping(false)}>
+          {T.finished.setsGone(sets.length)}
           <br />
-          <strong>Tej operacji nie da się cofnąć!</strong>
+          <strong>{T.common.noUndo}</strong>
         </RemoveFromDay>
       )}
     </Dialog>

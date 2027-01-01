@@ -3,6 +3,7 @@ import { calendarMonth } from '../../../core';
 import { Dialog } from '../../components';
 import { dateOf, LONG_DATE } from '../../format';
 import { MonthHead, Weekdays } from './CalendarWindow';
+import { T } from '../../texts';
 
 const monthsAgo = (date: Date, now: Date) => (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth();
 
@@ -33,7 +34,7 @@ export function DayCalendar({
   const month = calendarMonth(new Map(), back, new Date());
   const marked = new Set(days);
   return (
-    <Dialog label="Wybierz dzień" className="window calendar" onClose={onClose}>
+    <Dialog label={T.progress.chooseDay} className="window calendar" onClose={onClose}>
       <MonthHead start={month.start} back={back} onBack={setBack} onClose={onClose} />
       <div className="month-days">
         <Weekdays />
@@ -58,7 +59,7 @@ export function DayCalendar({
           <i className="marked" /> {legend}
         </span>
         <span>
-          <i className="today" /> dziś
+          <i className="today" /> {T.progress.today}
         </span>
       </p>
     </Dialog>

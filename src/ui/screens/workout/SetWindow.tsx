@@ -4,6 +4,7 @@ import { checkSetEntry, parseNumber, setEntryRules, valueChoices, type Exercise,
 import { Dialog, PencilIcon, useSettled } from '../../components';
 import { LoadField, loadLabel, loadText } from './LoadField';
 import { ValueRow } from './ValueRow';
+import { T } from '../../texts';
 
 /**
  * One set in a window at the bottom of a workout: saving the one just done, or correcting a saved
@@ -70,8 +71,7 @@ export function SetWindow({
 
   const name = loadLabel(exercise);
   const noLoad = rules.loadOptional && !parseNumber(load);
-  const unit = rules.valueKind === 'seconds' ? ' s' : '';
-  const goalNote = goal !== undefined && <span className="caps">{`Cel ${goal}${unit}`}</span>;
+const goalNote = goal !== undefined && <span className="caps">{T.workout.targetOf(rules.valueKind === 'seconds' ? T.units.inSeconds(goal) : `${goal}`)}</span>;
   // In the line of the field's name, so that nothing moves.
   const problem = (field: 'load' | 'value') =>
     error?.field === field && (
@@ -92,7 +92,7 @@ export function SetWindow({
               <>
                 <div className="entry-line">
                   <span>{name}</span>
-                  {problem('load') || (exercise.unilateral && <span className="caps">na stronę</span>)}
+                  {problem('load') || (exercise.unilateral && <span className="caps">{T.workout.perSide}</span>)}
                 </div>
                 <LoadField
                   exercise={exercise}
@@ -110,9 +110,9 @@ export function SetWindow({
             ) : (
               <div className="entry-line load-line">
                 <span>
-                  {name} <strong>{noLoad ? 'brak' : `${load} kg`}</strong>
+                  {name} <strong>{noLoad ? T.workout.noLoad : T.units.inKg(load)}</strong>
                 </span>
-                <button type="button" className="link" aria-label={`${noLoad ? 'Dodaj' : 'Zmień'} ${name.toLowerCase()}`} onClick={() => setOpen(true)}>
+                <button type="button" className="link" aria-label={(noLoad ? T.workout.addLoad : T.workout.changeLoad)(name.toLowerCase())} onClick={() => setOpen(true)}>
                   <PencilIcon />
                 </button>
               </div>
@@ -122,13 +122,13 @@ export function SetWindow({
             {measured ? (
               <div className="entry-line">
                 <span>
-                  Czas serii <strong>{initial.value} s</strong>
+                  {T.workout.setTime} <strong>{T.units.inSeconds(initial.value)}</strong>
                 </span>
                 {goalNote}
               </div>
             ) : (
               <ValueRow
-                label={rules.valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
+                label={rules.valueKind === 'seconds' ? T.workout.seconds : T.workout.reps}
                 aside={problem('value') || goalNote}
                 numbers={numbers}
                 start={suggested}

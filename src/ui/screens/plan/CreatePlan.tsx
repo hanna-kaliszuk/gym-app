@@ -15,12 +15,13 @@ import {
 } from '../../../core';
 import { useShell, useUnsaved, useWholeScreen } from '../../shell';
 import { ExerciseForm } from '../exercises/ExerciseForm';
-import { ChooseExercises, countExercises, LIST_START } from './ChooseExercises';
+import { ChooseExercises, LIST_START } from './ChooseExercises';
 import { OrderList } from './OrderList';
 import { Arrow, ItemName, OrderButton, planRows } from './PlanItems';
 import { PlanItemWindow } from './PlanEditWindows';
 import { NewPlan } from './PlanWindows';
 import { StepPage } from './StepPage';
+import { T } from '../../texts';
 
 /** `day` = the day it was opened from. */
 export interface NewPlanStart {
@@ -63,7 +64,7 @@ function Steps({ start, onCover, onClose }: { start: NewPlanStart; onCover: (cov
   const name = draft.name.trim();
   const touched = name !== '' || draft.items.length > 0 || draft.weekdays.join() !== empty.weekdays.join();
   useUnsaved(
-    !touched ? null : draft.items.length > 0 ? `Plan „${name}” i\u00a0wybrane ćwiczenia przepadną.` : 'To, co wpisujesz, przepadnie.',
+    !touched ? null : draft.items.length > 0 ? T.plan.createLost(name) : T.plan.typedLost,
   );
   // Each render of the page around gives another onClose, but it does the same.
   const [close] = useState(() => () => shell.leave(onClose));
@@ -85,7 +86,7 @@ function Steps({ start, onCover, onClose }: { start: NewPlanStart; onCover: (cov
       <ExerciseForm
         name={step.newExercise}
         forPlan
-        backLabel="Ćwiczenia"
+        backLabel={T.exercise.title}
         onDone={(id) => {
           setItems((items) => withExercise(items, id));
           setPlace(LIST_START); // the new one is not hidden by the search
@@ -98,8 +99,8 @@ function Steps({ start, onCover, onClose }: { start: NewPlanStart; onCover: (cov
   if (step === 'exercises') {
     return (
       <ChooseExercises
-        title="Ćwiczenia"
-        back="Nazwa i dni"
+        title={T.exercise.title}
+        back={T.plan.nameAndDays}
         onBack={() => go('name')}
         exercises={library}
         chosen={items.map((i) => i.exerciseId)}
@@ -107,7 +108,7 @@ function Steps({ start, onCover, onClose }: { start: NewPlanStart; onCover: (cov
         onNew={(newExercise) => go({ newExercise })}
         place={place}
         onPlace={setPlace}
-        confirm={items.length > 0 ? `Dalej: ${countExercises(items.length)}` : 'Dalej'}
+        confirm={items.length > 0 ? T.plan.nextCount(items.length) : T.common.next}
         onConfirm={() => go('sets')}
       />
     );
@@ -142,18 +143,18 @@ function Sets({
     setError(null);
     try {
       await createPlan(draft);
-      shell.say('Plan zapisany');
+      shell.say(T.plan.saved);
       onSaved();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać. Spróbuj jeszcze raz.'));
+      setError(errorText(e, T.common.notSavedRetry));
       setSaving(false);
     }
   }
 
   return (
     <StepPage
-      title="Serie i przerwy"
-      back="Ćwiczenia"
+      title={T.plan.setsAndRest}
+      back={T.exercise.title}
       onBack={onBack}
       action={rows.length > 1 && <OrderButton ordering={ordering} onChange={setOrdering} />}
     >
@@ -186,7 +187,7 @@ function Sets({
           </p>
         )}
         <button className="btn action" disabled={saving || rows.length === 0} onClick={() => void save()}>
-          Zapisz plan
+          {T.plan.save}
         </button>
       </div>
       {open && (

@@ -1,4 +1,5 @@
-import { plural, useGoalProgress, type WeekOfYear } from '../../../core';
+import { useGoalProgress, type WeekOfYear } from '../../../core';
+import { T } from '../../texts';
 
 /** The weekly goal and the streak, next to each other. Nothing without training days: there is no goal then. */
 export function GoalTiles() {
@@ -7,11 +8,11 @@ export function GoalTiles() {
   const { done, goal, streak, year } = data;
   return (
     <div className="goal-tiles">
-      <section className="progress-card" aria-label="Cel tygodniowy">
-        <h2>Cel tygodniowy</h2>
+      <section className="progress-card" aria-label={T.progress.weeklyGoal}>
+        <h2>{T.progress.weeklyGoal}</h2>
         <div className="goal-now">
           <p>
-            <b>{done}</b> z {goal}
+            {T.common.ofAll(<b>{done}</b>, goal)}
           </p>
           <div className="goal-parts" aria-hidden="true">
             {Array.from({ length: goal }, (_, i) => (
@@ -20,8 +21,8 @@ export function GoalTiles() {
           </div>
         </div>
       </section>
-      <section className="progress-card streak" aria-label="Streak">
-        <h2>Streak</h2>
+      <section className="progress-card streak" aria-label={T.progress.streak}>
+        <h2>{T.progress.streak}</h2>
         <StreakRing weeks={streak} year={year} />
       </section>
     </div>
@@ -35,9 +36,8 @@ const point = (angle: number, r: number) =>
 /** The weeks in a row, inside a ring with a mark for each week of the year: orange when its goal was met. */
 function StreakRing({ weeks, year }: { weeks: number; year: WeekOfYear[] }) {
   const met = year.filter((w) => w.met).length;
-  const inRow = `${weeks} ${plural(weeks, 'tydzień', 'tygodnie', 'tygodni')} z rzędu`;
-  return (
-    <div className="streak-ring" role="img" aria-label={`Cel osiągnięty ${inRow}, w tym roku w ${met} ${met === 1 ? 'tygodniu' : 'tygodniach'}`}>
+return (
+    <div className="streak-ring" role="img" aria-label={T.progress.streakWords(weeks, met)}>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         {year.map((w, i) => {
           const angle = ((i + 0.5) / year.length) * 2 * Math.PI; // from the top, clockwise
@@ -45,7 +45,7 @@ function StreakRing({ weeks, year }: { weeks: number; year: WeekOfYear[] }) {
         })}
       </svg>
       <b>{weeks}</b>
-      <span>TYG.</span>
+      <span>{T.progress.weeksShort}</span>
     </div>
   );
 }

@@ -2,13 +2,14 @@ import { dateKey, formatNumber, saveGoalEndDate, saveGoalStart, saveGoalStartDat
 import { Dialog, TextField } from '../../components';
 import { capital, dateOf, LAST_MONTHS, SHORT_DATE } from '../../format';
 import { GoalFieldWindow } from './GoalFieldWindow';
+import { T } from '../../texts';
 
 /** "68,5 cm" */
 export const withUnit = (value: number, { unit }: Metric): string => `${formatNumber(value)}\u00a0${unit}`;
 
 const FIELD = {
-  start: { title: 'Start', save: saveGoalStart, cm: 'Wpisz początkowy obwód', kg: 'Wpisz początkową wagę' },
-  target: { title: 'Cel', save: saveGoalTarget, cm: 'Wpisz docelowy obwód', kg: 'Wpisz docelową wagę' },
+  start: { title: T.goal.start, save: saveGoalStart, ...T.goal.enterStart },
+  target: { title: T.goal.title, save: saveGoalTarget, ...T.goal.enterTarget },
 };
 
 /** The start or the target. `proposed`: the measurement from the start date, to be the start if it is saved. */
@@ -31,14 +32,14 @@ export function GoalValueWindow({
 }) {
   const { title, save, ...labels } = FIELD[what];
   const value = proposed?.value ?? (what === 'start' ? start : target);
-  const known = [proposed && `pomiar z\u00a0${SHORT_DATE.format(dateOf(proposed.date))}`, what === 'target' && start !== null && `start ${withUnit(start, metric)}`, now && `teraz ${withUnit(now.value, metric)}`].filter(Boolean);
-  const hint = known.length > 0 ? capital(known.join(', ')) : 'Bez startu liczy się pierwszy pomiar.';
+  const known = [proposed && T.goal.measuredOn(SHORT_DATE.format(dateOf(proposed.date))), what === 'target' && start !== null && T.goal.startIs(withUnit(start, metric)), now && T.goal.nowAmount(withUnit(now.value, metric))].filter(Boolean);
+  const hint = known.length > 0 ? capital(known.join(', ')) : T.goal.withoutStart;
   return (
     <GoalFieldWindow
-      title={`${title}: ${metric.name[0]!.toLowerCase()}${metric.name.slice(1)}`}
+      title={T.goal.fieldOf(title, `${metric.name[0]!.toLowerCase()}${metric.name.slice(1)}`)}
       initial={value === null ? '' : formatNumber(value)}
       hint={() => hint}
-      lost="Wpisana wartość przepadnie."
+      lost={T.goal.valueLost}
       onSave={async (typed) => {
         await save(typed);
         onClose();
@@ -78,10 +79,10 @@ export function GoalDateWindow({
   const starts = what === 'startDate';
   return (
     <GoalFieldWindow
-      title={starts ? 'Data startu' : 'Data celu'}
+      title={starts ? T.goal.startDate : T.goal.endDate}
       initial={date ?? ''}
-      hint={(chosen) => (!starts ? undefined : chosen ? 'Od tego dnia liczy się zmiana i\u00a0wykres.' : `Zmiana i\u00a0wykres: z\u00a0${LAST_MONTHS[months]}.`)}
-      lost="Zmiana daty przepadnie."
+      hint={(chosen) => (!starts ? undefined : chosen ? T.goal.countsFromDay : T.goal.countsFromPeriod(LAST_MONTHS[months]))}
+      lost={T.goal.dateLost}
       onSave={async (chosen) => {
         if (starts) {
           const then = await saveGoalStartDate(chosen || null);
@@ -94,7 +95,7 @@ export function GoalDateWindow({
       {({ value, invalid, onChange }) => (
         <div className={value ? 'date-field' : 'date-field undated'}>
           <TextField
-            label="Dzień"
+            label={T.goal.day}
             type="date"
             max={starts ? dateKey(new Date()) : undefined}
             value={value}
@@ -103,11 +104,11 @@ export function GoalDateWindow({
           />
           {value ? (
             <button className="no-date" onClick={() => onChange('')}>
-              Bez daty
+              {T.goal.noDate}
             </button>
           ) : (
             <span className="none-text" aria-hidden="true">
-              bez daty
+              {T.dates.none}
             </span>
           )}
         </div>
@@ -118,24 +119,24 @@ export function GoalDateWindow({
 
 /** Ending can be done at any time; it takes nothing away, so the main button is the one that ends. */
 export function FinishGoal({ metric, view: { now, target, percent }, onFinish, onClose }: { metric: Metric; view: BodyGoalView; onFinish: () => void; onClose: () => void }) {
-  const title = 'Zakończyć cel?';
+  const title = T.goal.askFinish;
   return (
     <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
       <h2>{title}</h2>
       <p className="muted">
         <span className="main-text">
           {now === null
-            ? `${metric.name}: cel ${withUnit(target, metric)}, jeszcze bez pomiarów.`
-            : `${metric.name}: ${withUnit(now, metric)}, cel ${withUnit(target, metric)}. To ${percent}% drogi.`}
+            ? T.goal.stateWithout(metric.name, withUnit(target, metric))
+            : T.goal.state(metric.name, withUnit(now, metric), withUnit(target, metric), percent)}
         </span>
-        Wykres zostanie w&nbsp;„Postępy” › „Cel” do następnego celu. Pomiary się nie zmienią.
+        {T.goal.chartStays}
       </p>
       <div className="row even">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" onClick={onFinish}>
-          Zakończ
+          {T.common.finish}
         </button>
       </div>
     </Dialog>

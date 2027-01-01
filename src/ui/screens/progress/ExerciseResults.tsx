@@ -1,15 +1,16 @@
-import { formatNumber, plural, setRanges, type ChartMonths, type Exercise, type ExerciseHistoryData } from '../../../core';
+import { formatNumber, setRanges, type ChartMonths, type Exercise, type ExerciseHistoryData } from '../../../core';
 import { RecordMark, SmallChart } from '../../charts/SmallChart';
 import { ChevronIcon } from '../../components';
 import { DOT_DATE, formatResult } from '../../format';
 import { SwipeCards } from '../../SwipeCards';
 import { changeWords, since, tooLittle, UNIT } from './ExerciseChartCard';
+import { T } from '../../texts';
 
 const PERIODS: [ChartMonths, string][] = [
-  [1, 'Miesiąc'],
-  [3, '3 miesiące'],
-  [6, '6 miesięcy'],
-  [12, 'Rok'],
+  [1, T.progress.periods[1]],
+  [3, T.progress.periods[3]],
+  [6, T.progress.periods[6]],
+  [12, T.progress.periods[12]],
 ];
 
 /** How one exercise went: a chart of a period, the record, and all workouts in a small table. */
@@ -37,8 +38,8 @@ export function ExerciseResults({
   if (history.length === 0)
     return (
       <section className="progress-card no-results">
-        <h2>{named ? exercise.name : 'Jeszcze bez wyników'}</h2>
-        <p className="muted">Wykres, rekord i historia pojawią się po pierwszym treningu z tym ćwiczeniem.</p>
+        <h2>{named ? exercise.name : T.progress.noResultsYet}</h2>
+        <p className="muted">{T.progress.afterFirst}</p>
       </section>
     );
 
@@ -48,8 +49,8 @@ export function ExerciseResults({
     <>
       {/* Another period starts again from the last workout. */}
       <ChartCard key={months} data={data} named={named} months={months} onMonths={onMonths} />
-      <section aria-label="Treningi">
-        <h2>Treningi</h2>
+      <section aria-label={T.progress.workouts}>
+        <h2>{T.progress.workouts}</h2>
         <SwipeCards
           className={`workout-rows results ${loaded ? '' : 'no-load'} ${seconds ? 'seconds' : ''}`}
           items={history}
@@ -58,10 +59,10 @@ export function ExerciseResults({
           onCard={onCard}
           head={
             <li className="table-head" aria-hidden="true">
-              <span>Data</span>
-              <span>Serie</span>
-              <span>{seconds ? 'Czas' : 'Powt.'}</span>
-              {loaded && <span>{exercise.type === 'assisted' ? 'Wspomaganie' : 'Ciężar'}</span>}
+              <span>{T.common.date}</span>
+              <span>{T.progress.sets}</span>
+              <span>{seconds ? T.common.time : T.progress.repsShort}</span>
+              {loaded && <span>{exercise.type === 'assisted' ? T.progress.assistance : T.progress.weight}</span>}
             </li>
           }
           row={(h) => <WorkoutRow key={h.sessionId} exercise={exercise} entry={h} loaded={loaded} onOpen={() => onOpenSession(h.sessionId)} />}
@@ -88,12 +89,12 @@ function WorkoutRow({
   const { sets: count, values, loads } = setRanges(sets.map((s) => s.set));
   const seconds = exercise.type === 'time';
   const day = DOT_DATE.format(date);
-  const result = seconds ? `${range(values)} s` : range(values);
-  const load = loads && `${range(loads)} kg`;
+  const result = seconds ? T.units.inSeconds(range(values)) : range(values);
+  const load = loads && T.units.inKg(range(loads));
   const words = [
-    `${count} ${plural(count, 'seria', 'serie', 'serii')}`,
-    seconds ? result : `powtórzenia: ${result}`,
-    ...(load ? [`${exercise.type === 'assisted' ? 'wspomaganie ' : ''}${load}`] : []),
+    T.progress.setCount(count),
+    seconds ? result : T.progress.repsOf(result),
+    ...(load ? [exercise.type === 'assisted' ? T.progress.assistanceOf(load) : load] : []),
   ];
   return (
     <li>
@@ -127,7 +128,7 @@ function ChartCard({
       <div className="head">
         {last !== null && (
           <b>
-            {metric === 'assistance' && <small>wsp. </small>}
+            {metric === 'assistance' && <small>{T.results.assistanceShort} </small>}
             {formatNumber(last)} <small>{UNIT[metric]}</small>
           </b>
         )}
@@ -139,7 +140,7 @@ function ChartCard({
             {change.is === 'same' ? changeWords(change) : <b className={change.is}>{changeWords(change)}</b>} {since(points[0]!.date, months)}
           </>
         ) : (
-          'ostatni trening'
+          T.progress.lastWorkout
         )}
       </p>
       {change ? (
@@ -150,7 +151,7 @@ function ChartCard({
       {best && (
         <p className="best">
           <RecordMark />
-          <span>Rekord</span>
+          <span>{T.progress.record}</span>
           <b>{formatResult(exercise.type, best)}</b>
         </p>
       )}
@@ -164,7 +165,7 @@ function Period({ value, onChange }: { value: ChartMonths; onChange: (months: Ch
     <span className="period">
       {PERIODS.find(([months]) => months === value)![1]}
       <ChevronIcon />
-      <select aria-label="Okres" value={value} onChange={(e) => onChange(Number(e.target.value) as ChartMonths)}>
+      <select aria-label={T.progress.period} value={value} onChange={(e) => onChange(Number(e.target.value) as ChartMonths)}>
         {PERIODS.map(([months, label]) => (
           <option key={months} value={months}>
             {label}

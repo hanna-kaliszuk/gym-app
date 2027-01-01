@@ -8,9 +8,10 @@ import { GoalCard } from '../progress/GoalProgress';
 import { RemoveFromDay } from '../RemoveFromDay';
 import { ArchivedPage, Facts, whole } from './ArchivedPages';
 import { withUnit } from './GoalWindows';
+import { T } from '../../texts';
 
 const day = (date: string) => SHORT_DATE.format(dateOf(date));
-const stateOf = ({ goal }: PastGoal) => (goal.reached ? 'Zrealizowany' : 'Zakończony');
+const stateOf = ({ goal }: PastGoal) => (goal.reached ? T.goal.endedReached : T.goal.ended);
 
 /** All ended goals, the latest first. A tap opens the page of a goal, with its chart; there it can be deleted. */
 export function GoalArchivePage({ onBack }: { onBack: () => void }) {
@@ -25,12 +26,12 @@ export function GoalArchivePage({ onBack }: { onBack: () => void }) {
   if (open) return <ArchivedGoal past={open} onBack={() => setOpenId(null)} />;
   return (
     <>
-      <BackLink onClick={onBack} label="Ustawienia" />
+      <BackLink onClick={onBack} label={T.settings.title} />
       <div className="archive goal-archive" data-fit>
         {goals.length === 0 ? (
           <div className="none">
-            <h2>Archiwum jest puste</h2>
-            Tu trafiają zakończone cele.
+            <h2>{T.goal.archiveEmpty}</h2>
+            {T.goal.archiveAbout}
           </div>
         ) : (
           <SwipeCards
@@ -50,7 +51,7 @@ export function GoalArchivePage({ onBack }: { onBack: () => void }) {
 /** The target, with an arrow when it was reached, what was measured, from what to what, and the day it ended. */
 function GoalRow({ past, onOpen }: { past: PastGoal; onOpen: () => void }) {
   const { metric, goal, view } = past;
-  const way = view.now === null ? 'bez pomiarów' : `${formatNumber(view.start)} → ${withUnit(view.now, metric)}`;
+  const way = view.now === null ? T.goal.metricEmpty : `${formatNumber(view.start)} → ${withUnit(view.now, metric)}`;
   return (
     <li className="tap-row">
       <button data-level={view.level} onClick={onOpen}>
@@ -73,17 +74,17 @@ function GoalRow({ past, onOpen }: { past: PastGoal; onOpen: () => void }) {
 
 function ArchivedGoal({ past, onBack }: { past: PastGoal; onBack: () => void }) {
   const { id, metric, goal, view } = past;
-  const fact = (value: number | null, date: string | null) => whole([value === null ? 'bez pomiarów' : withUnit(value, metric), date && day(date)].filter(Boolean).join(' · '));
+  const fact = (value: number | null, date: string | null) => whole([value === null ? T.goal.metricEmpty : withUnit(value, metric), date && day(date)].filter(Boolean).join(' · '));
   return (
     <ArchivedPage
       title={metric.name}
-      back="Archiwum celów"
+      back={T.goal.archive}
       loaded
       remove={() => deletePastGoal(id)}
       question={({ onDelete, onClose }) => (
-        <RemoveFromDay title="Usunąć cel?" onRemove={onDelete} onClose={onClose}>
-          <span className="main-text">Cel i&nbsp;jego wykres znikną. Pomiary zostaną.</span>
-          <strong>Tej operacji nie da się cofnąć!</strong>
+        <RemoveFromDay title={T.goal.askDelete} onRemove={onDelete} onClose={onClose}>
+          <span className="main-text">{T.goal.goalAndChartGone}</span>
+          <strong>{T.common.noUndo}</strong>
         </RemoveFromDay>
       )}
       onBack={onBack}
@@ -91,9 +92,9 @@ function ArchivedGoal({ past, onBack }: { past: PastGoal; onBack: () => void }) 
       <GoalCard metric={metric} view={view} ended={stateOf(past)} named={false} />
       <Facts
         rows={[
-          ['Start', fact(view.start, goal.startDate)],
-          ['Cel', fact(view.target, goal.endDate)],
-          ['Koniec', fact(view.now, goal.finishedOn)],
+          [T.goal.start, fact(view.start, goal.startDate)],
+          [T.goal.title, fact(view.target, goal.endDate)],
+          [T.goal.end, fact(view.now, goal.finishedOn)],
         ]}
       />
     </ArchivedPage>

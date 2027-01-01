@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { WEEKDAY_NAMES, type Activity, type Weekday } from '../../core';
 import { Dialog } from '../components';
+import { T } from '../texts';
 
 /** "ze środy": the day something is taken off. The two words stay in one line. */
-export const FROM_DAY = ['z\u00a0poniedziałku', 'z\u00a0wtorku', 'ze\u00a0środy', 'z\u00a0czwartku', 'z\u00a0piątku', 'z\u00a0soboty', 'z\u00a0niedzieli'] as const;
+export const FROM_DAY = T.dates.fromWeekday;
 
 /** The days left without this one: "wtorek, piątek". */
 export const otherDays = (days: Weekday[], day: Weekday): string =>
@@ -16,29 +17,29 @@ export const otherDays = (days: Weekday[], day: Weekday): string =>
 export function RemoveActivity({ activity, day, onRemove, onClose }: { activity: Activity; day: Weekday; onRemove: () => void; onClose: () => void }) {
   const others = otherDays(activity.weekdays, day);
   return (
-    <RemoveFromDay title={`Usunąć „${activity.name}” ${FROM_DAY[day]}?`} onRemove={onRemove} onClose={onClose}>
+    <RemoveFromDay title={T.activity.askRemoveFrom(activity.name, FROM_DAY[day])} onRemove={onRemove} onClose={onClose}>
       {others === '' ? (
         <>
-          To jej jedyny dzień, więc aktywność zniknie całkiem. To, co już odhaczone, zostanie w{'\u00a0'}historii.
+          {T.activity.onlyDay}
           <br />
-          <strong>Tej operacji nie da się cofnąć!</strong>
+          <strong>{T.common.noUndo}</strong>
         </>
       ) : (
-        `Aktywność zniknie tylko ${FROM_DAY[day]}. Zostaje: ${others}.`
+        T.activity.otherDaysStay(FROM_DAY[day], others)
       )}
     </RemoveFromDay>
   );
 }
 
 /** The question before taking something off this day; the text says what stays. */
-export function RemoveFromDay({ title, confirm = 'Usuń', onRemove, onClose, children }: { title: string; confirm?: string; onRemove: () => void; onClose: () => void; children: ReactNode }) {
+export function RemoveFromDay({ title, confirm = T.common.remove, onRemove, onClose, children }: { title: string; confirm?: string; onRemove: () => void; onClose: () => void; children: ReactNode }) {
   return (
     <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
       <h2>{title}</h2>
       <p className="muted">{children}</p>
       <div className="row even">
         <button className="btn" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn secondary neutral" onClick={onRemove}>
           {confirm}
@@ -50,17 +51,17 @@ export function RemoveFromDay({ title, confirm = 'Usuń', onRemove, onClose, chi
 
 /** Going back with something typed in and not saved; the text says what would be lost. */
 export function LeaveUnsaved({ onLeave, onClose, children }: { onLeave: () => void; onClose: () => void; children: ReactNode }) {
-  const title = 'Wyjść bez zapisywania?';
+  const title = T.leave.title;
   return (
     <Dialog label={title} className="window" role="alertdialog" onClose={onClose}>
       <h2>{title}</h2>
       <p className="muted">{children}</p>
       <div className="row even">
         <button className="btn" onClick={onClose}>
-          Zostań
+          {T.leave.stay}
         </button>
         <button className="btn secondary neutral" onClick={onLeave}>
-          Wyjdź
+          {T.leave.leave}
         </button>
       </div>
     </Dialog>

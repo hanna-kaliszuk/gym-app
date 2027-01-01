@@ -4,7 +4,6 @@ import {
   deleteExercise,
   deletePlan,
   errorText,
-  plural,
   useActivityDone,
   useExerciseProgress,
   usePlanEditor,
@@ -21,6 +20,7 @@ import { TYPE_LABEL } from '../exercises/ExerciseForm';
 import { DeleteExercise } from '../exercises/ExerciseWindows';
 import { DeletePlan, limits, limitsAndStep } from '../plan/PlanEditWindows';
 import { RestoreQuestion, restoringActivity, restoringExercise, restoringPlan, type Restoring } from './restoring';
+import { T } from '../../texts';
 
 type PageProps = { onBack: () => void };
 
@@ -37,18 +37,18 @@ export function ArchivedExercise({ exercise, onBack }: { exercise: Exercise } & 
     >
       {data?.best && (
         <section className="record-card">
-          <h2>Rekord</h2>
+          <h2>{T.archive.record}</h2>
           <strong>{formatResult(exercise.type, data.best)}</strong>
           <span>{SHORT_DATE.format(data.best.endedAt)}</span>
         </section>
       )}
       <Facts
         rows={[
-          last && ['Ostatni trening', day(last.date)],
-          last && ['Ostatnie serie', whole(formatSets(exercise.type, last.sets.map((s) => s.set)))],
-          ['Liczba treningów', data?.history.length],
-          ['Typ', TYPE_LABEL[exercise.type]],
-          ['Limity', whole(limitsAndStep(exercise))],
+          last && [T.archive.lastWorkout, day(last.date)],
+          last && [T.archive.lastSets, whole(formatSets(exercise.type, last.sets.map((s) => s.set)))],
+          [T.archive.workoutCount, data?.history.length],
+          [T.exercise.type, TYPE_LABEL[exercise.type]],
+          [T.plan.limits, whole(limitsAndStep(exercise))],
         ]}
       />
     </ArchivedPage>
@@ -70,21 +70,21 @@ export function ArchivedPlan({ plan, onBack }: { plan: Plan } & PageProps) {
     >
       <Facts
         rows={[
-          ['Dni', days],
-          workouts?.lastAt != null && ['Ostatni trening', day(workouts.lastAt)],
-          ['Liczba treningów', workouts?.count],
+          [T.common.days, days],
+          workouts?.lastAt != null && [T.archive.lastWorkout, day(workouts.lastAt)],
+          [T.archive.workoutCount, workouts?.count],
         ]}
       />
       {data && data.items.length > 0 && (
         <>
-          <h2 className="list-title">Ćwiczenia</h2>
+          <h2 className="list-title">{T.archive.exercises}</h2>
           <ul className="list surface-list still">
             {data.items.map(({ item, exercise }) => (
               <li key={exercise.id}>
                 <span className="activity-name">
                   {exercise.name}
                   <span className="muted small">
-                    {item.sets} × {limits({ exercise })} · przerwa {formatRest(item.restSec)}
+                    {T.archive.planItem(item.sets, limits({ exercise }), formatRest(item.restSec))}
                   </span>
                 </span>
               </li>
@@ -109,11 +109,11 @@ export function ArchivedActivity({ activity, onBack }: { activity: Activity } & 
     >
       <Facts
         rows={[
-          ['Dni', days],
-          activity.durationMin !== undefined && ['Czas', `${activity.durationMin} min`],
+          [T.common.days, days],
+          activity.durationMin !== undefined && [T.exercise.types.time, T.units.inMinutes(activity.durationMin)],
           // At noon: the same day in every time zone the phone may be in.
-          done?.lastOn != null && ['Ostatnio zrobiona', day(new Date(`${done.lastOn}T12:00`))],
-          ['Zrobiona', done && `${done.count} ${plural(done.count, 'raz', 'razy', 'razy')}`],
+          done?.lastOn != null && [T.archive.lastDone, day(new Date(`${done.lastOn}T12:00`))],
+          [T.archive.done, done && T.archive.times(done.count)],
         ]}
       />
     </ArchivedPage>
@@ -145,7 +145,7 @@ export function Facts({ rows }: { rows: (Fact | false | undefined)[] }) {
 /** The page of one archived thing. The buttons at its end ask first; a goal has no `restore`. */
 export function ArchivedPage({
   title,
-  back = 'Archiwum',
+  back = T.archive.title,
   loaded,
   restore,
   remove,
@@ -178,7 +178,7 @@ export function ArchivedPage({
       await action();
       onBack();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się. Spróbuj jeszcze raz.'));
+      setError(errorText(e, T.common.failed));
     }
   }
 
@@ -196,11 +196,11 @@ export function ArchivedPage({
           <div className="plan-end">
             <button className="btn flat with-icon" onClick={() => setAsking('delete')}>
               <TrashIcon />
-              Usuń
+              {T.common.remove}
             </button>
             {restore && (
               <button className="btn action" onClick={() => setAsking('restore')}>
-                Przywróć
+                {T.common.restore}
               </button>
             )}
           </div>

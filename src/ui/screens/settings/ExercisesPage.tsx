@@ -6,6 +6,7 @@ import { ExerciseForm, TYPE_LABEL } from '../exercises/ExerciseForm';
 import { ExercisePage } from '../exercises/ExercisePage';
 import { ArchiveExercise, DeleteExercise } from '../exercises/ExerciseWindows';
 import { TypeFilter } from '../exercises/TypeFilter';
+import { T } from '../../texts';
 
 /** The exercise library (spec §4): a row opens the exercise, a swipe to the left archives or deletes it. */
 export function ExercisesPage({ onBack }: { onBack: () => void }) {
@@ -29,19 +30,19 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
   }
 
   const close = () => setOpen(null);
-  if (open === 'new') return <ExerciseForm backLabel="Ćwiczenia" onDone={close} onCancel={close} />;
-  if (open) return <ExercisePage exerciseId={open} backLabel="Ćwiczenia" onBack={close} />;
+  if (open === 'new') return <ExerciseForm backLabel={T.exercise.title} onDone={close} onCancel={close} />;
+  if (open) return <ExercisePage exerciseId={open} backLabel={T.exercise.title} onBack={close} />;
 
   const all = data.exercises;
   const shown = all.filter((e) => (!type || e.type === type) && matchesSearch(e.name, query));
   return (
     <>
-      <BackLink onClick={onBack} label="Ustawienia" />
+      <BackLink onClick={onBack} label={T.settings.title} />
       {all.length === 0 ? (
         <>
-          <StatusCard title="Brak ćwiczeń">Dodaj nowe ćwiczenie, aby zobaczyć listę.</StatusCard>
+          <StatusCard title={T.exercise.none}>{T.exercise.addFirst}</StatusCard>
           <button className="btn raised" onClick={() => show('new')}>
-            + Nowe ćwiczenie
+            {T.exercise.createWithPlus}
           </button>
         </>
       ) : (
@@ -49,16 +50,16 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
           <div className="find-row">
             <label className="search-field">
               <SearchIcon />
-              <input type="search" aria-label="Szukaj ćwiczenia" placeholder="Szukaj" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" aria-label={T.exercise.search} placeholder={T.common.search} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
             <TypeFilter value={type} onChange={setType} />
-            <button className="round-add" aria-label="Nowe ćwiczenie" onClick={() => show('new')}>
+            <button className="round-add" aria-label={T.exercise.create} onClick={() => show('new')}>
               <PlusIcon />
             </button>
           </div>
           {error}
           {shown.length === 0 ? (
-            <p className="muted page-note">Nie ma takich ćwiczeń.</p>
+            <p className="muted page-note">{T.exercise.notFound}</p>
           ) : (
             <ul className="list surface-list link-list">
               {shown.map((e) => (
@@ -88,7 +89,7 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
           exercise={asking.exercise}
           onArchive={() => {
             setAsking(null);
-            leave(asking.exercise.id, () => archiveExercise(asking.exercise.id), 'Nie udało się zarchiwizować. Spróbuj jeszcze raz.');
+            leave(asking.exercise.id, () => archiveExercise(asking.exercise.id), T.common.notArchived);
           }}
           onClose={() => setAsking(null)}
         />
@@ -98,7 +99,7 @@ export function ExercisesPage({ onBack }: { onBack: () => void }) {
           exercise={asking.exercise}
           onDelete={() => {
             setAsking(null);
-            leave(asking.exercise.id, () => deleteExercise(asking.exercise.id), 'Nie udało się usunąć. Spróbuj jeszcze raz.');
+            leave(asking.exercise.id, () => deleteExercise(asking.exercise.id), T.common.notDeleted);
           }}
           onClose={() => setAsking(null)}
         />

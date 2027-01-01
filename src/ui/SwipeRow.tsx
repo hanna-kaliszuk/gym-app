@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { errorText } from '../core';
 import { BoxIcon, RestoreIcon, TrashIcon, useDialogOpen } from './components';
+import { T } from './texts';
 
 /**
  * In px. A finger has to go START to the left, clearly more sideways than up or down, before the
@@ -32,7 +33,7 @@ export function useLeavingRow() {
     // Not cancelled when the screen changes: it was confirmed.
     window.setTimeout(() => {
       action()
-        .catch((e: unknown) => setFailed(failure ?? errorText(e, 'Nie udało się. Spróbuj jeszcze raz.')))
+        .catch((e: unknown) => setFailed(failure ?? errorText(e, T.common.failed)))
         .finally(() => setLeaving(null));
     }, FOLD_MS);
   }
@@ -151,19 +152,19 @@ export function SwipeRow({
           {onDelete && (
             <button className="swipe-act" onClick={onDelete}>
               <TrashIcon />
-              Usuń
+              {T.common.remove}
             </button>
           )}
           {onArchive && (
             <button className="swipe-act archive" onClick={onArchive}>
               <BoxIcon />
-              Archiwizuj
+              {T.common.archive}
             </button>
           )}
           {onRestore && (
             <button className="swipe-act restore" onClick={onRestore}>
               <RestoreIcon />
-              Przywróć
+              {T.common.restore}
             </button>
           )}
         </div>

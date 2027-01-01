@@ -1,8 +1,9 @@
 import { useBodyGoal, type GoalNews } from '../../core';
 import { TargetRings } from '../charts/Target';
 import { withUnit } from './settings/GoalWindows';
+import { T } from '../texts';
 
-const TITLE: Record<GoalNews, string> = { lastDay: 'Dziś termin celu', late: 'Termin celu minął', reached: 'Cel zrealizowany' };
+const TITLE: Record<GoalNews, string> = { lastDay: T.goal.lastDayNote, late: T.goal.late, reached: T.goal.reached };
 
 /** The last thing on „Dziś”, only when there is something to say about the goal. A tap opens it in „Postępy”. */
 export function GoalNote({ onOpen }: { onOpen: () => void }) {
@@ -10,20 +11,18 @@ export function GoalNote({ onOpen }: { onOpen: () => void }) {
   if (!news) return null;
   const { kind, metric, view } = news;
   const left = withUnit(view.left.value, metric);
-  const said = kind === 'reached' ? withUnit(view.now ?? view.target, metric) : kind === 'late' ? `zabrakło ${left}` : `brakuje ${left}`;
+  const said = kind === 'reached' ? T.goal.nowIs(metric.name, withUnit(view.now ?? view.target, metric)) : kind === 'late' ? T.goal.wasMissing(metric.name, left) : T.goal.isMissing(metric.name, left);
 
   return (
     <button className="goal-note" data-level={view.level} onClick={onOpen}>
       <Target hit={kind === 'reached'} />
       <span>
         <b>{TITLE[kind]}</b>{' '}
-        <span className="said">
-          {metric.name}: {said}
-        </span>
+        <span className="said">{said}</span>
         {kind === 'lastDay' && (
           <>
             {' '}
-            <strong>Dodaj dziś pomiar</strong>
+            <strong>{T.goal.measureToday}</strong>
           </>
         )}
       </span>

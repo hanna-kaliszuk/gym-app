@@ -5,6 +5,7 @@ import { formatResult } from '../../format';
 import { SwipeCards } from '../../SwipeCards';
 import { DeleteWorkout } from '../DayEditWindows';
 import { ExerciseRow, SetsWindow } from '../WorkoutExercises';
+import { T } from '../../texts';
 
 /** Records in view at once; more of them are swiped sideways. */
 const RECORDS = 4;
@@ -32,13 +33,13 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
   if (data === undefined || (data === null && deleting)) return null;
   const done = (
     <button className="btn action" onClick={onClose}>
-      Gotowe
+      {T.common.done}
     </button>
   );
   if (data === null)
     return (
       <div className="workout-summary">
-        <p className="muted">Nie znaleziono treningu.</p>
+        <p className="muted">{T.finished.notFound}</p>
         <div className="summary-end">{done}</div>
       </div>
     );
@@ -66,26 +67,26 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
               <CheckIcon />
             </span>
             <div>
-              <h1 id="summary-title">Trening zapisany</h1>
+              <h1 id="summary-title">{T.finished.saved}</h1>
               <p className="summary-plan">{session.planName}</p>
-              {session.endedEarly && <p className="summary-early">Zakończony wcześniej</p>}
+              {session.endedEarly && <p className="summary-early">{T.finished.endedEarly}</p>}
             </div>
           </div>
           <ul className="summary-facts">
             <li>
-              <b>{totalMin === null ? '–' : `${totalMin} min`}</b>
-              <span className="caps">Czas</span>
+              <b>{totalMin === null ? '–' : T.units.inMinutes(totalMin)}</b>
+              <span className="caps">{T.common.time}</span>
             </li>
             <li>
-              <b>{session.endedEarly ? `${planned.done} z ${planned.all}` : setCount}</b>
-              <span className="caps">Serie</span>
+              <b>{session.endedEarly ? T.common.place(planned.done, planned.all) : setCount}</b>
+              <span className="caps">{T.finished.sets}</span>
             </li>
           </ul>
         </section>
 
         {records.length > 0 && (
           <section aria-labelledby="summary-records">
-            <h2 id="summary-records">{records.length === 1 ? 'Nowy rekord' : 'Nowe rekordy'}</h2>
+            <h2 id="summary-records">{records.length === 1 ? T.finished.newRecord : T.finished.newRecords}</h2>
             <SwipeCards
               className="workout-rows new-records"
               items={records}
@@ -104,7 +105,7 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
 
         {exercises.length > 0 && (
           <section aria-labelledby="summary-exercises">
-            <h2 id="summary-exercises">Ćwiczenia</h2>
+            <h2 id="summary-exercises">{T.finished.exercises}</h2>
             <SwipeCards
               className="workout-rows"
               items={exercises}
@@ -118,7 +119,7 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
         )}
         {failed && (
           <p className="error small" role="alert">
-            Nie udało się usunąć. Spróbuj jeszcze raz.
+            {T.common.notDeleted}
           </p>
         )}
       </div>
@@ -126,7 +127,7 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
       <div className="summary-end">
         {done}
         <button className="btn flat" onClick={() => setAsking(true)}>
-          Usuń trening
+          {T.finished.remove}
         </button>
       </div>
 

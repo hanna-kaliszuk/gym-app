@@ -1,13 +1,14 @@
-import { calendarMonth, plural, type CalendarDay, type CalendarMonth, type DaysDone } from '../../../core';
+import { calendarMonth, type CalendarDay, type CalendarMonth, type DaysDone } from '../../../core';
 import { ChevronIcon, CrossIcon, Dialog, WEEKDAY_SHORT } from '../../components';
 import { capital } from '../../format';
 import { DayHistory, dayName, RoundButton } from '../DayHistory';
+import { T } from '../../texts';
 
-const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' });
-const MONTH_NAME = new Intl.DateTimeFormat('pl-PL', { month: 'long' });
-const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+const MONTH = new Intl.DateTimeFormat(T.locale, { month: 'long', year: 'numeric' });
+const MONTH_NAME = new Intl.DateTimeFormat(T.locale, { month: 'long' });
+const DAY = new Intl.DateTimeFormat(T.locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
-const KIND = { activity: 'aktywność', workout: 'trening', both: 'trening i aktywność' } as const;
+const KIND = T.progress.dayKinds;
 
 /** What the window shows. */
 export interface CalendarView {
@@ -35,7 +36,7 @@ export function CalendarWindow({
 }) {
   const month = calendarMonth(days, back, new Date());
   return (
-    <Dialog label={day ? dayName(day) : 'Kalendarz'} className="window calendar" onClose={onClose}>
+    <Dialog label={day ? dayName(day) : T.progress.calendar} className="window calendar" onClose={onClose}>
       {day ? (
         <>
           <div className="calendar-head">
@@ -43,7 +44,7 @@ export function CalendarWindow({
               <ChevronIcon back />
               {capital(MONTH_NAME.format(month.start))}
             </button>
-            <RoundButton label="Zamknij" onClick={onClose}>
+            <RoundButton label={T.common.close} onClick={onClose}>
               <CrossIcon />
             </RoundButton>
           </div>
@@ -75,10 +76,10 @@ function MonthView({
       <Days month={month} onOpen={(day) => onView({ back, day })} />
       <p className="legend">
         <span>
-          <b>{month.workouts}</b> {plural(month.workouts, 'trening', 'treningi', 'treningów')}
+          <b>{month.workouts}</b> {T.progress.workoutsWord(month.workouts)}
         </span>
         <span>
-          <b>{month.activities}</b> {plural(month.activities, 'aktywność', 'aktywności', 'aktywności')}
+          <b>{month.activities}</b> {T.progress.activitiesWord(month.activities)}
         </span>
       </p>
     </>
@@ -89,19 +90,19 @@ function MonthView({
 export function MonthHead({ start, back, onBack, onClose }: { start: Date; back: number; onBack: (back: number) => void; onClose: () => void }) {
   return (
     <div className="calendar-head">
-      <button className="icon-btn" aria-label="Wcześniejszy miesiąc" onClick={() => onBack(back + 1)}>
+      <button className="icon-btn" aria-label={T.progress.earlierMonth} onClick={() => onBack(back + 1)}>
         <ChevronIcon back />
       </button>
       <h2 aria-live="polite">{capital(MONTH.format(start))}</h2>
       {/* Nothing after the present month; the place stays, so that the name does not jump. */}
       {back > 0 ? (
-        <button className="icon-btn" aria-label="Późniejszy miesiąc" onClick={() => onBack(back - 1)}>
+        <button className="icon-btn" aria-label={T.progress.laterMonth} onClick={() => onBack(back - 1)}>
           <ChevronIcon />
         </button>
       ) : (
         <span className="icon-btn" />
       )}
-      <RoundButton label="Zamknij" onClick={onClose}>
+      <RoundButton label={T.common.close} onClick={onClose}>
         <CrossIcon />
       </RoundButton>
     </div>

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { APP_VERSION as CURRENT, applyUpdate, checkForUpdates, useUpdateReady, type UpdateStatus } from '../../../core';
 import { ArrowsIcon, CheckIcon, ExclamationIcon, StatusCard } from '../../components';
 import { GIVE_UP_MS, SPIN_MS } from '../../UpdateWindow';
+import { T } from '../../texts';
 
-const DATE = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+const DATE = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'long', year: 'numeric' });
 const fmt = (k: string) => {
   const [y, m, d] = k.split('-').map(Number) as [number, number, number];
   return DATE.format(new Date(y, m - 1, d));
@@ -68,15 +69,15 @@ export function UpdatesCard() {
           <span className={state.kind === 'checking' ? 'btn-icon turning' : 'btn-icon'}>
             <ArrowsIcon />
           </span>
-          Sprawdź aktualizacje
+          {T.update.check}
         </button>
       )}
       {available && !updating && (
         <>
           <button className="btn action update-btn page-btn" disabled={!ready} onClick={() => setUpdating(true)}>
-            {ready ? 'Zaktualizuj' : 'Pobieranie nowej wersji…'}
+            {ready ? T.update.update : T.update.downloading}
           </button>
-          <p className="muted page-note">Twoje dane zostają. Aktualizacja zmienia tylko aplikację.</p>
+          <p className="muted page-note">{T.update.dataStays}</p>
         </>
       )}
     </>
@@ -85,25 +86,25 @@ export function UpdatesCard() {
 
 /** How things are now: a few words, and the same in a picture. */
 function Status({ kind }: { kind: State['kind'] | 'updating' }) {
-  const version = <span className="version">Wersja {CURRENT.version}</span>;
+  const version = <span className="version">{T.update.version(CURRENT.version)}</span>;
   switch (kind) {
     case 'updating':
       return (
         <StatusCard
-          title="Aktualizuję…"
+          title={T.update.updating}
           mark={
             <span className="status-mark turning">
               <ArrowsIcon />
             </span>
           }
         >
-          Aplikacja zaraz otworzy się ponownie.
+          {T.update.reopens}
         </StatusCard>
       );
     case 'available':
       return (
         <StatusCard
-          title="Dostępna nowa wersja"
+          title={T.update.available}
           mark={
             <span className="status-mark">
               <span className="update-mark">
@@ -112,13 +113,13 @@ function Status({ kind }: { kind: State['kind'] | 'updating' }) {
             </span>
           }
         >
-          Masz <span className="version">{CURRENT.version}</span>
+          {T.update.youHave(<span className="version">{CURRENT.version}</span>)}
         </StatusCard>
       );
     case 'latest':
       return (
         <StatusCard
-          title="Aktualna wersja"
+          title={T.update.latest}
           mark={
             <span className="start-tick fresh">
               <CheckIcon />
@@ -130,31 +131,31 @@ function Status({ kind }: { kind: State['kind'] | 'updating' }) {
       );
     case 'checking':
       return (
-        <StatusCard title="Sprawdzanie…">
+        <StatusCard title={T.update.checking}>
           {version}
         </StatusCard>
       );
     case 'offline':
       return (
-        <StatusCard title="Brak internetu">
-          Spróbuj później. {version}
+        <StatusCard title={T.update.offline}>
+          {T.update.tryLater} {version}
         </StatusCard>
       );
     case 'publishing':
       return (
-        <StatusCard title="Prawie gotowa">
-          Nowa wersja jest właśnie publikowana. Spróbuj za kilka minut.
+        <StatusCard title={T.update.almostReady}>
+          {T.update.publishing}
         </StatusCard>
       );
     case 'unsupported':
       return (
-        <StatusCard title="Nie udało się sprawdzić">
-          Aktualizacje działają w aplikacji otwartej z ekranu głównego (lub z opublikowanego adresu).
+        <StatusCard title={T.update.notChecked}>
+          {T.update.unsupported}
         </StatusCard>
       );
     case 'idle':
       return (
-        <StatusCard title="Twoja wersja">
+        <StatusCard title={T.update.yours}>
           <span className="version">{CURRENT.version}</span>
         </StatusCard>
       );

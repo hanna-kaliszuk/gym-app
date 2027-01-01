@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { deleteWorkout, plural, removeDoneActivity, useDayHistory, type DayActivity, type DayWorkout } from '../../core';
+import { deleteWorkout, removeDoneActivity, useDayHistory, type DayActivity, type DayWorkout } from '../../core';
 import { ChevronIcon, PencilIcon, PlusIcon, TrashIcon } from '../components';
 import { dayInOneLine, weekDayName } from '../format';
 import { AddDoneActivity, DeleteWorkout, PickPastPlan } from './DayEditWindows';
+import { T } from '../texts';
 
-const SHORT_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
-const DAY_AND_YEAR = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const SHORT_DAY = new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'long' });
+const DAY_AND_YEAR = new Intl.DateTimeFormat(T.locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** 'YYYY-MM-DD' → that day here, at midnight. */
 const dayOf = (key: string): Date => {
@@ -62,18 +63,18 @@ export function DayHistory({
           {!empty &&
             (editing ? (
               <button className="done-btn" onClick={() => setEditing(false)}>
-                <span>Gotowe</span>
+                <span>{T.common.done}</span>
               </button>
             ) : (
-              <RoundButton label="Edytuj dzień" onClick={() => setEditing(true)}>
+              <RoundButton label={T.day.edit} onClick={() => setEditing(true)}>
                 <PencilIcon />
               </RoundButton>
             ))}
         </div>
         {(workouts.length > 0 || editing || empty) && (
           <Section
-            title={workouts.length > 1 ? 'Treningi' : 'Trening'}
-            add={editing || empty ? { label: 'Dodaj trening', onClick: () => setAdding('workout') } : undefined}
+            title={workouts.length > 1 ? T.day.workouts : T.day.workout}
+            add={editing || empty ? { label: T.day.addWorkout, onClick: () => setAdding('workout') } : undefined}
           >
             {workouts.map((w) =>
               editing ? (
@@ -94,8 +95,8 @@ export function DayHistory({
         )}
         {(activities.length > 0 || editing || empty) && (
           <Section
-            title={activities.length === 1 && !editing ? 'Aktywność' : 'Aktywności'}
-            add={editing || empty ? { label: 'Dodaj aktywność', onClick: () => setAdding('activity') } : undefined}
+            title={activities.length === 1 && !editing ? T.day.activity : T.day.activities}
+            add={editing || empty ? { label: T.day.addActivity, onClick: () => setAdding('activity') } : undefined}
           >
             {activities.map((a) => (
               <li key={a.id} className="day-row">
@@ -107,7 +108,7 @@ export function DayHistory({
         )}
         {failed && (
           <p className="error small" role="alert">
-            Nie udało się usunąć. Spróbuj jeszcze raz.
+            {T.common.notDeleted}
           </p>
         )}
       </div>
@@ -159,7 +160,7 @@ export function RoundButton({ label, onClick, children }: { label: string; onCli
 
 function Delete({ name, onClick }: { name: string; onClick: () => void }) {
   return (
-    <button className="day-delete" aria-label={`Usuń: ${name}`} onClick={onClick}>
+    <button className="day-delete" aria-label={T.day.remove(name)} onClick={onClick}>
       <TrashIcon />
     </button>
   );
@@ -167,8 +168,8 @@ function Delete({ name, onClick }: { name: string; onClick: () => void }) {
 
 function WorkoutText({ workout: { planName, minutes, setCount } }: { workout: DayWorkout }) {
   const facts = [
-    ...(minutes === null ? [] : [`${minutes}\u00a0min`]),
-    `${setCount}\u00a0${plural(setCount, 'seria', 'serie', 'serii')}`,
+    ...(minutes === null ? [] : [T.units.minutesInOneLine(minutes)]),
+    T.units.sets(setCount),
   ];
   return (
     <span className="what">
@@ -184,7 +185,7 @@ export function ActivityText({ activity: { name, durationMin } }: { activity: Da
       <span className="what">
         <b>{name}</b>
       </span>
-      {durationMin !== null && <span className="minutes">{durationMin} min</span>}
+      {durationMin !== null && <span className="minutes">{T.units.inMinutes(durationMin)}</span>}
     </>
   );
 }

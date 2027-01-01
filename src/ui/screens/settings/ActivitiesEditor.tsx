@@ -4,6 +4,7 @@ import { formatWeekdays } from '../../format';
 import { StatusCard } from '../../components';
 import { SwipeRow } from '../../SwipeRow';
 import { ActivityForm, ArchiveActivity, DeleteActivity, useDeleteActivity } from '../ActivityWindows';
+import { T } from '../../texts';
 
 /** Activities to tick off (spec §9): no timer, editable, user's own can be added. */
 export function ActivitiesEditor() {
@@ -16,7 +17,7 @@ export function ActivitiesEditor() {
   return (
     <>
       {activities.length === 0 ? (
-        <StatusCard title="Brak aktywności">Dodaj nową aktywność, aby zobaczyć listę.</StatusCard>
+        <StatusCard title={T.activity.none}>{T.activity.addFirst}</StatusCard>
       ) : (
         <ul className="list surface-list">
           {activities.map((a) => (
@@ -31,7 +32,7 @@ export function ActivitiesEditor() {
                   {a.name}
                   <span className="muted small">{formatWeekdays(a.weekdays)}</span>
                 </span>
-                {a.durationMin ? <span className="activity-time"> {a.durationMin} min</span> : null}
+                {a.durationMin ? <span className="activity-time"> {T.units.inMinutes(a.durationMin)}</span> : null}
               </button>
             </SwipeRow>
           ))}
@@ -39,9 +40,9 @@ export function ActivitiesEditor() {
       )}
       {error}
       <button className="btn raised" onClick={() => setEditing('new')}>
-        + Dodaj aktywność
+        {T.activity.addWithPlus}
       </button>
-      <p className="muted page-note">Dodane aktywności będą do odhaczenia na ekranie „Dziś” w wybrane dni tygodnia.</p>
+      <p className="muted page-note">{T.activity.about}</p>
       {editing === 'new' && <ActivityForm onClose={() => setEditing(null)} />}
       {editing && editing !== 'new' && (
         <ActivityForm

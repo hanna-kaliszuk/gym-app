@@ -7,6 +7,7 @@ import { withUnit } from '../settings/GoalWindows';
 import { DayCalendar } from './DayCalendar';
 import { MeasureWindow } from './MeasureWindow';
 import { NextTime } from './NextTime';
+import { T } from '../../texts';
 
 /** What „Pomiary” shows; kept by the screen, so that coming back to the tab shows the same. */
 export interface MeasurementsView {
@@ -42,8 +43,8 @@ export function Measurements({ view, onView }: { view: MeasurementsView; onView:
         <DayCalendar
           days={days}
           date={date}
-          mark="pomiary"
-          legend={'dni z\u00a0pomiarami'}
+          mark={T.measure.mark}
+          legend={T.measure.daysWith}
           onChoose={(chosen) => {
             show(chosen);
             close();
@@ -59,10 +60,10 @@ function None({ onAdd }: { onAdd: () => void }) {
   return (
     <section className="measure-none">
       <RulerIcon />
-      <h2>Nie masz jeszcze pomiarów</h2>
-      <p>Tu zobaczysz, jak się zmieniają.</p>
+      <h2>{T.measure.none}</h2>
+      <p>{T.measure.howTheyChange}</p>
       <button className="btn action" onClick={onAdd}>
-        Dodaj pierwszy pomiar
+        {T.measure.addFirst}
       </button>
     </section>
   );
@@ -88,29 +89,29 @@ function Day({
 
   return (
     <>
-      <section className="measure-add" aria-label="Dodawanie pomiarów">
-        <NextTime next="Następny pomiar" due="Pora na pomiary" reminder={reminder} />
+      <section className="measure-add" aria-label={T.measure.adding}>
+        <NextTime next={T.measure.next} due={T.measure.due} reminder={reminder} />
         <button className="btn action" onClick={() => onOpen('add')}>
           <RulerIcon />
-          Dodaj pomiary
+          {T.measure.add}
         </button>
       </section>
       <div className="measure-day">
         <h2>{longDay(date)}</h2>
-        <button aria-label="Zmień pomiary z tego dnia" onClick={() => onOpen('edit')}>
+        <button aria-label={T.measure.change} onClick={() => onOpen('edit')}>
           <PencilIcon />
         </button>
-        <button className="choose-day" aria-label="Wybierz dzień" onClick={() => onOpen('calendar')}>
+        <button className="choose-day" aria-label={T.measure.chooseDay} onClick={() => onOpen('calendar')}>
           <CalendarIcon />
         </button>
       </div>
       {day.values.length === 0 ? (
         <section className="measure-none">
-          <h2>Brak pomiarów</h2>
-          <p>Tego dnia nic nie zostało zapisane.</p>
+          <h2>{T.measure.noneThatDay}</h2>
+          <p>{T.measure.nothingSaved}</p>
           {near && (
             <button className="btn raised" onClick={() => onView({ ...view, date: near })}>
-              Pokaż {longDay(near)}
+              {T.measure.show(longDay(near))}
             </button>
           )}
         </section>
@@ -122,9 +123,9 @@ function Day({
                 <Row key={v.metric.id} measured={v} open={v.metric.id === view.open} onToggle={() => onView({ ...view, open: v.metric.id === view.open ? undefined : v.metric.id })} />
               ))}
             </ul>
-            {day.missing.length > 0 && <p>Nie zmierzone: {day.missing.map((m) => m.name.toLowerCase()).join(', ')}</p>}
+            {day.missing.length > 0 && <p>{T.measure.notMeasured(day.missing.map((m) => m.name.toLowerCase()).join(', '))}</p>}
           </div>
-          {day.since && <p className="since">Zmiana od {day.since === 'different' ? 'początku wykresu' : longDay(day.since)}</p>}
+          {day.since && <p className="since">{day.since === 'different' ? T.measure.changeSinceStart : T.measure.changeSince(longDay(day.since))}</p>}
         </>
       )}
     </>
@@ -133,7 +134,7 @@ function Day({
 
 function Row({ measured: { metric, value, points, change }, open, onToggle }: { measured: MeasuredValue; open: boolean; onToggle: () => void }) {
   const size = change === null ? '' : formatNumber(Math.abs(change));
-  const words = change === null ? 'pierwszy pomiar' : change === 0 ? 'bez zmiany' : `${change < 0 ? 'mniej' : 'więcej'} o ${size}`;
+  const words = change === null ? T.measure.first : change === 0 ? T.measure.same : change < 0 ? T.measure.less(size) : T.measure.more(size);
   return (
     <li className={open ? 'open' : undefined}>
       <button aria-expanded={open} aria-label={`${metric.name}, ${withUnit(value, metric)}, ${words}`} onClick={onToggle}>
@@ -142,7 +143,7 @@ function Row({ measured: { metric, value, points, change }, open, onToggle }: { 
           {formatNumber(value)}
           <span>{metric.unit}</span>
         </b>
-        <span className="change">{change === null ? 'pierwszy' : change === 0 ? '0' : `${change < 0 ? '↓' : '↑'} ${size}`}</span>
+        <span className="change">{change === null ? T.measure.firstShort : change === 0 ? '0' : `${change < 0 ? '↓' : '↑'} ${size}`}</span>
         <ChevronIcon />
       </button>
       {open &&
@@ -152,10 +153,10 @@ function Row({ measured: { metric, value, points, change }, open, onToggle }: { 
             key={points.at(-1)!.date}
             points={points}
             unit={metric.unit}
-            label={`Wykres: ${metric.name.toLowerCase()}, od ${longDay(points[0]!.date)}, zmiana: ${words}. Dotknij, aby zobaczyć pomiar.`}
+            label={T.measure.chart(metric.name.toLowerCase(), longDay(points[0]!.date), words)}
           />
         ) : (
-          <p className="one-point">Wykres pojawi się po dwóch pomiarach.</p>
+          <p className="one-point">{T.measure.chartAfterTwo}</p>
         ))}
     </li>
   );

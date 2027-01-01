@@ -3,6 +3,7 @@ import { checkSetEntry, formatNumber, setEntryRules, sidesOfSets, type Exercise,
 import { CrossIcon, SkipIcon } from '../../components';
 import { formatResult } from '../../format';
 import { LeaveUnsaved, RemoveFromDay } from '../RemoveFromDay';
+import { T } from '../../texts';
 
 /** What is typed in, before it is checked. */
 interface Row {
@@ -39,9 +40,9 @@ function SetRow({
   onRemove?: () => void;
 }) {
   const { valueKind, loadOptional } = setEntryRules(exercise);
-  const name = `Seria ${index + 1}`;
+  const name = T.finished.setNumber(index + 1);
   return (
-    <div className="past-set" role="group" aria-label={side ? `${name}, ${side === 'L' ? 'lewa' : 'prawa'}` : name}>
+    <div className="past-set" role="group" aria-label={side ? (side === 'L' ? T.finished.left(name) : T.finished.right(name)) : name}>
       <span className="no" aria-hidden="true">
         {index + 1}
         {side && ` ${side}`}
@@ -49,26 +50,26 @@ function SetRow({
       <span className="well-field">
         <input
           inputMode="numeric"
-          aria-label={valueKind === 'seconds' ? 'Sekundy' : 'Powtórzenia'}
+          aria-label={valueKind === 'seconds' ? T.workout.seconds : T.workout.reps}
           aria-invalid={wrong === 'value' || undefined}
           value={row.value}
           onChange={(e) => onChange({ value: e.target.value })}
         />
-        <span className="unit">{valueKind === 'seconds' ? 's' : 'powt.'}</span>
+        <span className="unit">{valueKind === 'seconds' ? T.units.seconds : T.units.reps}</span>
       </span>
       <span className="well-field">
         <input
           inputMode="decimal"
-          aria-label={exercise.type === 'assisted' ? 'Wspomaganie (kg)' : 'Ciężar (kg)'}
+          aria-label={exercise.type === 'assisted' ? T.finished.assistanceKg : T.finished.weightKg}
           placeholder={loadOptional ? '0' : undefined}
           aria-invalid={wrong === 'load' || undefined}
           value={row.load}
           onChange={(e) => onChange({ load: e.target.value })}
         />
-        <span className="unit">kg</span>
+        <span className="unit">{T.units.kg}</span>
       </span>
       {onRemove && (
-        <button className="remove-set" aria-label={`Usuń serię ${index + 1}`} onClick={onRemove}>
+        <button className="remove-set" aria-label={T.finished.removeSet(index + 1)} onClick={onRemove}>
           <CrossIcon />
         </button>
       )}
@@ -79,8 +80,8 @@ function SetRow({
 /** In the corner of the window with the sets: the whole exercise at once. */
 export function SkipExercise({ addedLater = false, onClick }: { addedLater?: boolean; onClick: () => void }) {
   return (
-    <button className="skip-exercise" aria-label={addedLater ? 'Usuń z treningu' : 'Pomiń ćwiczenie'} onClick={onClick}>
-      {addedLater ? 'Usuń' : 'Pomiń'}
+    <button className="skip-exercise" aria-label={addedLater ? T.finished.takeOut : T.finished.skipExercise} onClick={onClick}>
+      {addedLater ? T.common.remove : T.finished.skip}
       {!addedLater && <SkipIcon />}
     </button>
   );
@@ -143,14 +144,14 @@ export function SetsForm({
     const typed: TypedSet[] = [];
     for (const [i, r] of rows.entries()) {
       const checked = checkSetEntry(exercise, r.load, r.value);
-      if (!checked.ok) return setError({ text: `Seria ${i + 1}: ${checked.error}`, row: r.key, field: checked.field });
+      if (!checked.ok) return setError({ text: T.finished.setSaysWrong(i + 1, checked.error), row: r.key, field: checked.field });
       typed.push({ set: setOf(r.key), result: checked.result });
     }
     setSaving(true);
     try {
       await onSave(typed);
     } catch {
-      setError({ text: 'Nie udało się zapisać. Spróbuj jeszcze raz.' });
+      setError({ text: T.common.notSavedRetry });
       setSaving(false);
     }
   }
@@ -174,7 +175,7 @@ export function SetsForm({
             onRemove={mustHaveOne && rows.length === 1 ? undefined : () => (setOf(r.key) ? setAsking(r.key) : takeOff(r.key))}
           />
         ))}
-        {rows.length === 0 && <p className="muted small">Bez serii ćwiczenie będzie pominięte.</p>}
+        {rows.length === 0 && <p className="muted small">{T.finished.noSetsMeansSkipped}</p>}
       </div>
       <button
         className="add-set"
@@ -184,7 +185,7 @@ export function SetsForm({
           setRows([...rows, { load: last?.load ?? '', value: last?.value ?? '', key: Math.max(start.length - 1, ...rows.map((r) => r.key)) + 1 }]);
         }}
       >
-        + Seria
+        {T.finished.addSet}
       </button>
       <div className="window-end">
         {error && (
@@ -194,21 +195,21 @@ export function SetsForm({
         )}
         <div className="row even">
           <button className="btn secondary cancel" onClick={cancel}>
-            Anuluj
+            {T.common.cancel}
           </button>
           <button className="btn" disabled={saving} onClick={() => void save()}>
-            Zapisz
+            {T.common.save}
           </button>
         </div>
       </div>
       {asked && (
-        <RemoveFromDay title={`Usunąć serię ${rows.findIndex((r) => r.key === asking) + 1}?`} onRemove={() => takeOff(asking!)} onClose={() => setAsking(null)}>
-          {`Seria ${formatResult(exercise.type, asked)} zniknie z\u00a0tego treningu, gdy zapiszesz zmiany.`}
+        <RemoveFromDay title={T.finished.askRemoveSet(rows.findIndex((r) => r.key === asking) + 1)} onRemove={() => takeOff(asking!)} onClose={() => setAsking(null)}>
+          {T.finished.setGone(formatResult(exercise.type, asked))}
         </RemoveFromDay>
       )}
       {leaving && (
         <LeaveUnsaved onLeave={onCancel} onClose={() => setLeaving(false)}>
-          Zmiany w&nbsp;seriach przepadną.
+          {T.finished.setsLost}
         </LeaveUnsaved>
       )}
     </>

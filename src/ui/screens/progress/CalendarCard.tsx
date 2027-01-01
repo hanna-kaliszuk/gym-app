@@ -1,14 +1,15 @@
 import { calendarMonth, recentWeeks, useCalendarMonths, useDaysDone, type CalendarDay } from '../../../core';
 import { ChevronIcon, WEEKDAY_SHORT } from '../../components';
 import { CalendarWindow, type CalendarView } from './CalendarWindow';
+import { T } from '../../texts';
 
-const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
-const MONTH_NAME = new Intl.DateTimeFormat('pl-PL', { month: 'long' });
+const MONTH = new Intl.DateTimeFormat(T.locale, { month: 'short' });
+const MONTH_NAME = new Intl.DateTimeFormat(T.locale, { month: 'long' });
 
 const LEGEND = [
-  { kind: 'activity', name: 'Aktywność' },
-  { kind: 'workout', name: 'Trening' },
-  { kind: 'both', name: 'Oba' },
+  { kind: 'activity', name: T.progress.legend.activity },
+  { kind: 'workout', name: T.progress.legend.workout },
+  { kind: 'both', name: T.progress.legend.both },
 ] as const;
 
 /** „Treningi”: the present month or the last weeks at a glance, a small square for each day. A tap opens the month. */
@@ -32,9 +33,9 @@ export function CalendarCard({
   const name = month && MONTH_NAME.format(month.start);
   return (
     <>
-      <button className="progress-card" aria-label={`Treningi${name ? `, ${name}` : ''}: otwórz kalendarz`} onClick={() => onView({ back: 0, day: null })}>
+      <button className="progress-card" aria-label={name ? T.progress.openCalendarOf(name) : T.progress.openCalendar} onClick={() => onView({ back: 0, day: null })}>
         <div className="head">
-          <h2>Treningi</h2>
+          <h2>{T.progress.workouts}</h2>
           {name && <span className="when">{name}</span>}
           <ChevronIcon />
         </div>
@@ -49,7 +50,7 @@ export function CalendarCard({
             ))}
           </div>
         </div>
-        {days.size === 0 && <p className="hint">Tu zobaczysz dni z treningiem.</p>}
+        {days.size === 0 && <p className="hint">{T.progress.daysHere}</p>}
       </button>
       {view && (
         <CalendarWindow

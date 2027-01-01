@@ -1,12 +1,10 @@
 import type { PhotoPose } from '../../../core';
+import { T } from '../../texts';
 
 export const POSES: { value: PhotoPose; label: string }[] = [
-  { value: 'front', label: 'Przód' },
-  { value: 'side', label: 'Bok' },
-  { value: 'back', label: 'Tył' },
+  { value: 'front', label: T.photo.poses.front },
+  { value: 'side', label: T.photo.poses.side },
+  { value: 'back', label: T.photo.poses.back },
 ];
 
 export const poseLabel = (pose: PhotoPose) => POSES.find((p) => p.value === pose)!.label;
-
-/** "Brak zdjęć z przodu" */
-export const FROM_POSE: Record<PhotoPose, string> = { front: 'z\u00a0przodu', side: 'z\u00a0boku', back: 'z\u00a0tyłu' };

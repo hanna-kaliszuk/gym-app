@@ -18,6 +18,7 @@ import { ActivityForm } from '../ActivityWindows';
 import { usePlanImport } from '../ImportPlan';
 import { FROM_DAY, otherDays, RemoveActivity, RemoveFromDay } from '../RemoveFromDay';
 import { AddRow, dayTitle, PickPlan, WindowHead } from './PlanWindows';
+import { T } from '../../texts';
 
 type OpenWindow =
   | { kind: 'plan' | 'activity' | 'new-activity' }
@@ -25,7 +26,7 @@ type OpenWindow =
   | { kind: 'remove-plan'; plan: Plan }
   | { kind: 'remove-activity'; activity: Activity };
 
-const FAILED = 'Nie udało się usunąć. Spróbuj jeszcze raz.';
+const FAILED = T.common.notDeleted;
 
 /** One day of the week: its plans and activities. Adding and deleting here concerns only this day. */
 export function DayPage({
@@ -65,14 +66,14 @@ export function DayPage({
 
   return (
     <>
-      <BackLink onClick={onBack} label="Tydzień" />
+      <BackLink onClick={onBack} label={T.plan.week} />
       <div role="status">
-        {file.done && <p className="muted page-message">Zaimportowano.</p>}
+        {file.done && <p className="muted page-message">{T.importing.done}</p>}
         {file.error && <p className="page-message error">{file.error}</p>}
       </div>
       <div className="day-page">
         <section>
-          <SectionHead title={plans.length > 1 ? 'Treningi' : 'Trening'} add="Dodaj plan" empty={plans.length === 0} onAdd={addPlan} />
+          <SectionHead title={plans.length > 1 ? T.day.workouts : T.day.workout} add={T.plan.add} empty={plans.length === 0} onAdd={addPlan} />
           {plans.length > 0 && (
             <ul className="list day-plans">
               {plans.map(({ plan: p, time }) => (
@@ -90,14 +91,14 @@ export function DayPage({
           )}
         </section>
         <section>
-          <SectionHead title="Aktywności" add="Dodaj aktywność" empty={here.length === 0} onAdd={addActivity} />
+          <SectionHead title={T.day.activities} add={T.day.addActivity} empty={here.length === 0} onAdd={addActivity} />
           {here.length > 0 && (
             <ul className="list surface-list">
               {here.map((a) => (
                 <SwipeRow key={a.id} leaving={a.id === leaving} onDelete={() => setOpen({ kind: 'remove-activity', activity: a })}>
                   <button onClick={() => setOpen({ kind: 'edit', activity: a })}>
                     <span className="activity-name">{a.name}</span>
-                    {a.durationMin ? <span className="activity-time"> {a.durationMin} min</span> : null}
+                    {a.durationMin ? <span className="activity-time"> {T.units.inMinutes(a.durationMin)}</span> : null}
                     <Arrow />
                   </button>
                 </SwipeRow>
@@ -129,7 +130,7 @@ export function DayPage({
       )}
       {open?.kind === 'remove-plan' && (
         <RemoveFromDay
-          title={`Usunąć ${planTitle(open.plan.name).replace(/^plan/i, 'plan')} ${FROM_DAY[day]}?`}
+          title={T.plan.askRemoveFrom(T.plan.namedInside(open.plan.name), FROM_DAY[day])}
           onRemove={() => {
             close();
             leave(open.plan.id, () => removePlanFromDay(open.plan.id, day), FAILED);
@@ -185,8 +186,8 @@ function Arrow() {
 function planLeft(plan: Plan, day: Weekday): string {
   const others = otherDays(plan.weekdays, day);
   return others === ''
-    ? `Plan zniknie tylko ${FROM_DAY[day]}. Znajdziesz go dalej we\u00a0„Wszystkich planach”. Historia treningów zostaje.`
-    : `Plan zniknie tylko ${FROM_DAY[day]}. ${others.replace(/^./, (c) => c.toUpperCase())} i\u00a0historia treningów zostają bez zmian.`;
+    ? T.plan.onlyDay(FROM_DAY[day])
+    : T.plan.otherDaysStay(FROM_DAY[day], others.replace(/^./, (c) => c.toUpperCase()));
 }
 
 /** One of the activities also on this day (it keeps its other days), or a new one. */
@@ -208,18 +209,18 @@ function PickActivity({
       await addActivityToDay(id, day);
       onClose();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
     }
   }
 
   return (
-    <Dialog label="Dodaj aktywność" className="window" onClose={onClose}>
-      <WindowHead title="Dodaj aktywność" onClose={onClose} />
+    <Dialog label={T.day.addActivity} className="window" onClose={onClose}>
+      <WindowHead title={T.day.addActivity} onClose={onClose} />
       <ul className="list surface-list link-list">
         {activities.map((a) => (
           <AddRow key={a.id} name={a.name} note={formatWeekdays(a.weekdays)} onClick={() => void pick(a)} />
         ))}
-        <AddRow name="Nowa aktywność" note="" onClick={onNew} />
+        <AddRow name={T.activity.create} note="" onClick={onNew} />
       </ul>
       {error && (
         <p className="error small" role="alert">

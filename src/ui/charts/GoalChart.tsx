@@ -4,6 +4,7 @@ import { dateOf, SHORT_DATE } from '../format';
 import { useSize, useTouchedPoint } from '../hooks';
 import { BUBBLE, bubblePlace, clearOf, goalTicks, timeMarks, touch, type Box, type Spot } from './goalScale';
 import { linear, nearestIndex } from './scale';
+import { T } from '../texts';
 
 const LEFT = 16;
 /** Under the lowest line: the names of the months. */
@@ -185,7 +186,7 @@ export function GoalChart({ view, unit, label, ended = false }: { view: BodyGoal
                   {formatNumber(shown.value)}
                   <span>{unit}</span>
                 </b>{' '}
-                <span>{shown.date ? SHORT_DATE.format(dateOf(shown.date)) : 'bez daty'}</span>
+                <span>{shown.date ? SHORT_DATE.format(dateOf(shown.date)) : T.dates.none}</span>
               </p>
             )}
           </div>

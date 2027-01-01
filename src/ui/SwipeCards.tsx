@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { T } from './texts';
 
 const onResize = (changed: () => void) => {
   window.addEventListener('resize', changed);
@@ -114,8 +115,8 @@ export function SwipeCards<T>({
         ))}
       </div>
       {parts.length > 1 && (
-        <div className="dots" role="img" aria-label={`Karta ${shown + 1} z ${parts.length}`}>
-          {parts.length <= MOST_DOTS ? parts.map((_, i) => <i key={i} className={i === shown ? 'on' : ''} />) : `${shown + 1} z ${parts.length}`}
+        <div className="dots" role="img" aria-label={T.nav.card(shown + 1, parts.length)}>
+          {parts.length <= MOST_DOTS ? parts.map((_, i) => <i key={i} className={i === shown ? 'on' : ''} />) : T.common.place(shown + 1, parts.length)}
         </div>
       )}
     </div>

@@ -11,14 +11,15 @@ import { Measurements, type MeasurementsView } from './progress/Measurements';
 import { HistoryPages, historyPageName, type HistoryPage } from './progress/HistoryPages';
 import { PastWorkout } from './progress/PastWorkout';
 import { Photos, type PhotosView } from './progress/Photos';
+import { T } from '../texts';
 
 export type ProgressSection = 'training' | 'goal' | 'measurements' | 'photos';
 
 const SECTIONS: { id: ProgressSection; label: string }[] = [
-  { id: 'training', label: 'Trening' },
-  { id: 'goal', label: 'Cel' },
-  { id: 'measurements', label: 'Pomiary' },
-  { id: 'photos', label: 'Zdjęcia' },
+  { id: 'training', label: T.progress.training },
+  { id: 'goal', label: T.progress.goal },
+  { id: 'measurements', label: T.progress.measurements },
+  { id: 'photos', label: T.progress.photos },
 ];
 
 /** A workout added to a past day. */
@@ -41,12 +42,12 @@ export function ProgressScreen({ first = 'training', onSetGoal }: { first?: Prog
   // A page opened from further down starts at its top; coming back shows the same place again.
   useReturnScroll(trail.length > 0 ? historyPageName(trail) : page ? `past ${page.planId}` : 'start');
 
-  if (trail.length > 0) return <HistoryPages trail={trail} onTrail={setTrail} months={chartMonths ?? 3} backLabel="Postępy" />;
+  if (trail.length > 0) return <HistoryPages trail={trail} onTrail={setTrail} months={chartMonths ?? 3} backLabel={T.progress.title} />;
   if (page) return <PastWorkout planId={page.planId} date={page.date} onDone={() => setPage(null)} />;
 
   return (
     <div className="progress">
-      <div className="kinds" role="tablist" aria-label="Postępy">
+      <div className="kinds" role="tablist" aria-label={T.progress.title}>
         {SECTIONS.map((s) => (
           <button key={s.id} role="tab" aria-selected={section === s.id} onClick={() => setSection(s.id)}>
             {s.label}

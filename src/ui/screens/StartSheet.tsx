@@ -3,6 +3,7 @@ import { errorText, startWorkout, usePlanTimes, type Plan, type TrainingHome } f
 import { CheckIcon, Dialog } from '../components';
 import { planFacts, planTitle } from '../format';
 import { SwipeCards } from '../SwipeCards';
+import { T } from '../texts';
 
 /** Starts a workout; `error` is ready to show. */
 export function useStartWorkout(onStarted: () => void) {
@@ -13,7 +14,7 @@ export function useStartWorkout(onStarted: () => void) {
       await startWorkout(plan);
       onStarted();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się rozpocząć treningu'));
+      setError(errorText(e, T.today.notStarted));
     }
   }
   return { start, error };
@@ -46,15 +47,15 @@ export function StartSheet({
   const plans = home.startPlans;
   const picked = plans.find((c) => c.plan.id === pickedId)?.plan;
   const minutesOf = (plan: Plan) => times.find((t) => t.plan.id === plan.id)?.time.minutes;
-  const title = plans.length === 0 ? 'Nie ma jeszcze czego zacząć' : 'Jaki trening?';
+  const title = plans.length === 0 ? T.today.nothingToStart : T.today.whichWorkout;
 
   return (
     <Dialog label={title} className="sheet start-sheet" onClose={onClose}>
       <h2>{title}</h2>
       {plans.length === 0 ? (
-        <p className="muted">Dodaj plan i jego ćwiczenia w zakładce Plany.</p>
+        <p className="muted">{T.today.addPlanFirst}</p>
       ) : (
-        <div role="radiogroup" aria-label="Plan treningu">
+        <div role="radiogroup" aria-label={T.today.plan}>
           <SwipeCards
             className="start-plans"
             items={plans}
@@ -67,7 +68,7 @@ export function StartSheet({
                   <span className="start-plan">
                     <span className="start-plan-name">
                       <b>{planTitle(plan.name)}</b>{' '}
-                      {inQueue && <span className="start-next">następny </span>}
+                      {inQueue && <span className="start-next">{T.today.nextInQueue} </span>}
                     </span>
                     <span className="start-facts">{planFacts(plan, minutesOf(plan))}</span>
                   </span>
@@ -87,15 +88,15 @@ export function StartSheet({
       )}
       <div className="start-actions">
         <button className="btn raised cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         {plans.length === 0 ? (
           <button className="btn action" onClick={onOpenPlans}>
-            Przejdź do planów
+            {T.today.goToPlans}
           </button>
         ) : (
           <button className="btn action" disabled={!picked} onClick={() => picked && void start(picked)}>
-            <span>Zacznij trening</span> {picked && <span className="start-chosen">{planTitle(picked.name)}</span>}
+            <span>{T.today.startWorkout}</span> {picked && <span className="start-chosen">{planTitle(picked.name)}</span>}
           </button>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { applyUpdate } from '../core';
 import { ArrowsIcon, Dialog, useDialogOpen, useSettled } from './components';
+import { T } from './texts';
 
 const CALM_MS = 400; // one window may be followed by another, or by a workout just started
 const LEAVE_MS = 160; // as long as .window.update.leaving in theme.css
@@ -46,18 +47,18 @@ function Question({ onLater }: { onLater: () => void }) {
   const later = () => settled && step === 'ask' && setStep('leaving');
 
   return (
-    <Dialog label="Dostępna nowa wersja aplikacji" className={step === 'leaving' ? 'window update leaving' : 'window update'} role="alertdialog" onClose={later}>
+    <Dialog label={T.update.window} className={step === 'leaving' ? 'window update leaving' : 'window update'} role="alertdialog" onClose={later}>
       <span className={step === 'updating' ? 'update-icon turning' : 'update-icon'}>
         <ArrowsIcon />
       </span>
-      <h2 aria-live="polite">{step === 'updating' ? 'Aktualizuję…' : 'Dostępna nowa wersja aplikacji!'}</h2>
+      <h2 aria-live="polite">{step === 'updating' ? T.update.updating : T.update.title}</h2>
       {step !== 'updating' && (
         <div className="row">
           <button className="btn secondary" disabled={!settled} onClick={later}>
-            Później
+            {T.update.later}
           </button>
           <button className="btn update-btn" disabled={!settled} onClick={() => step === 'ask' && setStep('updating')}>
-            Zaktualizuj
+            {T.update.update}
           </button>
         </div>
       )}

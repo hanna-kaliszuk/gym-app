@@ -10,6 +10,7 @@ import { Choice } from '../../components';
 import { monthOptions } from '../../format';
 import { ChooseExercise } from '../exercises/ChooseExercise';
 import { SettingRow } from './SettingRow';
+import { T } from '../../texts';
 
 /** What Postępy shows: the period of the calendar; the exercise of the chart and its period. */
 export function ChartPage() {
@@ -29,21 +30,21 @@ export function ChartPage() {
   return (
     <div className="chart-page">
       <section className="setting-card">
-        <h2>Kalendarz treningów</h2>
-        <Choice label="Okres kalendarza" options={monthOptions([1, 3, 6])} value={calendar} onChange={(months) => save(saveCalendarMonths(months))} />
+        <h2>{T.settings.workoutCalendar}</h2>
+        <Choice label={T.settings.calendarPeriod} options={monthOptions([1, 3, 6])} value={calendar} onChange={(months) => save(saveCalendarMonths(months))} />
       </section>
       <section className="setting-card">
-        <h2>Wykres ćwiczenia</h2>
+        <h2>{T.settings.exerciseChart}</h2>
         {exercises.length === 0 ? (
-          <p className="muted">Nie masz jeszcze ćwiczeń. Dodasz je w „Ustawienia” › „Ćwiczenia”.</p>
+          <p className="muted">{T.settings.noExercises}</p>
         ) : (
-          <SettingRow name="Ćwiczenie" value={chart.exercise?.name ?? 'nie wybrano'} quiet={!chart.exercise} onClick={() => setChoosing(true)} />
+          <SettingRow name={T.settings.exercise} value={chart.exercise?.name ?? T.settings.notChosen} quiet={!chart.exercise} onClick={() => setChoosing(true)} />
         )}
-        <Choice label="Okres wykresu" options={monthOptions([1, 3, 6, 12])} value={chart.months} onChange={(months) => save(saveChartChoice({ months }))} />
+        <Choice label={T.settings.chartPeriod} options={monthOptions([1, 3, 6, 12])} value={chart.months} onChange={(months) => save(saveChartChoice({ months }))} />
       </section>
       {failed && (
         <p className="error" role="alert">
-          Nie udało się zapisać. Spróbuj jeszcze raz.
+          {T.common.notSavedRetry}
         </p>
       )}
       {choosing && (

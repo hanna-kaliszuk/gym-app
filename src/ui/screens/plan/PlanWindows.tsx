@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { addPlanToDay, checkPlanName, errorText, WEEKDAY_NAMES, type Plan, type PlanDraft, type Weekday } from '../../../core';
 import { CrossIcon, Dialog, FileIcon, PencilIcon, PlusIcon, WeekdayChips, TextField } from '../../components';
 import { formatWeekdays } from '../../format';
+import { T } from '../../texts';
 
 export const dayTitle = (day: Weekday): string => WEEKDAY_NAMES[day]!.replace(/^./, (c) => c.toUpperCase());
 
@@ -11,11 +12,11 @@ function NewPlanTiles({ onNew, onFile }: { onNew: () => void; onFile: () => void
     <div className="tiles">
       <button onClick={onNew}>
         <PencilIcon />
-        Nowy plan
+        {T.plan.create}
       </button>
       <button onClick={onFile}>
         <FileIcon />
-        Z pliku .md
+        {T.plan.fromFile}
       </button>
     </div>
   );
@@ -26,7 +27,7 @@ export function WindowHead({ title, onClose }: { title: string; onClose: () => v
   return (
     <div className="today-head win-head">
       <h2>{title}</h2>
-      <button className="icon-btn" aria-label="Zamknij" onClick={onClose}>
+      <button className="icon-btn" aria-label={T.common.close} onClick={onClose}>
         <span>
           <CrossIcon />
         </span>
@@ -55,11 +56,11 @@ export function AddRow({ name, note, onClick }: { name: string; note: string; on
 /** From the plus at the title: no day is known yet. */
 export function AddPlan({ onNew, onFile, onClose }: { onNew: () => void; onFile: () => void; onClose: () => void }) {
   return (
-    <Dialog label="Dodaj plan" className="window" onClose={onClose}>
-      <h2>Dodaj plan</h2>
+    <Dialog label={T.plan.add} className="window" onClose={onClose}>
+      <h2>{T.plan.add}</h2>
       <NewPlanTiles onNew={onNew} onFile={onFile} />
       <button className="btn secondary cancel only" onClick={onClose}>
-        Anuluj
+        {T.common.cancel}
       </button>
     </Dialog>
   );
@@ -80,14 +81,14 @@ export function PickPlan({
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const title = 'Dodaj plan';
+  const title = T.plan.add;
 
   async function pick(plan: Plan) {
     try {
       await addPlanToDay(plan.id, day);
       onClose();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
     }
   }
 
@@ -100,7 +101,7 @@ export function PickPlan({
             <AddRow
               key={p.id}
               name={p.name}
-              note={p.weekdays.length > 0 ? formatWeekdays(p.weekdays) : 'bez dnia'}
+              note={p.weekdays.length > 0 ? formatWeekdays(p.weekdays) : T.dates.noDay}
               onClick={() => void pick(p)}
             />
           ))}
@@ -140,11 +141,11 @@ export function NewPlan({
 
   return (
     // A tap outside does not close it: nothing typed is lost.
-    <Dialog label="Nowy plan" className="window" tapOutside={false} onClose={onClose}>
-      <h2>Nowy plan</h2>
+    <Dialog label={T.plan.create} className="window" tapOutside={false} onClose={onClose}>
+      <h2>{T.plan.create}</h2>
       <TextField
-        label="Nazwa"
-        placeholder="np. Góra"
+        label={T.common.name}
+        placeholder={T.plan.nameExample}
         value={name}
         invalid={error !== null}
         onChange={(e) => {
@@ -158,18 +159,18 @@ export function NewPlan({
           {error}
         </p>
       )}
-      <h3>Dni</h3>
+      <h3>{T.common.days}</h3>
       <WeekdayChips value={weekdays} onChange={(days) => onChange({ weekdays: days })} />
       {/* Its place is kept, so that the window does not jump. */}
       <p className="muted small hint" style={weekdays.length > 0 ? { visibility: 'hidden' } : undefined}>
-        Bez dnia będzie tylko na liście planów.
+        {T.plan.onlyOnList}
       </p>
       <div className="row">
         <button className="btn secondary cancel" onClick={onClose}>
-          Anuluj
+          {T.common.cancel}
         </button>
         <button className="btn" disabled={!ready} onClick={() => void next()}>
-          Dalej
+          {T.common.next}
         </button>
       </div>
     </Dialog>

@@ -3,6 +3,7 @@ import { finishGoal, formatNumber, type BodyGoalData, type BodyGoalView } from '
 import { TargetRings } from '../../charts/Target';
 import { useKeptFocus } from '../../hooks';
 import { GoalDateWindow } from '../settings/GoalWindows';
+import { T } from '../../texts';
 
 type FollowedGoal = NonNullable<BodyGoalData['goal']>;
 
@@ -37,17 +38,17 @@ export function GoalDecision({ goal: { metric, settings }, view, months }: { goa
           name={metric.name}
           level={view.level}
           target="hit"
-          title="Cel zrealizowany"
-          label={`Cel zrealizowany: ${name}`}
+          title={T.goal.reached}
+          label={T.goal.reachedOf(name)}
           line={
-            <span role="img" aria-label={`z ${amount(start)} do ${amount(now ?? target)}`}>
+            <span role="img" aria-label={T.goal.fromTo(amount(start), amount(now ?? target))}>
               {formatNumber(start)} → {amount(now ?? target)}
             </span>
           }
           failed={failed}
         >
           <button className="btn action" onClick={finish}>
-            Zakończ cel
+            {T.goal.finish}
           </button>
         </GoalState>
       ) : ask ? (
@@ -56,9 +57,9 @@ export function GoalDecision({ goal: { metric, settings }, view, months }: { goa
           name={metric.name}
           level={view.level}
           target="plain"
-          title="Zakończyć cel?"
-          label={`Zakończyć cel? ${metric.name}`}
-          sentence="Potem nie można go już przedłużyć."
+          title={T.goal.askFinish}
+          label={T.goal.askFinishOf(metric.name)}
+          sentence={T.goal.cannotExtendLater}
           failed={failed}
         >
           {/* „Anuluj” stands where „Zakończ” was, so a double tap never ends the goal. */}
@@ -69,10 +70,10 @@ export function GoalDecision({ goal: { metric, settings }, view, months }: { goa
               setFailed(false);
             }}
           >
-            Anuluj
+            {T.common.cancel}
           </button>
           <button className="btn action" onClick={finish}>
-            Zakończ
+            {T.common.finish}
           </button>
         </GoalState>
       ) : (
@@ -81,16 +82,16 @@ export function GoalDecision({ goal: { metric, settings }, view, months }: { goa
           name={metric.name}
           level={view.level}
           target="plain"
-          title="Termin celu minął"
-          label={`Termin celu minął: ${name}`}
+          title={T.goal.late}
+          label={T.goal.lateOf(name)}
           // Moved away from the target: more is missing than the whole way, so „z” would make no sense.
-          line={now === null ? 'Bez pomiarów' : left.value > way ? `Zabrakło ${amount(left.value)}` : `Zabrakło ${formatNumber(left.value)} z\u00a0${amount(way)}`}
+          line={now === null ? T.goal.noMeasurements : left.value > way ? T.goal.lacked(amount(left.value)) : T.goal.lackedOf(formatNumber(left.value), amount(way))}
         >
           <button className="btn raised" onClick={() => setAsking(true)}>
-            Zakończ
+            {T.common.finish}
           </button>
           <button className="btn action" onClick={() => setExtending(true)}>
-            Przedłuż
+            {T.goal.extend}
           </button>
         </GoalState>
       )}
@@ -151,7 +152,7 @@ export function GoalState({
       <div className="rest">
         {failed && (
           <p className="error" role="alert">
-            Nie udało się zapisać. Spróbuj jeszcze raz.
+            {T.common.notSavedRetry}
           </p>
         )}
       </div>

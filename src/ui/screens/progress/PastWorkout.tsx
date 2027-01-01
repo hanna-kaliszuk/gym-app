@@ -14,6 +14,7 @@ import { useTitle } from '../../title';
 import { dayAndMonth } from '../DayHistory';
 import { LeaveUnsaved } from '../RemoveFromDay';
 import { SetsForm, SkipExercise } from './SetsForm';
+import { T } from '../../texts';
 
 type Results = Record<string, PastResult[]>;
 
@@ -25,7 +26,7 @@ export function PastWorkout({ planId, date, onDone }: { planId: string; date: st
     return (
       <>
         <BackLink onClick={onDone} label={dayAndMonth(date)} />
-        <p className="muted">Nie znaleziono planu.</p>
+        <p className="muted">{T.finished.planNotFound}</p>
       </>
     );
   return <Form draft={draft} date={date} onDone={onDone} />;
@@ -54,7 +55,7 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
       await savePastWorkout({ planId: draft.planId, date, minutes: length.trim() === '' ? null : Number(length), results });
       onDone();
     } catch (e) {
-      setError(errorText(e, 'Nie udało się zapisać'));
+      setError(errorText(e, T.common.notSaved));
       setSaving(false);
     }
   }
@@ -62,7 +63,7 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
   function note(e: PastExercise): string {
     const sets = resultsOf(e);
     if (sets.length > 0) return formatSets(e.exercise.type, sets.map((s, i) => ({ ...s, side: sideOfSet(e.exercise, i) })));
-    return changed[e.exercise.id] ? 'pominięte' : 'brak wyników';
+    return changed[e.exercise.id] ? T.finished.skipped : T.finished.noResults;
   }
 
   return (
@@ -70,13 +71,13 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
       <BackLink onClick={() => (touched ? setLeaving(true) : onDone())} label={dayAndMonth(date)} />
       <p className="muted intro">
         {filledIn
-          ? 'Wpisane są wyniki z poprzedniego razu. Otwórz ćwiczenie, w którym było inaczej.'
-          : 'Otwórz ćwiczenie i wpisz jego wyniki. Te bez wyników zapiszą się jako pominięte.'}
+          ? T.finished.filledIn
+          : T.finished.fillIn}
       </p>
       <div className="length-form">
-        <TextField label="Czas trwania" unit="min" inputMode="numeric" placeholder="brak" value={length} onChange={(e) => setLength(e.target.value)} />
+        <TextField label={T.finished.length} unit={T.units.min} inputMode="numeric" placeholder={T.workout.noLoad} value={length} onChange={(e) => setLength(e.target.value)} />
       </div>
-      <h2>Ćwiczenia</h2>
+      <h2>{T.finished.exercises}</h2>
       <ul className="day-rows">
         {draft.exercises.map((e) => (
           <li key={e.exercise.id}>
@@ -96,7 +97,7 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
         </p>
       )}
       <button className="btn action" disabled={saving || nothing} onClick={() => void save()}>
-        Zapisz trening
+        {T.finished.save}
       </button>
 
       {open && (
@@ -112,7 +113,7 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
       )}
       {leaving && (
         <LeaveUnsaved onLeave={onDone} onClose={() => setLeaving(false)}>
-          Tego, co tu wpisano, nie będzie w&nbsp;historii.
+          {T.finished.typedLost}
         </LeaveUnsaved>
       )}
     </div>

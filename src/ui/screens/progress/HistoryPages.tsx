@@ -2,6 +2,7 @@ import type { ChartMonths } from '../../../core';
 import { ExercisePage } from '../exercises/ExercisePage';
 import { ExerciseProgress } from './ExerciseProgress';
 import { WorkoutHistory } from './WorkoutHistory';
+import { T } from '../../texts';
 
 /** A page about the past, with what is open on it, so that it is the same after coming back. */
 export type HistoryPage =
@@ -10,7 +11,7 @@ export type HistoryPage =
   /** The same page as in „Ustawienia” › „Ćwiczenia”. It keeps what is open on it by itself. */
   | { kind: 'details'; id: string };
 
-const NAMES = { workout: 'Historia treningu', exercise: 'Historia ćwiczenia', details: 'Szczegóły ćwiczenia' } as const;
+const NAMES = { workout: T.finished.history, exercise: T.finished.exerciseHistory, details: T.finished.exerciseDetails } as const;
 
 /** Another one for each page, also for the same workout opened again further on. */
 export const historyPageName = (trail: HistoryPage[]): string => {

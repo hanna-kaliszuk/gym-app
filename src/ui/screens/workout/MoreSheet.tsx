@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { WorkoutScreen } from '../../../core';
 import { CheckIcon, ChevronIcon, Dialog } from '../../components';
+import { T } from '../../texts';
 
 /** Rare actions, in a window from the bottom. Ending the workout either way is confirmed here. */
 export function MoreSheet({
@@ -43,26 +44,26 @@ export function MoreSheet({
   };
   const back = (look: string) => (
     <button className={`btn ${look}`} onClick={() => setPage('more')}>
-      Wróć
+      {T.common.back}
     </button>
   );
-  const done = `${exercises.filter((e) => e.status === 'done').length} z ${exercises.length}`;
+  const done = T.common.place(exercises.filter((e) => e.status === 'done').length, exercises.length);
   const actions = [
     { label: skipLabel, run: onSkip },
     { label: extraSetLabel, run: onExtraSet },
-    { label: 'Popraw ostatnią serię', run: onCorrectLast },
+    { label: T.workout.correctLast, run: onCorrectLast },
   ].flatMap(({ label, run }) => (run ? [{ label, run }] : []));
 
   return (
-    <Dialog label="Więcej" className="sheet" onClose={onClose}>
+    <Dialog label={T.workout.more} className="sheet" onClose={onClose}>
       {page === 'more' && (
         <>
-          <h2>Więcej</h2>
+          <h2>{T.workout.more}</h2>
           <div className="sheet-scroll">
             <ul className="sheet-card sheet-rows">
               <li>
                 <button onClick={() => setPage('exercises')}>
-                  <span>Ćwiczenia</span> <span className="caps">{done}</span>
+                  <span>{T.workout.exercises}</span> <span className="caps">{done}</span>
                   <ChevronIcon />
                 </button>
               </li>
@@ -81,14 +82,14 @@ export function MoreSheet({
           </div>
           <div className="sheet-pair">
             <button className="btn flat" onClick={() => setPage('discard')}>
-              Odrzuć trening
+              {T.workout.discard}
             </button>
             <button className="btn raised" onClick={() => setPage('finish')}>
-              Zakończ trening
+              {T.workout.finish}
             </button>
           </div>
           <button className="btn raised low" onClick={onClose}>
-            Zamknij
+            {T.common.close}
           </button>
         </>
       )}
@@ -96,7 +97,7 @@ export function MoreSheet({
       {page === 'exercises' && (
         <>
           <h2>
-            Ćwiczenia <span className="caps">{done}</span>
+            {T.workout.exercises} <span className="caps">{done}</span>
           </h2>
           {goToBlocked && <p>{goToBlocked}</p>}
           <div className="sheet-scroll">
@@ -109,25 +110,25 @@ export function MoreSheet({
       {page === 'finish' &&
         (unsaved ? (
           <>
-            <h2>Zapisać tę serię?</h2>
-            <p>{unsaved} nie jest jeszcze zapisana.</p>
+            <h2>{T.workout.askSaveSet}</h2>
+            <p>{T.workout.setNotSaved(unsaved)}</p>
             <button className="btn action" onClick={pick(onSaveAndFinish)}>
-              Zapisz i zakończ
+              {T.workout.saveAndFinish}
             </button>
             <div className="sheet-pair">
               {back('raised')}
               <button className="btn raised" onClick={pick(onFinish)}>
-                Zakończ bez niej
+                {T.workout.finishWithout}
               </button>
             </div>
           </>
         ) : (
           <>
-            <h2>Zakończyć trening?</h2>
+            <h2>{T.workout.askFinish}</h2>
             <div className="sheet-pair ask">
               {back('raised narrow')}
               <button className="btn action" onClick={pick(onFinish)}>
-                Zakończ
+                {T.common.finish}
               </button>
             </div>
           </>
@@ -135,16 +136,16 @@ export function MoreSheet({
 
       {page === 'discard' && (
         <>
-          <h2>Odrzucić cały trening?</h2>
+          <h2>{T.workout.askDiscard}</h2>
           <p>
-            Zapisane serie zostaną usunięte.
+            {T.workout.setsGone}
             <br />
-            <strong>Tej operacji nie da się cofnąć!</strong>
+            <strong>{T.common.noUndo}</strong>
           </p>
           <div className="sheet-pair ask">
             {back('action')}
             <button className="btn raised" onClick={pick(onDiscard)}>
-              Odrzuć
+              {T.workout.discardShort}
             </button>
           </div>
         </>
@@ -166,19 +167,19 @@ function ExerciseList({
   return (
     <ul className="sheet-card sheet-rows exercise-list">
       {exercises.map((e) => {
-        const state = { todo: 'do zrobienia', done: 'zrobione', skipped: 'pominięte' }[e.status];
+        const state = T.workout.states[e.status];
         const sets = `${e.setsDone}/${e.plannedSets}`;
         return (
           <li key={e.index} className={e.status}>
             <button
               disabled={disabled}
               aria-current={e.current ? 'step' : undefined}
-              aria-label={`${e.name}, ${state}, serie ${sets}`}
+              aria-label={T.workout.exerciseState(e.name, state, sets)}
               onClick={() => onPick(e.index)}
             >
               <span>{e.name}</span>
               <span className="caps">
-                {[e.current && 'teraz', e.status === 'skipped' && state, (e.setsDone > 0 || e.status !== 'skipped') && sets].filter(Boolean).join(' · ')}
+                {[e.current && T.workout.now, e.status === 'skipped' && state, (e.setsDone > 0 || e.status !== 'skipped') && sets].filter(Boolean).join(' · ')}
               </span>
               {e.status === 'done' ? <CheckIcon /> : <ChevronIcon />}
             </button>

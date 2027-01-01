@@ -1,15 +1,16 @@
 import { useState, type CSSProperties } from 'react';
-import { matchesSearch, plural, type useChartExercises } from '../../../core';
+import { matchesSearch, type useChartExercises } from '../../../core';
 import { CheckIcon, CrossIcon, Dialog, SearchIcon } from '../../components';
 import { SwipeCards } from '../../SwipeCards';
 import { RoundButton } from '../DayHistory';
+import { T } from '../../texts';
 
 /** Rows on a card. */
 const ROWS = 5;
 
 /** Those done most often first. A tap chooses and closes the window. */
 export function ChooseExercise({
-  title = 'Wybierz ćwiczenie',
+  title = T.exercise.choose,
   exercises,
   chosenId,
   onChoose,
@@ -32,7 +33,7 @@ export function ChooseExercise({
         <div>
           <h2>{title}</h2>
         </div>
-        <RoundButton label="Zamknij" onClick={onClose}>
+        <RoundButton label={T.common.close} onClick={onClose}>
           <CrossIcon />
         </RoundButton>
       </div>
@@ -40,8 +41,8 @@ export function ChooseExercise({
         <SearchIcon />
         <input
           type="search"
-          aria-label="Szukaj ćwiczenia"
-          placeholder="Szukaj"
+          aria-label={T.exercise.search}
+          placeholder={T.common.search}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -50,9 +51,9 @@ export function ChooseExercise({
         />
       </label>
       {/* As high with few exercises found, so that the window does not jump while typing. */}
-      <div className={`choose-list ${exercises.length > ROWS ? 'dotted' : ''}`} style={{ '--rows': Math.min(ROWS, exercises.length) } as CSSProperties} role="radiogroup" aria-label="Ćwiczenie">
+      <div className={`choose-list ${exercises.length > ROWS ? 'dotted' : ''}`} style={{ '--rows': Math.min(ROWS, exercises.length) } as CSSProperties} role="radiogroup" aria-label={T.exercise.one}>
         {shown.length === 0 ? (
-          <p className="muted">Nie ma takich ćwiczeń.</p>
+          <p className="muted">{T.exercise.notFound}</p>
         ) : (
           <SwipeCards
             key={query}
@@ -66,7 +67,7 @@ export function ChooseExercise({
                 <button role="radio" aria-checked={e.id === chosenId} onClick={() => onChoose(e.id)}>
                   <span className="what">
                     <b>{e.name}</b>
-                    <span>{workouts === 0 ? 'jeszcze bez treningów' : `${workouts} ${plural(workouts, 'trening', 'treningi', 'treningów')}`}</span>
+                    <span>{workouts === 0 ? T.exercise.noWorkouts : T.exercise.workouts(workouts)}</span>
                   </span>
                   {e.id === chosenId && (
                     <span className="chosen-mark" aria-hidden="true">
