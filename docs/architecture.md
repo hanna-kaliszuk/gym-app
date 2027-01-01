@@ -13,6 +13,7 @@ src/
                     streak, days of the calendar, history of a day, correcting a finished workout, plans of a day ahead, chart of an exercise, periods, pauses, numbers, dates, order of names,
                     numbers offered for the result of a set
     backup/  import/  photos/  pwa/   backups, .md plan import, photo processing, offline + updates
+    texts/          every text of the core: messages for the user, names of days and measurements
     changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
   ui/               LOOK — everything you see and tap
     App.tsx         top bar, bottom bar, which screen is shown
@@ -55,7 +56,7 @@ What the UI gets from the core:
 - **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,
   `createPlan(draft)`, `savePlan(id, draft)`, `saveExercise(input)`, `addPhotos(date, photos)`, `exportBackup()`,
   `resetAllData()`, `checkForUpdates()`… What the user can do something about is thrown (or returned) with a
-  Polish message, ready to show: a `UserError` (`core/domain/errors.ts`). Any other error is technical: screens
+  Polish message (from `core/texts`), ready to show: a `UserError` (`core/domain/errors.ts`). Any other error is technical: screens
   call `errorText(e, 'Nie udało się zapisać')`, which shows the second text then and writes the error to the console.
 - **Helpers** for showing values: `formatNumber`, `formatDuration`, `plural`, `WEEKDAY_NAMES`…
 
@@ -90,6 +91,14 @@ dates are written. Another language is another file of the same shape. `tests/ui
 Logic changes go in `src/core` (and its unit tests in `tests/`). If a screen needs something
 new — more data or a new action — add it to `src/core/api/…` and export it from
 `src/core/index.ts`; then use it in the screen.
+
+## Texts
+
+**No text for the user is written straight in the code.** Those of the core are in `src/core/texts/pl.ts`,
+used as `T.plan.nameTaken`; one with a value inside is a function: `T.planFile.unknownDay(day)`. A whole
+sentence is one entry, never glued from pieces, as other languages order the words differently. Another
+language is another file of the same shape. `tests/coreTexts.test.ts` checks it. The words a plan file is
+written with (`planMarkdown.ts`) are its format, not texts of the app.
 
 ## Tests
 

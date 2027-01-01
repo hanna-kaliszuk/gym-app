@@ -2,6 +2,7 @@ import { UserError } from '../domain/errors';
 import type { GymDB } from './db';
 import { checkPastDay } from './plans';
 import type { Session } from './types';
+import { T } from '../texts';
 
 /** The day of a finished workout, and how long it took. */
 export interface WorkoutTimes {
@@ -12,7 +13,7 @@ export interface WorkoutTimes {
 }
 
 export function checkMinutes(minutes: number): void {
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 24 * 60) throw new UserError('Wpisz czas w minutach');
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 24 * 60) throw new UserError(T.errors.minutes);
 }
 
 /**
@@ -26,11 +27,11 @@ export async function changeTimes(db: GymDB, sessionId: string, { date, minutes 
   if (minutes) checkMinutes(minutes);
   await db.transaction('rw', [db.sessions, db.sets], async () => {
     const session = await db.sessions.get(sessionId);
-    if (session?.status !== 'done') throw new UserError('Nie ma takiego treningu');
+    if (session?.status !== 'done') throw new UserError(T.workout.missing);
     const changed = { ...session };
     if (minutes) changed.endedAt = endAfter(session, minutes * 60_000);
     else if (minutes !== undefined) {
-      if (minutes !== null || !session.addedLater) throw new UserError('Wpisz czas w minutach');
+      if (minutes !== null || !session.addedLater) throw new UserError(T.errors.minutes);
       delete changed.endedAt;
     }
 

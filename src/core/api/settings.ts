@@ -11,6 +11,7 @@ import { applyImport, buildImportPreview, type ImportPreview } from '../import/a
 import { parsePlanMarkdown, type ParsedPlanFile } from '../import/planMarkdown';
 import { watchWeekGoal } from './goals';
 import { checkForUpdate, registerServiceWorker } from '../pwa/serviceWorker';
+import { T } from '../texts';
 
 /** Call once when the app starts: asks to keep the data; saves the weekly goal; offline copy in the built app only. */
 export function startCore(): void {
@@ -79,7 +80,7 @@ const MAX_PLAN_BYTES = 5 * 1_048_576;
 export async function readPlanFile(file: File): Promise<PlanFile> {
   const parsed =
     file.size > MAX_PLAN_BYTES
-      ? { ...parsePlanMarkdown(''), errors: [{ line: 1, message: 'Plik jest za duży. Plan może mieć najwyżej 5 MB.' }] }
+      ? { ...parsePlanMarkdown(''), errors: [{ line: 1, message: T.planFile.tooBig }] }
       : parsePlanMarkdown(await file.text());
   const preview = buildImportPreview(parsed, {
     exercises: await db.exercises.toArray(),
@@ -119,7 +120,7 @@ export async function readBackupFile(file: File): Promise<backup.ParsedBackup> {
     backup.checkBackupSize(file.size);
     return backup.parseBackup(new Uint8Array(await file.arrayBuffer()), db.verno);
   } catch (e) {
-    throw new UserError(e instanceof backup.BackupError ? e.message : 'Nie udało się odczytać pliku.');
+    throw new UserError(e instanceof backup.BackupError ? e.message : T.backup.fileNotRead);
   }
 }
 

@@ -6,6 +6,7 @@ import type { Activity, Exercise, ExerciseType, Plan, PlanItem, Weekday } from '
 import { nameKey } from '../import/planMarkdown';
 import { byName } from '../domain/names';
 import { newItem, orderChanged, sortedDays, usableItems, type PlanDraft } from '../domain/planDraft';
+import { T } from '../texts';
 
 /*
  * Editing plans, the exercise library and activities (spec §4 Plan, §9).
@@ -32,15 +33,15 @@ export function validateExercise(
 ): Partial<Record<keyof ExerciseInput, string>> {
   const e: Partial<Record<keyof ExerciseInput, string>> = {};
   const name = input.name.trim();
-  if (!name) e.name = 'Podaj nazwę';
+  if (!name) e.name = T.exercise.name;
   else if (existing.some((x) => x.id !== selfId && nameKey(x.name) === nameKey(name)))
-    e.name = 'Ćwiczenie o tej nazwie już istnieje';
-  if (!Number.isInteger(input.lower) || input.lower < 1) e.lower = 'Dolny limit: liczba całkowita ≥ 1';
-  if (!Number.isInteger(input.upper) || input.upper < 1) e.upper = 'Górny limit: liczba całkowita ≥ 1';
-  else if (!e.lower && input.upper < input.lower) e.upper = 'Górny limit nie może być mniejszy od dolnego';
-  if (!Number.isFinite(input.increment) || input.increment <= 0) e.increment = 'Skok musi być większy od 0';
+    e.name = T.exercise.nameTaken;
+  if (!Number.isInteger(input.lower) || input.lower < 1) e.lower = T.exercise.lower;
+  if (!Number.isInteger(input.upper) || input.upper < 1) e.upper = T.exercise.upper;
+  else if (!e.lower && input.upper < input.lower) e.upper = T.exercise.upperBelowLower;
+  if (!Number.isFinite(input.increment) || input.increment <= 0) e.increment = T.exercise.increment;
   if (input.startLoad !== undefined && (!Number.isFinite(input.startLoad) || input.startLoad < 0))
-    e.startLoad = 'Ciężar startowy nie może być ujemny';
+    e.startLoad = T.exercise.startLoad;
   return e;
 }
 
@@ -79,7 +80,7 @@ export async function updateExercise(db: GymDB, id: string, input: ExerciseInput
     await assertValid(db, input, id);
     const c = clean(input);
     const current = await db.exercises.get(id);
-    if (!current) throw new UserError('Nie ma takiego ćwiczenia');
+    if (!current) throw new UserError(T.exercise.missing);
     const { startLoad: _old, ...rest } = current;
     await db.exercises.put({ ...rest, ...c });
   });
@@ -131,7 +132,7 @@ export async function inActiveWorkout(db: GymDB, exerciseId: string): Promise<bo
  */
 export async function deleteExercise(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', [db.exercises, db.plans, db.sessions, db.sets], async () => {
-    if (await inActiveWorkout(db, id)) throw new UserError('To ćwiczenie jest w trwającym treningu');
+    if (await inActiveWorkout(db, id)) throw new UserError(T.exercise.inWorkout);
     for (const p of await plansUsing(db, id)) {
       await db.plans.update(p.id, { items: p.items.filter((i) => i.exerciseId !== id) });
     }
@@ -158,9 +159,9 @@ export async function activePlans(db: GymDB): Promise<Plan[]> {
 
 export function validatePlanName(name: string, plans: Pick<Plan, 'id' | 'name' | 'archived'>[], selfId?: string): string | null {
   const n = name.trim();
-  if (!n) return 'Podaj nazwę planu';
+  if (!n) return T.plan.name;
   const same = plans.find((p) => p.id !== selfId && nameKey(p.name) === nameKey(n));
-  if (same) return same.archived ? 'Plan o tej nazwie jest w Archiwum' : 'Plan o tej nazwie już istnieje';
+  if (same) return same.archived ? T.plan.nameInArchive : T.plan.nameTaken;
   return null;
 }
 
@@ -193,12 +194,12 @@ export async function createPlan(db: GymDB, name: string, weekdays: Weekday[] = 
 export async function savePlan(db: GymDB, id: string, draft: PlanDraft): Promise<void> {
   await db.transaction('rw', [db.plans, db.exercises, db.sessions], async () => {
     const plan = await db.plans.get(id);
-    if (!plan || plan.archived) throw new UserError('Nie ma takiego planu');
+    if (!plan || plan.archived) throw new UserError(T.plan.missing);
     const err = validatePlanName(draft.name, await db.plans.toArray(), id);
     if (err) throw new UserError(err);
     const items = await cleanItems(db, draft.items);
     const active = await db.sessions.where('status').equals('active').first();
-    if (active?.planId === id && orderChanged(plan.items, items)) throw new UserError('Kolejności nie można zmieniać podczas treningu');
+    if (active?.planId === id && orderChanged(plan.items, items)) throw new UserError(T.plan.orderDuringWorkout);
     await db.plans.update(id, { name: draft.name.trim(), weekdays: sortedDays(draft.weekdays), items });
   });
 }
@@ -207,7 +208,7 @@ export async function savePlan(db: GymDB, id: string, draft: PlanDraft): Promise
 export async function addPlanToDay(db: GymDB, id: string, day: Weekday): Promise<void> {
   await db.transaction('rw', db.plans, async () => {
     const plan = await db.plans.get(id);
-    if (!plan || plan.archived) throw new UserError('Nie ma takiego planu');
+    if (!plan || plan.archived) throw new UserError(T.plan.missing);
     await db.plans.update(id, { weekdays: sortedDays([...plan.weekdays, day]) });
   });
 }
@@ -216,7 +217,7 @@ export async function addPlanToDay(db: GymDB, id: string, day: Weekday): Promise
 export async function removePlanFromDay(db: GymDB, id: string, day: Weekday): Promise<void> {
   await db.transaction('rw', db.plans, async () => {
     const plan = await db.plans.get(id);
-    if (!plan) throw new UserError('Nie ma takiego planu');
+    if (!plan) throw new UserError(T.plan.missing);
     await db.plans.update(id, { weekdays: plan.weekdays.filter((d) => d !== day) });
   });
 }
@@ -225,7 +226,7 @@ export async function removePlanFromDay(db: GymDB, id: string, day: Weekday): Pr
 export async function deletePlan(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', [db.plans, db.sessions], async () => {
     const active = await db.sessions.where('status').equals('active').first();
-    if (active?.planId === id) throw new UserError('Ten plan jest w trakcie treningu');
+    if (active?.planId === id) throw new UserError(T.plan.inWorkout);
     await db.plans.delete(id);
   });
 }
@@ -234,7 +235,7 @@ export async function deletePlan(db: GymDB, id: string): Promise<void> {
 export async function archivePlan(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', [db.plans, db.sessions], async () => {
     const active = await db.sessions.where('status').equals('active').first();
-    if (active?.planId === id) throw new UserError('Ten plan jest w trakcie treningu');
+    if (active?.planId === id) throw new UserError(T.plan.inWorkout);
     await db.plans.update(id, { archived: true, archivedAt: Date.now() });
   });
 }
@@ -253,10 +254,10 @@ export async function addPlanItem(
 ): Promise<void> {
   await db.transaction('rw', [db.plans, db.exercises], async () => {
     const ex = await db.exercises.get(exerciseId);
-    if (!ex || ex.archived) throw new UserError('Nie można dodać tego ćwiczenia');
+    if (!ex || ex.archived) throw new UserError(T.plan.cannotAddExercise);
     const plan = await db.plans.get(planId);
-    if (!plan) throw new UserError('Nie ma takiego planu');
-    if (plan.items.some((i) => i.exerciseId === exerciseId)) throw new UserError('To ćwiczenie już jest w planie');
+    if (!plan) throw new UserError(T.plan.missing);
+    if (plan.items.some((i) => i.exerciseId === exerciseId)) throw new UserError(T.plan.exerciseAlreadyIn);
     await db.plans.update(planId, { items: [...plan.items, newItem(exerciseId, sets, restSec)] });
   });
 }
@@ -278,11 +279,11 @@ export interface ActivityInput {
 
 export function validateActivity(input: ActivityInput, existing: Pick<Activity, 'id' | 'name' | 'archived'>[], selfId?: string): string | null {
   const n = input.name.trim();
-  if (!n) return 'Podaj nazwę aktywności';
-  if (existing.some((a) => a.id !== selfId && !a.archived && nameKey(a.name) === nameKey(n))) return 'Aktywność o tej nazwie już istnieje';
-  if (input.weekdays.length === 0) return 'Wybierz co najmniej jeden dzień';
+  if (!n) return T.activity.name;
+  if (existing.some((a) => a.id !== selfId && !a.archived && nameKey(a.name) === nameKey(n))) return T.activity.nameTaken;
+  if (input.weekdays.length === 0) return T.activity.chooseDay;
   if (input.durationMin !== undefined && (!Number.isInteger(input.durationMin) || input.durationMin < 1))
-    return 'Czas: liczba minut ≥ 1';
+    return T.activity.duration;
   return null;
 }
 
@@ -333,7 +334,7 @@ export async function updateActivity(db: GymDB, id: string, input: ActivityInput
     const err = validateActivity(input, await db.activities.toArray(), id);
     if (err) throw new UserError(err);
     const current = await db.activities.get(id);
-    if (!current) throw new UserError('Nie ma takiej aktywności');
+    if (!current) throw new UserError(T.activity.missing);
     const { durationMin: _old, ...rest } = current;
     await db.activities.put({ ...rest, ...cleanActivity(input) });
   });
@@ -343,7 +344,7 @@ export async function updateActivity(db: GymDB, id: string, input: ActivityInput
 export async function addActivityToDay(db: GymDB, id: string, day: Weekday): Promise<void> {
   await db.transaction('rw', db.activities, async () => {
     const activity = await db.activities.get(id);
-    if (!activity || activity.archived) throw new UserError('Nie ma takiej aktywności');
+    if (!activity || activity.archived) throw new UserError(T.activity.missing);
     await db.activities.update(id, { weekdays: sortedDays([...activity.weekdays, day]) });
   });
 }
@@ -352,7 +353,7 @@ export async function addActivityToDay(db: GymDB, id: string, day: Weekday): Pro
 export async function removeActivityFromDay(db: GymDB, id: string, day: Weekday): Promise<void> {
   await db.transaction('rw', db.activities, async () => {
     const activity = await db.activities.get(id);
-    if (!activity) throw new UserError('Nie ma takiej aktywności');
+    if (!activity) throw new UserError(T.activity.missing);
     const weekdays = activity.weekdays.filter((d) => d !== day);
     await db.activities.update(id, weekdays.length > 0 ? { weekdays } : { archived: true });
   });
@@ -377,8 +378,8 @@ export async function deleteActivity(db: GymDB, id: string): Promise<void> {
 /** Only what already happened can be recorded: a day until today, written as in the database. */
 export function checkPastDay(date: string, now: number): void {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  if (dateKey(new Date(y, m - 1, d)) !== date) throw new UserError('Nieprawidłowa data');
-  if (date > dateKey(new Date(now))) throw new UserError('Ten dzień jeszcze nie nadszedł');
+  if (dateKey(new Date(y, m - 1, d)) !== date) throw new UserError(T.errors.invalidDate);
+  if (date > dateKey(new Date(now))) throw new UserError(T.errors.dayNotYet);
 }
 
 /** An activity in use was done on this day, whatever its weekdays; already ticked, it stays as it was. */
@@ -386,7 +387,7 @@ export async function addDoneActivity(db: GymDB, id: string, date: string, now: 
   checkPastDay(date, now);
   await db.transaction('rw', [db.activities, db.activityChecks], async () => {
     const activity = await db.activities.get(id);
-    if (!activity || activity.archived) throw new UserError('Nie ma takiej aktywności');
+    if (!activity || activity.archived) throw new UserError(T.activity.missing);
     if (await db.activityChecks.get([id, date])) return;
     await db.activityChecks.add({ activityId: id, date, checkedAt: now });
   });
@@ -410,7 +411,7 @@ export async function archiveActivity(db: GymDB, id: string): Promise<void> {
 export async function restoreActivity(db: GymDB, id: string): Promise<void> {
   await db.transaction('rw', db.activities, async () => {
     const activity = await db.activities.get(id);
-    if (!activity?.inArchive) throw new UserError('Nie ma takiej aktywności');
+    if (!activity?.inArchive) throw new UserError(T.activity.missing);
     const err = validateActivity(activity, await db.activities.toArray(), id);
     if (err) throw new UserError(err);
     await db.activities.update(id, { archived: false, inArchive: undefined, archivedAt: undefined });

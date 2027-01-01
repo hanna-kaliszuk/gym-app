@@ -13,6 +13,7 @@ import type { PhotoCrop } from '../domain/photoCrop';
 import { exerciseHistory, metricSeries } from '../domain/progress';
 import { bestSet, recordSetIds } from '../domain/records';
 import { processPhoto } from '../photos/processImage';
+import { T } from '../texts';
 
 // --- Exercises -----------------------------------------------------------------------------------
 
@@ -110,7 +111,7 @@ export function useMeasurements(): MeasurementsData | undefined {
 /** Something typed that is not a number above 0; `metricIds` says where. */
 export class WrongValues extends UserError {
   constructor(readonly metricIds: string[]) {
-    super('Wpisz liczbę większą od 0');
+    super(T.errors.aboveZero);
   }
 }
 
@@ -119,8 +120,8 @@ export class WrongValues extends UserError {
  * saved when anything is wrong; then it throws with a Polish message.
  */
 export async function saveMeasurements(date: string, typed: Record<string, string>): Promise<void> {
-  if (!date) throw new UserError('Wybierz datę');
-  if (date > dateKey(new Date())) throw new UserError('Ten dzień jeszcze nie nadszedł');
+  if (!date) throw new UserError(T.errors.chooseDate);
+  if (date > dateKey(new Date())) throw new UserError(T.errors.dayNotYet);
   const values = Object.entries(typed).map(([id, v]) => [id, v.trim() === '' ? null : (parseNumber(v) ?? NaN)] as const);
   const wrong = values.filter(([, v]) => v !== null && !(v > 0)).map(([id]) => id);
   if (wrong.length > 0) throw new WrongValues(wrong);
@@ -145,14 +146,14 @@ export type { Picture } from '../db/body';
 export const preparePicture = (file: Blob): Promise<body.Picture> => processPhoto(file);
 
 function checkPhotoDate(date: string): void {
-  if (!date) throw new UserError('Wybierz datę');
-  if (date > dateKey(new Date())) throw new UserError('Ten dzień jeszcze nie nadszedł');
+  if (!date) throw new UserError(T.errors.chooseDate);
+  if (date > dateKey(new Date())) throw new UserError(T.errors.dayNotYet);
 }
 
 /** Saves the photos of one day, all of them or none. Throws with a Polish message. */
 export async function addPhotos(date: string, photos: { pose: PhotoPose; picture: body.Picture; crop?: PhotoCrop }[]): Promise<void> {
   checkPhotoDate(date);
-  if (photos.length === 0) throw new UserError('Wybierz zdjęcie');
+  if (photos.length === 0) throw new UserError(T.photo.choose);
   await body.addPhotos(
     db,
     photos.map(({ pose, picture, crop }) => ({ date, pose, ...picture, ...(crop && { crop }) })),
