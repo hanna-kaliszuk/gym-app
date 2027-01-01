@@ -104,12 +104,14 @@
   --tap-min: 44px;
   /* Space between buttons, and between cards. */
   --gap: 12px;
+  /* From the edge of a card to its texts on the left, and to its arrows, numbers and buttons on the right. */
+  --card-pad: 16px;
 
   --radius: 20px;
   --radius-control: 14px;
   /* Bottom bar: its height, and its distance from the sides and the bottom of the screen. */
   --tab-h: 72px;
-  --tab-side: 14px;
+  --tab-side: 16px;
   --tab-bottom: max(12px, calc(env(safe-area-inset-bottom) - 10px)); /* 24px above a home indicator */
   /* Solid strip at the top of the screen (see .top-edge). */
   --top-edge: 12px;
