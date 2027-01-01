@@ -4912,6 +4912,7 @@ button.progress-card {
   grid-auto-flow: column;
   column-gap: 14px;
   padding: 8px 12px;
+  transform-origin: 0 0; /* made smaller when it is wider than the card */
   border-radius: 14px;
   background: var(--day);
   box-shadow: var(--shadow-bubble);

@@ -181,9 +181,11 @@ test('the bubble on the chart: any number of sets, both sides, small screens; ne
       await page.keyboard.press('ArrowRight');
     }
   };
-  for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }, { width: 320, height: 568 }]) {
-    await page.setViewportSize(size);
+  // The last one with wider letters, as in the fonts of other systems.
+  for (const [width, height, spacing] of [[390, 844, ''], [375, 667, ''], [320, 568, ''], [320, 568, '1px']] as const) {
+    await page.setViewportSize({ width, height });
     await page.reload();
+    await page.evaluate((spacing) => (document.body.style.letterSpacing = spacing), spacing);
     await tab(page, 'Postępy');
     await check();
     await page.getByRole('button', { name: /^Lat pulldown: ostatnio/ }).click();

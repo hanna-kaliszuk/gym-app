@@ -6,6 +6,9 @@ const AWAY = 13;
 /** How far the bubble may reach past the sides of the chart; it stays inside the card. */
 const OUT = 8;
 
+/** How much smaller a bubble has to be to fit inside the card: 1 when it fits. */
+export const fitting = (width: number, chartWidth: number): number => Math.min(1, (chartWidth + 2 * OUT) / Math.max(width, 1));
+
 /** The highest place of the line between two places, also where it has no points. */
 function topOf(line: Spot[], left: number, right: number): number {
   let top = Infinity;

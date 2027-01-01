@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'rea
 import { formatNumber, type Exercise, type ExerciseChartPoint } from '../../core';
 import { formatSets, SHORT_DATE } from '../format';
 import { useSize, useTouchedPoint } from '../hooks';
-import { overLine } from './overLine';
+import { fitting, overLine } from './overLine';
 import { linear, nearestIndex, roomyTicks } from './scale';
 
 const TOP = 8;
@@ -123,12 +123,15 @@ export function SmallChart({
     const el = bubble.current;
     if (el && (el.offsetWidth !== size.width || el.offsetHeight !== size.height)) setSize({ width: el.offsetWidth, height: el.offsetHeight });
   });
+  // Three columns with the wide letters of some systems: smaller, never out of the screen.
+  const scale = fitting(size.width, width);
+  const drawn = { width: size.width * scale, height: size.height * scale };
   const place =
     shown &&
     overLine(
       { x: x(shown.date), y: y(shown.value) },
       points.map((p) => ({ x: x(p.date), y: y(p.value) })),
-      size,
+      drawn,
       width,
     );
 
@@ -176,7 +179,7 @@ export function SmallChart({
                 </g>
               );
             })}
-            {shown && place && <path className="chosen" d={`M${x(shown.date)} ${place.y + size.height}V${bottom}`} />}
+            {shown && place && <path className="chosen" d={`M${x(shown.date)} ${place.y + drawn.height}V${bottom}`} />}
             {points.map(
               (p, i) =>
                 p !== best &&
@@ -191,7 +194,7 @@ export function SmallChart({
               <p
                 className="set-bubble"
                 ref={bubble}
-                style={{ left: place.x, top: place.y, gridTemplateRows: `repeat(${rows}, auto)` }}
+                style={{ left: place.x, top: place.y, gridTemplateRows: `repeat(${rows}, auto)`, transform: scale < 1 ? `scale(${scale})` : undefined }}
               >
                 <span className="date">{SHORT_DATE.format(shown.date)}</span>
                 {shown.lines.map((sets) => (

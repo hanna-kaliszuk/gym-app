@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { overLine } from '../src/ui/charts/overLine';
+import { fitting, overLine } from '../src/ui/charts/overLine';
 
 const size = { width: 100, height: 90 };
 const line = [
@@ -33,4 +33,12 @@ describe('the bubble with the sets', () => {
         }
       }
   });
+});
+
+it('a bubble wider than the card gets smaller, just enough to fit', () => {
+  expect(fitting(200, 300)).toBe(1);
+  expect(fitting(0, 300)).toBe(1); // not measured yet
+  const width = 400 * fitting(400, 300);
+  const { x } = overLine({ x: 290, y: 100 }, [{ x: 290, y: 100 }], { width, height: 50 }, 300);
+  expect([x, x + width]).toEqual([-8, 308]);
 });
