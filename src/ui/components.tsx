@@ -388,8 +388,8 @@ export function Dialog({
   children,
 }: {
   label: string;
-  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden; "start-sheet" = choosing a workout), "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "workouts": all workouts with an exercise; "photo": one opened from it takes its place; "update": a new version, see UpdateWindow). */
-  className: 'sheet' | 'sheet solo' | 'sheet start-sheet' | 'window' | 'window calendar' | 'window workouts' | 'window photo' | 'window update' | 'window update leaving';
+  /** "sheet" = from the bottom ("solo" = the buttons of the workout behind are hidden; "start-sheet" = choosing a workout), "window" = in the middle, in the style of „Dziś” ("calendar": a month in Postępy; "day": a day of the week strip on Dziś, see DayWindow; "workouts": all workouts with an exercise; "photo": one opened from it takes its place; "update": a new version, see UpdateWindow). */
+  className: 'sheet' | 'sheet solo' | 'sheet start-sheet' | 'window' | 'window calendar' | 'window day' | 'window workouts' | 'window photo' | 'window update' | 'window update leaving';
   role?: 'alertdialog';
   tapOutside?: boolean;
   onClose: () => void;

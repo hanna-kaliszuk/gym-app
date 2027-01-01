@@ -10,12 +10,15 @@ import {
 import { WeekStrip } from '../charts/WeekStrip';
 import { CheckIcon, Dialog, FileIcon, PencilIcon, PlayIcon, PlusIcon, WarningIcon } from '../components';
 import { planFactParts, planTitle } from '../format';
-import { useNow } from '../hooks';
+import { useNow, useReturnScroll } from '../hooks';
 import { SwipeRow } from '../SwipeRow';
 import { ActivityForm, DeleteActivity, useDeleteActivity } from './ActivityWindows';
+import { DayWindow } from './DayWindow';
 import { GoalNote } from './GoalNote';
 import { usePlanImport } from './ImportPlan';
 import { PlanCreator, type NewPlanStart } from './plan/CreatePlan';
+import { HistoryPages, historyPageName, type HistoryPage } from './progress/HistoryPages';
+import { PastWorkout } from './progress/PastWorkout';
 import { useStartWorkout } from './StartSheet';
 import { WeekGoalHead } from './WeekGoalHead';
 
@@ -33,10 +36,28 @@ export function TrainingScreen(links: Links) {
   useNow(60_000);
   const data = useTrainingHome();
   const [creating, setCreating] = useState<NewPlanStart | null>(null);
+  // The open day of the week strip, 'YYYY-MM-DD'. Kept here, so that it is open again after coming back from a page.
+  const [day, setDay] = useState<string | null>(null);
+  const [trail, setTrail] = useState<HistoryPage[]>([]);
+  /** The plan of a workout being added to that day. */
+  const [adding, setAdding] = useState<string | null>(null);
+  useReturnScroll(trail.length > 0 ? historyPageName(trail) : adding ? `past ${adding}` : 'start');
+
+  if (trail.length > 0) return <HistoryPages trail={trail} onTrail={setTrail} months={3} backLabel="Dziś" />;
+  if (day && adding) return <PastWorkout planId={adding} date={day} onDone={() => setAdding(null)} />;
   if (!data) return null;
   return (
     <PlanCreator creating={creating} onClose={() => setCreating(null)}>
-      {data.hasPlans ? <Home data={data} {...links} /> : <FirstPlan onNew={() => setCreating({})} />}
+      {data.hasPlans ? <Home data={data} onOpenDay={setDay} {...links} /> : <FirstPlan onNew={() => setCreating({})} />}
+      {day && (
+        <DayWindow
+          key={day}
+          date={day}
+          onOpenWorkout={(id) => setTrail([{ kind: 'workout', id, openId: null, card: 0 }])}
+          onAddWorkout={setAdding}
+          onClose={() => setDay(null)}
+        />
+      )}
     </PlanCreator>
   );
 }
@@ -66,7 +87,7 @@ function FirstPlan({ onNew }: { onNew: () => void }) {
 }
 
 /** Start screen, meant to fit without scrolling: the week, today's workout, today's activities, news about the goal. */
-function Home({ data, onOpenBackup, onOpenWorkout, onOpenGoal }: Links & { data: TrainingHome }) {
+function Home({ data, onOpenDay, onOpenBackup, onOpenWorkout, onOpenGoal }: Links & { data: TrainingHome; onOpenDay: (date: string) => void }) {
   const plans = usePlanTimes();
   const [asking, setAsking] = useState<Activity | null>(null);
   const [adding, setAdding] = useState(false);
@@ -79,7 +100,7 @@ function Home({ data, onOpenBackup, onOpenWorkout, onOpenGoal }: Links & { data:
       <div className="home">
         <section className="week" aria-label="Ten tydzień">
           <WeekGoalHead week={data.week} tick />
-          <WeekStrip days={data.week.days} />
+          <WeekStrip days={data.week.days} onOpen={onOpenDay} />
         </section>
 
         <TodayWorkout

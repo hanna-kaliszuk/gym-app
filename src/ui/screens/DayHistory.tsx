@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { deleteWorkout, plural, removeDoneActivity, useDayHistory, type DayActivity, type DayWorkout } from '../../core';
 import { ChevronIcon, PencilIcon, PlusIcon, TrashIcon } from '../components';
-import { capital } from '../format';
+import { dayInOneLine, weekDayName } from '../format';
 import { AddDoneActivity, DeleteWorkout, PickPastPlan } from './DayEditWindows';
 
 const SHORT_DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
-const DAY = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
 const DAY_AND_YEAR = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** 'YYYY-MM-DD' → that day here, at midnight. */
@@ -17,8 +16,7 @@ const dayOf = (key: string): Date => {
 /** "Piątek, 25 grudnia"; with the year if it is not this one. */
 export function dayName(key: string): string {
   const day = dayOf(key);
-  const name = (day.getFullYear() === new Date().getFullYear() ? DAY : DAY_AND_YEAR).format(day);
-  return capital(name.replace(/(\d+) /, '$1\u00a0')); // "25 grudnia" stays in one line
+  return day.getFullYear() === new Date().getFullYear() ? weekDayName(key) : dayInOneLine(DAY_AND_YEAR.format(day));
 }
 
 /** "25 grudnia" */

@@ -32,7 +32,8 @@ export function App() {
   const theme = useTheme();
   const updateReady = useUpdateReady();
   const home = useTrainingHome();
-  // Tapping Plany or Postępy always shows its start page (remount), even from a page opened inside.
+  // Tapping Dziś, Plany or Postępy always shows its start page (remount), even from a page opened inside.
+  const [todayKey, setTodayKey] = useState(0);
   const [plansKey, setPlansKey] = useState(0);
   const [progressKey, setProgressKey] = useState(0);
 
@@ -58,6 +59,7 @@ export function App() {
     setWiped(false);
     setSettings('list');
     setProgressFirst('training');
+    if (next === 'today') setTodayKey((k) => k + 1);
     if (next === 'plans') {
       setPlansKey((k) => k + 1);
       window.scrollTo(0, 0);
@@ -135,6 +137,7 @@ export function App() {
             <>
               {wiped && <WipedWindow onClose={() => setWiped(false)} />}
               <TrainingScreen
+                key={todayKey}
                 onOpenBackup={() => {
                   open('settings');
                   setSettings('backup');

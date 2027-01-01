@@ -174,7 +174,7 @@ h2 .muted {
   transform: scale(0.95);
 }
 
-:where(.icon-btn, .mini-stepper button, .chip):where(:active:not(:disabled)) {
+:where(.icon-btn, .mini-stepper button, .chip, .strip-day):where(:active:not(:disabled)) {
   transform: scale(0.92);
 }
 
@@ -1876,6 +1876,15 @@ section + section > .list-title,
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   margin: 0 -6px 22px;
+}
+
+button.strip-day {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .strip-day {
@@ -6751,7 +6760,7 @@ button.progress-card {
   margin-top: var(--top);
 }
 
-.window.calendar > .dialog-body {
+.window:is(.calendar, .day) > .dialog-body {
   padding: 22px 18px 18px;
 }
 
@@ -6891,12 +6900,29 @@ button.month-day:active {
 }
 
 /* A window opened from this one takes its place; closed, it is back. */
-.window.calendar:has(.window[open]) {
+.window:is(.calendar, .day):has(.window[open]) {
   visibility: hidden;
 }
 
-.window.calendar .window {
+.window:is(.calendar, .day) .window {
   visibility: visible;
+}
+
+/* A day of the week strip. It shows once the day is in it; then its top edge stays (DayWindow). */
+.window.day:not([data-placed]) {
+  opacity: 0;
+}
+
+.window.day[data-placed] {
+  max-height: calc(100dvh - var(--top) - 16px - env(safe-area-inset-top));
+  margin-top: var(--top);
+}
+
+.day-when {
+  flex: 1;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 /* One day, in the place of the month. */

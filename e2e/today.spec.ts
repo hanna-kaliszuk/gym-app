@@ -196,3 +196,87 @@ test('the goal reached: for 3 days, also after it is ended; gone once the measur
   await expect(page.locator('.today-list')).toBeVisible();
   await expect(note(page)).toHaveCount(0);
 });
+
+/** A finished workout with one set; `day` and `hour` of January 2027. */
+const finished = (id: string, name: string, planId: string, queueWeekday: number, day: number): [Row, Row] => {
+  const t = new Date(2027, 0, day, 9).getTime();
+  return [
+    { id, planId, planName: name, inQueue: true, queueWeekday, status: 'done', startedAt: t, endedAt: t + 50 * 60_000, exercises: [{ exerciseId: 'e', plannedSets: 1, restSec: 120, target: { load: 50, value: 8 }, firstTime: false }] },
+    { id: `set ${id}`, sessionId: id, exerciseId: 'e', idx: 0, startedAt: t + 600_000, endedAt: t + 660_000, load: 50, value: 8, restBeforeSec: null },
+  ];
+};
+/** Plans A, B, C on Monday, Wednesday and Friday. */
+const THREE = ['A', 'B', 'C'].map((x, i): Row => ({ id: x, name: `Plan ${x}`, weekdays: [2 * i], items: [{ exerciseId: 'e', sets: 3, restSec: 120 }], createdAt: i }));
+const WEDNESDAY = new Date(2027, 0, 6, 12); // the week of Mon 4 – Sun 10 January
+const strip = (page: Page, name: string | RegExp) => page.getByRole('group', { name: 'Dni tygodnia' }).getByRole('button', { name });
+
+test('a tap on a past day opens its history; its pages lead back to it', async ({ page }) => {
+  const [session, set] = finished('s', 'Plan A', 'A', 0, 4);
+  await start(
+    page,
+    { plans: THREE, sessions: [session], sets: [set], activities: [activity('a', 'Spacer', 30)], activityChecks: [{ activityId: 'a', date: '2027-01-04', checkedAt: 1 }] },
+    WEDNESDAY,
+  );
+  await strip(page, 'Poniedziałek, 4 stycznia, trening zrobiony').click();
+  const monday = page.getByRole('dialog', { name: 'Poniedziałek, 4 stycznia' });
+  await expect(monday.locator('.day-when')).toHaveText('2 dni temu');
+  await expect(monday.locator('.day-rows li')).toHaveText(['Plan A50 min · 1 seria', 'Spacer30 min']);
+
+  // In the middle; while editing its top edge stays
+  const before = await box(monday);
+  expect(before.y + before.height / 2).toBeCloseTo(page.viewportSize()!.height / 2, -0.5);
+  await monday.getByRole('button', { name: 'Edytuj dzień' }).click();
+  await expect(monday.getByRole('button', { name: 'Gotowe' })).toBeVisible();
+  expect((await box(monday)).y).toBe(before.y);
+  await monday.getByRole('button', { name: 'Gotowe' }).click();
+
+  await monday.getByRole('button', { name: /Plan A/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Historia treningu');
+  await page.getByRole('button', { name: '‹ Dziś' }).click();
+  await expect(monday).toBeVisible();
+  // The tab leads out of a page
+  await monday.getByRole('button', { name: /Plan A/ }).click();
+  await page.locator('.tabbar').getByRole('button', { name: 'Dziś' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dziś');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a forgotten workout and activity are added to an empty day of the week strip', async ({ page }) => {
+  await start(page, { plans: THREE, activities: [activity('a', 'Spacer', 30)] }, WEDNESDAY);
+  await strip(page, 'Wtorek, 5 stycznia').click();
+  const tuesday = page.getByRole('dialog', { name: 'Wtorek, 5 stycznia' });
+  await expect(tuesday.locator('.day-when')).toHaveText('Wczoraj');
+  await tuesday.getByRole('button', { name: 'Dodaj aktywność' }).click();
+  await page.getByRole('dialog', { name: 'Dodaj aktywność' }).getByRole('button', { name: /Spacer/ }).click();
+  await expect(tuesday.locator('.day-rows li')).toHaveText(['Spacer30 min']);
+
+  await tuesday.getByRole('button', { name: 'Edytuj dzień' }).click();
+  await tuesday.getByRole('button', { name: 'Dodaj trening' }).click();
+  await page.getByRole('dialog', { name: 'Dodaj trening' }).getByRole('button', { name: /Plan A/ }).click();
+  await page.locator('.past-page .day-row').click();
+  const sets = page.getByRole('dialog', { name: 'Przysiad' });
+  for (let i = 1; i <= 3; i++) {
+    const row = sets.getByRole('group', { name: `Seria ${i}` });
+    await row.getByLabel('Ciężar (kg)').fill('40');
+    await row.getByLabel('Powtórzenia').fill('9');
+  }
+  await sets.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('button', { name: 'Zapisz trening' }).click();
+  await expect(tuesday.locator('.day-rows li')).toHaveText(['Plan A3 serie', 'Spacer30 min']);
+  await tuesday.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(strip(page, 'Wtorek, 5 stycznia, trening zrobiony')).toBeVisible();
+  await expect(page.locator('.start-card h2')).toHaveText('Plan B'); // it was the turn of plan A
+});
+
+test('today opens the same view, also before anything is done', async ({ page }) => {
+  await start(page, { plans: THREE, activities: [activity('a', 'Spacer', 30)] }, WEDNESDAY);
+  await strip(page, 'Środa, 6 stycznia, trening zaplanowany').click();
+  const today = page.getByRole('dialog', { name: 'Środa, 6 stycznia' });
+  await expect(today.locator('.day-when')).toHaveText('Dziś');
+  await expect(today.locator('.add-flat')).toHaveText(['Dodaj trening', 'Dodaj aktywność']);
+  await page.keyboard.press('Escape');
+  await expect(today).toHaveCount(0);
+  await rows(page).first().getByRole('button').click();
+  await strip(page, /^Środa/).click();
+  await expect(today.locator('.day-rows li')).toHaveText(['Spacer30 min']);
+});

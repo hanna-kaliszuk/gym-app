@@ -78,6 +78,14 @@ export const planFacts = (plan: Plan, minutes: number | null | undefined): strin
 /** „grudzień 2026” → „Grudzień 2026”, for a title. */
 export const capital = (text: string): string => text.replace(/^./, (c) => c.toUpperCase());
 
+const WEEKDAY_DAY_MONTH = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** „piątek, 25 grudnia” → „Piątek, 25 grudnia”, with „25 grudnia” never broken into two lines. */
+export const dayInOneLine = (name: string): string => capital(name.replace(/(\d+) /, '$1\u00a0'));
+
+/** 'YYYY-MM-DD' → "Piątek, 25 grudnia"; always without the year. */
+export const weekDayName = (key: string): string => dayInOneLine(WEEKDAY_DAY_MONTH.format(dateOf(key)));
+
 /** "28 grudnia" */
 export const DAY_MONTH = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
 
