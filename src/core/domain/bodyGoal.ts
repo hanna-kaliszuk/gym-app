@@ -17,10 +17,30 @@ export interface BodyGoal {
   endDate: string | null;
 }
 
-/** The last goal, ended by the user. Its chart stays until the next goal is set. */
+/** A goal ended by the user. The chart of the last one stays until the next goal is set; all of them are in the archive. */
 export interface FinishedBodyGoal extends BodyGoal {
   finishedOn: string;
   reached: boolean;
+  /** Not in goals ended before 2027-01-01.6, like `months`. */
+  id?: string;
+  /** The period of the chart when it ended: without a start date its chart must not change with that setting. */
+  months?: BodyMonths;
+}
+
+/** One in the archive: always with an id. */
+export type PastBodyGoal = FinishedBodyGoal & { id: string };
+
+/** An older goal had no id; the same goal always gets the same one. */
+const withId = (goal: FinishedBodyGoal): PastBodyGoal => ({ ...goal, id: goal.id ?? `${goal.metricId} ${goal.finishedOn}` });
+
+/**
+ * All ended goals, the latest first. `last` is added when the list does not have it: a goal ended
+ * before there was an archive, or from an old backup.
+ */
+export function pastGoals(saved: PastBodyGoal[], last: FinishedBodyGoal | null): PastBodyGoal[] {
+  const own = last && withId(last);
+  const all = own && !saved.some((g) => g.id === own.id) ? [own, ...saved] : saved;
+  return [...all].sort((a, b) => b.finishedOn.localeCompare(a.finishedOn));
 }
 
 export interface BodyGoalView {
@@ -194,10 +214,10 @@ export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMont
   };
 }
 
-/** The finished goal as it was on its last day: later measurements do not change it. */
+/** The finished goal as it was on its last day: later measurements do not change it. `months`: for an older goal, without its own. */
 export function finishedView(goal: FinishedBodyGoal, series: Measurement[], months: BodyMonths): BodyGoalView | null {
   const then = series.filter((m) => m.date <= goal.finishedOn);
-  const view = goalView(goal, then, months, goal.finishedOn);
+  const view = goalView(goal, then, goal.months ?? months, goal.finishedOn);
   return view && { ...view, reached: goal.reached, late: false, lastDay: false };
 }
 

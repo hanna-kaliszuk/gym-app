@@ -11,6 +11,7 @@ import {
   type BodyMonths,
   type FinishedBodyGoal,
   type GoalNews,
+  type PastBodyGoal,
 } from '../domain/bodyGoal';
 import { reminderState, type BodyReminders, type ReminderState } from '../domain/bodyReminders';
 import { dateKey } from '../domain/dates';
@@ -54,6 +55,28 @@ export function useBodyGoal(): BodyGoalData | undefined {
   };
 }
 
+/** One goal of the archive. */
+export interface PastGoal {
+  id: string;
+  metric: Metric;
+  goal: PastBodyGoal;
+  view: BodyGoalView;
+}
+
+/** All ended goals, the latest first. `undefined` while loading. */
+export function usePastGoals(): PastGoal[] | undefined {
+  return useLiveQuery(async () => {
+    const [goals, months] = await Promise.all([store.pastBodyGoals(db), store.bodyMonths(db)]);
+    const ids = [...new Set(goals.map((g) => g.metricId))];
+    const own = new Map(await Promise.all(ids.map(async (id) => [id, { metric: await db.metrics.get(id), series: await store.seriesOf(db, id) }] as const)));
+    return goals.flatMap((goal) => {
+      const { metric, series } = own.get(goal.metricId)!;
+      const view = metric && finishedView(goal, series, months);
+      return metric && view ? [{ id: goal.id, metric, goal, view }] : [];
+    });
+  });
+}
+
 const today = () => dateKey(new Date());
 
 function typedValue(typed: string): number {
@@ -77,6 +100,8 @@ export async function saveGoalStartDate(date: string | null): Promise<Measuremen
 export const saveGoalEndDate = (date: string | null) => store.changeGoal(db, { endDate: date }, today());
 /** "Zakończ": measurements and the chart stay. */
 export const finishGoal = () => store.finishGoal(db, today());
+/** From the archive; the measurements stay. */
+export const deletePastGoal = (id: string) => store.deletePastGoal(db, id);
 /** "Usuń cel": only the measurements stay. */
 export const deleteGoal = () => store.deleteGoal(db);
 export const saveBodyMonths = (months: BodyMonths) => store.chooseBodyMonths(db, months);

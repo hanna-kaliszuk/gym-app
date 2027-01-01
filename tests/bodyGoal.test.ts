@@ -336,6 +336,59 @@ describe('the goal in the database', () => {
     expect(await store.lastBodyGoal(db)).toBeNull();
   });
 
+  it('every ended goal stays in the archive, the latest first', async () => {
+    await set();
+    await store.finishGoal(db, '2026-12-27');
+    await set();
+    await store.finishGoal(db, TODAY);
+    await set(); // followed now: not in the archive
+    const past = await store.pastBodyGoals(db);
+    expect(past.map((g) => g.finishedOn)).toEqual([TODAY, '2026-12-27']);
+    expect(new Set(past.map((g) => g.id)).size).toBe(2);
+  });
+
+  it('the goal ended before there was an archive is in it, also once the next goal is set', async () => {
+    const old: FinishedBodyGoal = { ...goal(), finishedOn: '2026-12-01', reached: true };
+    await db.settings.put({ key: store.LAST_GOAL_KEY, value: old });
+    const [kept, ...others] = await store.pastBodyGoals(db);
+    expect([kept, others]).toEqual([{ ...old, id: 'thigh 2026-12-01' }, []]);
+    // From an old backup too
+    const other = new GymDB(`goal-last-${n}`);
+    await restoreBackup(other, parseBackup(await createBackup(db), db.verno));
+    expect(await store.pastBodyGoals(other)).toEqual([kept]);
+    await other.delete();
+    await set();
+    expect(await store.lastBodyGoal(db)).toBeNull();
+    expect(await store.pastBodyGoals(db)).toEqual([kept]);
+    await store.finishGoal(db, TODAY);
+    expect((await store.pastBodyGoals(db)).map((g) => g.finishedOn)).toEqual([TODAY, '2026-12-01']);
+  });
+
+  it('deleted from the archive: the last one is gone from „Cel” too, the others and the measurements stay', async () => {
+    await db.settings.put({ key: store.LAST_GOAL_KEY, value: { ...goal(), finishedOn: '2026-12-01', reached: true } });
+    await set();
+    await store.finishGoal(db, TODAY);
+    const [latest, old] = await store.pastBodyGoals(db);
+    await store.deletePastGoal(db, old!.id);
+    expect([await store.pastBodyGoals(db), (await store.lastBodyGoal(db))?.id]).toEqual([[latest], latest!.id]);
+    await store.deletePastGoal(db, latest!.id);
+    expect([await store.pastBodyGoals(db), await store.lastBodyGoal(db), await db.measurements.count()]).toEqual([[], null, 1]);
+    // An old one, without an id, as the last one
+    await db.settings.put({ key: store.LAST_GOAL_KEY, value: { ...goal(), finishedOn: '2026-12-01', reached: true } });
+    await store.deletePastGoal(db, 'thigh 2026-12-01');
+    expect([await store.pastBodyGoals(db), await store.lastBodyGoal(db)]).toEqual([[], null]);
+  });
+
+  it('without a start date the chart of an ended goal keeps its period', async () => {
+    await saveDay(db, '2026-07-10', { thigh: 55 });
+    await set();
+    await store.changeGoal(db, { startDate: null }, TODAY);
+    await store.finishGoal(db, TODAY);
+    await store.chooseBodyMonths(db, 12);
+    const [past] = await store.pastBodyGoals(db);
+    expect(finishedView(past!, await store.seriesOf(db, 'thigh'), 12)!.from).toBe('2026-09-29');
+  });
+
   it('deleted: no goal, the measurements stay', async () => {
     await set();
     await store.deleteGoal(db);
@@ -358,7 +411,7 @@ describe('the goal in the database', () => {
     expect(await store.bodyGoal(other)).toEqual(old);
     await other.delete();
     await store.finishGoal(db, TODAY);
-    expect(await store.lastBodyGoal(db)).toEqual({ ...goal({ target: 85, endDate: '2026-12-20' }), finishedOn: TODAY, reached: false });
+    expect(await store.lastBodyGoal(db)).toEqual({ ...goal({ target: 85, endDate: '2026-12-20' }), id: expect.any(String), finishedOn: TODAY, reached: false, months: 3 });
   });
 
   it('reminders and the period: defaults, then what was chosen', async () => {
@@ -376,7 +429,7 @@ describe('the goal in the database', () => {
     await store.chooseGoalMetric(db, 'thigh');
     await store.chooseBodyMonths(db, 6);
     await store.chooseReminders(db, { measurements: 1 });
-    const all = async (d: GymDB) => [await store.bodyGoal(d), await store.lastBodyGoal(d), await store.bodyMonths(d), await store.bodyReminders(d)];
+    const all = async (d: GymDB) => [await store.bodyGoal(d), await store.lastBodyGoal(d), await store.pastBodyGoals(d), await store.bodyMonths(d), await store.bodyReminders(d)];
     const other = new GymDB(`goal-restored-${n}`);
     await restoreBackup(other, parseBackup(await createBackup(db), db.verno));
     expect(await all(other)).toEqual(await all(db));

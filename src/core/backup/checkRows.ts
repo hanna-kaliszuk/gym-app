@@ -168,13 +168,16 @@ const BODY_GOAL: Fields = {
   lateSeen: optional(bool),
 };
 
+const PAST_GOAL: Fields = { ...BODY_GOAL, target: positive, finishedOn: day, reached: bool, id: optional(id), months: optional(oneOf(1, 3, 6, 12)) };
+
 /** Settings that go into a backup, by key. Others (e.g. the time of the last export) are left out. */
 const SETTINGS: Record<string, Check> = {
   theme: oneOf('light', 'dark'),
   exerciseChart: object({ months: oneOf(1, 3, 6, 12), exerciseId: nullable(id) }),
   calendarMonths: oneOf(1, 3, 6),
   bodyGoal: object(BODY_GOAL),
-  lastBodyGoal: object({ ...BODY_GOAL, target: positive, finishedOn: day, reached: bool }),
+  lastBodyGoal: object(PAST_GOAL),
+  pastBodyGoals: (v) => list(object({ ...PAST_GOAL, id }))(v) && (v as unknown[]).length <= 5000,
   bodyMonths: oneOf(1, 3, 6, 12),
   bodyReminders: object({ measurements: oneOf(1, 2, 4, null), photos: oneOf(1, 2, 4, null) }),
   queueReset: object({ from: time, planId: id, weekday }),

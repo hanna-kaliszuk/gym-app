@@ -279,6 +279,12 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
       expect(restored('bodyGoal', { ...goal, ...wrong })).toBe(0);
     expect(restored('lastBodyGoal', { ...goal, finishedOn: '2027-01-01', reached: false })).toBe(1);
     expect(restored('lastBodyGoal', goal)).toBe(0);
+    const past = { ...goal, id: 'a', finishedOn: '2027-01-01', reached: false, months: 3 };
+    expect(restored('lastBodyGoal', past)).toBe(1);
+    expect(restored('pastBodyGoals', [])).toBe(1);
+    expect(restored('pastBodyGoals', [past, { ...past, id: 'thigh 2026-12-01', months: undefined }])).toBe(1);
+    for (const wrong of [null, past, [goal], [{ ...past, id: undefined }], [{ ...past, months: 5 }], [past, { ...past, target: null }], Array(5001).fill(past)])
+      expect(restored('pastBodyGoals', wrong)).toBe(0);
     expect(restored('bodyMonths', 6)).toBe(1);
     expect(restored('bodyMonths', 5)).toBe(0);
     expect(restored('bodyReminders', { measurements: 2, photos: null })).toBe(1);

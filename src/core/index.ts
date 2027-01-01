@@ -140,17 +140,20 @@ export { measuredDay, valuesBefore, type MeasuredDay, type MeasuredValue } from 
 // Postępy: the goal of the body and the reminders, both set in Ustawienia
 export {
   useBodyGoal,
+  usePastGoals,
   chooseGoalMetric,
   saveGoalStart,
   saveGoalTarget,
   saveGoalStartDate,
   saveGoalEndDate,
   finishGoal,
+  deletePastGoal,
   deleteGoal,
   saveBodyMonths,
   useBodyReminders,
   saveBodyReminders,
   type BodyGoalData,
+  type PastGoal,
   type BodyRemindersData,
 } from './api/bodyGoal';
 export type { BodyChange, BodyGoal, BodyGoalView, BodyMonths, DayValue, FinishedBodyGoal, GoalLeft, GoalLevel, GoalNews, GoalPace } from './domain/bodyGoal';

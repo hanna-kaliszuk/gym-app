@@ -1,6 +1,6 @@
-import type { GymDB } from './db';
+import { newId, type GymDB } from './db';
 import type { Measurement } from './types';
-import { goalView, valueOn, type BodyGoal, type BodyMonths, type FinishedBodyGoal } from '../domain/bodyGoal';
+import { goalView, pastGoals, valueOn, type BodyGoal, type BodyMonths, type FinishedBodyGoal, type PastBodyGoal } from '../domain/bodyGoal';
 import { DEFAULT_REMINDERS, type BodyReminders } from '../domain/bodyReminders';
 import { metricSeries } from '../domain/progress';
 
@@ -8,6 +8,8 @@ import { metricSeries } from '../domain/progress';
 
 export const GOAL_KEY = 'bodyGoal';
 export const LAST_GOAL_KEY = 'lastBodyGoal';
+/** All ended goals, also the last one. */
+export const PAST_GOALS_KEY = 'pastBodyGoals';
 export const BODY_MONTHS_KEY = 'bodyMonths';
 export const REMINDERS_KEY = 'bodyReminders';
 
@@ -15,6 +17,7 @@ const read = async <T>(db: GymDB, key: string): Promise<T | undefined> => (await
 
 export const bodyGoal = async (db: GymDB): Promise<BodyGoal | null> => (await read<BodyGoal>(db, GOAL_KEY)) ?? null;
 export const lastBodyGoal = async (db: GymDB): Promise<FinishedBodyGoal | null> => (await read<FinishedBodyGoal>(db, LAST_GOAL_KEY)) ?? null;
+export const pastBodyGoals = async (db: GymDB): Promise<PastBodyGoal[]> => pastGoals((await read<PastBodyGoal[]>(db, PAST_GOALS_KEY)) ?? [], await lastBodyGoal(db));
 export const bodyMonths = async (db: GymDB): Promise<BodyMonths> => (await read<BodyMonths>(db, BODY_MONTHS_KEY)) ?? 3;
 export const bodyReminders = async (db: GymDB): Promise<BodyReminders> => ({ ...DEFAULT_REMINDERS, ...(await read<BodyReminders>(db, REMINDERS_KEY)) });
 
@@ -61,8 +64,11 @@ export async function changeGoal(db: GymDB, change: GoalChange, today: string): 
     if (change.endDate && change.endDate <= today) throw new Error('Data realizacji celu musi dotyczyć przyszłości');
     if (goal.startDate && goal.endDate && goal.endDate <= goal.startDate) throw new Error('Data celu musi być po dacie startu');
     await db.settings.put({ key: GOAL_KEY, value: goal });
-    // The chart of the last goal stays only until the next one is set.
-    if (goal.target !== null) await db.settings.delete(LAST_GOAL_KEY);
+    // The chart of the last goal stays only until the next one is set; then it is in the archive alone.
+    if (goal.target !== null && (await lastBodyGoal(db))) {
+      await db.settings.put({ key: PAST_GOALS_KEY, value: await pastBodyGoals(db) });
+      await db.settings.delete(LAST_GOAL_KEY);
+    }
   });
 }
 
@@ -83,13 +89,25 @@ export async function finishGoal(db: GymDB, today: string): Promise<void> {
     const goal = await bodyGoal(db);
     if (!goal) throw new Error('Nie ma celu');
     const series = await seriesOf(db, goal.metricId);
-    const view = goalView(goal, series, await bodyMonths(db), today);
+    const months = await bodyMonths(db);
+    const view = goalView(goal, series, months, today);
     if (!view) throw new Error('Najpierw ustaw cel');
     // One by one: a goal from before 2026-12-31.2 may have more fields, which mean nothing now.
     const { metricId, target, startDate, endDate } = goal;
-    const finished: FinishedBodyGoal = { metricId, start: view.start, target, startDate, endDate, finishedOn: today, reached: view.reached };
+    const finished: PastBodyGoal = { id: newId(), metricId, start: view.start, target, startDate, endDate, finishedOn: today, reached: view.reached, months };
+    await db.settings.put({ key: PAST_GOALS_KEY, value: [finished, ...(await pastBodyGoals(db))] });
     await db.settings.put({ key: LAST_GOAL_KEY, value: finished });
     await db.settings.delete(GOAL_KEY);
+  });
+}
+
+/** Takes an ended goal out of the archive, and its chart out of "Cel"; the measurements stay. */
+export async function deletePastGoal(db: GymDB, id: string): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const last = await lastBodyGoal(db);
+    const all = await pastBodyGoals(db);
+    await db.settings.put({ key: PAST_GOALS_KEY, value: all.filter((g) => g.id !== id) });
+    if (last && pastGoals([], last)[0]!.id === id) await db.settings.delete(LAST_GOAL_KEY);
   });
 }
 
