@@ -47,6 +47,18 @@ describe('what a point shows', () => {
     expect(c.change).toEqual({ percent: null, is: 'better' }); // no percent of zero
   });
 
+  it('its sets in the order they were done, a line for each; both sides of a one-sided exercise in one', () => {
+    const at = oct(1).getTime();
+    const set = (n: number, value: number, side?: 'L' | 'P') => ({ id: `${n}`, sessionId: 's', load: 20, value, endedAt: at + n, ...(side && { side }) });
+    const lines = (...sets: ReturnType<typeof set>[]) =>
+      exerciseChart('weight', sets, [{ id: 's', status: 'done', startedAt: at }], 3, now).points[0]!.lines.map((l) => l.map((s) => s.value));
+    expect(lines(set(2, 9), set(1, 10), set(3, 9))).toEqual([[10], [9], [9]]);
+    expect(lines(set(1, 11, 'L'), set(2, 10, 'P'), set(3, 9, 'L'), set(4, 8, 'P'))).toEqual([[11, 10], [9, 8]]);
+    // One side was left out, or the sides were not written down yet
+    expect(lines(set(1, 11, 'L'), set(2, 10, 'L'), set(3, 9, 'P'), set(4, 8, 'P'))).toEqual([[11], [10, 9], [8]]);
+    expect(lines(set(1, 11), set(2, 10, 'P'))).toEqual([[11], [10]]);
+  });
+
   it('a workout in progress is not on it', () => {
     const c = exerciseChart(
       'weight',

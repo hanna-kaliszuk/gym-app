@@ -18,6 +18,8 @@ export interface ExerciseChartPoint {
   value: number;
   /** More than three weeks since the point before it. */
   afterBreak: boolean;
+  /** Its sets in order, one in each line; the left and the right side of a one-sided exercise together. */
+  lines: ChartSet[][];
 }
 
 export interface ChartChange {
@@ -41,7 +43,18 @@ export interface ExerciseChart {
   change: ChartChange | null;
 }
 
-type ChartSet = Pick<SetLog, 'id' | 'sessionId' | 'load' | 'value' | 'endedAt'>;
+type ChartSet = Pick<SetLog, 'id' | 'sessionId' | 'load' | 'value' | 'endedAt' | 'side'>;
+
+/** The right side right after the left one belongs to it; anything else has a line of its own. */
+function linesOf(sets: ChartSet[]): ChartSet[][] {
+  const lines: ChartSet[][] = [];
+  for (const s of [...sets].sort((a, b) => a.endedAt - b.endedAt)) {
+    const last = lines.at(-1);
+    if (s.side === 'P' && last?.length === 1 && last[0]!.side === 'L') last.push(s);
+    else lines.push([s]);
+  }
+  return lines;
+}
 
 export function exerciseChart(
   type: ExerciseType,
@@ -57,7 +70,7 @@ export function exerciseChart(
     .sort((a, b) => a.startedAt - b.startedAt);
 
   const metric = metricOf(type, done.flatMap((s) => bySession.get(s.id)!));
-  const all = done.map((s) => ({ sessionId: s.id, date: s.startedAt, value: valueOf(metric, bySession.get(s.id)!) }));
+  const all = done.map((s) => ({ sessionId: s.id, date: s.startedAt, value: valueOf(metric, bySession.get(s.id)!), lines: linesOf(bySession.get(s.id)!) }));
 
   const [y, m, d] = monthsBefore(dateKey(now), months).split('-').map(Number) as [number, number, number];
   const start = new Date(y, m - 1, d);
