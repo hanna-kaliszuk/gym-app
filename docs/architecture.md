@@ -19,7 +19,7 @@ src/
     UpdateWindow.tsx  the window about a new version
     screens/        one file per screen or card (exercises/: the page and windows of one exercise,
                     used by both Ustawienia and Plany; progress/: the cards and windows of Postępy;
-                    DayHistory.tsx: what was done on one day)
+                    DayHistory.tsx: what was done on one day; DayAhead.tsx: what is planned for one)
     components.tsx  shared pieces (back link, stepper, weekday pickers)
     SwipeRow.tsx    a row of a list; a swipe to the left opens it, with buttons to delete or archive it
     charts/         line chart, weekly bars, calendar, week strip

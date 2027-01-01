@@ -1069,6 +1069,7 @@ h2 .muted {
 .timer-label,
 .strip-name,
 .activity-time,
+.moved-from,
 .tabbar button {
   font-weight: 600;
   text-transform: uppercase;
@@ -1878,16 +1879,14 @@ section + section > .list-title,
   margin: 0 -6px 22px;
 }
 
-button.strip-day {
+/* A tap opens the day. */
+.strip-day {
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font-family: inherit;
   cursor: pointer;
-}
-
-.strip-day {
   display: flex;
   justify-self: center;
   width: min(46px, 100%);
@@ -6923,6 +6922,27 @@ button.month-day:active {
   color: var(--muted);
   font-size: 1rem;
   font-weight: 600;
+}
+
+/* A day ahead: a plan, and next to its name the day it was moved from. */
+.day-row.planned {
+  min-height: 64px;
+  padding-block: 10px;
+}
+
+.moved-from {
+  display: inline-block;
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.day-history .nothing {
+  margin: 10px 0 8px;
+  font-size: 1rem;
+  line-height: 24px;
 }
 
 /* One day, in the place of the month. */

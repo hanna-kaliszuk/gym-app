@@ -280,3 +280,51 @@ test('today opens the same view, also before anything is done', async ({ page })
   await strip(page, /^Środa/).click();
   await expect(today.locator('.day-rows li')).toHaveText(['Spacer30 min']);
 });
+
+test('a day ahead shows the plan from the queue and the activities, only to look at', async ({ page }) => {
+  const [session, set] = finished('s', 'Plan A', 'A', 0, 4);
+  const activities = [activity('a', 'Spacer', 30, [4]), activity('b', 'Joga', undefined, [4])];
+  await start(page, { plans: THREE, sessions: [session], sets: [set], activities }, WEDNESDAY);
+  await strip(page, 'Piątek, 8 stycznia, trening zaplanowany').click();
+  const friday = page.getByRole('dialog', { name: 'Piątek, 8 stycznia' });
+  await expect(friday.locator('.day-when')).toHaveText('Za 2 dni');
+  await expect(friday.locator('h3')).toHaveText(['Trening', 'Aktywności']);
+  await expect(friday.locator('.day-rows li')).toHaveText([/^Plan C1\sćwiczenie$/, 'Joga', 'Spacer30 min']);
+  await expect(friday.getByRole('button')).toHaveCount(1); // only the cross
+  await friday.getByRole('button', { name: 'Zamknij' }).click();
+
+  await strip(page, 'Niedziela, 10 stycznia').click();
+  const sunday = page.getByRole('dialog', { name: 'Niedziela, 10 stycznia' });
+  await expect(sunday).toContainText('Nic w planie.');
+  await expect(sunday.locator('section')).toHaveCount(0);
+});
+
+test('after a missed workout the days ahead say where their plan was moved from; a long name fits', async ({ page }) => {
+  const long = 'Góra: plecy, barki i triceps (wersja domowa)';
+  await start(page, { plans: [THREE[0]!, { ...THREE[1]!, name: long }, THREE[2]!] }, WEDNESDAY);
+  await expect(page.locator('.start-card h2')).toHaveText('Plan A');
+  await strip(page, /^Piątek/).click();
+  const friday = page.getByRole('dialog', { name: 'Piątek, 8 stycznia' });
+  const moved = friday.locator('.moved-from');
+  await expect(moved).toHaveText(/przesunięty ze\sśrody/);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 568 });
+    const [row, note] = [await box(friday.locator('.day-row').first()), await box(moved)];
+    expect(note.height).toBeLessThan(24); // in one line
+    expect(note.x + note.width).toBeLessThanOrEqual(row.x + row.width - 15);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  }
+});
+
+test('a day with a lot on it: the window stays on the screen and scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await start(page, { plans: THREE, activities: Array.from({ length: 12 }, (_, i) => activity(`${i}`, `Aktywność ${i + 1}`, 30)) }, WEDNESDAY);
+  await strip(page, /^Czwartek/).click();
+  const window = page.getByRole('dialog', { name: 'Czwartek, 7 stycznia' });
+  await expect(window.locator('.day-when')).toHaveText('Jutro');
+  const { y, height } = await box(window);
+  expect(y).toBeGreaterThanOrEqual(15);
+  expect(y + height).toBeLessThanOrEqual(568 - 15);
+  await window.getByText('Aktywność 12').scrollIntoViewIfNeeded();
+  await expect(window.getByText('Aktywność 12')).toBeInViewport();
+});

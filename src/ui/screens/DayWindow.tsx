@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import { dateKey, daysBetween } from '../../core';
 import { CrossIcon, Dialog } from '../components';
+import { weekDayName } from '../format';
+import { DayAhead } from './DayAhead';
 import { DayHistory, dayName, RoundButton } from './DayHistory';
 
-/** One day of the week strip on „Dziś”, 'YYYY-MM-DD': what was done on it. */
+/** One day of the week strip on „Dziś”, 'YYYY-MM-DD': what was done on it, or what is planned for it. */
 export function DayWindow({
   date,
   onOpenWorkout,
@@ -34,14 +36,14 @@ export function DayWindow({
   }, []);
 
   return (
-    <Dialog label={dayName(date)} className="window day" onClose={onClose}>
+    <Dialog label={days > 0 ? weekDayName(date) : dayName(date)} className="window day" onClose={onClose}>
       <div className="calendar-head" ref={head}>
         <span className="day-when">{whenName(days)}</span>
         <RoundButton label="Zamknij" onClick={onClose}>
           <CrossIcon />
         </RoundButton>
       </div>
-      <DayHistory date={date} onOpenWorkout={onOpenWorkout} onAddWorkout={onAddWorkout} />
+      {days > 0 ? <DayAhead date={date} /> : <DayHistory date={date} onOpenWorkout={onOpenWorkout} onAddWorkout={onAddWorkout} />}
     </Dialog>
   );
 }

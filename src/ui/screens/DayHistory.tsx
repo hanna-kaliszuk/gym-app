@@ -121,7 +121,7 @@ export function DayHistory({
 }
 
 /** A heading with its rows. With `add`: a round plus at the heading, or a flat row when there is nothing yet. */
-function Section({ title, add, children }: { title: string; add?: { label: string; onClick: () => void }; children: ReactNode[] }) {
+export function Section({ title, add, children }: { title: string; add?: { label: string; onClick: () => void }; children: ReactNode[] }) {
   return (
     <section>
       <div className="day-section">
@@ -178,7 +178,7 @@ function WorkoutText({ workout: { planName, minutes, setCount } }: { workout: Da
   );
 }
 
-function ActivityText({ activity: { name, durationMin } }: { activity: DayActivity }) {
+export function ActivityText({ activity: { name, durationMin } }: { activity: DayActivity }) {
   return (
     <>
       <span className="what">
