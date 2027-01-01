@@ -161,7 +161,7 @@ function TodayWorkout({ data, minutes, onOpenWorkout }: { data: TrainingHome; mi
     return (
       <StartCard
         title="Żaden plan nie ma dnia"
-        lines={['Trening zaczniesz okrągłym przyciskiem na dole. Dni ustawisz w Ustawieniach.']}
+        lines={['Trening zaczniesz okrągłym przyciskiem na dole. Dni ustawisz w zakładce Plany.']}
       />
     );
 
