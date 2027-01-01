@@ -32,6 +32,7 @@
   --cal-workout: #307209;
   --cal-both: #163f03;
   --on-cal: #ffffff;
+  --cal-ahead: 0.42; /* how much of its colour a day to come has, on the card */
   /* How far the goal of the body is, and its pace, from the worst to the best: text and lines on cards. */
   --goal-1: #97340f;
   --goal-2: #8a5000;
@@ -145,6 +146,7 @@
   --cal-workout: #7ebd30;
   --cal-both: #b4ff61;
   --on-cal: #0a1004;
+  --cal-ahead: 0.58;
   --goal-1: #f58f56;
   --goal-2: #e8b03c;
   --goal-3: #bfc645;

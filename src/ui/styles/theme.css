@@ -1447,9 +1447,21 @@ h2 .muted {
   margin-bottom: -6px;
 }
 
+/*
+ * All days together are equally high in every month, so that what is under them stays in its place:
+ * at most squares in a month of 4 weeks, at least 10px a day in one of 6.
+ */
 .progress:has(.months-1) {
   --rows: 5;
-  --day-max: 25px;
+  --day-h: calc(clamp(84px, calc(var(--left) - var(--chart-least)), 188px) / var(--rows) - var(--day-gap));
+}
+
+.progress:has(.weeks-4) {
+  --rows: 4;
+}
+
+.progress:has(.weeks-6) {
+  --rows: 6;
 }
 
 .progress:has(.months-6) {
@@ -4579,6 +4591,13 @@ button.progress-card {
   line-height: 25px;
 }
 
+.progress-card .when {
+  margin: 0 6px 0 auto;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
 /* One month: a week under a week, over the whole width, so the days are wider than high. */
 .glance.months-1 .heat {
   grid-auto-flow: row;
@@ -4588,6 +4607,12 @@ button.progress-card {
 
 .glance.months-1 .square {
   border-radius: min(8px, calc(var(--day-h) / 3));
+}
+
+/* Days to come are there from the first of the month: its shape is seen at once. */
+.glance.months-1 .ahead {
+  opacity: var(--cal-ahead);
+  visibility: visible;
 }
 
 .glance.months-6 .square {

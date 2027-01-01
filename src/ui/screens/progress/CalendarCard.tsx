@@ -1,8 +1,9 @@
-import { recentWeeks, useCalendarMonths, useDaysDone, type CalendarDay, type CalendarMonths } from '../../../core';
+import { calendarMonth, recentWeeks, useCalendarMonths, useDaysDone, type CalendarDay } from '../../../core';
 import { ChevronIcon, WEEKDAY_SHORT } from '../../components';
 import { CalendarWindow, type CalendarView } from './CalendarWindow';
 
 const MONTH = new Intl.DateTimeFormat('pl-PL', { month: 'short' });
+const MONTH_NAME = new Intl.DateTimeFormat('pl-PL', { month: 'long' });
 
 const LEGEND = [
   { kind: 'activity', name: 'Aktywność' },
@@ -10,7 +11,7 @@ const LEGEND = [
   { kind: 'both', name: 'Oba' },
 ] as const;
 
-/** „Treningi”: the last weeks at a glance, a small square for each day. A tap opens the month. */
+/** „Treningi”: the present month or the last weeks at a glance, a small square for each day. A tap opens the month. */
 export function CalendarCard({
   view,
   onView,
@@ -26,15 +27,19 @@ export function CalendarCard({
   const days = useDaysDone();
   const months = useCalendarMonths();
   if (!days || !months) return null;
+  const now = new Date();
+  const month = months === 1 ? calendarMonth(days, 0, now) : null;
+  const name = month && MONTH_NAME.format(month.start);
   return (
     <>
-      <button className="progress-card" aria-label="Treningi: otwórz kalendarz" onClick={() => onView({ back: 0, day: null })}>
+      <button className="progress-card" aria-label={`Treningi${name ? `, ${name}` : ''}: otwórz kalendarz`} onClick={() => onView({ back: 0, day: null })}>
         <div className="head">
           <h2>Treningi</h2>
+          {name && <span className="when">{name}</span>}
           <ChevronIcon />
         </div>
-        <div className={`glance months-${months}`}>
-          <Squares weeks={recentWeeks(days, new Date(), months)} months={months} />
+        <div className={`glance months-${months} ${month ? `weeks-${month.weeks.length}` : ''}`}>
+          {months === 1 ? <Month weeks={month!.weeks} /> : <Weeks weeks={recentWeeks(days, now, months)} />}
           <div className="legend">
             {LEGEND.map(({ kind, name }) => (
               <span key={kind}>
@@ -60,32 +65,37 @@ export function CalendarCard({
   );
 }
 
-/**
- * Only to look at: the days themselves are in the month. One month is laid out like a calendar, a
- * week under a week; a longer period has a column for each week.
- */
-function Squares({ weeks, months }: { weeks: CalendarDay[][]; months: CalendarMonths }) {
-  const square = (d: CalendarDay) => <span key={d.key} className={`square ${d.ahead ? 'ahead' : d.kind ? `cal-${d.kind}` : ''}`} />;
+const square = (d: CalendarDay) => <span key={d.key} className={`square ${d.ahead ? 'ahead' : d.kind ? `cal-${d.kind}` : ''}`} />;
+
+/* Both only to look at: the days themselves are in the window. */
+
+/** The present month, a week under a week; nothing in the place of the days of other months. */
+function Month({ weeks }: { weeks: (CalendarDay | null)[][] }) {
   return (
     <div className="heat" aria-hidden="true">
-      {months === 1
-        ? [
-            ...WEEKDAY_SHORT.map((name) => (
-              <span key={name} className="weekday">
-                {name}
-              </span>
-            )),
-            ...weeks.flat().map(square),
-          ]
-        : weeks.map((week) => {
-            const first = week.find((d) => d.date.getDate() === 1 && !d.ahead);
-            return [
-              <span key={`${week[0]!.key} month`} className="month">
-                {first && MONTH.format(first.date)}
-              </span>,
-              ...week.map(square),
-            ];
-          })}
+      {WEEKDAY_SHORT.map((name) => (
+        <span key={name} className="weekday">
+          {name}
+        </span>
+      ))}
+      {weeks.flat().map((d, i) => (d ? square(d) : <span key={i} />))}
+    </div>
+  );
+}
+
+/** A longer period: a column for each week, the names of the months above. */
+function Weeks({ weeks }: { weeks: CalendarDay[][] }) {
+  return (
+    <div className="heat" aria-hidden="true">
+      {weeks.map((week) => {
+        const first = week.find((d) => d.date.getDate() === 1 && !d.ahead);
+        return [
+          <span key={`${week[0]!.key} month`} className="month">
+            {first && MONTH.format(first.date)}
+          </span>,
+          ...week.map(square),
+        ];
+      })}
     </div>
   );
 }
