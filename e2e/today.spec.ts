@@ -406,7 +406,8 @@ test('measurements and photos at once: measurements first, both lower; the one a
   const cards = reminders(page).getByRole('button');
   await expect(cards).toHaveText(['Pora na pomiary od 13 dni', 'Pora na zdjęcia od 2 dni']);
   const [a, b] = [await box(cards.nth(0)), await box(cards.nth(1))];
-  expect([a.height, b.height]).toEqual([52, 52]);
+  // At least: with a wider font (Linux) the days go under the name, and the card grows
+  for (const card of await cards.all()) await expect(card).toHaveCSS('min-height', '52px');
   expect(b.y - a.y - a.height).toBeCloseTo(8, 0);
   // The days end at the same edge
   const [x, y] = [await box(cards.nth(0).locator('.reminder-text')), await box(cards.nth(1).locator('.reminder-text'))];
