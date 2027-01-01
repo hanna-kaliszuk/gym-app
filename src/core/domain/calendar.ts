@@ -50,11 +50,14 @@ const calendarDay = (days: DaysDone, date: Date, today: string): CalendarDay => 
 /** How much the calendar shows at a glance. */
 export type CalendarMonths = 1 | 3 | 6;
 
+/** More than one month is shown as the weeks up to now; one month is the present one: `calendarMonth`. */
+type LongPeriod = Exclude<CalendarMonths, 1>;
+
 /** Whole weeks, enough for that many months back from any day. */
-const WEEKS: Record<CalendarMonths, number> = { 1: 5, 3: 14, 6: 27 };
+const WEEKS: Record<LongPeriod, number> = { 3: 14, 6: 27 };
 
 /** The last weeks, oldest first, each from Monday to Sunday; the last one is the present week. */
-export function recentWeeks(days: DaysDone, now: Date, months: CalendarMonths): CalendarDay[][] {
+export function recentWeeks(days: DaysDone, now: Date, months: LongPeriod): CalendarDay[][] {
   const count = WEEKS[months];
   const first = addDays(startOfWeek(now), -7 * (count - 1));
   const today = dateKey(now);

@@ -45,7 +45,6 @@ describe('days of the calendar', () => {
   it('whole weeks from Monday, up to the present one; days after today are ahead', () => {
     const weeks = recentWeeks(days, now, 3);
     expect(weeks).toHaveLength(14);
-    expect(recentWeeks(days, now, 1)).toEqual(weeks.slice(-5));
     expect(recentWeeks(days, now, 6)).toHaveLength(27);
     expect(weeks.every((w) => w.length === 7)).toBe(true);
     expect(weeks[0]![0]!.key).toBe('2026-09-28');
@@ -71,6 +70,13 @@ describe('days of the calendar', () => {
     expect(month).toMatchObject({ workouts: 4, activities: 3 });
   });
 
+  it('has 4, 5 or 6 weeks, and its days to come are ahead', () => {
+    const weeks = (y: number, m: number) => calendarMonth(new Map(), 0, new Date(y, m, 1)).weeks;
+    expect([weeks(2027, 1), weeks(2027, 0), weeks(2027, 4)].map((w) => w.length)).toEqual([4, 5, 6]);
+    const may = weeks(2027, 4).flat().filter((d) => d !== null);
+    expect(may.map((d) => d.ahead)).toEqual([false, ...Array(30).fill(true)]);
+  });
+
   it('earlier months, also of another year; nothing done = zeros', () => {
     expect(calendarMonth(days, 1, now)).toMatchObject({ start: new Date(2026, 10, 1), workouts: 1, activities: 0 });
     expect(calendarMonth(days, 12, now)).toMatchObject({ start: new Date(2025, 11, 1), workouts: 0, activities: 0 });
@@ -79,7 +85,7 @@ describe('days of the calendar', () => {
 });
 
 it('the weeks always reach back over the whole period, from any day', () => {
-  for (const months of [1, 3, 6] as const)
+  for (const months of [3, 6] as const)
     for (let d = 0; d < 366; d++) {
       const day = new Date(2027, 0, 1 + d);
       const first = recentWeeks(new Map(), day, months)[0]![0]!.date;
