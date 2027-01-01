@@ -13,6 +13,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.5',
+    date: '2027-01-01',
+    changes: [
+      '„Wyzeruj kolejkę” in „Ustawienia” › „Trening”: after missed days the plan of the nearest training day is next again. It first says which workout that will be; plans and history stay as they are.',
+    ],
+  },
+  {
     version: '2027-01-01.4',
     date: '2027-01-01',
     changes: [

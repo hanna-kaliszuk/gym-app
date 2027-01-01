@@ -3100,6 +3100,80 @@ section + section > .list-title,
   text-wrap: balance;
 }
 
+.window .wiped p {
+  margin: 8px 0 0;
+}
+
+/* „Wyzeruj kolejkę”: what is next now, quieter, and after a reset. */
+.queue-turns {
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+
+.queue-turns > div {
+  padding: 12px 0;
+}
+
+.queue-turns > div + div {
+  border-top: 1.5px solid var(--surface-line);
+}
+
+.queue-turns dt {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 18px;
+  text-transform: uppercase;
+}
+
+.queue-turns dt span + span {
+  text-align: right;
+}
+
+.queue-turns dd {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.queue-turns > div + div :is(dd, dt span + span) {
+  color: var(--text);
+}
+
+.queue-turns > div + div dd {
+  font-weight: 700;
+}
+
+.window .queue-text {
+  margin: 16px 0 0;
+}
+
+.window .win-head + .queue-text {
+  margin: 0;
+}
+
+/* The state under the name of a row, when a name typed by the user is in it. */
+.one-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Before the phrase is typed: pale and flat, so that it looks neither ready nor like the field. */
 .btn.reset-btn:disabled {
   background: color-mix(in srgb, var(--surface-button) 45%, transparent);

@@ -168,6 +168,7 @@ describe('training start screen', () => {
     sets: [] as SetLog[],
     lastExport: null,
     oldest: null,
+    queueReset: null,
   };
 
   it('next training day, default plan, other plans with queue marking', () => {

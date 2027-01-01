@@ -3,6 +3,7 @@ import { activePlans, checkPastDay } from './plans';
 import type { Exercise, Session, SetLog, Side } from './types';
 import { checkMinutes } from './workoutTimes';
 import { nextInQueue } from '../domain/queue';
+import { savedQueueReset } from './queueReset';
 import { sideOfSet } from '../domain/workoutView';
 
 /*
@@ -89,7 +90,7 @@ export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: n
     if (sets.length > MAX_SETS || !sets.every(good)) throw new Error('Nieprawidłowy wynik serii');
   }
 
-  return db.transaction('rw', [db.sessions, db.sets, db.plans, db.exercises], async () => {
+  return db.transaction('rw', [db.sessions, db.sets, db.plans, db.exercises, db.settings], async () => {
     const plan = await db.plans.get(planId);
     if (!plan) throw new Error('Nie ma takiego planu');
     const sessions = await db.sessions.toArray();
@@ -99,7 +100,10 @@ export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: n
     let startedAt = Math.max(startOf(date).getTime(), Math.min(startOf(date, 12).getTime(), now - length));
     while (sessions.some((s) => s.startedAt === startedAt)) startedAt -= 1000;
 
-    const next = nextInQueue(await activePlans(db), sessions.filter((s) => s.startedAt < startedAt));
+    // Before a reset of the queue the turns were still the old ones.
+    const reset = await savedQueueReset(db);
+    const before = sessions.filter((s) => s.startedAt < startedAt);
+    const next = nextInQueue(await activePlans(db), before, reset && reset.from <= startedAt ? reset : null);
     const inQueue = next?.plan.id === plan.id;
 
     const session: Session = {

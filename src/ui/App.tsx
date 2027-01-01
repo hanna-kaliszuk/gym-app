@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CheckIcon, CrossIcon, Dialog, ExclamationIcon, OneLineTitle, PencilIcon, PlayIcon } from './components';
+import { CrossIcon, ExclamationIcon, OneLineTitle, PencilIcon, PlayIcon, TickWindow } from './components';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen, type ProgressSection } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -207,21 +207,7 @@ export function App() {
 
 /** Only says that „Wyzeruj dane” is done. */
 function WipedWindow({ onClose }: { onClose: () => void }) {
-  return (
-    <Dialog label="Dane zostały usunięte pomyślnie" className="window" onClose={onClose}>
-      <div className="today-head wiped">
-        <button className="icon-btn" aria-label="Zamknij" onClick={onClose}>
-          <span>
-            <CrossIcon />
-          </span>
-        </button>
-        <span className="wiped-tick">
-          <CheckIcon />
-        </span>
-        <h2>Dane zostały usunięte pomyślnie</h2>
-      </div>
-    </Dialog>
-  );
+  return <TickWindow title="Dane zostały usunięte pomyślnie" onClose={onClose} />;
 }
 
 /* The icon shows the theme a tap switches to. */

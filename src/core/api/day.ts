@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import * as p from '../db/plans';
+import { savedQueueReset } from '../db/queueReset';
 import { dateOfKey } from '../domain/dates';
 import { dayAhead, type DayAhead } from '../domain/dayAhead';
 import { dayHistory, type DayHistory } from '../domain/dayHistory';
@@ -24,7 +25,14 @@ export function useDayHistory(date: string): DayHistory | undefined {
 export function useDayAhead(date: string): DayAhead | undefined {
   return useLiveQuery(
     async () =>
-      dayAhead(dateOfKey(date), await p.activePlans(db), await db.sessions.toArray(), await db.activities.toArray(), new Date()),
+      dayAhead(
+        dateOfKey(date),
+        await p.activePlans(db),
+        await db.sessions.toArray(),
+        await db.activities.toArray(),
+        new Date(),
+        await savedQueueReset(db),
+      ),
     [date],
   );
 }

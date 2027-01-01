@@ -12,6 +12,17 @@ export interface QueueTurn<P> {
 }
 
 /**
+ * The queue set by hand („Wyzeruj kolejkę”): this turn is next, whatever was done before `from`.
+ * Workouts from then on move it as always.
+ */
+export interface QueueReset {
+  /** ms */
+  from: number;
+  planId: string;
+  weekday: Weekday;
+}
+
+/**
  * All turns of a week, Monday → Sunday: the cycle the queue goes through. The name decides only
  * between plans of one day made at the same moment (imported together). On purpose not `byName`:
  * another order here could change which workout is next.
@@ -36,17 +47,17 @@ export function plansByDay<P extends QueuePlan>(plans: P[]): P[] {
 /**
  * The turn that is next in the queue. Only finished workouts that were started as the
  * queued plan move the queue (spec §8): skipped days don't, out-of-order plans don't,
- * plans without a day don't.
+ * plans without a day don't. After a `reset` only workouts since then count.
  */
-export function nextInQueue<P extends QueuePlan>(plans: P[], sessions: QueueSession[]): QueueTurn<P> | null {
+export function nextInQueue<P extends QueuePlan>(plans: P[], sessions: QueueSession[], reset: QueueReset | null = null): QueueTurn<P> | null {
   const cycle = queueCycle(plans);
   if (cycle.length === 0) return null;
 
   let last: QueueSession | null = null;
   for (const s of sessions) {
-    if (s.status === 'done' && s.inQueue && (!last || s.startedAt > last.startedAt)) last = s;
+    if (s.status === 'done' && s.inQueue && s.startedAt >= (reset?.from ?? 0) && (!last || s.startedAt > last.startedAt)) last = s;
   }
-  if (!last) return cycle[0]!;
+  if (!last) return reset ? resetTurn(cycle, reset) : cycle[0]!;
 
   const { planId, queueWeekday } = last;
   const own = cycle.filter((t) => t.plan.id === planId);
@@ -59,17 +70,24 @@ export function nextInQueue<P extends QueuePlan>(plans: P[], sessions: QueueSess
   return cycle.find((t) => t.weekday > lastDay) ?? cycle[0]!;
 }
 
-export function nextQueuedPlan<P extends QueuePlan>(plans: P[], sessions: QueueSession[]): P | null {
-  return nextInQueue(plans, sessions)?.plan ?? null;
+/** The turn that was set; if it is gone, the nearest one from its day on: of its plan, or else of any. */
+function resetTurn<P extends QueuePlan>(cycle: QueueTurn<P>[], { planId, weekday }: QueueReset): QueueTurn<P> {
+  const own = cycle.filter((t) => t.plan.id === planId);
+  const left = own.length > 0 ? own : cycle;
+  return left.find((t) => t.weekday >= weekday) ?? left[0]!;
+}
+
+export function nextQueuedPlan<P extends QueuePlan>(plans: P[], sessions: QueueSession[], reset: QueueReset | null = null): P | null {
+  return nextInQueue(plans, sessions, reset)?.plan ?? null;
 }
 
 /**
  * Every plan once, in the order they are likely to be started: the next one in the queue, then
  * the others as their nearest turns come; plans without a day last, by name.
  */
-export function plansFromNext<P extends QueuePlan>(plans: P[], sessions: QueueSession[]): P[] {
+export function plansFromNext<P extends QueuePlan>(plans: P[], sessions: QueueSession[], reset: QueueReset | null = null): P[] {
   const cycle = queueCycle(plans);
-  const next = nextInQueue(plans, sessions);
+  const next = nextInQueue(plans, sessions, reset);
   const start = cycle.findIndex((t) => t.plan === next?.plan && t.weekday === next.weekday);
   const turns = start < 0 ? cycle : [...cycle.slice(start), ...cycle.slice(0, start)];
   const free = plans.filter((p) => p.weekdays.length === 0).sort(byName);
@@ -105,9 +123,15 @@ export function nextTrainingDate(plans: QueuePlan[], sessions: QueueSession[], n
  * training day takes as many turns as it has plans, starting with today, unless there was a workout
  * today. So the first turn of the nearest training day is always the next one in the queue.
  */
-export function turnsOn<P extends QueuePlan>(plans: P[], sessions: QueueSession[], date: Date, now: Date): QueueTurn<P>[] {
+export function turnsOn<P extends QueuePlan>(
+  plans: P[],
+  sessions: QueueSession[],
+  date: Date,
+  now: Date,
+  reset: QueueReset | null = null,
+): QueueTurn<P>[] {
   const cycle = queueCycle(plans);
-  const next = nextInQueue(plans, sessions);
+  const next = nextInQueue(plans, sessions, reset);
   const turnsOf = (day: Date) => cycle.filter((t) => t.weekday === weekdayOf(day)).length;
   let at = cycle.findIndex((t) => t.plan === next?.plan && t.weekday === next.weekday);
   const last = daysBetween(dateKey(now), dateKey(date));
@@ -115,4 +139,18 @@ export function turnsOn<P extends QueuePlan>(plans: P[], sessions: QueueSession[
   if (at < 0 || last < first) return [];
   for (let d = first; d < last; d++) at += turnsOf(addDays(startOfDay(now), d));
   return Array.from({ length: turnsOf(date) }, (_, i) => cycle[(at + i) % cycle.length]!);
+}
+
+/**
+ * A reset that puts the queue in line with the calendar: next is the first plan of the nearest
+ * training day. Null without training days.
+ */
+export function queueReset(plans: QueuePlan[], sessions: QueueSession[], now: Date): QueueReset | null {
+  const date = nextTrainingDate(plans, sessions, now);
+  const turn = date && queueCycle(plans).find((t) => t.weekday === weekdayOf(date));
+  if (!turn) return null;
+  // From the start of the day, so that today's workout added later counts: it is saved with the
+  // time of noon. But what was already done today does not count.
+  const from = trainedOn(sessions, now) ? now : startOfDay(now);
+  return { from: from.getTime(), planId: turn.plan.id, weekday: turn.weekday };
 }

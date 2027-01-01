@@ -1,5 +1,5 @@
-import { useLayoutEffect, type ReactNode } from 'react';
-import { APP_VERSION, useLastExport, useTrainingHome, useUpdateReady } from '../../core';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { APP_VERSION, useLastExport, useQueueState, useTrainingHome, useUpdateReady } from '../../core';
 import { BackLink, ExclamationIcon, WarningIcon } from '../components';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { ArchivePage } from './settings/ArchivePage';
@@ -8,8 +8,10 @@ import { ChartPage } from './settings/ChartPage';
 import { ExercisesPage } from './settings/ExercisesPage';
 import { GoalPage } from './settings/GoalPage';
 import { RemindersPage } from './settings/RemindersPage';
-import { LONG_DATE } from '../format';
+import { LONG_DATE, planTitle } from '../format';
+import { useShell } from '../shell';
 import { ResetData } from './settings/ResetData';
+import { ResetQueue } from './settings/ResetQueue';
 import { UpdatesCard } from './settings/UpdatesCard';
 
 export type SettingsPage = 'list' | 'exercises' | 'activities' | 'chart' | 'goal' | 'reminders' | 'archive' | 'backup' | 'updates' | 'reset';
@@ -60,7 +62,10 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
   const lastExport = useLastExport();
   const home = useTrainingHome();
   const updateReady = useUpdateReady();
-  if (lastExport === undefined || !home) return null;
+  const queue = useQueueState();
+  const [resetting, setResetting] = useState(false);
+  const { say } = useShell();
+  if (lastExport === undefined || !home || !queue) return null;
 
   return (
     <div className="settings">
@@ -69,6 +74,9 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
         <Row title={PAGES.activities.title} onClick={() => onPage('activities')} />
         <Row title={PAGES.chart.title} onClick={() => onPage('chart')} />
         <Row title={PAGES.archive.title} onClick={() => onPage('archive')} />
+        <Row title="Wyzeruj kolejkę" onClick={() => setResetting(true)}>
+          {queue.next ? <span className="one-line">{`następny: ${planTitle(queue.next.planName)}`}</span> : 'żaden plan nie ma dnia'}
+        </Row>
       </Group>
       <Group title="Progres">
         <Row title={PAGES.goal.title} onClick={() => onPage('goal')} />
@@ -85,6 +93,16 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
           usuwa wszystko z{'\u00a0'}aplikacji
         </Row>
       </Group>
+      {resetting && (
+        <ResetQueue
+          state={queue}
+          onDone={() => {
+            setResetting(false);
+            say('Kolejka wyzerowana');
+          }}
+          onClose={() => setResetting(false)}
+        />
+      )}
     </div>
   );
 }

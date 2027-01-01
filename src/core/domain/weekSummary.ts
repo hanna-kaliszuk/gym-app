@@ -1,6 +1,6 @@
 import type { Activity, ActivityCheck, Plan, Session, SetLog, Weekday } from '../db/types';
 import { addDays, dateKey, startOfWeek, weekdayOf } from './dates';
-import { nextQueuedPlan, trainingWeekdays } from './queue';
+import { nextQueuedPlan, trainingWeekdays, type QueueReset } from './queue';
 
 type SetOwner = Pick<SetLog, 'sessionId'>;
 
@@ -47,6 +47,7 @@ export function weekSummary(
   activities: Activity[],
   checks: ActivityCheck[],
   now: Date,
+  reset: QueueReset | null = null,
 ): WeekSummary {
   const weekStart = startOfWeek(now);
   const weekEnd = addDays(weekStart, 7);
@@ -86,7 +87,7 @@ export function weekSummary(
     goalMet: workoutsPlanned > 0 && workoutsDone >= workoutsPlanned,
     activitiesDone,
     activitiesPlanned: slots.size,
-    nextPlan: nextQueuedPlan(plans, sessions),
+    nextPlan: nextQueuedPlan(plans, sessions, reset),
   };
 }
 

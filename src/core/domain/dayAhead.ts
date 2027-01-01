@@ -3,7 +3,7 @@ import { weekdayOf } from './dates';
 import type { DayActivity } from './dayHistory';
 import { byName } from './names';
 import { planTime, type PlanTime } from './planTime';
-import { turnsOn } from './queue';
+import { turnsOn, type QueueReset } from './queue';
 
 export interface PlanAhead {
   plan: Plan;
@@ -20,10 +20,17 @@ export interface DayAhead {
   activities: DayActivity[];
 }
 
-export function dayAhead(date: Date, plans: Plan[], sessions: Session[], activities: Activity[], now: Date): DayAhead {
+export function dayAhead(
+  date: Date,
+  plans: Plan[],
+  sessions: Session[],
+  activities: Activity[],
+  now: Date,
+  reset: QueueReset | null = null,
+): DayAhead {
   const weekday = weekdayOf(date);
   return {
-    plans: turnsOn(plans, sessions, date, now).map((turn) => ({
+    plans: turnsOn(plans, sessions, date, now, reset).map((turn) => ({
       plan: turn.plan,
       time: planTime(turn.plan.id, sessions),
       movedFrom: turn.weekday === weekday ? null : turn.weekday,
