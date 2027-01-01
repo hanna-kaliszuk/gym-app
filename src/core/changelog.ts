@@ -13,6 +13,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.8',
+    date: '2027-01-01',
+    changes: [
+      'The question before archiving a plan looks the same as at an exercise and an activity: „Archiwizuj” is the orange button, as archiving can be undone.',
+    ],
+  },
+  {
     version: '2027-01-01.7',
     date: '2027-01-01',
     changes: [

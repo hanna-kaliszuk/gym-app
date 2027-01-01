@@ -158,7 +158,7 @@ export function DeletePlan({ plan, onDelete, onClose }: { plan: Plan; onDelete: 
   );
 }
 
-/** „Anuluj” is the main button here too, as before deleting. */
+/** „Archiwizuj” is the main button, unlike before deleting: it can be undone. */
 export function ArchivePlan({ plan, onArchive, onClose }: { plan: Plan; onArchive: () => void; onClose: () => void }) {
   const title = `Zarchiwizować ${thePlan(plan)}?`;
   return (
@@ -168,10 +168,10 @@ export function ArchivePlan({ plan, onArchive, onClose }: { plan: Plan; onArchiv
         Zniknie ze swoich dni i{NB}z{NB}listy planów. Historia treningów zostaje, a{NB}plan przywrócisz z{NB}Archiwum.
       </p>
       <div className="row even">
-        <button className="btn" onClick={onClose}>
+        <button className="btn secondary cancel" onClick={onClose}>
           Anuluj
         </button>
-        <button className="btn secondary neutral" onClick={onArchive}>
+        <button className="btn" onClick={onArchive}>
           Archiwizuj
         </button>
       </div>
