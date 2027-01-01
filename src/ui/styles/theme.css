@@ -3123,18 +3123,15 @@ section + section > .list-title,
 
 .queue-turns dt {
   display: flex;
+  flex-wrap: wrap; /* on a narrow phone, or with a wide font, the day goes under the label */
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   color: var(--muted);
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   line-height: 18px;
   text-transform: uppercase;
-}
-
-.queue-turns dt span + span {
-  text-align: right;
 }
 
 .queue-turns dd {
