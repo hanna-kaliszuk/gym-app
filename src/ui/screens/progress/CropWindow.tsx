@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { dragCrop, MIDDLE, zoomCrop, type Photo, type PhotoCrop, type Picture } from '../../../core';
+import { dragCrop, errorText, MIDDLE, zoomCrop, type Photo, type PhotoCrop, type Picture } from '../../../core';
 import { Dialog } from '../../components';
 import { dateOf, dayOf } from '../../format';
 import { FramedPhoto, PhotoImage, pictureStyle } from './PhotoImage';
@@ -61,7 +61,7 @@ export function CropWindow({
     try {
       await onDone(crop);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
       setSaving(false);
     }
   };

@@ -3,6 +3,7 @@ import {
   deleteActivity,
   deleteExercise,
   deletePlan,
+  errorText,
   plural,
   useActivityDone,
   useExerciseProgress,
@@ -177,7 +178,7 @@ export function ArchivedPage({
       await action();
       onBack();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się. Spróbuj jeszcze raz.');
+      setError(errorText(e, 'Nie udało się. Spróbuj jeszcze raz.'));
     }
   }
 

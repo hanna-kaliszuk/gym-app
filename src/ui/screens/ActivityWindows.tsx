@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addOneOffActivity, archiveActivity, deleteActivity, saveActivity, type Activity, type ActivityInput, type Weekday } from '../../core';
+import { addOneOffActivity, archiveActivity, deleteActivity, errorText, saveActivity, type Activity, type ActivityInput, type Weekday } from '../../core';
 import { BoxIcon, Dialog, TextField, TrashIcon, WeekdayChips } from '../components';
 import { useLeavingRow } from '../SwipeRow';
 import { FROM_DAY, RemoveActivity } from './RemoveFromDay';
@@ -100,7 +100,7 @@ export function ActivityForm({
       if (!err) return onClose();
       setError(err);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
     }
     setSaving(false);
   }

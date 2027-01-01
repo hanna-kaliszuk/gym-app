@@ -193,6 +193,9 @@ export {
   type UpdateStatus,
 } from './api/settings';
 
+// Errors: what to show when an action fails
+export { errorText } from './domain/errors';
+
 // Helpers for showing values (numbers in Polish format, dates, plurals)
 export { parseNumber, formatNumber, stepLoad, formatDuration, plural } from './domain/numbers';
 export { dateKey, daysBetween, WEEKDAY_NAMES } from './domain/dates';

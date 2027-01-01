@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { exportBackup, plural, readBackupFile, restoreFromBackup, useLastExport, useTrainingHome, type ParsedBackup } from '../../../core';
+import { errorText, exportBackup, plural, readBackupFile, restoreFromBackup, useLastExport, useTrainingHome, type ParsedBackup } from '../../../core';
 import { ArrowsIcon, CheckIcon, Dialog, StatusCard, WarningIcon } from '../../components';
 import { applyTheme } from '../../theme';
 
@@ -29,7 +29,7 @@ export function BackupCard() {
       if (outcome === 'cancelled') setMsg({ error: false, text: 'Anulowano. Kopia nie została zapisana.' });
       else setJustSaved(true);
     } catch (e) {
-      setMsg({ error: true, text: e instanceof Error ? e.message : 'Nie udało się utworzyć kopii' });
+      setMsg({ error: true, text: errorText(e, 'Nie udało się utworzyć kopii') });
     } finally {
       setBusy(null);
     }
@@ -42,7 +42,7 @@ export function BackupCard() {
     try {
       setPending(await readBackupFile(file));
     } catch (e) {
-      setMsg({ error: true, text: e instanceof Error ? e.message : 'Nie udało się odczytać pliku.' });
+      setMsg({ error: true, text: errorText(e, 'Nie udało się odczytać pliku.') });
     } finally {
       setBusy(null);
     }
@@ -59,7 +59,7 @@ export function BackupCard() {
       setMsg({ error: false, text: 'Przywrócono dane z kopii.' });
     } catch (e) {
       setPending(null); // the message is on the page, under the window
-      setMsg({ error: true, text: `Nie udało się przywrócić: dane nie zostały zmienione. ${e instanceof Error ? e.message : ''}` });
+      setMsg({ error: true, text: `Nie udało się przywrócić: dane nie zostały zmienione. ${errorText(e, '')}` });
     } finally {
       setBusy(null);
     }

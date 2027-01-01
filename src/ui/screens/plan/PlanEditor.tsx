@@ -4,6 +4,7 @@ import {
   deletePlan,
   draftChanged,
   draftOf,
+  errorText,
   savePlan,
   usableItems,
   useExerciseLibrary,
@@ -193,7 +194,7 @@ function PlanPage({
       await action();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się. Spróbuj jeszcze raz.');
+      setError(errorText(e, 'Nie udało się. Spróbuj jeszcze raz.'));
       return false;
     } finally {
       setSaving(false);

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
+  errorText,
   formatNumber,
   newExerciseValues,
   parseNumber,
@@ -89,7 +90,7 @@ export function ExerciseForm({
       setErrors(errs);
       if (id) return onDone(id);
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setFailure(errorText(e, 'Nie udało się zapisać'));
     }
     setSaving(false);
   }

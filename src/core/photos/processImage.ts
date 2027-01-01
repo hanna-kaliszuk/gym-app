@@ -1,3 +1,5 @@
+import { UserError } from '../domain/errors';
+
 /**
  * Progress-photo processing (spec decision 11): scale to ≤ 2000 px JPEG plus a 400 px
  * thumbnail. Re-encoding through a canvas also drops all metadata (EXIF, incl. GPS location),
@@ -48,11 +50,11 @@ function encode(source: CanvasImageSource, w: number, h: number): Promise<Blob> 
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Brak obsługi obrazów');
+  if (!ctx) throw new UserError('Brak obsługi obrazów');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, 0, 0, w, h);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Nie udało się zapisać zdjęcia'))), 'image/jpeg', QUALITY),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new UserError('Nie udało się zapisać zdjęcia'))), 'image/jpeg', QUALITY),
   );
 }
 
@@ -61,7 +63,7 @@ export async function processPhoto(file: Blob): Promise<ProcessedPhoto> {
   try {
     image = await decode(file);
   } catch {
-    throw new Error('Nie udało się odczytać zdjęcia');
+    throw new UserError('Nie udało się odczytać zdjęcia');
   }
   const srcW = 'naturalWidth' in image ? image.naturalWidth : image.width;
   const srcH = 'naturalHeight' in image ? image.naturalHeight : image.height;

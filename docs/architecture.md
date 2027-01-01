@@ -53,7 +53,9 @@ What the UI gets from the core:
   their texts are in the screen.
 - **Actions**: `startWorkout(plan)`, `saveSet(id, result)`, `pauseWorkout(id)`,
   `createPlan(draft)`, `savePlan(id, draft)`, `saveExercise(input)`, `addPhotos(date, photos)`, `exportBackup()`,
-  `resetAllData()`, `checkForUpdates()`… Errors are thrown (or returned) as Polish messages, ready to show.
+  `resetAllData()`, `checkForUpdates()`… What the user can do something about is thrown (or returned) with a
+  Polish message, ready to show: a `UserError` (`core/domain/errors.ts`). Any other error is technical: screens
+  call `errorText(e, 'Nie udało się zapisać')`, which shows the second text then and writes the error to the console.
 - **Helpers** for showing values: `formatNumber`, `formatDuration`, `plural`, `WEEKDAY_NAMES`…
 
 The full list, grouped by feature, is in `src/core/index.ts`.

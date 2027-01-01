@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { changeWorkoutTimes, dateKey, type Session } from '../../../core';
+import { changeWorkoutTimes, dateKey, errorText, type Session } from '../../../core';
 import { Dialog, TextField } from '../../components';
 import { LeaveUnsaved } from '../RemoveFromDay';
 
@@ -28,7 +28,7 @@ export function WorkoutTimesWindow({ session, minutes, onClose }: { session: Ses
       await changeWorkoutTimes(session.id, { date, ...(typedIn === start.length ? {} : { minutes: typedIn === '' ? null : Number(typedIn) }) });
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
       setSaving(false);
     }
   }

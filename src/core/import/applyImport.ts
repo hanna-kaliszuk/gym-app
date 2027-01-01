@@ -1,6 +1,7 @@
 import type { GymDB } from '../db/db';
 import { newId } from '../db/db';
 import type { Activity, Exercise, Plan, PlanItem } from '../db/types';
+import { UserError } from '../domain/errors';
 import { nameKey, type ParsedExercise, type ParsedPlanFile } from './planMarkdown';
 
 export interface ExerciseChange {
@@ -91,7 +92,7 @@ export function buildImportPreview(parsed: ParsedPlanFile, existing: Existing): 
 
 /** Applies a parsed plan file in one transaction. History is never touched. What is in the archive comes back. */
 export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.now()): Promise<void> {
-  if (parsed.errors.length) throw new Error('Plik zawiera błędy — popraw je przed importem');
+  if (parsed.errors.length) throw new UserError('Plik zawiera błędy — popraw je przed importem');
 
   await db.transaction('rw', [db.exercises, db.plans, db.activities], async () => {
     const exercises = await db.exercises.toArray();

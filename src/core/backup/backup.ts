@@ -2,6 +2,7 @@ import { strFromU8, strToU8, zipSync, type Zippable } from 'fflate';
 import type { GymDB } from '../db/db';
 import { bodyToV3, planToV2 } from '../db/migrations';
 import type { Measurement, Metric, Photo } from '../db/types';
+import { UserError } from '../domain/errors';
 import { findWrongField, isJpeg, isKnownSetting, isTime, type TableName } from './checkRows';
 import { openZip, ZipTooBig } from './readZip';
 
@@ -90,7 +91,7 @@ export async function createBackup(db: GymDB, now = Date.now()): Promise<Uint8Ar
 
 // --- Reading and validating -------------------------------------------------------------------
 
-export class BackupError extends Error {}
+export class BackupError extends UserError {}
 
 const mb = (bytes: number) => `${Math.ceil(bytes / MB)} MB`;
 

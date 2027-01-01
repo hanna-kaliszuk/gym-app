@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  errorText,
   savePastWorkout,
   sideOfSet,
   usePastWorkoutDraft,
@@ -53,7 +54,7 @@ function Form({ draft, date, onDone }: { draft: PastWorkoutDraft; date: string; 
       await savePastWorkout({ planId: draft.planId, date, minutes: length.trim() === '' ? null : Number(length), results });
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
       setSaving(false);
     }
   }

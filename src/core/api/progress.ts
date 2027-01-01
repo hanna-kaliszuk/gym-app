@@ -6,6 +6,7 @@ import type { Exercise, Measurement, Metric, Photo, PhotoPose, SetLog } from '..
 import { measuredDays } from '../domain/bodyDay';
 import type { BodyMonths } from '../domain/bodyGoal';
 import { dateKey } from '../domain/dates';
+import { UserError } from '../domain/errors';
 import { parseNumber } from '../domain/numbers';
 import { exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/exerciseChart';
 import type { PhotoCrop } from '../domain/photoCrop';
@@ -107,7 +108,7 @@ export function useMeasurements(): MeasurementsData | undefined {
 }
 
 /** Something typed that is not a number above 0; `metricIds` says where. */
-export class WrongValues extends Error {
+export class WrongValues extends UserError {
   constructor(readonly metricIds: string[]) {
     super('Wpisz liczbę większą od 0');
   }
@@ -118,8 +119,8 @@ export class WrongValues extends Error {
  * saved when anything is wrong; then it throws with a Polish message.
  */
 export async function saveMeasurements(date: string, typed: Record<string, string>): Promise<void> {
-  if (!date) throw new Error('Wybierz datę');
-  if (date > dateKey(new Date())) throw new Error('Ten dzień jeszcze nie nadszedł');
+  if (!date) throw new UserError('Wybierz datę');
+  if (date > dateKey(new Date())) throw new UserError('Ten dzień jeszcze nie nadszedł');
   const values = Object.entries(typed).map(([id, v]) => [id, v.trim() === '' ? null : (parseNumber(v) ?? NaN)] as const);
   const wrong = values.filter(([, v]) => v !== null && !(v > 0)).map(([id]) => id);
   if (wrong.length > 0) throw new WrongValues(wrong);
@@ -144,14 +145,14 @@ export type { Picture } from '../db/body';
 export const preparePicture = (file: Blob): Promise<body.Picture> => processPhoto(file);
 
 function checkPhotoDate(date: string): void {
-  if (!date) throw new Error('Wybierz datę');
-  if (date > dateKey(new Date())) throw new Error('Ten dzień jeszcze nie nadszedł');
+  if (!date) throw new UserError('Wybierz datę');
+  if (date > dateKey(new Date())) throw new UserError('Ten dzień jeszcze nie nadszedł');
 }
 
 /** Saves the photos of one day, all of them or none. Throws with a Polish message. */
 export async function addPhotos(date: string, photos: { pose: PhotoPose; picture: body.Picture; crop?: PhotoCrop }[]): Promise<void> {
   checkPhotoDate(date);
-  if (photos.length === 0) throw new Error('Wybierz zdjęcie');
+  if (photos.length === 0) throw new UserError('Wybierz zdjęcie');
   await body.addPhotos(
     db,
     photos.map(({ pose, picture, crop }) => ({ date, pose, ...picture, ...(crop && { crop }) })),

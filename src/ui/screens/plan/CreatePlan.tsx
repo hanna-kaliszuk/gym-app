@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   createPlan,
+  errorText,
   usableItems,
   useExerciseLibrary,
   withChange,
@@ -144,7 +145,7 @@ function Sets({
       shell.say('Plan zapisany');
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać. Spróbuj jeszcze raz.');
+      setError(errorText(e, 'Nie udało się zapisać. Spróbuj jeszcze raz.'));
       setSaving(false);
     }
   }

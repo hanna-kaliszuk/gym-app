@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { resetQueue, type QueueState } from '../../../core';
+import { errorText, resetQueue, type QueueState } from '../../../core';
 import { Dialog, TickWindow } from '../../components';
 import { dayFromNow, planTitle } from '../../format';
 import { WindowHead } from '../plan/PlanWindows';
@@ -21,7 +21,7 @@ export function ResetQueue({ state: live, onDone, onClose }: { state: QueueState
       onDone();
     } catch (e) {
       setConfirmed(null);
-      setError(e instanceof Error ? e.message : 'Nie udało się wyzerować kolejki');
+      setError(errorText(e, 'Nie udało się wyzerować kolejki'));
     }
   }
 

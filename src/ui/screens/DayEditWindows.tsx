@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addDoneActivity, plural, useTrainingHome, type DayActivity, type DayWorkout } from '../../core';
+import { addDoneActivity, errorText, plural, useTrainingHome, type DayActivity, type DayWorkout } from '../../core';
 import { Dialog } from '../components';
 import { planFacts } from '../format';
 import { ActivityForm } from './ActivityWindows';
@@ -20,7 +20,7 @@ export function AddDoneActivity({ date, others, onClose }: { date: string; other
       await addDoneActivity(id, date);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
     }
   }
 

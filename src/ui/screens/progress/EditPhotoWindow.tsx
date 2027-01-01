@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dateKey, photoBefore, savePhoto, type Photo, type PhotoCrop, type Picture } from '../../../core';
+import { dateKey, errorText, photoBefore, savePhoto, type Photo, type PhotoCrop, type Picture } from '../../../core';
 import { CameraIcon, Choice, Dialog, TextField } from '../../components';
 import { LeaveUnsaved } from '../RemoveFromDay';
 import { CropWindow } from './CropWindow';
@@ -27,7 +27,7 @@ export function EditPhotoWindow({ photo, photos, onClose }: { photo: Photo; phot
       if (changed) await savePhoto(photo.id, { date, pose, ...replaced });
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
       setSaving(false);
     }
   };

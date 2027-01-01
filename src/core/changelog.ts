@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.10',
+    date: '2027-01-01',
+    changes: ['When something cannot be saved, the message is always a clear one in Polish, never a technical text of the phone.'],
+  },
+  {
     version: '2027-01-01.9',
     date: '2027-01-01',
     changes: [

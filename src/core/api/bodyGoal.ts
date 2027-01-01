@@ -16,6 +16,7 @@ import {
 } from '../domain/bodyGoal';
 import { reminderState, type BodyReminders, type ReminderState } from '../domain/bodyReminders';
 import { dateKey } from '../domain/dates';
+import { UserError } from '../domain/errors';
 import { parseNumber } from '../domain/numbers';
 
 export interface BodyGoalData {
@@ -95,7 +96,7 @@ const today = () => dateKey(new Date());
 
 function typedValue(typed: string): number {
   const value = parseNumber(typed);
-  if (value === null || value <= 0) throw new Error('Wpisz liczbę większą od 0');
+  if (value === null || value <= 0) throw new UserError('Wpisz liczbę większą od 0');
   return value;
 }
 

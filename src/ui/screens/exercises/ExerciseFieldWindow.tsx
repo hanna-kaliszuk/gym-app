@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatNumber, parseNumber, saveExercise, type Exercise, type ExerciseInput } from '../../../core';
+import { errorText, formatNumber, parseNumber, saveExercise, type Exercise, type ExerciseInput } from '../../../core';
 import { Choice, Dialog, TextField } from '../../components';
 import { TYPE_LABEL, TYPES } from './ExerciseForm';
 
@@ -53,7 +53,7 @@ export function ExerciseFieldWindow({ exercise, field, onClose }: { exercise: Ex
       if (first === undefined) return onClose();
       setError(first);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
     }
     setSaving(false);
   }

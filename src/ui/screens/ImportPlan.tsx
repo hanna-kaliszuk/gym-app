@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { importPlan, readPlanFile, type PlanFile } from '../../core';
+import { errorText, importPlan, readPlanFile, type PlanFile } from '../../core';
 import { Dialog, WarningIcon } from '../components';
 
 /**
@@ -30,7 +30,7 @@ export function usePlanImport(): { choose: () => void; done: boolean; error: str
       await importPlan(loaded);
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Import nie powiódł się');
+      setError(errorText(e, 'Import nie powiódł się'));
     } finally {
       setLoaded(null);
       setBusy(false);

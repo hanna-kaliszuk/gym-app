@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { errorText } from '../core';
 import { BoxIcon, RestoreIcon, TrashIcon, useDialogOpen } from './components';
 
 /**
@@ -31,7 +32,7 @@ export function useLeavingRow() {
     // Not cancelled when the screen changes: it was confirmed.
     window.setTimeout(() => {
       action()
-        .catch((e: unknown) => setFailed(failure ?? (e instanceof Error ? e.message : 'Nie udało się. Spróbuj jeszcze raz.')))
+        .catch((e: unknown) => setFailed(failure ?? errorText(e, 'Nie udało się. Spróbuj jeszcze raz.')))
         .finally(() => setLeaving(null));
     }, FOLD_MS);
   }

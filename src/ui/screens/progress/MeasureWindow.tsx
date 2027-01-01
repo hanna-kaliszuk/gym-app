@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { dateKey, deleteMeasuredDay, formatNumber, saveMeasurements, useMeasurements, valuesBefore, WrongValues } from '../../../core';
+import { dateKey, deleteMeasuredDay, errorText, formatNumber, saveMeasurements, useMeasurements, valuesBefore, WrongValues } from '../../../core';
 import { CrossIcon, Dialog, TextField } from '../../components';
 import { dateOf, dayOf } from '../../format';
 import { LeaveUnsaved } from '../RemoveFromDay';
@@ -47,7 +47,7 @@ export function MeasureWindow({ date: given, onSaved, onDeleted, onClose }: { da
       onClose();
     } catch (e) {
       setAsking(null);
-      setError({ text: e instanceof Error ? e.message : 'Nie udało się zapisać', metricIds: e instanceof WrongValues ? e.metricIds : [] });
+      setError({ text: errorText(e, 'Nie udało się zapisać'), metricIds: e instanceof WrongValues ? e.metricIds : [] });
       setSaving(false);
     }
   };

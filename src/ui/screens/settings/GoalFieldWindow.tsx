@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { errorText } from '../../../core';
 import { Dialog } from '../../components';
 import { LeaveUnsaved } from '../RemoveFromDay';
 
@@ -44,7 +45,7 @@ export function GoalFieldWindow({
     try {
       await onSave(value);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
       setSaving(false);
     }
   }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { startWorkout, usePlanTimes, type Plan, type TrainingHome } from '../../core';
+import { errorText, startWorkout, usePlanTimes, type Plan, type TrainingHome } from '../../core';
 import { CheckIcon, Dialog } from '../components';
 import { planFacts, planTitle } from '../format';
 import { SwipeCards } from '../SwipeCards';
@@ -13,7 +13,7 @@ export function useStartWorkout(onStarted: () => void) {
       await startWorkout(plan);
       onStarted();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się rozpocząć treningu');
+      setError(errorText(e, 'Nie udało się rozpocząć treningu'));
     }
   }
   return { start, error };

@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   addActivityToDay,
+  errorText,
   removeActivityFromDay,
   removePlanFromDay,
   useDayPlans,
@@ -207,7 +208,7 @@ function PickActivity({
       await addActivityToDay(id, day);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zapisać');
+      setError(errorText(e, 'Nie udało się zapisać'));
     }
   }
 

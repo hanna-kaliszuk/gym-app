@@ -6,6 +6,7 @@ import { db, requestPersistentStorage } from '../db/db';
 import * as p from '../db/plans';
 import { resetAll } from '../db/reset';
 import type { Activity, Weekday } from '../db/types';
+import { UserError } from '../domain/errors';
 import { applyImport, buildImportPreview, type ImportPreview } from '../import/applyImport';
 import { parsePlanMarkdown, type ParsedPlanFile } from '../import/planMarkdown';
 import { watchWeekGoal } from './goals';
@@ -118,7 +119,7 @@ export async function readBackupFile(file: File): Promise<backup.ParsedBackup> {
     backup.checkBackupSize(file.size);
     return backup.parseBackup(new Uint8Array(await file.arrayBuffer()), db.verno);
   } catch (e) {
-    throw new Error(e instanceof backup.BackupError ? e.message : 'Nie udało się odczytać pliku.');
+    throw new UserError(e instanceof backup.BackupError ? e.message : 'Nie udało się odczytać pliku.');
   }
 }
 
