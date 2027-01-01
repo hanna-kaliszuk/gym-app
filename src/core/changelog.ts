@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.6',
+    date: '2027-01-01',
+    changes: [
+      '„Archiwum celów” in „Ustawienia” › „Progres”: every goal that has ended, the latest first, reached or not. A tap shows its chart, its start and its end; there it can be deleted.',
+      'Setting a new goal no longer deletes the one before. The last goal that ended is taken into the archive by itself, also from an older backup.',
+    ],
+  },
+  {
     version: '2027-01-01.5',
     date: '2027-01-01',
     changes: [
