@@ -89,6 +89,35 @@ describe('errors', () => {
     expect(r.errors[2]!.message).toContain('przerwa');
   });
 
+  it('refuses what the app itself does not allow', () => {
+    const r = parsePlanMarkdown(
+      header +
+        '| P | Most allowed | 20 | 1-1 | 0,5 kg | ciężar | 15 min |\n' +
+        '| P | Sets | 21 | 8-12 | 2 kg | ciężar | 90 s |\n' +
+        '| P | Rest | 3 | 8-12 | 2 kg | ciężar | 901 s |\n' +
+        '| P | Limit | 3 | 0-10 | 2 kg | ciężar | 90 s |\n' +
+        '| P | Step | 3 | 8-12 | 0 kg | ciężar | 90 s |\n' +
+        '| P | (jednostronne) | 3 | 8-12 | 2 kg | ciężar | 90 s |\n\n' +
+        '| Dzień | Aktywność | Czas |\n|---|---|---|\n| wtorek | Yoga | 0 min |\n',
+    );
+    expect(r.plans[0]!.items.map((i) => [i.exercise.name, i.sets, i.restSec])).toEqual([['Most allowed', 20, 900]]);
+    expect(r.errors).toEqual([
+      { line: 4, message: 'Sets: zła liczba serii „21” (od 1 do 20)' },
+      { line: 5, message: 'Rest: za długa przerwa „901 s” (najwyżej 15 min)' },
+      { line: 6, message: 'Limit: dolny limit musi być co najmniej 1' },
+      { line: 7, message: 'Step: skok musi być większy od 0' },
+      { line: 8, message: 'Brak nazwy ćwiczenia: „(jednostronne)” to sam dopisek' },
+      { line: 12, message: 'Yoga: zły czas „0 min” (np. 35 min)' },
+    ]);
+  });
+
+  it('an exercise can be in a plan only once, also written in another way', () => {
+    const row = (plan: string, name: string) => `| ${plan} | ${name} | 3 | 8-12 | 2 kg | ciężar | 90 s |\n`;
+    const r = parsePlanMarkdown(header + row('Góra', 'Row') + row('Dół', 'Row') + row('gora', 'ROW'));
+    expect(r.plans.map((p) => p.items.length)).toEqual([1, 1]);
+    expect(r.errors).toEqual([{ line: 5, message: 'ROW: to ćwiczenie jest już w planie „Góra”' }]);
+  });
+
   it('missing columns', () => {
     const r = parsePlanMarkdown('| Plan | Ćwiczenie |\n|---|---|\n| A | X |\n');
     expect(r.errors[0]!.message).toMatch(/Brak kolumn/);
@@ -160,6 +189,6 @@ describe('big or odd files', () => {
 
   it('refuses what a backup could not bring back', () => {
     const r = parsePlanMarkdown(head + row('x'.repeat(2001)) + row('Bench press', '1001'));
-    expect(r.errors.map((e) => e.message)).toEqual(['Za długa nazwa planu lub ćwiczenia', 'Bench press: zła liczba serii „1001”']);
+    expect(r.errors.map((e) => e.message)).toEqual(['Za długa nazwa planu lub ćwiczenia', 'Bench press: zła liczba serii „1001” (od 1 do 20)']);
   });
 });

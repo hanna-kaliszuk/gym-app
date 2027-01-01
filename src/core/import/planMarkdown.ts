@@ -1,5 +1,6 @@
 import type { ExerciseType, Weekday } from '../db/types';
 import { parseNumber } from '../domain/numbers';
+import { REST_LIMITS, SETS_LIMITS } from '../domain/planDraft';
 
 export interface ParsedExercise {
   name: string;
@@ -101,7 +102,6 @@ const isSeparator = (line: string) => /^\|?:?-{2,}:?(\|:?-{2,}:?)*\|?$/.test(lin
 
 /** As in backups (checkRows.ts): what is imported must also come back from a backup. */
 const MAX_NAME = 2000;
-const MAX_SETS = 1000;
 
 function readTables(text: string): Table[] {
   const lines = text.split(/\r?\n/);
@@ -222,19 +222,28 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
           continue;
         }
         const { name, unilateral, startLoad } = parseExerciseName(rawName);
+        if (!name) {
+          errors.push({ line, message: `Brak nazwy ćwiczenia: „${rawName}” to sam dopisek` });
+          continue;
+        }
         const type = TYPES[normalize(get(c.type))];
         const range = parseRange(get(c.limit));
         const increment = parseKg(get(c.inc));
         const sets = Number(get(c.sets));
         const restSec = parseRest(get(c.rest));
 
+        // The same limits as in the app: otherwise the next change of the plan would quietly cut the values.
         const problems: string[] = [];
         if (!type) problems.push(`nieznany typ „${get(c.type)}” (ciężar, wspomaganie, powtórzenia, czas)`);
         if (!range) problems.push(`zły limit „${get(c.limit)}” (np. 8-12 albo 30-45 s)`);
         else if (range.lower > range.upper) problems.push('dolny limit większy od górnego');
+        else if (range.lower < 1) problems.push('dolny limit musi być co najmniej 1');
         if (increment === null) problems.push(`zły skok „${get(c.inc)}” (np. 2,5 kg)`);
-        if (!Number.isInteger(sets) || sets < 1 || sets > MAX_SETS) problems.push(`zła liczba serii „${get(c.sets)}”`);
+        else if (increment <= 0) problems.push('skok musi być większy od 0');
+        if (!Number.isInteger(sets) || sets < SETS_LIMITS.min || sets > SETS_LIMITS.max)
+          problems.push(`zła liczba serii „${get(c.sets)}” (od ${SETS_LIMITS.min} do ${SETS_LIMITS.max})`);
         if (restSec === null) problems.push(`zła przerwa „${get(c.rest)}” (np. 150 s)`);
+        else if (restSec > REST_LIMITS.max) problems.push(`za długa przerwa „${get(c.rest)}” (najwyżej ${REST_LIMITS.max / 60} min)`);
         if (problems.length) {
           errors.push({ line, message: `${name}: ${problems.join('; ')}` });
           continue;
@@ -270,6 +279,10 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
           plan = { name: planName, items: [] };
           plans.set(planKey, plan);
         }
+        if (plan.items.some((i) => i.exercise === exercise)) {
+          errors.push({ line, message: `${name}: to ćwiczenie jest już w planie „${plan.name}”` });
+          continue;
+        }
         plan.items.push({ exercise, sets, restSec: restSec! });
       }
     } else if (h.includes('plan') && (h.includes('dzien') || h.includes('dni'))) {
@@ -303,7 +316,7 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
           errors.push({ line, message: `${name}: nieznany dzień „${cells[cd] ?? ''}”` });
           continue;
         }
-        if (durationMin === null) {
+        if (durationMin === null || durationMin === 0) {
           errors.push({ line, message: `${name}: zły czas „${cells[ct] ?? ''}” (np. 35 min)` });
           continue;
         }

@@ -13,6 +13,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.7',
+    date: '2027-01-01',
+    changes: [
+      'A plan from a file follows the same limits as one made in the app: 1 to 20 sets, a rest of at most 15 minutes, limits from 1, a step above 0, and each exercise once in a plan. Before, such values were let in and then quietly changed when the plan was saved; now the file is not imported and the rows to correct are listed.',
+    ],
+  },
+  {
     version: '2027-01-01.6',
     date: '2027-01-01',
     changes: [
