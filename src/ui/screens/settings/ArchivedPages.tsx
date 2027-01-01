@@ -120,13 +120,13 @@ export function ArchivedActivity({ activity, onBack }: { activity: Activity } & 
 }
 
 /** A line breaks only after a comma or „·”: never in the middle of a date or a result. */
-const whole = (text: string): string => text.replace(/([^,·]) /g, '$1\u00a0');
+export const whole = (text: string): string => text.replace(/([^,·]) /g, '$1\u00a0');
 const day = (at: number | Date): string => whole(SHORT_DATE.format(at));
 
 type Fact = [name: string, value: ReactNode];
 
 /** What it is on the left, in bold; how it is now on the right, in small capitals. */
-function Facts({ rows }: { rows: (Fact | false | undefined)[] }) {
+export function Facts({ rows }: { rows: (Fact | false | undefined)[] }) {
   return (
     <ul className="list surface-list facts">
       {rows.map(
@@ -141,9 +141,10 @@ function Facts({ rows }: { rows: (Fact | false | undefined)[] }) {
   );
 }
 
-/** The page of one archived thing. Both buttons at its end ask first. */
-function ArchivedPage({
+/** The page of one archived thing. The buttons at its end ask first; a goal has no `restore`. */
+export function ArchivedPage({
   title,
+  back = 'Archiwum',
   loaded,
   restore,
   remove,
@@ -151,11 +152,13 @@ function ArchivedPage({
   onBack,
   children,
 }: {
-  /** If not just the name. */
+  /** If not just the name of what comes back. */
   title?: string;
+  /** The list it was opened from. */
+  back?: string;
   /** Nothing is shown before that, so the page does not jump. */
   loaded: boolean;
-  restore: Restoring;
+  restore?: Restoring;
   remove: () => Promise<void>;
   /** The window that asks before deleting. */
   question: (window: { onDelete: () => void; onClose: () => void }) => ReactNode;
@@ -164,7 +167,7 @@ function ArchivedPage({
 }) {
   const [asking, setAsking] = useState<'restore' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useTitle(title ?? restore.name);
+  useTitle(title ?? restore?.name ?? null);
   const close = () => setAsking(null);
 
   async function run(action: () => Promise<void>) {
@@ -180,7 +183,7 @@ function ArchivedPage({
 
   return (
     <>
-      <BackLink onClick={onBack} label="Archiwum" />
+      <BackLink onClick={onBack} label={back} />
       {loaded && (
         <div className="archived">
           {children}
@@ -194,14 +197,16 @@ function ArchivedPage({
               <TrashIcon />
               Usuń
             </button>
-            <button className="btn action" onClick={() => setAsking('restore')}>
-              Przywróć
-            </button>
+            {restore && (
+              <button className="btn action" onClick={() => setAsking('restore')}>
+                Przywróć
+              </button>
+            )}
           </div>
         </div>
       )}
       {asking === 'delete' && question({ onDelete: () => void run(remove), onClose: close })}
-      {asking === 'restore' && <RestoreQuestion what={restore} onRestore={() => void run(restore.run)} onClose={close} />}
+      {asking === 'restore' && restore && <RestoreQuestion what={restore} onRestore={() => void run(restore.run)} onClose={close} />}
     </>
   );
 }

@@ -548,3 +548,118 @@ test('the date has passed: never measured, further away than at the start, reach
   await openGoal(page);
   await expect(card(page, 'Cel zrealizowany: udo').locator('.line')).toHaveText('60 → 90\u00a0cm');
 });
+
+/** Ended goals for the thigh; `last`: as it was kept before there was an archive. */
+async function seedPast(page: Page, past: object[], last: object | null = null) {
+  await page.locator('.tabbar').waitFor();
+  await page.evaluate(
+    async ([past, last]) => {
+      const open = indexedDB.open('gym-app');
+      const db = await new Promise<IDBDatabase>((ok, no) => ((open.onsuccess = () => ok(open.result)), (open.onerror = () => no(open.error))));
+      const tx = db.transaction(['settings', 'measurements'], 'readwrite');
+      tx.objectStore('settings').put({ key: 'pastBodyGoals', value: past });
+      if (last) tx.objectStore('settings').put({ key: 'lastBodyGoal', value: last });
+      for (const [date, value] of [['2026-07-06', 60], ['2026-09-07', 70], ['2026-10-19', 77.5], ['2026-12-12', 85.5]] as const)
+        tx.objectStore('measurements').put({ id: `thigh|${date}`, metricId: 'thigh', date, value });
+      await new Promise((ok, no) => ((tx.oncomplete = ok), (tx.onerror = no)));
+      db.close();
+    },
+    [past, last] as const,
+  );
+  await page.reload();
+}
+const ENDED = { metricId: 'thigh', start: 60, target: 85, startDate: '2026-07-06', endDate: '2026-12-31', finishedOn: '2026-12-12', reached: true };
+const openArchive = async (page: Page) => {
+  await tab(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Archiwum celów', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Archiwum celów');
+};
+const past = (page: Page) => page.locator('.goal-archive li');
+
+test('the archive of goals: the one ended before is in it, with its chart and bubbles; it can only be deleted', async ({ page }) => {
+  await start(page);
+  await openArchive(page);
+  await expect(page.locator('.goal-archive')).toHaveText('Archiwum jest pusteTu trafiają zakończone cele.');
+
+  await seedPast(page, [{ ...ENDED, id: 'b', target: 90, endDate: null, finishedOn: '2026-10-20', reached: false }], ENDED);
+  await openArchive(page);
+  await expect(past(page)).toHaveText([/^Udo60 → 85,5\u00a0cm, 12 gru 2026/, /^Udo60 → 77,5\u00a0cm, 20 paź 2026/]);
+  await expect(past(page).nth(0).getByRole('img', { name: 'Zrealizowany' })).toBeVisible();
+  await expect(past(page).nth(1).getByRole('img', { name: 'Zakończony' })).toBeVisible();
+
+  await past(page).nth(1).getByRole('button').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Udo');
+  await expect(page.locator('.goal-card h2')).toHaveText('Zakończony');
+  await expect(page.locator('.facts li')).toHaveText(['Start 60\u00a0cm · 6\u00a0lip\u00a02026', 'Cel 90\u00a0cm', 'Koniec 77,5\u00a0cm · 20\u00a0paź\u00a02026']);
+  await page.getByRole('button', { name: '‹ Archiwum celów' }).click();
+
+  await past(page).nth(0).getByRole('button').click();
+  await expect(page.locator('.goal-card .percent')).toHaveText('100%');
+  await expect(page.getByRole('button', { name: 'Przywróć' })).toHaveCount(0);
+  await chart(page).focus();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.goal-chart .bubble')).toContainText(/77,5cm.*19 paź 2026/);
+  await page.keyboard.press('Escape');
+  const box = (await chart(page).boundingBox())!;
+  await chart(page).click({ position: { x: 20, y: box.height / 2 } });
+  await expect(page.locator('.goal-chart .bubble')).toContainText(/60cm.*6 lip 2026/);
+
+  await page.getByRole('button', { name: 'Usuń' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Usunąć cel?' });
+  await question.getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('button', { name: 'Usuń' }).click();
+  await question.getByRole('button', { name: 'Usuń' }).click();
+  await expect(past(page)).toHaveText([/20 paź 2026/]);
+  // Its chart was still in „Cel”
+  await openGoal(page);
+  await expect(page.getByText('Nie masz teraz celu')).toBeVisible();
+});
+
+test('a goal goes to the archive when it ends, and stays there when the next one is set', async ({ page }) => {
+  await start(page);
+  await seedPast(page, [], ENDED);
+  await openPage(page);
+  await chooseMetric(page, 'Udo');
+  await row(page, 'Cel').click();
+  await page.getByRole('dialog').getByRole('textbox').fill('90');
+  await save(page);
+  await page.getByRole('button', { name: 'Zakończ cel' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Zakończ' }).click();
+  await openArchive(page);
+  await expect(past(page)).toHaveText([/29 gru 2026/, /12 gru 2026/]);
+});
+
+test('many goals: what fits on the screen, the others on cards swiped sideways', async ({ page }) => {
+  await start(page);
+  const many = Array.from({ length: 24 }, (_, i) => ({ ...ENDED, id: `g${i}`, finishedOn: `2026-12-${String(28 - i).padStart(2, '0')}` }));
+  await seedPast(page, many);
+  for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+    await page.setViewportSize(size);
+    await page.reload();
+    await openArchive(page);
+    await expect(past(page)).toHaveCount(24);
+    const bar = (await page.locator('.tabbar').boundingBox())!;
+    const dots = (await page.locator('.dots').boundingBox())!;
+    expect(dots.y + dots.height).toBeLessThanOrEqual(bar.y);
+    const last = page.locator('.swipe-cards > ul').last();
+    await page.locator('.swipe-cards').evaluate((e) => (e.scrollLeft = e.scrollWidth));
+    await expect(page.locator('.dots')).toHaveAttribute('aria-label', /^Karta (\d+) z \1$/);
+    await last.getByRole('button').last().click();
+    await expect(page.locator('.facts')).toContainText('5 gru 2026');
+    await page.getByRole('button', { name: '‹ Archiwum celów' }).click();
+    await expect(page.locator('.dots')).toHaveAttribute('aria-label', /^Karta (\d+) z \1$/); // the same card
+  }
+});
+
+test('the page of an ended goal fits on one screen', async ({ page }) => {
+  await start(page);
+  await seedPast(page, [{ ...ENDED, id: 'a' }]);
+  for (const size of [{ width: 390, height: 844 }, { width: 390, height: 664 }, { width: 375, height: 667 }]) {
+    await page.setViewportSize(size);
+    await page.reload();
+    await openArchive(page);
+    await past(page).getByRole('button').click();
+    const button = (await page.getByRole('button', { name: 'Usuń' }).boundingBox())!;
+    expect(button.y + button.height).toBeLessThanOrEqual((await page.locator('.tabbar').boundingBox())!.y);
+  }
+});

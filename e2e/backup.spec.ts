@@ -287,7 +287,7 @@ test('importing a plan again warns that its exercise list is replaced', async ({
   await page.getByRole('button', { name: 'Importuj', exact: true }).click();
   await expect(page.locator('.start-card')).toBeVisible();
   await page.getByRole('button', { name: 'Ustawienia' }).click();
-  await expect(page.getByRole('button', { name: /^Archiwum/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Archiwum', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Plan z pliku/ })).toHaveCount(0);
   // In Plany, under the plus; the window closes and the phone asks for a file
   await page.getByRole('button', { name: 'Plany' }).click();

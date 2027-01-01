@@ -65,8 +65,11 @@ export function GoalProgress({ onMeasure, onSetGoal }: { onMeasure: () => void; 
   );
 }
 
-/** `ended`: a goal of the past, paler; there are no tiles then, so the card is higher, with its button (`children`) inside. */
-function GoalCard({ metric, view, ended, children }: { metric: Metric; view: BodyGoalView; ended?: string; children?: ReactNode }) {
+/**
+ * `ended`: a goal of the past, paler; there are no tiles then, so the card is higher, with its button (`children`) inside.
+ * Not `named`: the page already has the name as its title, so how the goal ended stands in its place.
+ */
+export function GoalCard({ metric, view, ended, named = true, children }: { metric: Metric; view: BodyGoalView; ended?: string; named?: boolean; children?: ReactNode }) {
   const { start, target, now, percent, level, endDate } = view;
   const label = [
     `Wykres celu: ${metric.name.toLowerCase()}`,
@@ -78,9 +81,9 @@ function GoalCard({ metric, view, ended, children }: { metric: Metric; view: Bod
     <section className={ended ? 'goal-card ended' : 'goal-card'} data-level={level} aria-label={`Cel: ${metric.name.toLowerCase()}`} tabIndex={-1}>
       {/* Another goal: the line draws itself again. */}
       <GoalChart key={`${metric.id} ${start} ${target}`} view={view} ended={ended !== undefined} unit={metric.unit} label={`${label}. Dotknij, aby zobaczyć pomiar.`} />
-      <h2>{metric.name}</h2>
+      <h2>{named ? metric.name : ended}</h2>
       <p className="percent">{percent}%</p>
-      {ended && <p className="ended-note">{ended}</p>}
+      {ended && named && <p className="ended-note">{ended}</p>}
       {children && <div className="goal-actions">{children}</div>}
     </section>
   );
