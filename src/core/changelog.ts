@@ -13,6 +13,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.1',
+    date: '2027-01-01',
+    changes: [
+      'Names are in the same order on every list: „Plan 2” before „Plan 10”, and Polish letters in their places.',
+    ],
+  },
+  {
     version: '2026-12-31.11',
     date: '2026-12-31',
     changes: [
