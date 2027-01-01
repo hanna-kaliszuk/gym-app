@@ -44,6 +44,7 @@ export {
   type BlockedActions,
   type WorkoutSummaryView,
 } from './api/workout';
+export { notInWorkout, setChanges, sidesOfSets, type SetChanges, type TypedSet } from './domain/finishedWorkout';
 
 // Plan: plans and the exercise library
 export {
@@ -135,7 +136,7 @@ export {
 } from './api/progress';
 export { dragCrop, MIDDLE, shownPart, zoomCrop, type PhotoCrop, type PhotoPart, type PictureSize } from './domain/photoCrop';
 export { choosePhotoDay, photoBefore, photoPair, type ChosenPair, type PairSide, type PhotoPair } from './domain/photoPair';
-export { measuredDay, valuesBefore, type MeasuredDay, type MeasuredValue } from './domain/bodyDay';
+export { dayBefore, measuredDay, nearestDay, openMetric, valuesBefore, type MeasuredDay, type MeasuredValue } from './domain/bodyDay';
 
 // Postępy: the goal of the body and the reminders, both set in Ustawienia
 export {
@@ -196,7 +197,7 @@ export {
 } from './api/settings';
 
 // Helpers for showing values (numbers in Polish format, dates, plurals)
-export { parseNumber, formatNumber, roundLoad, formatDuration, plural } from './domain/numbers';
+export { parseNumber, formatNumber, stepLoad, formatDuration, plural } from './domain/numbers';
 export { dateKey, daysBetween, WEEKDAY_NAMES } from './domain/dates';
 export { lastDayOf, monthChoice, periodOf, weeksOf, type Period, type PeriodChoice, type Range } from './domain/periods';
 export { isPaused } from './domain/pauses';

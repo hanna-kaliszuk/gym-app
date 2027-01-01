@@ -50,6 +50,25 @@ export function measuredDay(date: string, metrics: Metric[], measurements: Measu
   return { date, values, missing: values.length > 0 ? missing : [], since: starts.length > 1 ? 'different' : (starts[0] ?? null) };
 }
 
+/** The last of the days (oldest first) before `date`. */
+export const dayBefore = (days: string[], date: string): string | undefined => days.filter((d) => d < date).at(-1);
+
+/** The day to go to from one without measurements: the last before it, or the first after it. */
+export const nearestDay = (days: string[], date: string): string | undefined => dayBefore(days, date) ?? days.find((d) => d > date);
+
+/** The measurement with its chart open until another one is chosen. */
+const FIRST_OPEN = 'waist';
+
+/**
+ * Whose chart is open; `chosen`: null = none, undefined = nothing chosen yet. One not measured on
+ * this day gives way to the first that was, so that there is a chart.
+ */
+export function openMetric({ values }: Pick<MeasuredDay, 'values'>, chosen: string | null | undefined): string | null {
+  if (chosen === null) return null;
+  const wanted = chosen ?? FIRST_OPEN;
+  return (values.find((v) => v.metric.id === wanted) ?? values[0])?.metric.id ?? null;
+}
+
 /** The last value of each measurement from before `date`, by its id. */
 export function valuesBefore(date: string, metrics: Metric[], measurements: Measurement[]): Record<string, number> {
   const found = metrics.map((m) => [m.id, metricSeries(m.id, measurements).filter((x) => x.date < date).at(-1)?.value] as const);

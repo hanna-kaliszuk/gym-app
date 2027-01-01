@@ -97,6 +97,7 @@ describe('workout summary', () => {
 
   it('times leave out pauses; pause time shown separately', () => {
     expect(v.totalSec).toBe(30 * 60);
+    expect(v.totalMin).toBe(30);
     expect(v.pausedSec).toBe(10 * 60);
     expect(v.warmupSec).toBe(5 * 60);
     expect(v.exercises[0]!.durationSec).toBe(15 * 60);

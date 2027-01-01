@@ -3,6 +3,7 @@ import * as store from '../db/bodyGoal';
 import { db } from '../db/db';
 import type { Measurement, Metric } from '../db/types';
 import {
+  endDatePassed,
   finishedView,
   goalNews,
   goalView,
@@ -19,7 +20,14 @@ import { parseNumber } from '../domain/numbers';
 
 export interface BodyGoalData {
   /** The goal being set or followed; `view` is null until it has a target and a start, and `missing` says which one has to come. */
-  goal: { metric: Metric; settings: BodyGoal; view: BodyGoalView | null; missing: 'target' | 'measurement' | null } | null;
+  goal: {
+    metric: Metric;
+    settings: BodyGoal;
+    view: BodyGoalView | null;
+    missing: 'target' | 'measurement' | null;
+    /** Also when the goal is reached, or has no target yet. */
+    endDatePassed: boolean;
+  } | null;
   /** The last goal, already ended: for its paler chart. Null once a new goal is set. */
   finished: { metric: Metric; goal: FinishedBodyGoal; view: BodyGoalView } | null;
   /** What to say about the goal in "Dziś" today, if anything: about the one followed now, or the last one, already ended. */
@@ -48,7 +56,13 @@ export function useBodyGoal(): BodyGoalData | undefined {
     return kind ? { kind, metric: from.metric, view: shown } : null;
   };
   return {
-    goal: goal && own ? { metric: own.metric, settings: goal, view, missing: view ? null : goal.target !== null && goal.start === null && own.series.length === 0 ? 'measurement' : 'target' } : null,
+    goal: goal && own ? {
+      metric: own.metric,
+      settings: goal,
+      view,
+      missing: view ? null : goal.target !== null && goal.start === null && own.series.length === 0 ? 'measurement' : 'target',
+      endDatePassed: endDatePassed(goal, today),
+    } : null,
     finished: last && lastOwn && lastView ? { metric: lastOwn.metric, goal: last, view: lastView } : null,
     news: view ? newsOf(goal, own, view) : newsOf(last, lastOwn, lastView),
     months,

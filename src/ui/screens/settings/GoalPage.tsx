@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { chooseGoalMetric, dateKey, deleteGoal, finishGoal, saveBodyMonths, useBody, useBodyGoal, type Measurement } from '../../../core';
+import { chooseGoalMetric, deleteGoal, finishGoal, saveBodyMonths, useBody, useBodyGoal, type Measurement } from '../../../core';
 import { Choice } from '../../components';
 import { useRoom } from '../../hooks';
 import { dateOf, monthOptions, SHORT_DATE } from '../../format';
@@ -88,7 +88,7 @@ function GoalRows({ room }: { room: number }) {
             <SettingRow name="Data startu" value={day(settings.startDate)} quiet={!settings.startDate} onClick={() => setOpen({ kind: 'startDate' })} />
             <SettingRow
               name="Data celu"
-              value={`${settings.endDate && settings.endDate < dateKey(new Date()) ? 'minęła ' : ''}${day(settings.endDate)}`}
+              value={`${goal.endDatePassed ? 'minęła ' : ''}${day(settings.endDate)}`}
               quiet={!settings.endDate}
               onClick={() => setOpen({ kind: 'endDate' })}
             />

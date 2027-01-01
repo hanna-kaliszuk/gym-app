@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { checkSetEntry, formatNumber, setEntryRules, sideOfSet, type Exercise, type PastResult, type SetLog, type Side } from '../../../core';
+import { checkSetEntry, formatNumber, setEntryRules, sidesOfSets, type Exercise, type PastResult, type SetLog, type Side, type TypedSet } from '../../../core';
 import { CrossIcon, SkipIcon } from '../../components';
 import { formatResult } from '../../format';
 import { LeaveUnsaved, RemoveFromDay } from '../RemoveFromDay';
@@ -21,7 +21,7 @@ const asRow = (r: PastResult | null, key: number): Row => ({
 function SetRow({
   exercise,
   index,
-  side = sideOfSet(exercise, index),
+  side,
   row,
   wrong,
   onChange,
@@ -29,8 +29,8 @@ function SetRow({
 }: {
   exercise: Exercise;
   index: number;
-  /** Unless it follows from the place. */
-  side?: Side;
+  /** Only in one-sided exercises. */
+  side: Side | undefined;
   row: Row;
   /** The field that cannot be saved. */
   wrong?: 'load' | 'value';
@@ -86,12 +86,6 @@ export function SkipExercise({ addedLater = false, onClick }: { addedLater?: boo
   );
 }
 
-/** A set as typed in; `set` = the saved one it corrects. */
-export interface TypedSet {
-  set?: SetLog;
-  result: PastResult;
-}
-
 /**
  * All sets of one exercise as fields, in a window. Nothing is saved before "Zapisz", also a set taken
  * off; "Anuluj" brings everything back, and asks first if something was changed.
@@ -128,13 +122,7 @@ export function SetsForm({
   const list = useRef<HTMLDivElement>(null);
 
   const setOf = (key: number) => start[key]?.set;
-  const kept = rows.flatMap((r) => setOf(r.key) ?? []);
-  // As the core will count it: a set taken off does not move the sides of the others.
-  const newFrom = Math.max(-1, ...kept.map((s) => s.idx)) + 1;
-  const sideAt = (key: number, i: number): Side | undefined => {
-    const set = setOf(key);
-    return set ? (set.side ?? sideOfSet(exercise, set.idx)) : sideOfSet(exercise, newFrom + i - kept.length);
-  };
+  const sides = sidesOfSets(exercise, rows.map((r) => setOf(r.key)));
   const changed = rows.length !== start.length || rows.some((r, i) => r.key !== i || r.load !== start[i]!.row.load || r.value !== start[i]!.row.value);
 
   const cancel = () => (changed ? setLeaving(true) : onCancel());
@@ -176,7 +164,7 @@ export function SetsForm({
             key={r.key}
             exercise={exercise}
             index={i}
-            side={sideAt(r.key, i)}
+            side={sides[i]}
             row={r}
             wrong={error?.row === r.key ? error.field : undefined}
             onChange={(part) => {

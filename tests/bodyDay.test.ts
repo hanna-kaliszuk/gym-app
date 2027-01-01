@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { saveMeasurements, WrongValues } from '../src/core';
 import type { Measurement } from '../src/core';
 import { BUILTIN_METRICS, db } from '../src/core/db/db';
-import { measuredDay, measuredDays, valuesBefore } from '../src/core/domain/bodyDay';
+import { dayBefore, measuredDay, measuredDays, nearestDay, openMetric, valuesBefore } from '../src/core/domain/bodyDay';
 
 const METRICS = BUILTIN_METRICS.map((m) => ({ ...m, archived: false }));
 const m = (metricId: string, date: string, value: number): Measurement => ({ id: `${metricId}|${date}`, metricId, date, value });
@@ -42,6 +42,20 @@ describe('one day of measurements', () => {
     expect(day('2027-03-11')).toEqual({ date: '2027-03-11', values: [], missing: [], since: null });
     expect(measuredDays(ALL)).toEqual(['2026-07-06', '2026-12-20', '2027-02-01', '2027-03-18']);
     expect(valuesBefore('2027-03-18', METRICS, ALL)).toEqual({ weight: 62.9, waist: 71.8 });
+  });
+
+  it('the day before, and the one to go to from a day without measurements', () => {
+    const days = measuredDays(ALL);
+    expect([dayBefore(days, '2027-02-01'), dayBefore(days, '2026-07-06')]).toEqual(['2026-12-20', undefined]);
+    expect([nearestDay(days, '2027-02-10'), nearestDay(days, '2026-01-01'), nearestDay([], '2026-01-01')]).toEqual(['2027-02-01', '2026-07-06', undefined]);
+  });
+
+  it('whose chart is open: the waist first, and always one that was measured', () => {
+    const d = day('2027-03-18');
+    expect([openMetric(d, undefined), openMetric(d, 'arm'), openMetric(d, null)]).toEqual(['waist', 'arm', null]);
+    expect(openMetric(d, 'hips')).toBe('weight');
+    expect(openMetric({ values: d.values.filter((v) => v.metric.id === 'arm') }, undefined)).toBe('arm');
+    expect(openMetric({ values: [] }, undefined)).toBeNull();
   });
 });
 

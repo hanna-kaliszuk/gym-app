@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatNumber, measuredDay, useBodyReminders, useMeasurements, type MeasuredValue, type MeasurementsData, type ReminderState } from '../../../core';
+import { dayBefore, formatNumber, measuredDay, nearestDay, openMetric, useBodyReminders, useMeasurements, type MeasuredValue, type MeasurementsData, type ReminderState } from '../../../core';
 import { MeasureChart } from '../../charts/MeasureChart';
 import { CalendarIcon, ChevronIcon, PencilIcon, RulerIcon } from '../../components';
 import { dateOf, dayOf } from '../../format';
@@ -12,7 +12,7 @@ import { NextTime } from './NextTime';
 export interface MeasurementsView {
   /** Without it the last day with measurements. */
   date?: string;
-  /** The measurement with its chart open; null = none, without it the waist. */
+  /** The measurement with its chart open; null = none, without it the one the core opens first. */
   open?: string | null;
 }
 
@@ -28,7 +28,7 @@ export function Measurements({ view, onView }: { view: MeasurementsView; onView:
   const close = () => setWindow(null);
   const show = (date?: string) => onView({ ...view, date });
   const date = view.date ?? days.at(-1);
-  const before = days.filter((d) => date !== undefined && d < date).at(-1);
+  const before = date === undefined ? undefined : dayBefore(days, date);
 
   // The windows stay in one place: the first measurement saved changes what is behind them.
   return (
@@ -84,10 +84,8 @@ function Day({
   onOpen: (window: 'add' | 'edit' | 'calendar') => void;
 }) {
   const day = measuredDay(date, metrics, measurements, period);
-  const near = days.filter((d) => d < date).at(-1) ?? days.find((d) => d > date);
-  const wanted = view.open === undefined ? 'waist' : view.open;
-  // Not measured on this day: the first one instead, so that there is a chart.
-  const open = wanted === null || day.values.some((v) => v.metric.id === wanted) ? wanted : day.values[0]?.metric.id;
+  const near = nearestDay(days, date);
+  const open = openMetric(day, view.open);
 
   return (
     <>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   dateKey,
   deleteWorkout,
+  notInWorkout,
   useChartExercises,
   useWorkoutSummary,
   type Exercise,
@@ -57,10 +58,9 @@ export function WorkoutHistory({
         <p className="muted">Nie znaleziono treningu.</p>
       </>
     );
-  const { session, timesKnown, totalSec, setCount, exercises } = data;
-  const minutes = totalSec === null ? null : Math.round(totalSec / 60);
+  const { session, timesKnown, totalMin: minutes, setCount, exercises } = data;
   const open = exercises.find((e) => e.exercise.id === openId) ?? (added?.exercise.id === openId ? added : undefined);
-  const others = library?.filter((x) => !exercises.some((e) => e.exercise.id === x.exercise.id)) ?? [];
+  const others = notInWorkout(library ?? [], exercises);
 
   function remove() {
     setAsking(false);

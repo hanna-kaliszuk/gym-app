@@ -43,7 +43,7 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
       </div>
     );
 
-  const { session, totalSec, setCount, planned, exercises } = data;
+  const { session, totalMin, setCount, planned, exercises } = data;
   const records = exercises.flatMap(({ exercise, bestRecord }) => (bestRecord ? [{ exercise, set: bestRecord }] : []));
   const open = exercises.find((e) => e.exercise.id === openId);
 
@@ -73,7 +73,7 @@ export function WorkoutSummary({ sessionId, onClose }: { sessionId: string; onCl
           </div>
           <ul className="summary-facts">
             <li>
-              <b>{totalSec === null ? '–' : `${Math.round(totalSec / 60)} min`}</b>
+              <b>{totalMin === null ? '–' : `${totalMin} min`}</b>
               <span className="caps">Czas</span>
             </li>
             <li>

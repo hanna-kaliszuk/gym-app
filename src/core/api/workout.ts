@@ -4,6 +4,7 @@ import type { Exercise, Session, SetLog } from '../db/types';
 import * as w from '../db/workout';
 import { changeTimes, type WorkoutTimes } from '../db/workoutTimes';
 import { dateKey } from '../domain/dates';
+import type { SetChanges } from '../domain/finishedWorkout';
 import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
 import { inPeriod, periodOf, type Period, type PeriodChoice } from '../domain/periods';
@@ -53,7 +54,7 @@ export const deleteWorkout = (sessionId: string) => w.deleteWorkout(db, sessionI
 /** Corrects a saved set (during or after the workout). */
 export const correctSet = (setId: string, result: SetResult) => w.updateSet(db, setId, result);
 /** Takes off, corrects and adds sets of one exercise in a finished workout: all of it or nothing. Throws with a Polish message. */
-export const changeSets = (sessionId: string, exerciseId: string, changes: w.SetChanges): Promise<void> => w.changeSets(db, sessionId, exerciseId, changes);
+export const changeSets = (sessionId: string, exerciseId: string, changes: SetChanges): Promise<void> => w.changeSets(db, sessionId, exerciseId, changes);
 /** Changes when a finished workout was and how long it took. Throws with a Polish message, ready to show. */
 export const changeWorkoutTimes = (sessionId: string, times: WorkoutTimes): Promise<void> => changeTimes(db, sessionId, times, Date.now());
 
@@ -101,6 +102,8 @@ export interface WorkoutSummaryView {
   timesKnown: boolean;
   /** Durations in seconds, always without pauses; null if not recorded. */
   totalSec: number | null;
+  /** The same in whole minutes, as it is shown. */
+  totalMin: number | null;
   warmupSec: number | null;
   pausedSec: number;
   setCount: number;
@@ -138,10 +141,12 @@ export function buildWorkoutSummary(session: Session, sets: SetLog[], exercises:
   };
   const fromPlan = session.exercises.filter((se) => exercises.has(se.exerciseId) && !se.addedLater);
   const doneOf = (se: Session['exercises'][number]) => sets.filter((s) => s.exerciseId === se.exerciseId).length;
+  const totalSec = secs(session.startedAt, session.endedAt);
   return {
     session,
     timesKnown: !session.addedLater,
-    totalSec: secs(session.startedAt, session.endedAt),
+    totalSec,
+    totalMin: totalSec === null ? null : Math.round(totalSec / 60),
     warmupSec: secs(session.warmupStartedAt, session.warmupEndedAt),
     pausedSec: session.endedAt !== undefined ? Math.round(pausedMs(session.pauses, session.startedAt, session.endedAt) / 1000) : 0,
     setCount: sets.length,

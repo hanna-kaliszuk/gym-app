@@ -162,6 +162,9 @@ function paceFrom(points: DayValue[], today: string): string | null {
   return day > today ? day : today;
 }
 
+/** The end date itself still belongs to the goal. */
+export const endDatePassed = ({ endDate }: Pick<BodyGoal, 'endDate'>, today: string): boolean => endDate !== null && today > endDate;
+
 /** What the goal looks like on `today`. Null until it has a target and a start. `series`: its measurement, oldest first. */
 export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMonths, today: string): BodyGoalView | null {
   const { target, startDate, endDate } = goal;
@@ -174,7 +177,7 @@ export function goalView(goal: BodyGoal, series: Measurement[], months: BodyMont
   const all = series.map(({ date, value }) => ({ date, value }));
   const points = all.filter((m) => m.date >= from);
   if (startDate && points[0]?.date !== startDate) points.unshift({ date: startDate, value: start });
-  const late = endDate !== null && today > endDate && !reached;
+  const late = endDatePassed(goal, today) && !reached;
   const lastDay = endDate === today && !reached;
   const percent = now === null ? 0 : goalPercent(start, target, now);
   const days = endDate === null ? null : daysBetween(today, endDate);
