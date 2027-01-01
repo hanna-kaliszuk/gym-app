@@ -37,15 +37,6 @@ export function periodOf({ range, back }: PeriodChoice, now: Date): Period {
 
 export const inPeriod = (p: Period, t: number): boolean => t >= p.start.getTime() && t < p.end.getTime();
 
-/** The last day that belongs to the period (`end` is already the next one). */
-export const lastDayOf = (p: Period): Date => addDays(p.end, -1);
-
-/** The choice that shows the month of `date`. */
-export const monthChoice = (date: Date, now: Date): PeriodChoice => ({
-  range: 'month',
-  back: (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth(),
-});
-
 /** The weeks a period touches (Monday first), 7 days each; days outside the period are null. */
 export function weeksOf(p: Period): (Date | null)[][] {
   const weeks: (Date | null)[][] = [];

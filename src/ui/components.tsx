@@ -121,20 +121,6 @@ export function StatusCard({ title, mark, children }: { title: string; mark?: Re
   );
 }
 
-/** A list row that opens something: the whole row is the button. */
-export function ListRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-  return (
-    <li className="tap-row">
-      <button onClick={onClick}>
-        <span>{children}</span>
-        <span className="chevron" aria-hidden="true">
-          ›
-        </span>
-      </button>
-    </li>
-  );
-}
-
 /** Compact − value + control for small integers (sets, rest). */
 export function MiniStepper({
   value,

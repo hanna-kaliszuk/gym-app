@@ -10,7 +10,7 @@ import { parseNumber } from '../domain/numbers';
 import { exerciseChart, type ChartMonths, type ExerciseChart } from '../domain/exerciseChart';
 import type { PhotoCrop } from '../domain/photoCrop';
 import { exerciseHistory, metricSeries } from '../domain/progress';
-import { bestSet, chartSeries, recordSetIds, type ChartMetric } from '../domain/records';
+import { bestSet, recordSetIds } from '../domain/records';
 import { processPhoto } from '../photos/processImage';
 
 // --- Exercises -----------------------------------------------------------------------------------
@@ -19,9 +19,6 @@ export interface ExerciseProgressData {
   exercise: Exercise;
   /** The record; when it was repeated, the first time. */
   best: SetLog | null;
-  /** What the chart shows (weight, assistance, seconds or reps) — one point per workout. */
-  metric: ChartMetric;
-  points: { sessionId: string; date: number; value: number; record: boolean }[];
   /** Finished workouts with this exercise, newest first. */
   history: { sessionId: string; date: number; planName: string; sets: { set: SetLog; isRecord: boolean }[] }[];
 }
@@ -36,13 +33,9 @@ export function useExerciseProgress(exerciseId: string): ExerciseProgressData | 
     const history = exerciseHistory(exercise.id, sets, sessions);
     const finished = history.flatMap((h) => h.sets).sort((a, b) => a.endedAt - b.endedAt);
     const records = recordSetIds(exercise.type, finished);
-    const recordSessions = new Set(finished.filter((s) => records.has(s.id)).map((s) => s.sessionId));
-    const { metric, points } = chartSeries(exercise.type, finished);
     return {
       exercise,
       best: bestSet(exercise.type, finished),
-      metric,
-      points: points.map((pt) => ({ ...pt, record: recordSessions.has(pt.sessionId) })),
       history: history.map((h) => ({ ...h, sets: h.sets.map((set) => ({ set, isRecord: records.has(set.id) })) })),
     };
   }, [exerciseId]);

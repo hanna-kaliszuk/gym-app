@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity, ActivityCheck, Plan, Session } from '../src/core/db/types';
 import { formatDuration, formatNumber, parseNumber, stepLoad } from '../src/core/domain/numbers';
-import { chartSeries, recordSetIds } from '../src/core/domain/records';
-import { buildWorkoutHistory } from '../src/core/api/workout';
-import { weekSummary, workoutsPerWeek } from '../src/core/domain/weekSummary';
+import { recordSetIds } from '../src/core/domain/records';
+import { weekSummary } from '../src/core/domain/weekSummary';
 
 describe('numbers', () => {
   it.each([
@@ -66,34 +65,6 @@ describe('records (decision 8)', () => {
   it('time: longer is better at the same load', () => {
     const sets = [set('a', 's1', 1, 0, 30), set('b', 's2', 2, 0, 35)];
     expect([...recordSetIds('time', sets)]).toEqual(['b']);
-  });
-});
-
-describe('chart series (decision 9)', () => {
-  it('weight: working load (last set) per workout', () => {
-    const { metric, points } = chartSeries('weight', [
-      set('a', 's1', 1, 40, 10),
-      set('b', 's1', 2, 42.5, 8),
-      set('c', 's2', 3, 42.5, 9),
-    ]);
-    expect(metric).toBe('load');
-    expect(points.map((p) => p.value)).toEqual([42.5, 42.5]);
-  });
-
-  it('bodyweight without load: best reps per workout', () => {
-    const { metric, points } = chartSeries('bodyweight', [set('a', 's1', 1, 0, 10), set('b', 's1', 2, null, 12)]);
-    expect(metric).toBe('reps');
-    expect(points.map((p) => p.value)).toEqual([12]);
-  });
-
-  it('time: best seconds per workout', () => {
-    const { metric, points } = chartSeries('time', [set('a', 's1', 1, 0, 30), set('b', 's1', 2, 0, 35)]);
-    expect(metric).toBe('seconds');
-    expect(points.map((p) => p.value)).toEqual([35]);
-  });
-
-  it('assisted: assistance per workout', () => {
-    expect(chartSeries('assisted', [set('a', 's1', 1, 30, 6)]).metric).toBe('assistance');
   });
 });
 
@@ -162,27 +133,11 @@ describe('week summary (decision 14)', () => {
     expect(marks([{ ...session(new Date(2027, 0, 7, 9)), status: 'active' }])).toBe('- - - a! - - -');
   });
 
-  it('history: finished workouts, newest first; one without sets is listed but does not count', () => {
-    const [older, empty] = [session(new Date(2027, 0, 4)), session(new Date(2027, 0, 5))];
-    const active: Session = { ...session(new Date(2027, 0, 6)), status: 'active' };
-    const history = buildWorkoutHistory([older, empty, active], setsOf([older, older, active]));
-    expect(history.map((h) => [h.session.id, h.setCount, h.counts])).toEqual([
-      [empty.id, 0, false],
-      [older.id, 2, true],
-    ]);
-  });
-
-  it('workouts per week, oldest first', () => {
-    const sessions = [session(new Date(2027, 0, 5)), session(new Date(2027, 0, 6)), session(new Date(2027, 0, 1))];
-    expect(workoutsPerWeek(sessions, setsOf(sessions), 3, now).map((w) => w.count)).toEqual([0, 1, 2]);
-  });
-
   it('a workout without any set does not count, but still moves the queue', () => {
     const trained = session(new Date(2027, 0, 4));
     const empty = session(new Date(2027, 0, 5));
     const s = weekSummary(plans, [trained, empty], setsOf([trained]), activities, [], now);
     expect(s.workoutsDone).toBe(1);
-    expect(workoutsPerWeek([trained, empty], setsOf([trained]), 1, now)[0]!.count).toBe(1);
     expect(weekSummary(plans, [empty], [], activities, [], now)).toMatchObject({ workoutsDone: 0, nextPlan: { id: 'B' } });
   });
 });

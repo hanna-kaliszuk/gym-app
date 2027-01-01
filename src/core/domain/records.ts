@@ -38,41 +38,4 @@ export function bestSet<T extends RecordSet>(type: ExerciseType, sets: T[]): T |
   return best;
 }
 
-export interface ChartPoint {
-  sessionId: string;
-  date: number;
-  value: number;
-}
-
 export type ChartMetric = 'load' | 'assistance' | 'seconds' | 'reps';
-
-/**
- * One point per workout (spec decision 9): working load for weight; assistance for assisted;
- * seconds for time; for bodyweight, load if any load was added, otherwise reps.
- * Working load = load of the session's last set.
- */
-export function chartSeries(
-  type: ExerciseType,
-  sets: RecordSet[],
-): { metric: ChartMetric; points: ChartPoint[] } {
-  const bySession = new Map<string, RecordSet[]>();
-  for (const s of [...sets].sort((a, b) => a.endedAt - b.endedAt)) {
-    const list = bySession.get(s.sessionId) ?? [];
-    list.push(s);
-    bySession.set(s.sessionId, list);
-  }
-  const groups = [...bySession.entries()];
-  const usesLoad = type === 'bodyweight' && sets.some((s) => (s.load ?? 0) > 0);
-  const metric: ChartMetric =
-    type === 'weight' || usesLoad ? 'load' : type === 'assisted' ? 'assistance' : type === 'time' ? 'seconds' : 'reps';
-
-  const points = groups.map(([sessionId, list]) => {
-    const lastSet = list[list.length - 1]!;
-    const value =
-      metric === 'load' || metric === 'assistance'
-        ? lastSet.load ?? 0
-        : Math.max(...list.map((s) => s.value));
-    return { sessionId, date: list[0]!.endedAt, value };
-  });
-  return { metric, points };
-}

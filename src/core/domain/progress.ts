@@ -1,6 +1,5 @@
-import type { Exercise, Measurement, Photo, PhotoPose, Session, SetLog } from '../db/types';
+import type { Measurement, Photo, PhotoPose, Session, SetLog } from '../db/types';
 import { daysBetween, monthsBefore } from './dates';
-import { bestSet, recordSetIds } from './records';
 
 // --- Exercise history ---------------------------------------------------------------------
 
@@ -29,58 +28,6 @@ export function exerciseHistory(exerciseId: string, sets: SetLog[], sessions: Se
       sets: list.sort((a, b) => a.idx - b.idx),
     }))
     .sort((a, b) => b.date - a.date);
-}
-
-export interface RecordEvent {
-  exercise: Exercise;
-  set: SetLog;
-  /** Best result of the earlier workouts; null if there were none (the first one, beaten in itself). */
-  previous: SetLog | null;
-}
-
-/**
- * Records set at or after `since` (ms), newest first, across all exercises. Only finished
- * workouts count, and the first set of an exercise is a baseline, not a record.
- */
-export function recentRecords(
-  exercises: Exercise[],
-  sets: SetLog[],
-  sessions: Session[],
-  since: number,
-): RecordEvent[] {
-  const done = new Set(sessions.filter((s) => s.status === 'done').map((s) => s.id));
-  const byExercise = new Map<string, SetLog[]>();
-  for (const s of sets) {
-    if (!done.has(s.sessionId)) continue;
-    const list = byExercise.get(s.exerciseId) ?? [];
-    list.push(s);
-    byExercise.set(s.exerciseId, list);
-  }
-  const out: RecordEvent[] = [];
-  for (const ex of exercises) {
-    const list = byExercise.get(ex.id);
-    if (!list) continue;
-    const ids = recordSetIds(ex.type, list);
-    for (const s of list) {
-      if (!ids.has(s.id) || s.endedAt < since) continue;
-      const earlier = list.filter((e) => e.sessionId !== s.sessionId && e.endedAt < s.endedAt);
-      out.push({ exercise: ex, set: s, previous: bestSet(ex.type, earlier) });
-    }
-  }
-  return out.sort((a, b) => b.set.endedAt - a.set.endedAt);
-}
-
-/** Keeps only the newest record of each exercise (input newest first). */
-export function latestPerExercise(records: RecordEvent[]): RecordEvent[] {
-  const seen = new Set<string>();
-  return records.filter((r) => !seen.has(r.exercise.id) && seen.add(r.exercise.id));
-}
-
-export function currentBest(ex: Exercise, sets: SetLog[]): SetLog | null {
-  return bestSet(
-    ex.type,
-    sets.filter((s) => s.exerciseId === ex.id),
-  );
 }
 
 // --- Body measurements --------------------------------------------------------------------

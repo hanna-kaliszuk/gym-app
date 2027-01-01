@@ -4,11 +4,10 @@ import { backupReminderDue, LAST_EXPORT_KEY, oldestDataAt } from '../backup/back
 import { db } from '../db/db';
 import { savedQueueReset } from '../db/queueReset';
 import { startSession } from '../db/repo';
-import type { Activity, ActivityCheck, Exercise, Plan, Session, SetLog, Weekday } from '../db/types';
+import type { Activity, ActivityCheck, Plan, Session, SetLog, Weekday } from '../db/types';
 import { dateKey, startOfDay, weekdayOf } from '../domain/dates';
-import { latestPerExercise, recentRecords, type RecordEvent } from '../domain/progress';
 import { nextTrainingDate, plansByDay, plansFromNext, trainedOn, type QueueReset } from '../domain/queue';
-import { weekSummary, workoutsPerWeek, type WeekSummary } from '../domain/weekSummary';
+import { weekSummary, type WeekSummary } from '../domain/weekSummary';
 
 /** Everything the "Trening" start screen shows. */
 export interface TrainingHome {
@@ -31,10 +30,6 @@ export interface TrainingHome {
   /** The same plans for the window that starts a workout: `defaultPlan` first, then as their turns come, without a day last. */
   startPlans: { plan: Plan; inQueue: boolean }[];
   week: WeekSummary;
-  /** Workouts per week, last 8 weeks (oldest first). */
-  weeks: { weekStart: Date; count: number }[];
-  /** Newest record per exercise in the last 30 days, at most 5. */
-  records: RecordEvent[];
   /** Scheduled for today, then others (also one-off ones) ticked off today although they are not. */
   todaysActivities: { activity: Activity; done: boolean }[];
   /** The rest: not scheduled today and not ticked off. */
@@ -46,7 +41,6 @@ interface TrainingData {
   sessions: Session[];
   activities: Activity[];
   checks: ActivityCheck[];
-  exercises: Exercise[];
   sets: SetLog[];
   lastExport: number | null;
   oldest: number | null;
@@ -83,8 +77,6 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
     otherPlans: plansByDay(startable).map(withQueue),
     startPlans: [...new Set([...(defaultPlan ? [defaultPlan] : []), ...byTurn])].map(withQueue),
     week,
-    weeks: workoutsPerWeek(d.sessions, d.sets, 8, now),
-    records: latestPerExercise(recentRecords(d.exercises, d.sets, d.sessions, now.getTime() - 30 * 86_400_000)).slice(0, 5),
     todaysActivities: [...scheduled, ...unscheduled.filter((a) => checked.has(a.id))].map((activity) => ({
       activity,
       done: checked.has(activity.id),
@@ -101,7 +93,6 @@ export function useTrainingHome(): TrainingHome | undefined {
       sessions: await db.sessions.toArray(),
       activities: await db.activities.toArray(),
       checks: await db.activityChecks.toArray(),
-      exercises: await db.exercises.toArray(),
       sets: await db.sets.toArray(),
       lastExport: ((await db.settings.get(LAST_EXPORT_KEY))?.value as number | undefined) ?? null,
       oldest: await oldestDataAt(db),

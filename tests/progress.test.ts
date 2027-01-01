@@ -7,20 +7,16 @@ import {
   saveDay,
   updatePhoto,
 } from '../src/core/db/body';
-import type { Exercise, Photo, Session, SetLog } from '../src/core/db/types';
+import type { Photo, Session, SetLog } from '../src/core/db/types';
 import {
   exerciseHistory,
   metricSeries,
   nearestPhoto,
   nowVsThreeMonths,
-  recentRecords,
 } from '../src/core/domain/progress';
 import { monthsBefore } from '../src/core/domain/dates';
 import { fitWithin } from '../src/core/photos/processImage';
 
-const ex = (id: string, type: Exercise['type'] = 'weight'): Exercise => ({
-  id, name: id, type, unilateral: false, lower: 8, upper: 12, increment: 2.5, archived: false, createdAt: 0,
-});
 const session = (id: string, startedAt: number, status: Session['status'] = 'done'): Session => ({
   id, planId: 'p', planName: 'Plan', inQueue: false, queueWeekday: null, status, startedAt, exercises: [],
 });
@@ -44,28 +40,6 @@ describe('exercise history', () => {
       ['s2', ['c']],
       ['s1', ['b', 'a']],
     ]);
-  });
-
-  it('latest record per exercise only', async () => {
-    const { latestPerExercise } = await import('../src/core/domain/progress');
-    const more = [...sets, set('f', 's2', 'x', 1, 207, 45, 8), set('g', 's2', 'y', 1, 208, 12, 10)];
-    const recs = latestPerExercise(recentRecords([ex('x'), ex('y')], more, sessions, 0));
-    expect(recs.map((r) => r.set.id)).toEqual(['g', 'f']);
-  });
-
-  it('recent records across exercises, since a date, only finished workouts', () => {
-    const recs = recentRecords([ex('x'), ex('y')], sets, sessions, 0);
-    expect(recs.map((r) => r.set.id)).toEqual(['c']); // 'b' is the baseline, 'e' not finished, 'd' baseline
-    expect(recentRecords([ex('x')], sets, sessions, 206)).toEqual([]);
-  });
-
-  it('a record knows the best result of earlier workouts, not of its own', () => {
-    const more = [...sets, set('f', 's2', 'x', 1, 207, 45, 8), set('g', 's2', 'y', 1, 208, 12, 10)];
-    const previous = Object.fromEntries(recentRecords([ex('x'), ex('y')], more, sessions, 0).map((r) => [r.set.id, r.previous?.id ?? null]));
-    expect(previous).toEqual({ c: 'b', f: 'b', g: null }); // 40 × 10 beats 40 × 9; 'y' was first done in s2
-    // Assisted: less help is better
-    const dips = [set('h', 's1', 'z', 0, 110, 25, 6), set('i', 's1', 'z', 1, 111, 30, 6), set('j', 's2', 'z', 0, 205, 20, 6)];
-    expect(recentRecords([ex('z', 'assisted')], dips, sessions, 200)[0]!.previous!.id).toBe('h');
   });
 });
 

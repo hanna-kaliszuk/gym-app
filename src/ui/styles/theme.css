@@ -326,16 +326,6 @@ h2 .muted {
   border-bottom: 0;
 }
 
-.tag {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  background: var(--line);
-  color: var(--text);
-}
-
 .error {
   color: var(--danger);
   font-weight: 600;
@@ -1136,12 +1126,6 @@ h2 .muted {
   line-height: 20px;
 }
 
-.btn-sub {
-  display: block;
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
 .row {
   display: flex;
   gap: var(--gap);
@@ -1279,50 +1263,13 @@ h2 .muted {
   gap: 12px;
 }
 
-.notice {
-  background: var(--card);
-  border-left: 4px solid var(--primary-bg);
-  border-radius: 10px;
-  padding: 10px 14px;
-}
-
 .link.back {
   padding-left: 0;
   margin-bottom: 4px;
   text-decoration: none;
 }
 
-.section-title {
-  font-size: var(--text-lg);
-  margin: 4px 0 12px;
-}
-
 /* --- Plan tab -------------------------------------------------------------- */
-
-.segmented {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--line);
-  border-radius: 12px;
-  padding: 4px;
-  margin-bottom: 12px;
-}
-
-.segmented button {
-  min-height: var(--tap);
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  font-weight: 600;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.segmented button[aria-selected='true'] {
-  background: var(--primary-bg);
-  color: var(--primary-text);
-  box-shadow: var(--shadow-raised);
-}
 
 .icon-btn:disabled {
   opacity: 0.3;
@@ -1378,33 +1325,7 @@ h2 .muted {
   color: var(--primary-text);
 }
 
-/* --- Stage 4: progress ------------------------------------------------------------------- */
-
-.segmented.three {
-  grid-template-columns: 1fr 1fr 1fr;
-}
-
-.segmented button[aria-checked='true'] {
-  background: var(--primary-bg);
-  color: var(--primary-text);
-  box-shadow: var(--shadow-raised);
-}
-
 /* --- Stage 5: backup ------------------------------------------------------- */
-
-.notice {
-  margin-bottom: 12px;
-}
-
-.notice p {
-  margin: 0 0 8px;
-}
-
-.form .notice {
-  background: transparent;
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--primary-bg);
-}
 
 .changes {
   margin: 0 0 8px;
@@ -1594,12 +1515,6 @@ section + section > .list-title,
 
 .warning-icon {
   color: var(--accent);
-}
-
-/* What a page is for, above its list. */
-.page-intro {
-  margin: 4px 0 12px;
-  font-size: 1rem;
 }
 
 .start-card + .btn.raised,

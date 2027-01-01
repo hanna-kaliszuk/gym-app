@@ -3,13 +3,10 @@ import { db } from '../db/db';
 import type { Exercise, Session, SetLog } from '../db/types';
 import * as w from '../db/workout';
 import { changeTimes, type WorkoutTimes } from '../db/workoutTimes';
-import { dateKey } from '../domain/dates';
 import type { SetChanges } from '../domain/finishedWorkout';
 import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
-import { inPeriod, periodOf, type Period, type PeriodChoice } from '../domain/periods';
 import { bestSet, recordSetIds } from '../domain/records';
-import { countedWorkouts } from '../domain/weekSummary';
 import { workoutScreen, type BlockedActions, type MainAction, type SetResult, type WorkoutScreen } from '../domain/workoutScreen';
 
 export type { BlockedActions, MainAction, SetResult, WorkoutScreen };
@@ -195,57 +192,4 @@ export function useWorkoutSummary(sessionId: string): WorkoutSummaryView | null 
     }
     return buildWorkoutSummary(session, sets, exercises, records);
   }, [sessionId]);
-}
-
-export interface WorkoutHistoryItem {
-  session: Session;
-  setCount: number;
-  /** Counts as a workout in the calendar and the weekly goal (see countedWorkouts). */
-  counts: boolean;
-}
-
-/** All finished workouts, newest first — also ones without any set. */
-export function buildWorkoutHistory(sessions: Session[], sets: Pick<SetLog, 'sessionId'>[]): WorkoutHistoryItem[] {
-  const setCounts = new Map<string, number>();
-  for (const s of sets) setCounts.set(s.sessionId, (setCounts.get(s.sessionId) ?? 0) + 1);
-  const counted = new Set(countedWorkouts(sessions, sets).map((s) => s.id));
-  return sessions
-    .filter((s) => s.status === 'done')
-    .sort((a, b) => b.startedAt - a.startedAt)
-    .map((session) => ({ session, setCount: setCounts.get(session.id) ?? 0, counts: counted.has(session.id) }));
-}
-
-export function useWorkoutHistory(): WorkoutHistoryItem[] | undefined {
-  return useLiveQuery(async () => buildWorkoutHistory(await db.sessions.toArray(), await db.sets.toArray()));
-}
-
-export interface PeriodWorkouts {
-  period: Period;
-  /** Every finished workout of the period, newest first; also ones without sets, so they can be deleted. */
-  listed: WorkoutHistoryItem[];
-  /** How many of them count. */
-  count: number;
-  /** Those that count, by day ('YYYY-MM-DD'), newest first. */
-  byDay: Map<string, WorkoutHistoryItem[]>;
-  /** Start of the first finished workout ever; null before it. */
-  oldest: number | null;
-}
-
-/** The workouts of one period, out of the whole history (newest first). */
-export function workoutsInPeriod(history: WorkoutHistoryItem[], choice: PeriodChoice, now: Date): PeriodWorkouts {
-  const period = periodOf(choice, now);
-  const listed = history.filter((h) => inPeriod(period, h.session.startedAt));
-  const counted = listed.filter((h) => h.counts);
-  const byDay = new Map<string, WorkoutHistoryItem[]>();
-  for (const h of counted) {
-    const key = dateKey(new Date(h.session.startedAt));
-    byDay.set(key, [...(byDay.get(key) ?? []), h]);
-  }
-  return { period, listed, count: counted.length, byDay, oldest: history[history.length - 1]?.session.startedAt ?? null };
-}
-
-/** Filtered outside the query, so another period shows at once, without an empty moment. */
-export function usePeriodWorkouts(choice: PeriodChoice): PeriodWorkouts | undefined {
-  const history = useWorkoutHistory();
-  return history && workoutsInPeriod(history, choice, new Date());
 }

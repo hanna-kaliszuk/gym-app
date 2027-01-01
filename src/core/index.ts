@@ -34,9 +34,6 @@ export {
   setEntryRules,
   checkSetEntry,
   useWorkoutSummary,
-  usePeriodWorkouts,
-  type WorkoutHistoryItem,
-  type PeriodWorkouts,
   type SetResult,
   type SetEntryRules,
   type WorkoutScreen,
@@ -199,7 +196,6 @@ export {
 // Helpers for showing values (numbers in Polish format, dates, plurals)
 export { parseNumber, formatNumber, stepLoad, formatDuration, plural } from './domain/numbers';
 export { dateKey, daysBetween, WEEKDAY_NAMES } from './domain/dates';
-export { lastDayOf, monthChoice, periodOf, weeksOf, type Period, type PeriodChoice, type Range } from './domain/periods';
 export { isPaused } from './domain/pauses';
 
 // Numbers offered for the result of a set
@@ -226,6 +222,5 @@ export { sideOfSet, type WorkoutView } from './domain/workoutView';
 export type { PlanTime } from './domain/planTime';
 export { ARCHIVE_ORDERS, PLAN_ORDERS, sortArchived, sortPlans, type Archived, type ArchiveOrder, type PlanOrder } from './domain/planOrder';
 export type { ChartMetric } from './domain/records';
-export type { RecordEvent } from './domain/progress';
 export type { WeekDay, WeekSummary } from './domain/weekSummary';
 export type { ImportPreview } from './import/applyImport';

@@ -90,22 +90,3 @@ export function weekSummary(
     nextPlan: nextQueuedPlan(plans, sessions, reset),
   };
 }
-
-/** Workouts per week (see countedWorkouts) for the last `weeks` weeks (oldest first). */
-export function workoutsPerWeek(
-  sessions: Session[],
-  sets: SetOwner[],
-  weeks: number,
-  now: Date,
-): { weekStart: Date; count: number }[] {
-  const counted = countedWorkouts(sessions, sets);
-  const current = startOfWeek(now);
-  const result: { weekStart: Date; count: number }[] = [];
-  for (let i = weeks - 1; i >= 0; i--) {
-    const ws = addDays(current, -7 * i);
-    const we = addDays(ws, 7);
-    const count = counted.filter((s) => s.startedAt >= ws.getTime() && s.startedAt < we.getTime()).length;
-    result.push({ weekStart: ws, count });
-  }
-  return result;
-}

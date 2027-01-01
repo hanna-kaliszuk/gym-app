@@ -24,7 +24,6 @@ src/
     SwipeRow.tsx    a row of a list; a swipe to the left opens it, with buttons to delete or archive it
     charts/         line chart, weekly bars, calendar, week strip
     format.ts       how results are written ("10 × 40 kg")
-    periods.ts      names of the periods in Postępy ("22–28 mar 2027")
     hooks.ts        ticking clock, keep-screen-on
     title.ts        title of a page opened inside a tab
     shell.tsx       what a page asks of the frame: "not saved yet", the whole screen, a short note
@@ -46,7 +45,7 @@ run and in CI, so a slip cannot go unnoticed.
 What the UI gets from the core:
 
 - **Live data**: `useTrainingHome()`, `useWorkoutScreen(session, now)`, `useWorkoutSummary(id)`,
-  `useWeekPlans(date)`, `usePlanEditor(id)`, `usePeriodWorkouts(choice)`, `useExerciseHistory(id, months)`, `useBody()`, `useBodyGoal()`, `usePhotos()`…
+  `useWeekPlans(date)`, `usePlanEditor(id)`, `useExerciseHistory(id, months)`, `useBody()`, `useBodyGoal()`, `usePhotos()`…
   Each returns plain data ready to show and updates by itself when the data changes
   (`undefined` while loading; `null` when the thing does not exist).
   `useWorkoutScreen` also says what the screen is about (`shown`, `coming`, `upNext`), which main
