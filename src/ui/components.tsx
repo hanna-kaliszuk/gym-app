@@ -434,6 +434,26 @@ export function Dialog({
   );
 }
 
+/** Only information: a green tick and one sentence, the cross in the corner; `children` = a quieter line under it. */
+export function TickWindow({ title, onClose, children }: { title: string; onClose: () => void; children?: ReactNode }) {
+  return (
+    <Dialog label={title} className="window" onClose={onClose}>
+      <div className="today-head wiped">
+        <button className="icon-btn" aria-label="Zamknij" onClick={onClose}>
+          <span>
+            <CrossIcon />
+          </span>
+        </button>
+        <span className="wiped-tick">
+          <CheckIcon />
+        </span>
+        <h2>{title}</h2>
+        {children && <p className="muted">{children}</p>}
+      </div>
+    </Dialog>
+  );
+}
+
 /**
  * A title of the app itself (not a name typed by the user) stays on one line: with a wide font of
  * the phone it gets smaller instead of taking the height that the page has counted on.

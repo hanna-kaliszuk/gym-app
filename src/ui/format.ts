@@ -1,4 +1,4 @@
-import { formatNumber, plural, type Exercise, type Plan, type PlanTime, type SetLog, type Target, type Weekday } from '../core';
+import { formatNumber, plural, WEEKDAY_NAMES, type Exercise, type Plan, type PlanTime, type SetLog, type Target, type Weekday } from '../core';
 import { WEEKDAY_SHORT } from './components';
 
 /** "28 grudnia 2026" */
@@ -64,6 +64,10 @@ export const timeSource = (workouts: number): string =>
 
 /** "Plan A" for "A"; a name that already says it stays. */
 export const planTitle = (name: string): string => (/^plan\b/i.test(name) ? name : `Plan ${name}`);
+
+/** When a training day is: "dziś", "jutro", "czwartek", "za tydzień". */
+export const dayFromNow = (daysAway: number, weekday: Weekday): string =>
+  daysAway === 0 ? 'dziś' : daysAway === 1 ? 'jutro' : daysAway === 7 ? 'za tydzień' : WEEKDAY_NAMES[weekday]!;
 
 /** "5 ćwiczeń", "ok. 60 min"; a line never breaks inside a part. */
 export function planFactParts(plan: Plan, minutes: number | null | undefined): string[] {

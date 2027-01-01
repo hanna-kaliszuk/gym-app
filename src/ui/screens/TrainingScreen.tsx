@@ -3,13 +3,12 @@ import {
   setActivityDone,
   usePlanTimes,
   useTrainingHome,
-  WEEKDAY_NAMES,
   type Activity,
   type TrainingHome,
 } from '../../core';
 import { WeekStrip } from '../charts/WeekStrip';
 import { CheckIcon, Dialog, FileIcon, PencilIcon, PlayIcon, PlusIcon, WarningIcon } from '../components';
-import { planFactParts, planTitle } from '../format';
+import { dayFromNow, planFactParts, planTitle } from '../format';
 import { useNow, useReturnScroll } from '../hooks';
 import { SwipeRow } from '../SwipeRow';
 import { ActivityForm, DeleteActivity, useDeleteActivity } from './ActivityWindows';
@@ -222,8 +221,7 @@ function StartCard({ look, title, lines, children }: { look?: 'plan' | 'done' | 
 
 /** "Następny: Plan B, wtorek". */
 function nextWorkout({ daysAway, weekday, planName }: NonNullable<TrainingHome['next']>): string {
-  const day = daysAway === 1 ? 'jutro' : daysAway === 7 ? 'za tydzień' : WEEKDAY_NAMES[weekday];
-  return `Następny: ${planName ? `${planTitle(planName)}, ` : ''}${day}`;
+  return `Następny: ${planName ? `${planTitle(planName)}, ` : ''}${dayFromNow(daysAway, weekday)}`;
 }
 
 /**
