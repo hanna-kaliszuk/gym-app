@@ -13,6 +13,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.2',
+    date: '2027-01-01',
+    changes: [
+      'On „Dziś” a tap on a day of the week opens it: a past day and today show what was done, and a forgotten workout or activity can be added there.',
+      'A day ahead shows its plan and activities. After a missed workout it also says from which day the plan was moved.',
+      'Without training days the card on „Dziś” points to „Plany”, where the days are set.',
+    ],
+  },
+  {
     version: '2027-01-01.1',
     date: '2027-01-01',
     changes: [
