@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CrossIcon, ExclamationIcon, OneLineTitle, PencilIcon, PlayIcon, TickWindow } from './components';
+import { FirstLaunch } from './screens/FirstLaunch';
 import { PlanTab } from './screens/plan/PlanTab';
 import { ProgressScreen, type ProgressSection } from './screens/ProgressScreen';
 import { SettingsScreen, settingsTitle, type SettingsPage } from './screens/SettingsScreen';
@@ -20,6 +21,14 @@ type Tab = 'today' | 'plans' | 'progress' | 'settings';
 const TITLES: Record<Tab, string> = { today: T.nav.today, plans: T.nav.plans, progress: T.nav.progress, settings: T.nav.settings };
 
 export function App() {
+  return (
+    <FirstLaunch>
+      <Screens />
+    </FirstLaunch>
+  );
+}
+
+function Screens() {
   // An unfinished workout is resumed by itself (e.g. after closing the app); without one,
   // 'workout' shows the start screen.
   const [place, setPlace] = useState<Tab | 'workout'>('workout');

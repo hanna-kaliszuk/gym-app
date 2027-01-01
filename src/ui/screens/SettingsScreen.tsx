@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
-import { APP_VERSION, useLastExport, useQueueState, useTrainingHome, useUpdateReady } from '../../core';
+import { APP_VERSION, LANGUAGE, useLastExport, useQueueState, useTrainingHome, useUpdateReady } from '../../core';
 import { BackLink, ExclamationIcon, WarningIcon } from '../components';
 import { ActivitiesEditor } from './settings/ActivitiesEditor';
 import { ArchivePage } from './settings/ArchivePage';
@@ -8,6 +8,7 @@ import { ChartPage } from './settings/ChartPage';
 import { ExercisesPage } from './settings/ExercisesPage';
 import { GoalArchivePage } from './settings/GoalArchivePage';
 import { GoalPage } from './settings/GoalPage';
+import { LanguageWindow } from './settings/LanguageWindow';
 import { RemindersPage } from './settings/RemindersPage';
 import { LONG_DATE, planTitle } from '../format';
 import { useShell } from '../shell';
@@ -15,6 +16,7 @@ import { ResetData } from './settings/ResetData';
 import { ResetQueue } from './settings/ResetQueue';
 import { UpdatesCard } from './settings/UpdatesCard';
 import { T } from '../texts';
+import { LANGUAGES } from '../texts/languages';
 
 export type SettingsPage = 'list' | 'exercises' | 'activities' | 'chart' | 'goal' | 'reminders' | 'goalArchive' | 'archive' | 'backup' | 'updates' | 'reset';
 
@@ -67,6 +69,7 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
   const updateReady = useUpdateReady();
   const queue = useQueueState();
   const [resetting, setResetting] = useState(false);
+  const [choosingLanguage, setChoosingLanguage] = useState(false);
   const { say } = useShell();
   if (lastExport === undefined || !home || !queue) return null;
 
@@ -93,10 +96,14 @@ function SettingsList({ onPage }: { onPage: (page: SettingsPage) => void }) {
         <Row title={T.settings.updates} onClick={() => onPage('updates')} mark={updateReady ? 'update' : undefined}>
           {updateReady ? T.settings.newVersion : T.settings.version(APP_VERSION.version)}
         </Row>
+        <Row title={T.language.title} onClick={() => setChoosingLanguage(true)}>
+          {LANGUAGES[LANGUAGE].name}
+        </Row>
         <Row title={PAGES.reset.title} onClick={() => onPage('reset')}>
           {T.settings.resetAbout}
         </Row>
       </Group>
+      {choosingLanguage && <LanguageWindow onClose={() => setChoosingLanguage(false)} />}
       {resetting && (
         <ResetQueue
           state={queue}

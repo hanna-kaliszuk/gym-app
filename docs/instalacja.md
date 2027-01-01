@@ -3,7 +3,7 @@
 The app is an ordinary web page that you add to the home screen. GitHub Pages publishes **only the
 built app** (`dist`). Your data and photos never go there — they are only on the phone.
 
-The app itself is in Polish, so the names of its buttons are given as you see them.
+The app is in Polish and English, chosen on the first launch. The names of its buttons are given in Polish.
 
 ## 1. Publishing (once)
 

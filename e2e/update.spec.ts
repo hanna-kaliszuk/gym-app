@@ -55,6 +55,7 @@ test.afterEach(() => site?.close());
 
 async function openInstalled(page: Page) {
   await page.goto(site.base);
+  await page.getByRole('button', { name: 'Polski' }).click();
   await expect(page.getByText('Zacznij od planu')).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
