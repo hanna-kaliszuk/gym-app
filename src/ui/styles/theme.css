@@ -1707,12 +1707,12 @@ section + section > .list-title,
 }
 
 .page-message {
-  margin: 16px 4px 0;
+  margin: 16px 0 0;
   font-size: 1rem;
 }
 
 .page-note {
-  margin: 20px 4px 0;
+  margin: 20px 0 0;
   font-size: 1rem;
 }
 
@@ -1779,7 +1779,7 @@ section + section > .list-title,
 .import-warning {
   display: flex;
   gap: 10px;
-  margin: 16px 4px 0;
+  margin: 16px 0 0;
   overflow-wrap: anywhere;
 }
 
@@ -2972,7 +2972,7 @@ section + section > .list-title,
 
 .form-note,
 .exercise-form .error {
-  margin: 10px 4px 0;
+  margin: 10px 0 0;
 }
 
 .form-note {
@@ -3212,7 +3212,7 @@ section + section > .list-title,
 }
 
 .window p {
-  margin: 12px 4px 0;
+  margin: 12px 0 0;
 }
 
 .window .small {
