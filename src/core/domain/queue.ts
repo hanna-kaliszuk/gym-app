@@ -1,5 +1,5 @@
 import type { Plan, Session, Weekday } from '../db/types';
-import { addDays, sameDay, startOfDay, weekdayOf } from './dates';
+import { addDays, dateKey, daysBetween, sameDay, startOfDay, weekdayOf } from './dates';
 import { byName } from './names';
 
 type QueuePlan = Pick<Plan, 'id' | 'name' | 'weekdays' | 'createdAt'>;
@@ -98,4 +98,21 @@ export function nextTrainingDate(plans: QueuePlan[], sessions: QueueSession[], n
     if (days.has(weekdayOf(date))) return date;
   }
   return null;
+}
+
+/**
+ * The turns expected on `date`, today or later, if no training day is missed until then. Every
+ * training day takes as many turns as it has plans, starting with today, unless there was a workout
+ * today. So the first turn of the nearest training day is always the next one in the queue.
+ */
+export function turnsOn<P extends QueuePlan>(plans: P[], sessions: QueueSession[], date: Date, now: Date): QueueTurn<P>[] {
+  const cycle = queueCycle(plans);
+  const next = nextInQueue(plans, sessions);
+  const turnsOf = (day: Date) => cycle.filter((t) => t.weekday === weekdayOf(day)).length;
+  let at = cycle.findIndex((t) => t.plan === next?.plan && t.weekday === next.weekday);
+  const last = daysBetween(dateKey(now), dateKey(date));
+  const first = trainedOn(sessions, now) ? 1 : 0;
+  if (at < 0 || last < first) return [];
+  for (let d = first; d < last; d++) at += turnsOf(addDays(startOfDay(now), d));
+  return Array.from({ length: turnsOf(date) }, (_, i) => cycle[(at + i) % cycle.length]!);
 }

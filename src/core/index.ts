@@ -92,8 +92,8 @@ export {
 export { useDaysDone, useCalendarMonths, saveCalendarMonths } from './api/calendar';
 export { calendarMonth, recentWeeks, type CalendarDay, type CalendarMonth, type CalendarMonths, type DayKind, type DaysDone } from './domain/calendar';
 
-// The history of one day
-export { useDayHistory, addDoneActivity, removeDoneActivity } from './api/day';
+// One day: its history, or what is planned for it
+export { useDayAhead, useDayHistory, addDoneActivity, removeDoneActivity } from './api/day';
 export {
   usePastWorkoutDraft,
   savePastWorkout,
@@ -102,6 +102,7 @@ export {
   type PastWorkoutDraft,
   type PastWorkoutInput,
 } from './api/pastWorkout';
+export type { DayAhead, PlanAhead } from './domain/dayAhead';
 export type { DayActivity, DayHistory, DayWorkout } from './domain/dayHistory';
 
 // Postępy: the weekly goal and the streak
@@ -190,7 +191,7 @@ export {
 
 // Helpers for showing values (numbers in Polish format, dates, plurals)
 export { parseNumber, formatNumber, roundLoad, formatDuration, plural } from './domain/numbers';
-export { dateKey, WEEKDAY_NAMES } from './domain/dates';
+export { dateKey, daysBetween, WEEKDAY_NAMES } from './domain/dates';
 export { lastDayOf, monthChoice, periodOf, weeksOf, type Period, type PeriodChoice, type Range } from './domain/periods';
 export { isPaused } from './domain/pauses';
 

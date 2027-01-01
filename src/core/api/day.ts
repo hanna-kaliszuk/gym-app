@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import * as p from '../db/plans';
+import { dateOfKey } from '../domain/dates';
+import { dayAhead, type DayAhead } from '../domain/dayAhead';
 import { dayHistory, type DayHistory } from '../domain/dayHistory';
 
 /** Workouts and activities of one day ('YYYY-MM-DD'). `undefined` while loading. */
@@ -14,6 +16,15 @@ export function useDayHistory(date: string): DayHistory | undefined {
         await db.activities.toArray(),
         await db.activityChecks.toArray(),
       ),
+    [date],
+  );
+}
+
+/** What is planned for a day after today ('YYYY-MM-DD'). `undefined` while loading. */
+export function useDayAhead(date: string): DayAhead | undefined {
+  return useLiveQuery(
+    async () =>
+      dayAhead(dateOfKey(date), await p.activePlans(db), await db.sessions.toArray(), await db.activities.toArray(), new Date()),
     [date],
   );
 }

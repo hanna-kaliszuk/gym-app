@@ -10,7 +10,7 @@ src/
     api/            what screens need: live data (use… hooks) and actions, per feature
     db/             storage (IndexedDB via Dexie), changes to data
     domain/         rules: progression, the active workout, queue, records, week summary, weekly goals and
-                    streak, days of the calendar, history of a day, chart of an exercise, periods, pauses, numbers, dates, order of names,
+                    streak, days of the calendar, history of a day, plans of a day ahead, chart of an exercise, periods, pauses, numbers, dates, order of names,
                     numbers offered for the result of a set
     backup/  import/  photos/  pwa/   backups, .md plan import, photo processing, offline + updates
     changelog.ts    "what's new", shown by „Sprawdź aktualizacje”
