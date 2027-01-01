@@ -13,6 +13,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.12',
+    date: '2027-01-01',
+    changes: ['Nothing new to see: all texts and error messages now live in one place in the code, which makes another language possible later.'],
+  },
+  {
     version: '2027-01-01.11',
     date: '2027-01-01',
     changes: ['In „Postępy” › „Pomiary” all the measurements are closed at first; the waist no longer opens by itself. A tap shows the chart.'],
