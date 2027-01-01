@@ -17,7 +17,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Usually 7-10 minutes. The rest is for slow days of the Ubuntu package servers: what WebKit needs
+    # (139 MB) once took 9 minutes to download instead of half a minute, and the run was cut off.
+    timeout-minutes: 30
     steps:
       # Actions are pinned to exact commits (not tags) so a re-tagged release can't change what runs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
