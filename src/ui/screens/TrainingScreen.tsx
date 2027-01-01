@@ -19,6 +19,7 @@ import { usePlanImport } from './ImportPlan';
 import { PlanCreator, type NewPlanStart } from './plan/CreatePlan';
 import { HistoryPages, historyPageName, type HistoryPage } from './progress/HistoryPages';
 import { PastWorkout } from './progress/PastWorkout';
+import { Reminders } from './Reminders';
 import { useStartWorkout } from './StartSheet';
 import { WeekGoalHead } from './WeekGoalHead';
 
@@ -86,7 +87,7 @@ function FirstPlan({ onNew }: { onNew: () => void }) {
   );
 }
 
-/** Start screen, meant to fit without scrolling: the week, today's workout, today's activities, news about the goal. */
+/** Start screen, meant to fit without scrolling: what is due, the week, today's workout, today's activities, news about the goal. */
 function Home({ data, onOpenDay, onOpenBackup, onOpenWorkout, onOpenGoal }: Links & { data: TrainingHome; onOpenDay: (date: string) => void }) {
   const plans = usePlanTimes();
   const [asking, setAsking] = useState<Activity | null>(null);
@@ -98,6 +99,7 @@ function Home({ data, onOpenDay, onOpenBackup, onOpenWorkout, onOpenGoal }: Link
   return (
     <>
       <div className="home">
+        <Reminders />
         <section className="week" aria-label="Ten tydzień">
           <WeekGoalHead week={data.week} tick />
           <WeekStrip days={data.week.days} onOpen={onOpenDay} />

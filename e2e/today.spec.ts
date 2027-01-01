@@ -328,3 +328,90 @@ test('a day with a lot on it: the window stays on the screen and scrolls', async
   await window.getByText('Aktywność 12').scrollIntoViewIfNeeded();
   await expect(window.getByText('Aktywność 12')).toBeInViewport();
 });
+
+/** Measurements of 2 weeks and `late` days ago, photos of 4 weeks and `photosLate` days ago; null = none. */
+const due = (late: number | null, photosLate: number | null = null): Record<string, Row[]> => {
+  const day = (ago: number) => {
+    const d = new Date(2027, 2, 6 - ago);
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  };
+  return {
+    activities: [activity('a', 'Spacer', 30)],
+    measurements: late === null ? [] : [{ id: 'm', metricId: 'waist', date: day(14 + late), value: 70 }],
+    photos: photosLate === null ? [] : [{ id: 'f', date: day(28 + photosLate), pose: 'front', mime: 'image/jpeg', width: 3, height: 4, data: new Uint8Array([255, 216, 255]) }],
+  };
+};
+const reminders = (page: Page) => page.getByRole('region', { name: 'Przypomnienia' });
+
+test('time to measure: over the week, until it is measured', async ({ page }) => {
+  await start(page, due(3));
+  const card = reminders(page).getByRole('button');
+  await expect(card).toHaveText('Pora na pomiary od 3 dni');
+  expect((await box(card)).height).toBe(60);
+  expect((await box(card)).y).toBeLessThan((await box(page.locator('.week'))).y);
+
+  // A tap opens adding right here; leaving it changes nothing
+  await card.click();
+  const dialog = page.getByRole('dialog', { name: 'Dodaj pomiary' });
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(card).toBeVisible();
+  await card.click();
+  await dialog.getByLabel('Talia').fill('71');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(reminders(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Dziś', level: 1 })).toBeVisible();
+});
+
+test('a reminder gets darker every day until the next term, then starts again; also on a phone 320 px wide', async ({ page }) => {
+  await start(page, due(0));
+  const card = reminders(page).getByRole('button');
+  const look = () => card.evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).color]);
+  const first = await look();
+  const seen = new Set([first[0]]);
+  for (const [day, text, late] of [[1, 'od 1 dnia', false], [6, 'od 6 dni', false], [7, 'od 7 dni', true], [13, 'od 13 dni', true]] as const) {
+    await page.clock.setSystemTime(new Date(2027, 2, 6 + day, 12));
+    await page.reload();
+    await expect(card).toHaveText(`Pora na pomiary ${text}`);
+    const [fill, ink] = await look();
+    expect(ink === first[1]).toBe(!late); // light text on the dark half
+    seen.add(fill);
+  }
+  expect(seen.size).toBe(5);
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  await page.clock.setSystemTime(new Date(2027, 2, 20, 12));
+  await page.reload();
+  await expect(card).toHaveText('Pora na pomiary dziś');
+  expect(await look()).toEqual(first);
+});
+
+test('measurements and photos at once: measurements first, both lower; the one about photos opens adding photos', async ({ page }) => {
+  await start(page, due(13, 2));
+  const cards = reminders(page).getByRole('button');
+  await expect(cards).toHaveText(['Pora na pomiary od 13 dni', 'Pora na zdjęcia od 2 dni']);
+  const [a, b] = [await box(cards.nth(0)), await box(cards.nth(1))];
+  expect([a.height, b.height]).toEqual([52, 52]);
+  expect(b.y - a.y - a.height).toBeCloseTo(8, 0);
+  // The days end at the same edge
+  const [x, y] = [await box(cards.nth(0).locator('.reminder-text')), await box(cards.nth(1).locator('.reminder-text'))];
+  expect(x.x + x.width).toBeCloseTo(y.x + y.width, 0);
+  await cards.nth(1).click();
+  await expect(page.getByRole('dialog', { name: 'Dodaj zdjęcia' })).toBeVisible();
+});
+
+test('no reminder before the term, before the first entry, or turned off', async ({ page }) => {
+  await start(page, due(-1));
+  await expect(page.locator('.week')).toBeVisible();
+  await expect(reminders(page)).toHaveCount(0);
+  const off = { key: 'bodyReminders', value: { measurements: null, photos: 4 } };
+  await seed(page, { ...due(5), settings: [off] });
+  await expect(page.locator('.week')).toBeVisible();
+  await expect(reminders(page)).toHaveCount(0);
+});
+
+test('on the last day of the goal the reminder stays over the week', async ({ page }) => {
+  await start(page, goal({ '2026-07-06': 60, '2027-02-18': 77 }));
+  await expect(note(page)).toContainText('Dodaj dziś pomiar');
+  await expect(reminders(page).getByRole('button')).toHaveText('Pora na pomiary od 2 dni');
+});

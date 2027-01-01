@@ -178,7 +178,7 @@ h2 .muted {
   transform: scale(0.92);
 }
 
-:where(.tap-row button, .plan-week button, .add-flat, .backup-line, .goal-note, .photo-btn, .no-photo):where(:active:not(:disabled)) {
+:where(.tap-row button, .plan-week button, .add-flat, .backup-line, .goal-note, .reminders > button, .photo-btn, .no-photo):where(:active:not(:disabled)) {
   transform: scale(0.97);
 }
 
@@ -2382,6 +2382,83 @@ section + section > .list-title,
 
 .window .activity-list {
   margin-top: 6px;
+}
+
+/* Time to measure or to take photos. Each has its own colour, by how late it is: --mix. */
+.reminders {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 20px;
+}
+
+.reminders > button {
+  --ink: var(--on-due);
+  --fill: color-mix(in oklab, var(--overdue-bottom) var(--mix), var(--due-bottom));
+  display: flex;
+  width: 100%;
+  min-height: 60px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px 6px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: linear-gradient(color-mix(in oklab, var(--overdue-top) var(--mix), var(--due-top)), var(--fill));
+  box-shadow: var(--shadow-tile);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.reminders > button.late {
+  --ink: var(--on-overdue);
+}
+
+/* Two at once: lower, so that the workout stays high. */
+.reminders:has(button + button) > button {
+  min-height: 52px;
+}
+
+.reminder-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--fill);
+}
+
+.reminders svg {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* On one line; on the narrowest phones the days go under the name. */
+.reminder-text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 10px;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.reminder-text b {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.reminder-text span {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* News about the goal: neutral like the other cards, only the target has the colour of the goal. */

@@ -64,6 +64,13 @@
   --on-tile: #4f3b2f; /* the name of a plan at a day: between --text and --muted */
   --done: linear-gradient(#3c8712, #377f0e);
   --rest: linear-gradient(#dfc49c, #d2b487);
+  /* Time to measure or to take photos: on the day, and just before the next term (two colours of a gradient each). */
+  --due-top: #dfc49c;
+  --due-bottom: #d2b487;
+  --overdue-top: #91414a;
+  --overdue-bottom: #7b373b;
+  --on-due: #2a1209;
+  --on-overdue: #fff6ee;
   --note-tick: #b4ff61; /* the tick on the dark note over the bar */
   --action: linear-gradient(#e87233, #db5e1c); /* the start button; the same in both themes */
 
@@ -160,6 +167,8 @@
   --on-tile: #e0d1bf;
   --done: linear-gradient(#88da58, #77d043);
   --rest: linear-gradient(#d3b48d, #c5a47b);
+  --due-top: #d3b48d;
+  --due-bottom: #c5a47b;
   --note-tick: #377f0e;
   --day: linear-gradient(#594738, #49392d);
   --on-day: #dccbb9;
