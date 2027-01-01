@@ -229,7 +229,7 @@ export function ActiveWorkout({
         <SetWindow
           key={edited.id}
           label={T.workout.correctSet}
-          note={T.workout.correctSetNumber(editedSets.indexOf(edited) + 1) + (edited.side ? ` · ${edited.side}` : '')}
+          note={T.workout.correctSetNumber(editedSets.indexOf(edited) + 1) + (edited.side ? ` · ${T.results.sides[edited.side]}` : '')}
           exercise={editedExercise}
           initial={{ load: edited.load, value: edited.value }}
           loadOpen
@@ -353,7 +353,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** "seria 2/3", "seria 2/3 · P", "seria dodatkowa". */
 function setTitle(exercise: Exercise, number: number, planned: number): string {
   const side = sideOfSet(exercise, number - 1);
-  return (number > planned ? T.workout.extraSet : T.workout.setOf(number, planned)) + (side ? ` · ${side}` : '');
+  return (number > planned ? T.workout.extraSet : T.workout.setOf(number, planned)) + (side ? ` · ${T.results.sides[side]}` : '');
 }
 
 /** What the load of the coming set means, unless it is simply the weight. */

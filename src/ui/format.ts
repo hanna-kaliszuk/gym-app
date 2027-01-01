@@ -26,7 +26,7 @@ function withLoad(type: Exercise['type'], load: number | null, values: string): 
 export function formatSets(type: Exercise['type'], sets: Pick<SetLog, 'load' | 'value' | 'side'>[]): string {
   const groups: { load: number | null; values: string[] }[] = [];
   for (const { load, value, side } of sets) {
-    const text = side ? `${side} ${value}` : `${value}`;
+    const text = side ? `${T.results.sides[side]} ${value}` : `${value}`;
     const last = groups.at(-1);
     if (last && last.load === load) last.values.push(text);
     else groups.push({ load, values: [text] });

@@ -84,7 +84,8 @@ check everything themselves. A redesign can even replace `src/ui` completely.
 they are shown, and used as `T.plan.create`. One with a value inside is a function:
 `T.plan.changesLost(name)`; one with a bold name inside takes the name as an element. A whole sentence is
 one entry, never glued from pieces, as other languages order the words differently. `T.locale` says how
-dates are written. Another language is another file of the same shape. `tests/uiTexts.test.ts` checks it.
+dates are written. English is `en.tsx`, a file of the same shape; `languages.ts` has the few words shown in
+every language at once. `tests/uiTexts.test.ts` checks it all.
 
 ## Changing a feature or rule
 

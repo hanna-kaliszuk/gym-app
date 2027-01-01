@@ -3,6 +3,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
+import { en } from '../src/ui/texts/en';
+import { pl } from '../src/ui/texts/pl';
 
 /* No text is written straight in a screen: all of them are in src/ui/texts. */
 const ui = resolve(dirname(fileURLToPath(import.meta.url)), '../src/ui');
@@ -54,5 +56,15 @@ describe('texts of the screens', () => {
       texts(parseAst(readFileSync(file, 'utf8'), { lang: name.endsWith('x') ? 'tsx' : 'ts' }).body, found);
     }
     expect(bad).toEqual([]);
+  });
+
+  it('are in English too: none is left in Polish', () => {
+    const SAME = ['kg', 'KG', 'min', 's', 'OK', '+10 s', 'L', 'Plan', 'Start', 'Streak'];
+    const plain = (x: unknown, at = ''): [string, string][] =>
+      typeof x === 'string' ? [[at, x]] : typeof x === 'object' && x !== null ? Object.entries(x).flatMap(([k, v]) => plain(v, `${at}.${k}`)) : [];
+    const polish = new Map(plain(pl));
+    expect(plain(en).filter(([at, text]) => text === polish.get(at) && !SAME.includes(text))).toEqual([]);
+    const code = readFileSync(join(ui, 'texts/en.tsx'), 'utf8');
+    expect(code.match(/[^\n]*[ąćęłńóśźż„][^\n]*/gi)).toBeNull();
   });
 });

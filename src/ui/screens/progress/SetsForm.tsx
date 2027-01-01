@@ -45,7 +45,7 @@ function SetRow({
     <div className="past-set" role="group" aria-label={side ? (side === 'L' ? T.finished.left(name) : T.finished.right(name)) : name}>
       <span className="no" aria-hidden="true">
         {index + 1}
-        {side && ` ${side}`}
+        {side && ` ${T.results.sides[side]}`}
       </span>
       <span className="well-field">
         <input

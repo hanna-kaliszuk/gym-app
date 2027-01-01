@@ -87,7 +87,7 @@ export const pl = {
     chooseWorkout: 'Wybierz trening',
     newVersion: 'dostępna nowa wersja',
     /** What the mark at „Postępy” means. */
-    due: (measurements: boolean, photos: boolean) =>
+    due: (measurements: boolean, photos: boolean): string =>
       measurements && photos ? 'pora na pomiary i zdjęcia' : measurements ? 'pora na pomiary' : 'pora na zdjęcia',
     dataDeleted: 'Dane zostały usunięte pomyślnie',
     card: (n: number, all: number) => `Karta ${n} z ${all}`,
@@ -147,6 +147,8 @@ export const pl = {
     withAssistance: (value: string, load: string) => `${value} × wsp. ${load} kg`,
     unknownLoad: (value: string) => `${value} × ? kg`,
     reps: (value: string | number) => `${value} powt.`,
+    /** The letter of a side: saved as L and P. */
+    sides: { L: 'L', P: 'P' },
     choose: {
       weight: (value: string) => `${value} · wybierz ciężar`,
       assisted: (value: string) => `${value} · wybierz wspomaganie`,
@@ -815,6 +817,13 @@ export const pl = {
     exercise: 'Ćwiczenie',
     notChosen: 'nie wybrano',
     chartPeriod: 'Okres wykresu',
+  },
+
+  /** „Wersja językowa”. The names of the languages are in languages.ts. */
+  language: {
+    title: 'Wersja językowa',
+    reopens: 'Po zmianie aplikacja otworzy się ponownie. Twoje dane zostają.',
+    notSaved: 'Nie udało się zapisać języka w tym telefonie.',
   },
 
   /** „Wyzeruj kolejkę”. */

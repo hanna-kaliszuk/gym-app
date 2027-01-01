@@ -121,7 +121,7 @@ export function SetsWindow({
                 <li key={set.id}>
                   <span className="no">
                     {i + 1}
-                    {set.side && ` ${set.side}`}
+                    {set.side && ` ${T.results.sides[set.side]}`}
                   </span>
                   <span className="what">
                     <span className="name">
