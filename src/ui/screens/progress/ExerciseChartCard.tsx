@@ -5,7 +5,7 @@ import { dayOf, LAST_MONTHS } from '../../format';
 
 export const UNIT: Record<ChartMetric, string> = { load: 'kg', assistance: 'kg', seconds: 's', reps: 'powt.' };
 
-/** The exercise chosen in Ustawienia: its last result and how it changed. A tap opens the exercise. */
+/** The exercise chosen in Ustawienia: its last result and how it changed. A tap on them opens the exercise, on the chart a workout. */
 export function ExerciseChartCard({ onOpen }: { onOpen: (exerciseId: string) => void }) {
   const data = useExerciseChart();
   if (!data?.exercise || !data.chart) return null;
@@ -15,33 +15,36 @@ export function ExerciseChartCard({ onOpen }: { onOpen: (exerciseId: string) => 
   const result = last === null ? '' : `${metric === 'assistance' ? 'wspomaganie ' : ''}${formatNumber(last)} ${UNIT[metric]}`;
   const words = change ? `${changeWords(change)} ${from}` : tooLittle(chart, months);
 
-  return (
-    <button
-      className="progress-card ex-chart"
-      aria-label={`${exercise.name}: ${result && `ostatnio ${result}, `}${words}`}
-      onClick={() => onOpen(exercise.id)}
-    >
-      <div className="head">
-        <h2>{exercise.name}</h2>
-        {last !== null && (
-          <b>
-            {metric === 'assistance' && <small>wsp. </small>}
-            {formatNumber(last)} <small>{UNIT[metric]}</small>
-          </b>
-        )}
-        <ChevronIcon />
-      </div>
-      {change ? (
-        <>
-          <p>
-            {change.is === 'same' ? changeWords(change) : <b className={change.is}>{changeWords(change)}</b>} {from}
-          </p>
-          <SmallChart points={points} start={start} whole={metric === 'reps' || metric === 'seconds'} />
-        </>
-      ) : (
-        <p className="too-little">{words}</p>
+  const label = `${exercise.name}: ${result && `ostatnio ${result}, `}${words}`;
+  const head = (
+    <div className="head">
+      <h2>{exercise.name}</h2>
+      {last !== null && (
+        <b>
+          {metric === 'assistance' && <small>wsp. </small>}
+          {formatNumber(last)} <small>{UNIT[metric]}</small>
+        </b>
       )}
-    </button>
+      <ChevronIcon />
+    </div>
+  );
+  if (!change)
+    return (
+      <button className="progress-card ex-chart" aria-label={label} onClick={() => onOpen(exercise.id)}>
+        {head}
+        <p className="too-little">{words}</p>
+      </button>
+    );
+  return (
+    <section className="progress-card ex-chart" aria-label={exercise.name}>
+      <button className="open" aria-label={label} onClick={() => onOpen(exercise.id)}>
+        {head}
+        <p>
+          {change.is === 'same' ? changeWords(change) : <b className={change.is}>{changeWords(change)}</b>} {from}
+        </p>
+      </button>
+      <SmallChart type={exercise.type} points={points} start={start} whole={metric === 'reps' || metric === 'seconds'} />
+    </section>
   );
 }
 

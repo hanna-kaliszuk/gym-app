@@ -4850,6 +4850,7 @@ button.progress-card {
 }
 
 .small-chart {
+  position: relative;
   margin-top: 14px;
 }
 
@@ -4861,16 +4862,96 @@ button.progress-card {
 .small-chart svg {
   display: block;
   overflow: visible;
-  touch-action: pan-y;
 }
 
 .small-chart .hit {
-  fill: transparent;
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
   outline: none;
+  cursor: pointer;
+  touch-action: pan-y;
 }
 
 .small-chart .hit:focus-visible {
-  stroke: var(--text);
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+/* The day and the sets of the chosen workout, over the line (see overLine). */
+.small-chart .set-bubble {
+  position: absolute;
+  z-index: 2; /* over the head of the card, and over the tiles */
+  display: grid;
+  width: max-content;
+  margin: 0;
+  grid-auto-flow: column;
+  column-gap: 14px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--day);
+  box-shadow: var(--shadow-bubble);
+  color: var(--text);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 20px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.set-bubble .date {
+  grid-column: 1 / -1;
+  padding-bottom: 2px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.set-bubble .record-mark {
+  width: 11px;
+  height: 11px;
+  margin-left: 6px;
+}
+
+/* The head of the card, up to its edges and to the chart: a tap opens the exercise. */
+.ex-chart > .open {
+  display: block;
+  width: calc(100% + 32px);
+  margin: -12px -16px 0;
+  padding: 12px 16px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.progress .ex-chart > .open + .small-chart {
+  margin-top: 0;
+}
+
+.ex-chart > .open:active {
+  transform: scale(0.97);
+}
+
+/* What the bubble may cover goes back, so that the texts do not mix. */
+.ex-chart > :is(h2, .head, .under, .open) {
+  transition:
+    opacity 0.15s,
+    transform var(--press);
+}
+
+.ex-chart:has(.set-bubble) > :is(h2, .head, .under, .open) {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-chart > :is(h2, .head, .under, .open) {
+    transition: none;
+  }
 }
 
 .small-chart .chosen {

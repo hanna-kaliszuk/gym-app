@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { formatNumber, plural, setRanges, type ChartMonths, type Exercise, type ExerciseHistoryData } from '../../../core';
 import { RecordMark, SmallChart } from '../../charts/SmallChart';
 import { ChevronIcon } from '../../components';
-import { DOT_DATE, formatResult, formatSets } from '../../format';
+import { DOT_DATE, formatResult } from '../../format';
 import { SwipeCards } from '../../SwipeCards';
 import { changeWords, since, tooLittle, UNIT } from './ExerciseChartCard';
 
@@ -110,7 +109,7 @@ function WorkoutRow({
 }
 
 function ChartCard({
-  data: { exercise, best, history, chart },
+  data: { exercise, best, chart },
   named,
   months,
   onMonths,
@@ -120,28 +119,22 @@ function ChartCard({
   months: ChartMonths;
   onMonths: (months: ChartMonths) => void;
 }) {
-  const [chosen, setChosen] = useState<number | null>(null);
   const { metric, points, change, last } = chart;
-  const point = chosen === null ? undefined : points[chosen];
-  const value = point?.value ?? last;
-  const sets = point && history.find((h) => h.sessionId === point.sessionId)?.sets.map((s) => s.set);
 
   return (
     <section className="progress-card ex-chart full" aria-label={exercise.name}>
       {named && <h2>{exercise.name}</h2>}
       <div className="head">
-        {value !== null && (
+        {last !== null && (
           <b>
             {metric === 'assistance' && <small>wsp. </small>}
-            {formatNumber(value)} <small>{UNIT[metric]}</small>
+            {formatNumber(last)} <small>{UNIT[metric]}</small>
           </b>
         )}
         <Period value={months} onChange={onMonths} />
       </div>
-      <p className="under" role="status">
-        {point && sets ? (
-          `${DOT_DATE.format(point.date)} · ${setsInShort(exercise, sets)}`
-        ) : change ? (
+      <p className="under">
+        {change ? (
           <>
             {change.is === 'same' ? changeWords(change) : <b className={change.is}>{changeWords(change)}</b>} {since(points[0]!.date, months)}
           </>
@@ -150,13 +143,7 @@ function ChartCard({
         )}
       </p>
       {change ? (
-        <SmallChart
-          points={points}
-          start={chart.start}
-          whole={metric === 'reps' || metric === 'seconds'}
-          record={best?.sessionId}
-          pick={{ label: 'Wykres: strzałki pokazują kolejne treningi', chosen, onChoose: setChosen }}
-        />
+        <SmallChart full type={exercise.type} points={points} start={chart.start} whole={metric === 'reps' || metric === 'seconds'} best={best} />
       ) : (
         <p className="too-little">{tooLittle(chart, months)}</p>
       )}
@@ -169,12 +156,6 @@ function ChartCard({
       )}
     </section>
   );
-}
-
-/** "10, 9, 8 powt.": the load is above already, unless it was not the same in all sets. */
-function setsInShort(exercise: Exercise, sets: ExerciseHistoryData['history'][number]['sets'][number]['set'][]): string {
-  const oneLoad = sets.every((s) => s.load === sets[0]!.load);
-  return formatSets(exercise.type === 'time' ? 'time' : 'bodyweight', oneLoad ? sets.map((s) => ({ ...s, load: 0 })) : sets);
 }
 
 /** The phone's own list opens over the words. */

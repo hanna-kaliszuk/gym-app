@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { formatNumber, type ExerciseChartPoint } from '../../core';
-import { useSize } from '../hooks';
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { formatNumber, type Exercise, type ExerciseChartPoint } from '../../core';
+import { formatSets, SHORT_DATE } from '../format';
+import { useSize, useTouchedPoint } from '../hooks';
+import { overLine } from './overLine';
 import { linear, nearestIndex, roomyTicks } from './scale';
 
 const TOP = 8;
@@ -13,6 +15,8 @@ const DAY = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' })
 const FEW_DAYS = 45;
 /** Dots closer to each other than this only blur the line. */
 const DOT_ROOM = 12;
+/** More sets than this go to the next column of the bubble, so that it stays on the screen. */
+const IN_COLUMN = 8;
 
 /** The first day of every month between two moments. */
 function monthStarts(from: Date, to: number): Date[] {
@@ -53,26 +57,25 @@ export function RecordMark() {
 
 /**
  * A line with a pale fill, a scale of values on the right and the names of the months. A break is a
- * dashed line without the fill. Without `pick` it is only to look at, with a dot at the last point;
- * with it, every workout has a dot when there is room, the one with the record a diamond, and a tap
- * (or the arrow keys) chooses one. What the chart says is always written next to it.
+ * dashed line without the fill. A touch (or the arrow keys) chooses a workout: a bubble over the line
+ * shows its day and its sets. The same workout again, or a tap elsewhere, hides it. `full` = the large
+ * chart: every workout has a dot when there is room, the one with the record a diamond.
  */
 export function SmallChart({
+  type,
   points,
   start,
   whole,
-  height: given,
-  pick,
-  record,
+  full = false,
+  best: bestSet,
 }: {
+  type: Exercise['type'];
   points: ExerciseChartPoint[];
   start: Date;
   whole: boolean;
-  /** Without it the height comes from the styles. */
-  height?: number;
-  pick?: { label: string; chosen: number | null; onChoose: (index: number | null) => void };
-  /** Id of the workout with the record. */
-  record?: string;
+  full?: boolean;
+  /** The set with the record. */
+  best?: { id: string; sessionId: string } | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { width, height } = useSize(ref);
@@ -80,7 +83,7 @@ export function SmallChart({
   const bottom = height - NAMES;
   const now = Date.now();
   const values = points.map((p) => p.value);
-  const ticks = roomyTicks(Math.min(...values), Math.max(...values), whole, !!pick);
+  const ticks = roomyTicks(Math.min(...values), Math.max(...values), whole, full);
   const labels = ticks.map((t) => formatNumber(t));
   // In a low chart only every other line has its number.
   const crowded = (bottom - TOP) / (ticks.length - 1) < 14;
@@ -102,100 +105,105 @@ export function SmallChart({
         .map((d) => ({ time: d.getTime(), text: MONTH.format(d), at: x(d.getTime()) + (long ? 0 : 5) }))
         .filter((n) => n.at + 20 <= width);
   const parts = runs(points);
-  const chosen = pick?.chosen ?? null;
   const last = points.length - 1;
-  const dot = points[chosen ?? last]!;
-  const dots = !!pick && !long && right / points.length >= DOT_ROOM;
+  const near = (e: PointerEvent) => nearestIndex(points.map((p) => x(p.date)), e.clientX - e.currentTarget.getBoundingClientRect().left);
+  const { chosen, handlers } = useTouchedPoint(ref, near, last);
+  const shown = chosen === null ? null : (points[chosen] ?? null);
+  const dots = full && !long && right / points.length >= DOT_ROOM;
   // A workout between two breaks has no line of its own.
   const alone = new Set(parts.filter((run) => run.length === 1).map((run) => run[0]!.sessionId));
-  const best = points.find((p) => p.sessionId === record);
+  const best = points.find((p) => p.sessionId === bestSet?.sessionId);
 
-  // A tap anywhere else goes back to the last workout.
-  const onChoose = pick?.onChoose;
-  useEffect(() => {
-    if (chosen === null || !onChoose) return;
-    const away = (e: Event) => !ref.current?.contains(e.target as Node) && onChoose(null);
-    document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
-  }, [chosen, onChoose, ref]);
-  const onPointer = (e: PointerEvent<SVGRectElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    onChoose?.(nearestIndex(points.map((p) => x(p.date)), e.clientX - box.left));
-  };
-  const onKey = (e: KeyboardEvent) => {
-    const end = points.length - 1;
-    if (e.key === 'ArrowLeft') onChoose?.(Math.max(0, (chosen ?? end) - 1));
-    else if (e.key === 'ArrowRight') onChoose?.(Math.min(end, (chosen ?? end) + 1));
-    else if (e.key === 'Escape') onChoose?.(null);
-    else return;
-    e.preventDefault();
-  };
+  const sets = shown?.lines.length ?? 0;
+  const rows = 1 + Math.ceil(sets / Math.ceil(sets / IN_COLUMN)); // the first one for the day
+  // As wide and as high as its texts, measured before it is seen.
+  const bubble = useRef<HTMLParagraphElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = bubble.current;
+    if (el && (el.offsetWidth !== size.width || el.offsetHeight !== size.height)) setSize({ width: el.offsetWidth, height: el.offsetHeight });
+  });
+  const place =
+    shown &&
+    overLine(
+      { x: x(shown.date), y: y(shown.value) },
+      points.map((p) => ({ x: x(p.date), y: y(p.value) })),
+      size,
+      width,
+    );
 
   return (
-    <div className="small-chart" ref={ref} style={{ height: given }}>
+    <div className="small-chart" ref={ref}>
       {width > 0 && (
-        <svg width={width} height={height} aria-hidden={pick ? undefined : true}>
-          <defs>
-            <linearGradient id={fill} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--chart)" stopOpacity="0.14" />
-              <stop offset="1" stopColor="var(--chart)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {ticks.map((t, i) => (
-            <g key={t}>
-              <path className={i === 0 ? 'grid base' : 'grid'} d={`M0 ${y(t)}H${right}`} />
-              {(!crowded || i % 2 === 0) && (
-                <text x={width} y={y(t) + 4} textAnchor="end">
-                  {labels[i]}
-                </text>
-              )}
-            </g>
-          ))}
-          {marks.map((d) => (
-            <path key={d.getTime()} className="tick" d={`M${x(d.getTime()).toFixed(1)} ${bottom}v5`} />
-          ))}
-          {names.map((n) => (
-            <text key={n.time} x={n.at} y={height - 2}>
-              {n.text}
-            </text>
-          ))}
-          {parts.map((run, i) => {
-            const line = `M${run.map(at).join('L')}`;
-            const next = parts[i + 1]?.[0];
-            return (
-              <g key={run[0]!.sessionId}>
-                {run.length > 1 && (
-                  <>
-                    <path fill={`url(#${fill})`} d={`${line}V${bottom}H${x(run[0]!.date).toFixed(1)}Z`} />
-                    <path className="line" d={line} />
-                  </>
+        <>
+          <svg width={width} height={height} aria-hidden="true">
+            <defs>
+              <linearGradient id={fill} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor="var(--chart)" stopOpacity="0.14" />
+                <stop offset="1" stopColor="var(--chart)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {ticks.map((t, i) => (
+              <g key={t}>
+                <path className={i === 0 ? 'grid base' : 'grid'} d={`M0 ${y(t)}H${right}`} />
+                {(!crowded || i % 2 === 0) && (
+                  <text x={width} y={y(t) + 4} textAnchor="end">
+                    {labels[i]}
+                  </text>
                 )}
-                {next && <path className="break" d={`M${at(run.at(-1)!)}L${at(next)}`} />}
               </g>
-            );
-          })}
-          {chosen !== null && <path className="chosen" d={`M${x(dot.date)} 0V${bottom}`} />}
-          {points.map(
-            (p, i) =>
-              p !== best &&
-              (dots || alone.has(p.sessionId) || i === last) && <circle key={p.sessionId} className="dot" cx={x(p.date)} cy={y(p.value)} r={dots || i !== last ? 3.5 : 5} />,
-          )}
-          {chosen !== null && dot !== best && <circle className="dot now" cx={x(dot.date)} cy={y(dot.value)} r="7" />}
-          {best && <path className="best-mark" d={diamond(x(best.date), y(best.value), best === dot && chosen !== null ? 9 : 7.5)} />}
-          {pick && (
-            <rect
-              className="hit"
-              width={width}
-              height={height}
-              tabIndex={0}
-              role="img"
-              aria-label={pick.label}
-              onPointerDown={onPointer}
-              onPointerMove={(e) => (e.pointerType !== 'mouse' || e.buttons > 0) && onPointer(e)}
-              onKeyDown={onKey}
-            />
-          )}
-        </svg>
+            ))}
+            {marks.map((d) => (
+              <path key={d.getTime()} className="tick" d={`M${x(d.getTime()).toFixed(1)} ${bottom}v5`} />
+            ))}
+            {names.map((n) => (
+              <text key={n.time} x={n.at} y={height - 2}>
+                {n.text}
+              </text>
+            ))}
+            {parts.map((run, i) => {
+              const line = `M${run.map(at).join('L')}`;
+              const next = parts[i + 1]?.[0];
+              return (
+                <g key={run[0]!.sessionId}>
+                  {run.length > 1 && (
+                    <>
+                      <path fill={`url(#${fill})`} d={`${line}V${bottom}H${x(run[0]!.date).toFixed(1)}Z`} />
+                      <path className="line" d={line} />
+                    </>
+                  )}
+                  {next && <path className="break" d={`M${at(run.at(-1)!)}L${at(next)}`} />}
+                </g>
+              );
+            })}
+            {shown && place && <path className="chosen" d={`M${x(shown.date)} ${place.y + size.height}V${bottom}`} />}
+            {points.map(
+              (p, i) =>
+                p !== best &&
+                (dots || alone.has(p.sessionId) || i === last) && <circle key={p.sessionId} className="dot" cx={x(p.date)} cy={y(p.value)} r={dots || i !== last ? 3.5 : 5} />,
+            )}
+            {shown && shown !== best && <circle className="dot now" cx={x(shown.date)} cy={y(shown.value)} r="7" />}
+            {best && <path className="best-mark" d={diamond(x(best.date), y(best.value), best === shown ? 9 : 7.5)} />}
+          </svg>
+          <div className="hit" role="img" tabIndex={0} aria-label="Wykres: strzałki pokazują kolejne treningi" {...handlers} />
+          <div role="status">
+            {shown && place && (
+              <p
+                className="set-bubble"
+                ref={bubble}
+                style={{ left: place.x, top: place.y, gridTemplateRows: `repeat(${rows}, auto)` }}
+              >
+                <span className="date">{SHORT_DATE.format(shown.date)}</span>
+                {shown.lines.map((sets) => (
+                  <span key={sets[0]!.id}>
+                    {formatSets(type, sets)}
+                    {sets.some((set) => set.id === bestSet?.id) && <RecordMark />}
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

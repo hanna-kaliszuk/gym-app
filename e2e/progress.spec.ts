@@ -55,8 +55,19 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   expect(end).toBeLessThanOrEqual(0);
   // The chart of the exercise done most often opens that exercise
   const chart = page.getByRole('button', { name: 'Lat pulldown: ostatnio 42,5 kg, +6% od stycznia' });
-  await expect(chart.locator('.line')).toHaveCount(1);
-  await expect(chart.locator('.break')).toHaveCount(0);
+  const small = page.getByRole('region', { name: 'Lat pulldown' });
+  await expect(small.locator('.line')).toHaveCount(1);
+  await expect(small.locator('.break')).toHaveCount(0);
+  // A tap on the small chart shows the workout in a bubble, over the line, and stays on the tab
+  const bubble = page.locator('.set-bubble');
+  const smallHit = (await small.locator('.hit').boundingBox())!;
+  await page.mouse.click(smallHit.x + smallHit.width - 40, smallHit.y + 30);
+  await expect(bubble.locator('span')).toHaveText(['11 sty 2027', '8 × 42,5 kg']);
+  const over = (await bubble.boundingBox())!;
+  expect(over.y + over.height).toBeLessThan((await small.locator('.now').boundingBox())!.y);
+  await page.locator('.goal-tiles').click({ position: { x: 20, y: 20 } });
+  await expect(bubble).toHaveCount(0);
+  await expect(page.locator('.topbar h1')).toHaveText('Postępy');
   await chart.click();
   await expect(page.locator('.topbar h1')).toHaveText('Historia ćwiczenia');
   const card = page.getByRole('region', { name: 'Lat pulldown' });
@@ -74,16 +85,25 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   await expect(history.first().getByRole('button')).toHaveAccessibleName('11.01.2027: 1 seria, powtórzenia: 8, 42,5 kg');
   await expect(page.locator('.dots')).toHaveCount(0); // both are here
 
-  // A tap on the chart shows that workout above it, a tap elsewhere the last one again
+  // A tap on the chart shows that workout in a bubble; the head stays. The same one again, or a tap elsewhere, hides it
   const hit = (await card.locator('.hit').boundingBox())!;
   await page.mouse.click(hit.x + 40, hit.y + 40);
-  await expect(card.locator('.under')).toHaveText('04.01.2027 · 10 powt.');
-  await expect(card.locator('.head')).toContainText('40 kg');
+  await expect(bubble.locator('span')).toHaveText(['4 sty 2027', '10 × 40 kg']);
+  await expect(bubble.locator('.record-mark')).toHaveCount(0);
+  await expect(card.locator('.head b')).toHaveText('42,5 kg');
+  await expect(card.locator('.under')).toHaveText('+6% od stycznia');
+  await page.mouse.click(hit.x + 40, hit.y + 40);
+  await expect(bubble).toHaveCount(0);
+  await page.mouse.click(hit.x + hit.width - 40, hit.y + 40);
+  await expect(bubble.locator('span')).toHaveText(['11 sty 2027', '8 × 42,5 kg']);
+  await expect(bubble.locator('.record-mark')).toHaveCount(1);
   await card.locator('.best').click();
-  await expect(card.locator('.under')).toContainText('+6%');
+  await expect(bubble).toHaveCount(0);
   await card.locator('.hit').focus();
   await page.keyboard.press('ArrowLeft');
-  await expect(card.locator('.under')).toContainText('04.01.2027');
+  await expect(bubble).toContainText('4 sty 2027');
+  await page.keyboard.press('Escape');
+  await expect(bubble).toHaveCount(0);
 
   // Another period: the dates of Mondays instead of months; the workouts stay
   await period.selectOption('Miesiąc');
@@ -116,6 +136,61 @@ test('exercise progress: chart, record and history', async ({ page }) => {
   await page.getByRole('button', { name: '‹ Lat pulldown' }).click();
   await expect(page.locator('.topbar h1')).toHaveText('Lat pulldown');
   await expect(history).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('the bubble on the chart: any number of sets, both sides, small screens; never on the line nor out of the screen', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.setFixedTime(new Date(2027, 0, 4, 18, 0, 0));
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles(fixture);
+  await page.getByRole('button', { name: 'Importuj', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Zacznij trening' })).toBeVisible(); // saved
+  await page.evaluate(async () => {
+    const wait = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => ((r.onsuccess = () => ok(r.result)), (r.onerror = () => no(r.error))));
+    const db = await wait(indexedDB.open('gym-app'));
+    const tx = db.transaction(['exercises', 'sessions', 'sets'], 'readwrite');
+    const lat = ((await wait(tx.objectStore('exercises').getAll())) as { id: string; name: string }[]).find((e) => e.name === 'Lat pulldown')!.id;
+    // From the oldest: 20 sets, 6 sets of both sides, 3 sets
+    for (const [i, count] of [20, 6, 3].entries()) {
+      const at = new Date(2026, 11, 7 + 10 * i, 18).getTime();
+      tx.objectStore('sessions').put({ id: `w${i}`, planId: null, planName: 'Góra', inQueue: false, queueWeekday: null, status: 'done', exercises: [], startedAt: at, endedAt: at + 3_600_000 });
+      for (let n = 0; n < count; n++)
+        tx.objectStore('sets').put({ id: `s${i}-${n}`, sessionId: `w${i}`, exerciseId: lat, idx: n, startedAt: at + n, endedAt: at + n, load: [60, 42.5, 50][i], value: 12 - (n % 4), restBeforeSec: null, ...(i === 1 && { side: n % 2 ? 'P' : 'L' }) });
+    }
+    await new Promise((ok, no) => ((tx.oncomplete = ok), (tx.onerror = no)));
+    db.close();
+  });
+  const bubble = page.locator('.set-bubble');
+  /** Goes through all workouts with the arrows, and measures the bubble of each one. */
+  const check = async () => {
+    await page.locator('.small-chart .hit').focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+    for (const lines of [20, 3, 3]) {
+      await expect(bubble.locator('span')).toHaveCount(lines + 1);
+      const at = await bubble.evaluate((e) => {
+        const box = e.getBoundingClientRect();
+        const line = document.querySelector<SVGPathElement>('.small-chart .line, .small-chart .break')!;
+        const svg = line.ownerSVGElement!.getBoundingClientRect();
+        const spots = Array.from({ length: 101 }, (_, n) => line.getPointAtLength((line.getTotalLength() * n) / 100));
+        const covered = spots.some((s) => s.x + svg.x > box.left && s.x + svg.x < box.right && s.y + svg.y > box.top && s.y + svg.y < box.bottom);
+        return { covered, left: box.left, right: innerWidth - box.right, top: box.top };
+      });
+      expect(at.covered).toBe(false);
+      for (const room of [at.left, at.right, at.top]) expect(room).toBeGreaterThanOrEqual(0);
+      await page.keyboard.press('ArrowRight');
+    }
+  };
+  for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }, { width: 320, height: 568 }]) {
+    await page.setViewportSize(size);
+    await page.reload();
+    await tab(page, 'Postępy');
+    await check();
+    await page.getByRole('button', { name: /^Lat pulldown: ostatnio/ }).click();
+    await check();
+  }
+  await page.keyboard.press('ArrowLeft');
+  await expect(bubble.locator('span')).toHaveText(['17 gru 2026', 'L 12, P 11 × 42,5 kg', 'L 10, P 9 × 42,5 kg', 'L 12, P 11 × 42,5 kg']);
   expect(errors).toEqual([]);
 });
 
