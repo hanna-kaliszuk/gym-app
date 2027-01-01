@@ -119,7 +119,7 @@ describe('a reset', () => {
   it('„Dziś” and the window for starting a workout show the same plan', async () => {
     await resetQueue(db, day(WED));
     const home = buildTrainingHome(
-      { plans: await activePlans(db), sessions: [], activities: [], checks: [], exercises: [], sets: [], lastExport: null, oldest: null, queueReset: await savedQueueReset(db) },
+      { plans: await activePlans(db), sessions: [], activities: [], checks: [], sets: [], lastExport: null, oldest: null, queueReset: await savedQueueReset(db) },
       day(WED),
     );
     expect(home.next).toMatchObject({ daysAway: 1, planName: 'Plan B' });

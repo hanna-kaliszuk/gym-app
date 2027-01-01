@@ -165,7 +165,6 @@ describe('training start screen', () => {
       { id: 'old', name: 'Stare', weekdays: [1], archived: true } as Activity,
     ],
     checks: [{ activityId: 'walk', date: '2027-01-05', checkedAt: 1 }],
-    exercises: [ex()],
     sets: [] as SetLog[],
     lastExport: null,
     oldest: null,
