@@ -133,7 +133,7 @@ export {
 } from './api/progress';
 export { dragCrop, MIDDLE, shownPart, zoomCrop, type PhotoCrop, type PhotoPart, type PictureSize } from './domain/photoCrop';
 export { choosePhotoDay, photoBefore, photoPair, type ChosenPair, type PairSide, type PhotoPair } from './domain/photoPair';
-export { dayBefore, measuredDay, nearestDay, openMetric, valuesBefore, type MeasuredDay, type MeasuredValue } from './domain/bodyDay';
+export { dayBefore, measuredDay, nearestDay, valuesBefore, type MeasuredDay, type MeasuredValue } from './domain/bodyDay';
 
 // Postępy: the goal of the body and the reminders, both set in Ustawienia
 export {

@@ -569,6 +569,7 @@ test('measurements: the first ones, wrong values, a day that has some already', 
   await expect(form).toHaveCount(0);
   await expect(page.locator('.measure-rows b')).toHaveText(['62,4kg', '70cm']);
   await expect(page.locator('.measure-rows .change')).toHaveText(['pierwszy', 'pierwszy']);
+  await page.getByRole('button', { name: /^Talia/ }).click();
   await expect(page.getByText('Wykres pojawi się po dwóch pomiarach.')).toBeVisible();
   await expect(page.locator('.measure-add p')).toHaveText('Następny pomiar 3 kwietnia');
 
@@ -596,6 +597,8 @@ test('measurements: one day with its changes, the chart, the calendar', async ({
   await expect(page.locator('.since')).toHaveText('Zmiana od 4 stycznia');
 
   const chart = page.locator('.measure-chart');
+  await expect(chart).toHaveCount(0); // at first none is open
+  await page.getByRole('button', { name: /^Talia/ }).click();
   await expect(chart.locator('.hit')).toHaveAccessibleName(/^Wykres: talia, od 4 stycznia/);
   await expect.poll(async () => (await chart.boundingBox())!.height).toBe(132); // unfolded
   const box = (await chart.boundingBox())!;
@@ -619,7 +622,7 @@ test('measurements: one day with its changes, the chart, the calendar', async ({
   await expect(calendar).toHaveCount(0);
   await expect(day).toHaveText('3 marca');
   await expect(page.getByText('Nie zmierzone: biodra, udo, biceps')).toBeVisible();
-  await expect(chart.locator('.hit')).toHaveAccessibleName(/^Wykres: waga/); // the thigh was not measured
+  await expect(chart).toHaveCount(0); // the thigh was not measured
 
   await page.getByRole('button', { name: 'Wybierz dzień' }).click();
   await calendar.getByRole('button', { name: '11 marca 2027' }).click();

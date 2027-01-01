@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dayBefore, formatNumber, measuredDay, nearestDay, openMetric, useBodyReminders, useMeasurements, type MeasuredValue, type MeasurementsData, type ReminderState } from '../../../core';
+import { dayBefore, formatNumber, measuredDay, nearestDay, useBodyReminders, useMeasurements, type MeasuredValue, type MeasurementsData, type ReminderState } from '../../../core';
 import { MeasureChart } from '../../charts/MeasureChart';
 import { CalendarIcon, ChevronIcon, PencilIcon, RulerIcon } from '../../components';
 import { dateOf, dayOf } from '../../format';
@@ -12,8 +12,8 @@ import { NextTime } from './NextTime';
 export interface MeasurementsView {
   /** Without it the last day with measurements. */
   date?: string;
-  /** The measurement with its chart open; null = none, without it the one the core opens first. */
-  open?: string | null;
+  /** The measurement with its chart open; without it none, as at first. */
+  open?: string;
 }
 
 const longDay = (date: string) => dayOf(dateOf(date).getTime());
@@ -85,7 +85,6 @@ function Day({
 }) {
   const day = measuredDay(date, metrics, measurements, period);
   const near = nearestDay(days, date);
-  const open = openMetric(day, view.open);
 
   return (
     <>
@@ -120,7 +119,7 @@ function Day({
           <div className="measure-rows">
             <ul>
               {day.values.map((v) => (
-                <Row key={v.metric.id} measured={v} open={v.metric.id === open} onToggle={() => onView({ ...view, open: v.metric.id === open ? null : v.metric.id })} />
+                <Row key={v.metric.id} measured={v} open={v.metric.id === view.open} onToggle={() => onView({ ...view, open: v.metric.id === view.open ? undefined : v.metric.id })} />
               ))}
             </ul>
             {day.missing.length > 0 && <p>Nie zmierzone: {day.missing.map((m) => m.name.toLowerCase()).join(', ')}</p>}
