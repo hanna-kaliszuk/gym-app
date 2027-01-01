@@ -13,6 +13,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.13',
+    date: '2027-01-01',
+    changes: [
+      'The app is in English too. Change it in „Ustawienia” › „Aplikacja” › „Wersja językowa”; your data stays. A new phone asks for the language on the first launch.',
+    ],
+  },
+  {
     version: '2027-01-01.12',
     date: '2027-01-01',
     changes: ['Nothing new to see: all texts and error messages now live in one place in the code, which makes another language possible later.'],
