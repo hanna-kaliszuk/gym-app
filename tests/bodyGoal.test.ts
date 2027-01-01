@@ -6,7 +6,7 @@ import * as store from '../src/core/db/bodyGoal';
 import { GymDB } from '../src/core/db/db';
 import type { Measurement } from '../src/core/db/types';
 import { changeSince, finishedView, goalLevel, goalNews, goalPercent, goalView, paceLevel, reachedOn, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
-import { reminderState } from '../src/core/domain/bodyReminders';
+import { reminderDelay, reminderState } from '../src/core/domain/bodyReminders';
 import { daysBetween, daysLater } from '../src/core/domain/dates';
 
 const TODAY = '2026-12-29';
@@ -237,6 +237,21 @@ describe('reminders', () => {
 
   it('not when turned off or before the first entry', () => {
     for (const r of [reminderState(null, '2026-01-01', TODAY), reminderState(2, null, TODAY)]) expect(r).toMatchObject({ next: null, due: false });
+  });
+
+  it('how late: from one term to the next, then from the beginning', () => {
+    const late = (weeks: 1 | 2 | 4, days: number) => reminderDelay(reminderState(weeks, daysLater(TODAY, -weeks * 7 - days), TODAY));
+    expect(late(2, -1)).toBeNull(); // tomorrow
+    expect(late(2, 0)).toEqual({ days: 0, share: 0 });
+    expect(late(2, 3)).toEqual({ days: 3, share: 3 / 13 });
+    expect(late(2, 13)).toEqual({ days: 13, share: 1 });
+    expect(late(2, 14)).toEqual({ days: 0, share: 0 });
+    expect(late(2, 15)).toEqual({ days: 1, share: 1 / 13 });
+    expect(late(4, 27)).toEqual({ days: 27, share: 1 });
+    expect(late(1, 6)).toEqual({ days: 6, share: 1 });
+    expect(late(1, 7)).toEqual({ days: 0, share: 0 });
+    expect(reminderDelay(reminderState(null, '2026-01-01', TODAY))).toBeNull();
+    expect(reminderDelay(reminderState(2, null, TODAY))).toBeNull();
   });
 
   it('days also over a change of clocks and a leap day', () => {

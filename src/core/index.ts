@@ -154,7 +154,7 @@ export {
   type BodyRemindersData,
 } from './api/bodyGoal';
 export type { BodyChange, BodyGoal, BodyGoalView, BodyMonths, DayValue, FinishedBodyGoal, GoalLeft, GoalLevel, GoalNews, GoalPace } from './domain/bodyGoal';
-export type { BodyReminders, ReminderState, ReminderWeeks } from './domain/bodyReminders';
+export { reminderDelay, type BodyReminders, type ReminderDelay, type ReminderState, type ReminderWeeks } from './domain/bodyReminders';
 
 // Archiwum: archived plans, exercises and activities
 export { useArchive, usePlanWorkouts, useActivityDone, searchMatch, type Archive } from './api/archive';
