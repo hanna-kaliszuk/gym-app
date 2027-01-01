@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.4',
+    date: '2027-01-01',
+    changes: [
+      'A tap on the chart of an exercise shows the day and every set of that workout in a bubble, also on the small chart in „Postępy” › „Trening”. There the exercise now opens with a tap on its name.',
+      '„Miesiąc” in the calendar of workouts is now the present month, in its real shape and with its name, not the last five weeks.',
+    ],
+  },
+  {
     version: '2027-01-01.3',
     date: '2027-01-01',
     changes: [
