@@ -177,6 +177,7 @@ const SETTINGS: Record<string, Check> = {
   lastBodyGoal: object({ ...BODY_GOAL, target: positive, finishedOn: day, reached: bool }),
   bodyMonths: oneOf(1, 3, 6, 12),
   bodyReminders: object({ measurements: oneOf(1, 2, 4, null), photos: oneOf(1, 2, 4, null) }),
+  queueReset: object({ from: time, planId: id, weekday }),
   weekGoals: (v) => list(object({ from: nullable(day), goal: whole(0, 7) }))(v) && (v as unknown[]).length <= 5000,
 };
 

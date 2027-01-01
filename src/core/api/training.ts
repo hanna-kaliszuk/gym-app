@@ -2,11 +2,12 @@ import { activePlans } from '../db/plans';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { backupReminderDue, LAST_EXPORT_KEY, oldestDataAt } from '../backup/backup';
 import { db } from '../db/db';
+import { savedQueueReset } from '../db/queueReset';
 import { startSession } from '../db/repo';
 import type { Activity, ActivityCheck, Exercise, Plan, Session, SetLog, Weekday } from '../db/types';
 import { dateKey, startOfDay, weekdayOf } from '../domain/dates';
 import { latestPerExercise, recentRecords, type RecordEvent } from '../domain/progress';
-import { nextTrainingDate, plansByDay, plansFromNext, trainedOn } from '../domain/queue';
+import { nextTrainingDate, plansByDay, plansFromNext, trainedOn, type QueueReset } from '../domain/queue';
 import { weekSummary, workoutsPerWeek, type WeekSummary } from '../domain/weekSummary';
 
 /** Everything the "Trening" start screen shows. */
@@ -49,10 +50,11 @@ interface TrainingData {
   sets: SetLog[];
   lastExport: number | null;
   oldest: number | null;
+  queueReset: QueueReset | null;
 }
 
 export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
-  const week = weekSummary(d.plans, d.sessions, d.sets, d.activities, d.checks, now);
+  const week = weekSummary(d.plans, d.sessions, d.sets, d.activities, d.checks, now, d.queueReset);
   const next = nextTrainingDate(d.plans, d.sessions, now);
   const today = weekdayOf(now);
   const doneToday = trainedOn(d.sessions, now);
@@ -64,7 +66,7 @@ export function buildTrainingHome(d: TrainingData, now: Date): TrainingHome {
   const defaultPlan = week.nextPlan && week.nextPlan.items.length > 0 ? week.nextPlan : (startable[0] ?? null);
   const withQueue = (plan: Plan) => ({ plan, inQueue: plan.id === week.nextPlan?.id });
   // Turns are counted among all plans, also the ones that cannot be started.
-  const byTurn = plansFromNext(d.plans, d.sessions).filter((p) => p.items.length > 0);
+  const byTurn = plansFromNext(d.plans, d.sessions, d.queueReset).filter((p) => p.items.length > 0);
   return {
     activeWorkout: d.sessions.find((s) => s.status === 'active') ?? null,
     hasPlans: d.plans.length > 0,
@@ -103,6 +105,7 @@ export function useTrainingHome(): TrainingHome | undefined {
       sets: await db.sets.toArray(),
       lastExport: ((await db.settings.get(LAST_EXPORT_KEY))?.value as number | undefined) ?? null,
       oldest: await oldestDataAt(db),
+      queueReset: await savedQueueReset(db),
     }),
   );
   return data && buildTrainingHome(data, new Date());

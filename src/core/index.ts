@@ -159,6 +159,9 @@ export { reminderDelay, type BodyReminders, type ReminderDelay, type ReminderSta
 // Archiwum: archived plans, exercises and activities
 export { useArchive, usePlanWorkouts, useActivityDone, searchMatch, type Archive } from './api/archive';
 
+// Ustawienia: the queue of plans
+export { useQueueState, resetQueue, type QueueState } from './api/queue';
+
 // Ustawienia: activities, theme, plan import, backup, updates
 export {
   useActivities,

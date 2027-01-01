@@ -175,7 +175,7 @@ describe('the order of plans to start', () => {
   describe('in the window for starting a workout', () => {
     const full = (p: Plan): Plan => ({ ...p, items: [{ exerciseId: 'e', sets: 3, restSec: 90 }] });
     const home = (all: Plan[], sessions: Session[] = []) =>
-      buildTrainingHome({ plans: all, sessions, activities: [], checks: [], exercises: [], sets: [], lastExport: null, oldest: null }, day(SUN));
+      buildTrainingHome({ plans: all, sessions, activities: [], checks: [], exercises: [], sets: [], lastExport: null, oldest: null, queueReset: null }, day(SUN));
 
     it('starts with the default plan and marks the next one in the queue', () => {
       const all = [C, A, B].map(full);

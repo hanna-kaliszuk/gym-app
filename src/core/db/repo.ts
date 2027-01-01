@@ -5,6 +5,7 @@ import { newId } from './db';
 import type { Exercise, Plan, Session, SessionExercise, SetLog, Side } from './types';
 import { nextTarget, type LastPerformance, type ProposedTarget } from '../domain/progression';
 import { nextInQueue } from '../domain/queue';
+import { savedQueueReset } from './queueReset';
 
 /**
  * The most recent finished workout that has logged sets for this exercise — from any plan,
@@ -40,10 +41,10 @@ export async function getActiveSession(db: GymDB): Promise<Session | undefined> 
 
 /** Starts a workout from a plan: targets are fixed now (spec §6), queue status decided now (§8). */
 export async function startSession(db: GymDB, plan: Plan, now = Date.now()): Promise<Session> {
-  return db.transaction('rw', [db.sessions, db.sets, db.plans, db.exercises], async () => {
+  return db.transaction('rw', [db.sessions, db.sets, db.plans, db.exercises, db.settings], async () => {
     if (await getActiveSession(db)) throw new Error('Trening jest już w toku');
     const [plans, sessions] = await Promise.all([activePlans(db), db.sessions.toArray()]);
-    const next = nextInQueue(plans, sessions);
+    const next = nextInQueue(plans, sessions, await savedQueueReset(db));
     const inQueue = next?.plan.id === plan.id;
 
     const exercises: SessionExercise[] = [];

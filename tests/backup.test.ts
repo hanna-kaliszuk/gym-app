@@ -285,6 +285,17 @@ describe('a harmful or damaged backup is refused before anything is saved', () =
     expect(restored('bodyReminders', { measurements: 3, photos: 4 })).toBe(0);
   });
 
+  it('a reset of the queue comes back, but only with proper values', () => {
+    const restored = (value: unknown) => {
+      json.tables.settings = [{ key: 'queueReset', value }];
+      return parse().tables.settings;
+    };
+    const good = { from: 1_798_000_000_000, planId: 'p', weekday: 3 };
+    expect(restored(good)).toEqual([{ key: 'queueReset', value: good }]);
+    for (const bad of [null, 'x', {}, { ...good, from: -1 }, { ...good, from: '1' }, { ...good, planId: '' }, { ...good, weekday: 7 }, { ...good, weekday: null }])
+      expect(restored(bad)).toEqual([]);
+  });
+
   it('unknown settings are left out', () => {
     json.tables.settings!.push({ key: 'other', value: { a: 1 } }, { key: 'theme', value: '<script>' });
     expect(parse().tables.settings).toEqual([{ key: 'theme', value: 'dark' }]);
