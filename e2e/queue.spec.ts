@@ -102,7 +102,7 @@ test('not during a workout, e.g. one started in another window', async ({ page }
 
 test('long names fit, also on a small phone', async ({ page }) => {
   const long = 'Góra siłowo: klatka, plecy i barki z naprawdę długą rozgrzewką na początku oraz rozciąganiem';
-  await start(page, { plans: [plan('A', [1], long), plan('B', [3], `${long} 2`), plan('C', [6])], sessions: [sunday] });
+  await start(page, { plans: [plan('A', [0], long), plan('B', [3], `${long} 2`), plan('C', [6])], sessions: [sunday] });
   for (const [width, height] of [[390, 844], [375, 667], [320, 568]] as const) {
     await page.setViewportSize({ width, height });
     await page.reload();
@@ -113,7 +113,13 @@ test('long names fit, also on a small phone', async ({ page }) => {
     const question = page.getByRole('alertdialog');
     for (const button of ['Anuluj', 'Wyzeruj']) await expect(question.getByRole('button', { name: button })).toBeInViewport({ ratio: 1 });
     for (const dd of await question.locator('dd').all()) expect((await box(dd)).height).toBe(48);
-    for (const dt of await question.locator('dt').all()) expect((await box(dt)).height).toBe(18);
+    // Neither the label nor the day is broken; where both do not fit in one line, the day goes under the label
+    for (const dt of await question.locator('dt').all()) {
+      const [line, label, when] = [await box(dt), await box(dt.locator('span').first()), await box(dt.locator('span').last())];
+      expect([label.height, when.height]).toEqual([18, 18]);
+      if (when.y === label.y) expect(label.x + label.width + 12).toBeLessThanOrEqual(when.x + 0.5);
+      for (const part of [label, when]) expect(part.x + part.width).toBeLessThanOrEqual(line.x + line.width + 0.5);
+    }
     // One left edge: the heading, the card and the text under it
     const left = await Promise.all([question.locator('h2'), question.locator('dl'), question.locator('.queue-text')].map(async (l) => (await box(l)).x));
     expect(new Set(left).size).toBe(1);
