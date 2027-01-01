@@ -1688,7 +1688,7 @@ section + section > .list-title,
 }
 
 .surface-card {
-  padding: 16px 20px;
+  padding: var(--card-pad);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-surface);
@@ -3074,7 +3074,7 @@ section + section > .list-title,
 .wiped .icon-btn {
   position: absolute;
   top: -8px;
-  right: -8px;
+  right: -7px;
   margin: 0;
 }
 
@@ -4456,6 +4456,11 @@ button.progress-card:active,
   height: 23px;
 }
 
+/* Without a filter after it, the drawn arrows end at the edge of the cards; the area to tap is wider. */
+.archive .sort:last-child {
+  margin-right: -16px;
+}
+
 /* It has its own cross, which can be tapped with a finger. */
 .archive .search-field input::-webkit-search-cancel-button {
   display: none;
@@ -4616,7 +4621,7 @@ button.progress-card:active,
   display: grid;
   gap: 2px;
   margin-bottom: 16px;
-  padding: 18px 20px;
+  padding: 18px var(--card-pad);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-low);
@@ -4644,7 +4649,7 @@ button.progress-card:active,
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 8px 20px;
+  padding: 8px var(--card-pad);
   border-color: var(--surface-line);
   font-size: 1rem;
 }
