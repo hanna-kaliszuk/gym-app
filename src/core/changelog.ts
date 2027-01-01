@@ -13,6 +13,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2027-01-01.9',
+    date: '2027-01-01',
+    changes: [
+      'Everything in line, to the pixel: notes and errors start at the edge of the cards, texts in cards 16 px from it, and arrows, numbers and buttons end in one line, on every screen and in every window.',
+      'The bottom bar is as wide as the cards. In „Dodaj aktywność” on the page of a day „Nowa aktywność” has its plus on the right, like the other rows.',
+    ],
+  },
+  {
     version: '2027-01-01.8',
     date: '2027-01-01',
     changes: [

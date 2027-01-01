@@ -16,6 +16,12 @@ data yet, and several items at once.
 | What | Rule | Status |
 | --- | --- | --- |
 | Left and right edges | To the pixel, in the whole app. A heading, a label or a note next to a card starts exactly at the edge of the card, never a few pixels inside or outside it. Texts in all cards of a screen start at one line (16 px from the edge of the card). Measure it, do not judge by eye | agreed |
+| — in a card | `--card-pad` (16 px) on both sides, also in large cards such as the workout on "Dziś". On the right the arrows, numbers, buttons and switches end in one line. What counts is the drawn icon, not its box: an arrow ends about 17 px from the edge of the card | agreed 2027-01-01 |
+| — in a window | 20 px from the edge of the window on both sides, in every window, also the calendar, a day and the sets of an exercise; 16 px in those at the bottom of the screen | agreed 2027-01-01 |
+| — an icon without a circle | Alone on the right (the order in "Archiwum", the order of exercises in "Serie i przerwy"), its drawn edge is in line with the cards; the area to tap is wider | agreed 2027-01-01 |
+| — the bottom bar | As wide as the cards: 16 px from the sides (`--tab-side`) | agreed 2027-01-01 |
+| — exceptions | The names in "Plany" are 24 px from the edge of the card, which leaves room for the dot of today; the arrows there are at 16 px as everywhere | agreed 2027-01-01 |
+| — the test | `e2e/alignment.spec.ts` guards the edges of the main screens at 390 and 320 px | agreed 2027-01-01 |
 
 ## Windows (dialogs)
 
