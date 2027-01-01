@@ -18,6 +18,9 @@ export function roundLoad(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
+/** One tap on − or +: never below 0. A load not known yet counts as 0. */
+export const stepLoad = (load: number | null, step: number): number => Math.max(0, roundLoad((load ?? 0) + step));
+
 export function sameLoad(a: number | null | undefined, b: number | null | undefined): boolean {
   return Math.abs((a ?? 0) - (b ?? 0)) < 1e-6;
 }

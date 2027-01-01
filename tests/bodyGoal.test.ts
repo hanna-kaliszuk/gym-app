@@ -5,7 +5,7 @@ import { saveDay } from '../src/core/db/body';
 import * as store from '../src/core/db/bodyGoal';
 import { GymDB } from '../src/core/db/db';
 import type { Measurement } from '../src/core/db/types';
-import { changeSince, finishedView, goalLevel, goalNews, goalPercent, goalView, paceLevel, reachedOn, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
+import { changeSince, endDatePassed, finishedView, goalLevel, goalNews, goalPercent, goalView, paceLevel, reachedOn, type BodyGoal, type FinishedBodyGoal } from '../src/core/domain/bodyGoal';
 import { reminderDelay, reminderState } from '../src/core/domain/bodyReminders';
 import { daysBetween, daysLater } from '../src/core/domain/dates';
 
@@ -64,6 +64,11 @@ describe('progress of a goal', () => {
     expect(at('2027-03-30', 80)).toEqual({ late: true, reached: false }); // until it is ended or extended
     for (const now of [85, 90]) expect(at('2026-12-30', now, '2026-12-30')).toEqual({ late: false, reached: true });
     expect(goalView(goal({ endDate: TODAY }), [], 3, '2026-12-30')).toMatchObject({ late: true, now: null, left: { value: 25 } }); // never measured
+  });
+
+  it('the end date has passed from the day after it, also for a goal that is reached or not complete', () => {
+    expect(['2026-12-28', TODAY, '2026-12-30'].map((today) => endDatePassed({ endDate: TODAY }, today))).toEqual([false, false, true]);
+    expect(endDatePassed({ endDate: null }, TODAY)).toBe(false);
   });
 
   it('the last day and the whole way', () => {

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { changeSets, formatDuration, plural, type WorkoutSummaryView } from '../../core';
+import { changeSets, formatDuration, plural, setChanges, type TypedSet, type WorkoutSummaryView } from '../../core';
 import { ChevronIcon, CrossIcon, Dialog, PlusIcon, QuestionIcon } from '../components';
 import { formatResult, formatSets } from '../format';
 import { RoundButton } from './DayHistory';
-import { SetsForm, SkipExercise, type TypedSet } from './progress/SetsForm';
+import { SetsForm, SkipExercise } from './progress/SetsForm';
 import { RemoveFromDay } from './RemoveFromDay';
 
 /* The exercises of a finished workout: the same on its summary and in „Historia treningu”. */
@@ -66,11 +66,7 @@ export function SetsWindow({
   const [failed, setFailed] = useState(false);
 
   async function save(typed: TypedSet[]) {
-    await changeSets(sessionId, exercise.id, {
-      removed: sets.filter(({ set }) => !typed.some((t) => t.set?.id === set.id)).map(({ set }) => set.id),
-      corrected: typed.flatMap(({ set, result }) => (set && (set.load !== result.load || set.value !== result.value) ? { setId: set.id, result } : [])),
-      added: typed.flatMap(({ set, result }) => (set ? [] : result)),
-    });
+    await changeSets(sessionId, exercise.id, setChanges(sets.map(({ set }) => set), typed));
     if (typed.length === 0) onClose();
     else setChanging(false);
   }

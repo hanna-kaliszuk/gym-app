@@ -61,7 +61,7 @@ describe('what is saved', () => {
     const sets = await db.sets.toArray();
     const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
     const summary = buildWorkoutSummary(s, sets, exercises, new Set());
-    expect(summary).toMatchObject({ timesKnown: false, totalSec: null, warmupSec: null, pausedSec: 0, setCount: 2 });
+    expect(summary).toMatchObject({ timesKnown: false, totalSec: null, totalMin: null, warmupSec: null, pausedSec: 0, setCount: 2 });
     expect(summary.exercises.map((e) => e.durationSec)).toEqual([null, null, null]);
     expect(dayHistory('2026-12-14', [s], sets, [], []).workouts).toMatchObject([{ minutes: null, setCount: 2 }]);
     expect(planTime('A', [s]).workouts).toBe(0);

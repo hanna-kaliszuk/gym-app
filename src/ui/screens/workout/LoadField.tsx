@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { formatNumber, parseNumber, roundLoad, setEntryRules, type Exercise } from '../../../core';
+import { formatNumber, parseNumber, setEntryRules, stepLoad, type Exercise } from '../../../core';
 
 export function loadLabel(ex: Exercise): string {
   if (ex.type === 'assisted') return 'Wspomaganie';
@@ -36,7 +36,7 @@ export function LoadField({
   const { loadStep, loadOptional } = setEntryRules(exercise);
   const label = loadLabel(exercise);
   const placeholder = loadOptional ? '0' : '';
-  const bump = (delta: number) => onChange(formatNumber(Math.max(0, roundLoad((parseNumber(value) ?? 0) + delta))));
+  const bump = (step: number) => onChange(formatNumber(stepLoad(parseNumber(value), step)));
   const less = (
     <button type="button" className="round" aria-label={`Zmniejsz ${label.toLowerCase()}`} onClick={() => bump(-loadStep)}>
       −

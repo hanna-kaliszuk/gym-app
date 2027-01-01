@@ -2,6 +2,7 @@ import { newId, type GymDB } from './db';
 import { DEFAULT_REST_SEC } from '../domain/planDraft';
 import { logSet } from './repo';
 import type { Exercise, LiveState, Session, SessionExercise, SetLog } from './types';
+import { nextSetIdx, type SetChanges } from '../domain/finishedWorkout';
 import { isPaused } from '../domain/pauses';
 import { exerciseStatus, nextToDo, restAfterSet, sideOfSet, workoutView } from '../domain/workoutView';
 
@@ -207,14 +208,6 @@ export async function updateSet(db: GymDB, setId: string, result: { load: number
 /** At most this many sets of one exercise in a workout. */
 const MAX_SETS = 50;
 
-type Result = { load: number | null; value: number };
-export interface SetChanges {
-  /** Ids of sets. */
-  removed?: string[];
-  corrected?: { setId: string; result: Result }[];
-  added?: Result[];
-}
-
 /**
  * Changes one exercise of a finished workout: takes sets off, corrects them and adds new ones after
  * them. All of it or nothing. The sets that stay keep their places in the order, so also their
@@ -248,7 +241,7 @@ export async function changeSets(
     const before = new Set(entries.slice(0, place).map((e) => e.exerciseId));
     const earlier = left.length > 0 ? left : sets.filter((s) => before.has(s.exerciseId));
     const from = Math.max(session.startedAt, ...earlier.map((s) => s.endedAt));
-    const first = Math.max(-1, ...left.map((s) => s.idx)) + 1;
+    const first = nextSetIdx(left);
     await db.sets.bulkAdd(
       added.map(({ load, value }, i) => {
         const side = sideOfSet(exercise, first + i);

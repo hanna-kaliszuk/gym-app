@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity, ActivityCheck, Plan, Session } from '../src/core/db/types';
-import { formatDuration, formatNumber, parseNumber } from '../src/core/domain/numbers';
+import { formatDuration, formatNumber, parseNumber, stepLoad } from '../src/core/domain/numbers';
 import { chartSeries, recordSetIds } from '../src/core/domain/records';
 import { buildWorkoutHistory } from '../src/core/api/workout';
 import { weekSummary, workoutsPerWeek } from '../src/core/domain/weekSummary';
@@ -23,6 +23,11 @@ describe('numbers', () => {
     expect(formatNumber(42.5)).toBe('42,5');
     expect(formatNumber(40)).toBe('40');
     expect(formatNumber(40.300000000000004)).toBe('40,3');
+  });
+
+  it('one step of a load: never below 0, without 40,300000000000004', () => {
+    expect([stepLoad(40, 2.5), stepLoad(40, -2.5), stepLoad(1, -2.5), stepLoad(null, 2.5), stepLoad(null, -2.5)]).toEqual([42.5, 37.5, 0, 2.5, 0]);
+    expect(stepLoad(40.1, 0.2)).toBe(40.3);
   });
 
   it('formats durations', () => {
