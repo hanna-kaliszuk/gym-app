@@ -218,12 +218,7 @@ function PickActivity({
         {activities.map((a) => (
           <AddRow key={a.id} name={a.name} note={formatWeekdays(a.weekdays)} onClick={() => void pick(a)} />
         ))}
-        <li className="tap-row">
-          <button className="add-row" onClick={onNew}>
-            <PlusIcon />
-            Nowa aktywność
-          </button>
-        </li>
+        <AddRow name="Nowa aktywność" note="" onClick={onNew} />
       </ul>
       {error && (
         <p className="error small" role="alert">
