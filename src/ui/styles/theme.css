@@ -900,6 +900,7 @@ h2 .muted {
 
 .sheet-rows svg {
   flex: none;
+  margin-right: -4px;
   width: 18px;
   height: 18px;
   color: var(--muted);
@@ -5453,6 +5454,10 @@ button.progress-card {
   color: var(--muted);
 }
 
+.workout-rows .left-out svg:not(.chosen-mark svg) {
+  margin-right: -2px;
+}
+
 /* „Historia treningu”: one workout, all on one screen. */
 .workout-facts {
   margin: 0;
@@ -5774,7 +5779,7 @@ button.progress-card {
 }
 
 .window.workouts > .dialog-body {
-  padding: 20px 18px 18px;
+  padding: 20px 20px 18px;
 }
 
 .workouts-title {
@@ -6812,6 +6817,7 @@ button.progress-card {
 }
 
 .setting-row .picked svg {
+  margin-right: -2px;
   transform: rotate(90deg);
 }
 
@@ -7096,7 +7102,7 @@ button.progress-card {
 }
 
 .window:is(.calendar, .day) > .dialog-body {
-  padding: 22px 18px 18px;
+  padding: 22px 20px 18px;
 }
 
 .calendar-head {
@@ -7122,7 +7128,7 @@ button.progress-card {
 }
 
 .calendar-head .icon-btn:first-child {
-  margin-left: -12px;
+  margin-left: -18px;
 }
 
 .calendar-head h2 {
@@ -7879,12 +7885,12 @@ button.day-row:active {
 }
 
 .measure-fields.clearable .measure-field {
-  padding-right: 34px;
+  padding-right: 22px;
 }
 
 .measure-field .clear-field {
   position: absolute;
-  right: -8px;
+  right: -17px;
   bottom: 4px;
   display: grid;
   place-items: center;
@@ -7909,7 +7915,7 @@ button.day-row:active {
 }
 
 .measure-field .well-field input {
-  padding-left: 14px;
+  padding-left: 16px;
 }
 
 .measure-field .well-field input:has(+ .unit) {
@@ -7917,7 +7923,7 @@ button.day-row:active {
 }
 
 .measure-field .unit {
-  right: 14px;
+  right: 16px;
 }
 
 @media (max-width: 350px) {
@@ -7926,7 +7932,7 @@ button.day-row:active {
   }
 
   .measure-fields.clearable .measure-field {
-    padding-right: 28px;
+    padding-right: 19px;
   }
 
   .measure-field .well-field input:has(+ .unit) {
