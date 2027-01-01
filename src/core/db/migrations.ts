@@ -1,6 +1,7 @@
 import { measurementId } from '../domain/progress';
 import { nameKey } from '../import/planMarkdown';
 import type { Measurement, Metric, Weekday } from './types';
+import { T } from '../texts';
 
 /*
  * Changes to stored rows between schema versions. Used in two places: when the app is updated
@@ -31,7 +32,7 @@ export function bodyToV3(metrics: Metric[], measurements: Measurement[]): { metr
   return {
     metrics: metrics
       .filter((m) => m.id !== 'chest' && m !== own)
-      .map((m) => (m.id === 'arm' ? { ...m, name: 'Biceps', archived: false } : m)),
+      .map((m) => (m.id === 'arm' ? { ...m, name: T.metrics.arm, archived: false } : m)),
     measurements: [...values.values()],
   };
 }

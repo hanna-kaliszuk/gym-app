@@ -6,6 +6,7 @@ import type { Exercise, LiveState, Session, SessionExercise, SetLog } from './ty
 import { nextSetIdx, type SetChanges } from '../domain/finishedWorkout';
 import { isPaused } from '../domain/pauses';
 import { exerciseStatus, nextToDo, restAfterSet, sideOfSet, workoutView } from '../domain/workoutView';
+import { T } from '../texts';
 
 /*
  * Active-workout actions. Each one runs in a single transaction and saves the new live state
@@ -19,9 +20,9 @@ async function load(
   { allowPaused = false } = {},
 ): Promise<{ session: Session; live: LiveState }> {
   const session = await db.sessions.get(sessionId);
-  if (!session || session.status !== 'active' || !session.live) throw new UserError('Brak aktywnego treningu');
+  if (!session || session.status !== 'active' || !session.live) throw new UserError(T.workout.noneActive);
   // While paused, only resume, finish and discard are possible (the screen offers nothing else).
-  if (!allowPaused && isPaused(session)) throw new UserError('Trening jest wstrzymany — najpierw wznów');
+  if (!allowPaused && isPaused(session)) throw new UserError(T.workout.paused);
   return { session, live: session.live };
 }
 
@@ -224,7 +225,7 @@ export async function changeSets(
   await db.transaction('rw', [db.sessions, db.sets, db.exercises], async () => {
     const session = await db.sessions.get(sessionId);
     const exercise = await db.exercises.get(exerciseId);
-    if (!session || session.status !== 'done' || !exercise) throw new UserError('Nie ma takiego ćwiczenia w treningu');
+    if (!session || session.status !== 'done' || !exercise) throw new UserError(T.workout.exerciseMissing);
     const entries = session.exercises.some((e) => e.exerciseId === exerciseId)
       ? session.exercises
       : [...session.exercises, addedExercise(exercise, added.length)];
@@ -232,9 +233,9 @@ export async function changeSets(
 
     const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
     const own = sets.filter((s) => s.exerciseId === exerciseId);
-    if ([...removed, ...corrected.map((c) => c.setId)].some((id) => !own.some((s) => s.id === id))) throw new UserError('Nie ma takiej serii');
+    if ([...removed, ...corrected.map((c) => c.setId)].some((id) => !own.some((s) => s.id === id))) throw new UserError(T.workout.setMissing);
     const left = own.filter((s) => !removed.includes(s.id));
-    if (left.length + added.length > MAX_SETS) throw new UserError('Za dużo serii');
+    if (left.length + added.length > MAX_SETS) throw new UserError(T.workout.tooManySets);
 
     await db.sets.bulkDelete(removed);
     for (const { setId, result } of corrected) if (!removed.includes(setId)) await updateSet(db, setId, result);
@@ -329,7 +330,7 @@ export function deleteWorkout(db: GymDB, sessionId: string) {
   return tx(db, async () => {
     const session = await db.sessions.get(sessionId);
     if (!session) return;
-    if (session.status !== 'done') throw new UserError('Trwający trening można tylko odrzucić');
+    if (session.status !== 'done') throw new UserError(T.workout.onlyDiscard);
     await db.sets.where('sessionId').equals(sessionId).delete();
     await db.sessions.delete(sessionId);
   });

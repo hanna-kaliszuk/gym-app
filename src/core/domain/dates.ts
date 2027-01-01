@@ -1,14 +1,7 @@
 import type { Weekday } from '../db/types';
+import { T } from '../texts';
 
-export const WEEKDAY_NAMES: readonly string[] = [
-  'poniedziałek',
-  'wtorek',
-  'środa',
-  'czwartek',
-  'piątek',
-  'sobota',
-  'niedziela',
-];
+export const WEEKDAY_NAMES: readonly string[] = T.weekdays;
 
 /** Monday-first weekday of a local date: 0 = Monday … 6 = Sunday. */
 export function weekdayOf(d: Date): Weekday {

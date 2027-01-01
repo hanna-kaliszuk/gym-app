@@ -8,6 +8,7 @@ import { parseNumber } from '../domain/numbers';
 import { activeMs, pausedMs } from '../domain/pauses';
 import { bestSet, recordSetIds } from '../domain/records';
 import { workoutScreen, type BlockedActions, type MainAction, type SetResult, type WorkoutScreen } from '../domain/workoutScreen';
+import { T } from '../texts';
 
 export type { BlockedActions, MainAction, SetResult, WorkoutScreen };
 
@@ -85,9 +86,9 @@ export function checkSetEntry(
   const rules = setEntryRules(exercise);
   const value = parseNumber(valueText);
   const load = loadText.trim() === '' ? (rules.loadOptional ? 0 : null) : parseNumber(loadText);
-  if (load === null || load < 0) return { ok: false, error: 'Wpisz ciężar', field: 'load' };
+  if (load === null || load < 0) return { ok: false, error: T.workout.load, field: 'load' };
   if (value === null || value < 0 || !Number.isInteger(value))
-    return { ok: false, error: `Wpisz ${rules.valueKind === 'seconds' ? 'sekundy' : 'powtórzenia'} (liczba całkowita)`, field: 'value' };
+    return { ok: false, error: rules.valueKind === 'seconds' ? T.workout.seconds : T.workout.reps, field: 'value' };
   return { ok: true, result: { load, value } };
 }
 

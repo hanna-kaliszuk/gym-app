@@ -3,6 +3,7 @@ import { newId } from '../db/db';
 import type { Activity, Exercise, Plan, PlanItem } from '../db/types';
 import { UserError } from '../domain/errors';
 import { nameKey, type ParsedExercise, type ParsedPlanFile } from './planMarkdown';
+import { T } from '../texts';
 
 export interface ExerciseChange {
   existing: Exercise;
@@ -27,21 +28,14 @@ interface Existing {
   activities: Activity[];
 }
 
-const TYPE_LABEL: Record<Exercise['type'], string> = {
-  weight: 'ciężar',
-  assisted: 'wspomaganie',
-  bodyweight: 'powtórzenia',
-  time: 'czas',
-};
-
 function diffExercise(e: Exercise, p: ParsedExercise): string[] {
   const c: string[] = [];
-  if (e.type !== p.type) c.push(`typ ${TYPE_LABEL[e.type]} → ${TYPE_LABEL[p.type]}`);
-  if (e.lower !== p.lower || e.upper !== p.upper) c.push(`limit ${e.lower}–${e.upper} → ${p.lower}–${p.upper}`);
-  if (e.increment !== p.increment) c.push(`skok ${e.increment} → ${p.increment} kg`);
-  if (e.unilateral !== p.unilateral) c.push(p.unilateral ? 'teraz jednostronne' : 'teraz obustronne');
-  if (p.startLoad !== undefined && e.startLoad !== p.startLoad) c.push(`ciężar startowy → ${p.startLoad} kg`);
-  if (e.archived) c.push('przywrócone z archiwum');
+  if (e.type !== p.type) c.push(T.planChanges.type(T.planChanges.types[e.type], T.planChanges.types[p.type]));
+  if (e.lower !== p.lower || e.upper !== p.upper) c.push(T.planChanges.limit(`${e.lower}–${e.upper}`, `${p.lower}–${p.upper}`));
+  if (e.increment !== p.increment) c.push(T.planChanges.increment(e.increment, p.increment));
+  if (e.unilateral !== p.unilateral) c.push(p.unilateral ? T.planChanges.oneSided : T.planChanges.bothSides);
+  if (p.startLoad !== undefined && e.startLoad !== p.startLoad) c.push(T.planChanges.startLoad(p.startLoad));
+  if (e.archived) c.push(T.planChanges.restored);
   return c;
 }
 
@@ -92,7 +86,7 @@ export function buildImportPreview(parsed: ParsedPlanFile, existing: Existing): 
 
 /** Applies a parsed plan file in one transaction. History is never touched. What is in the archive comes back. */
 export async function applyImport(db: GymDB, parsed: ParsedPlanFile, now = Date.now()): Promise<void> {
-  if (parsed.errors.length) throw new UserError('Plik zawiera błędy — popraw je przed importem');
+  if (parsed.errors.length) throw new UserError(T.planFile.hasErrors);
 
   await db.transaction('rw', [db.exercises, db.plans, db.activities], async () => {
     const exercises = await db.exercises.toArray();

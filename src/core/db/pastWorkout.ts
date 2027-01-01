@@ -6,6 +6,7 @@ import { checkMinutes } from './workoutTimes';
 import { nextInQueue } from '../domain/queue';
 import { savedQueueReset } from './queueReset';
 import { sideOfSet } from '../domain/workoutView';
+import { T } from '../texts';
 
 /*
  * A workout written down afterwards, for today or any earlier day. Only what the user knows is
@@ -88,12 +89,12 @@ export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: n
   for (const sets of Object.values(results)) {
     const good = ({ load, value }: PastResult) =>
       (load === null || (Number.isFinite(load) && load >= 0)) && Number.isInteger(value) && value >= 0;
-    if (sets.length > MAX_SETS || !sets.every(good)) throw new UserError('Nieprawidłowy wynik serii');
+    if (sets.length > MAX_SETS || !sets.every(good)) throw new UserError(T.workout.wrongSet);
   }
 
   return db.transaction('rw', [db.sessions, db.sets, db.plans, db.exercises, db.settings], async () => {
     const plan = await db.plans.get(planId);
-    if (!plan) throw new UserError('Nie ma takiego planu');
+    if (!plan) throw new UserError(T.plan.missing);
     const sessions = await db.sessions.toArray();
 
     // Noon, only to have a place in the order: the hour is shown nowhere.
@@ -140,7 +141,7 @@ export async function savePastWorkout(db: GymDB, input: PastWorkoutInput, now: n
         sets.push({ id: newId(), sessionId: session.id, exerciseId: exercise.id, idx, startedAt: at, endedAt: at, load, value, restBeforeSec: null, ...(side ? { side } : {}) });
       });
     }
-    if (sets.length === 0) throw new UserError('Wpisz wyniki co najmniej jednego ćwiczenia');
+    if (sets.length === 0) throw new UserError(T.workout.noResults);
     await db.sessions.add(session);
     await db.sets.bulkAdd(sets);
     return session;

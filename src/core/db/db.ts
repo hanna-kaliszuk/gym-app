@@ -12,17 +12,18 @@ import type {
   SetLog,
   Setting,
 } from './types';
+import { T } from '../texts';
 
 export const DB_NAME = 'gym-app';
 
 /** Built-in body metrics, created on first launch (not user data). */
 export const BUILTIN_METRICS: Omit<Metric, 'archived'>[] = [
-  { id: 'weight', name: 'Waga ciała', unit: 'kg', builtin: true, order: 0 },
-  { id: 'waist', name: 'Talia', unit: 'cm', builtin: true, order: 1 },
-  { id: 'hips', name: 'Biodra', unit: 'cm', builtin: true, order: 2 },
-  { id: 'thigh', name: 'Udo', unit: 'cm', builtin: true, order: 3 },
+  { id: 'weight', name: T.metrics.weight, unit: 'kg', builtin: true, order: 0 },
+  { id: 'waist', name: T.metrics.waist, unit: 'cm', builtin: true, order: 1 },
+  { id: 'hips', name: T.metrics.hips, unit: 'cm', builtin: true, order: 2 },
+  { id: 'thigh', name: T.metrics.thigh, unit: 'cm', builtin: true, order: 3 },
   // Was „Ramię” before version 3; the id stayed, so its values did too.
-  { id: 'arm', name: 'Biceps', unit: 'cm', builtin: true, order: 4 },
+  { id: 'arm', name: T.metrics.arm, unit: 'cm', builtin: true, order: 4 },
 ];
 
 export class GymDB extends Dexie {

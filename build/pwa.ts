@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import type { Plugin } from 'vite';
 import { CHANGELOG } from '../src/core/changelog.ts';
+import { pl } from '../src/core/texts/pl.ts';
 
 /*
  * Home-screen install + offline (spec §12), with no extra dependencies and no image files in
@@ -125,9 +126,9 @@ export const ICON_SIZES = { 'icon-180.png': 180, 'icon-192.png': 192, 'icon-512.
 export function manifest(): string {
   return JSON.stringify(
     {
-      name: 'Trening',
-      short_name: 'Trening',
-      description: 'Dziennik treningowy offline',
+      name: pl.app.name,
+      short_name: pl.app.name,
+      description: pl.app.description,
       lang: 'pl',
       start_url: './',
       scope: './',

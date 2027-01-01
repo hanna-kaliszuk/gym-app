@@ -5,6 +5,7 @@ import type { Measurement, Metric, Photo } from '../db/types';
 import { UserError } from '../domain/errors';
 import { findWrongField, isJpeg, isKnownSetting, isTime, type TableName } from './checkRows';
 import { openZip, ZipTooBig } from './readZip';
+import { T } from '../texts';
 
 /*
  * Backup (spec §11): one .zip with everything — `backup.json` (all tables) and the photos as
@@ -57,7 +58,7 @@ const photoFile = (id: string, kind: 'image' | 'thumb') => `photos/${id}${kind =
 
 export function backupFileName(now: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `trening-kopia-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.zip`;
+  return T.backup.fileName(`${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`);
 }
 
 /** Builds the backup zip from one consistent snapshot of the database. */
@@ -85,7 +86,7 @@ export async function createBackup(db: GymDB, now = Date.now()): Promise<Uint8Ar
   const zip = zipSync(files);
   // Never hand out a backup that could not be read back.
   if (zip.length > MAX_BACKUP_BYTES || data.length > MAX_DATA_BYTES || Object.keys(files).length > MAX_FILES)
-    throw new BackupError(`Kopia byłaby za duża (${mb(zip.length)}). Usuń część starszych zdjęć i spróbuj ponownie.`);
+    throw new BackupError(T.backup.wouldBeTooBig(mb(zip.length)));
   return zip;
 }
 
@@ -98,7 +99,7 @@ const mb = (bytes: number) => `${Math.ceil(bytes / MB)} MB`;
 /** Call before reading a chosen file into memory. */
 export function checkBackupSize(bytes: number): void {
   if (bytes > MAX_BACKUP_BYTES)
-    throw new BackupError(`Plik jest za duży (${mb(bytes)}). Kopia może mieć najwyżej ${mb(MAX_BACKUP_BYTES)}.`);
+    throw new BackupError(T.backup.tooBig(mb(bytes), mb(MAX_BACKUP_BYTES)));
 }
 
 /** Problems with the .zip itself as messages for the user. */
@@ -108,8 +109,8 @@ function zipStep<T>(step: () => T): T {
   } catch (e) {
     throw new BackupError(
       e instanceof ZipTooBig
-        ? 'Plik zawiera za dużo danych — to nie jest kopia z tej aplikacji.'
-        : 'To nie jest plik kopii (nie da się otworzyć archiwum .zip) albo jest uszkodzony.',
+        ? T.backup.tooMuchData
+        : T.backup.notZip,
     );
   }
 }
@@ -126,28 +127,28 @@ export function parseBackup(bytes: Uint8Array, appSchemaVersion: number): Parsed
   checkBackupSize(bytes.length);
   const zip = zipStep(() => openZip(bytes, { maxFiles: MAX_FILES, maxTotal: MAX_BACKUP_BYTES + MAX_DATA_BYTES }));
   const jsonBytes = zipStep(() => zip.read('backup.json', MAX_DATA_BYTES));
-  if (!jsonBytes) throw new BackupError('W pliku brakuje backup.json — to nie jest kopia z tej aplikacji.');
+  if (!jsonBytes) throw new BackupError(T.backup.noJson);
   let json: BackupJson;
   try {
     json = JSON.parse(strFromU8(jsonBytes)) as BackupJson;
   } catch {
-    throw new BackupError('Plik kopii jest uszkodzony (backup.json).');
+    throw new BackupError(T.backup.badJson);
   }
-  if (json?.format !== BACKUP_FORMAT) throw new BackupError('To nie jest kopia z tej aplikacji.');
+  if (json?.format !== BACKUP_FORMAT) throw new BackupError(T.backup.notOurs);
   if (typeof json.version !== 'number' || typeof json.schemaVersion !== 'number' || json.version > BACKUP_VERSION || json.schemaVersion > appSchemaVersion)
-    throw new BackupError('Kopia pochodzi z nowszej wersji aplikacji. Zaktualizuj aplikację i spróbuj ponownie.');
+    throw new BackupError(T.backup.newerApp);
   if (!isTime(json.exportedAt) || typeof json.tables !== 'object' || json.tables === null)
-    throw new BackupError('Plik kopii jest uszkodzony.');
+    throw new BackupError(T.backup.damaged);
 
   for (const name of TABLES) {
     const rows = json.tables[name];
-    if (!Array.isArray(rows)) throw new BackupError(`Plik kopii jest uszkodzony (brak tabeli ${name}).`);
+    if (!Array.isArray(rows)) throw new BackupError(T.backup.noTable(name));
     rows.forEach((row, i) => {
-      if (typeof row !== 'object' || row === null) throw new BackupError(`Plik kopii jest uszkodzony (${name}, wiersz ${i + 1}).`);
+      if (typeof row !== 'object' || row === null) throw new BackupError(T.backup.badRow(name, i + 1));
       // Made before plans could have several days.
       if (name === 'plans' && json.schemaVersion < 2) planToV2(row);
       const field = findWrongField(name, row);
-      if (field) throw new BackupError(`Plik kopii jest uszkodzony (${name}, wiersz ${i + 1}, pole ${field}).`);
+      if (field) throw new BackupError(T.backup.badField(name, i + 1, field));
     });
   }
 
@@ -162,8 +163,8 @@ export function parseBackup(bytes: Uint8Array, appSchemaVersion: number): Parsed
   for (const p of json.tables.photos as unknown as PhotoMeta[]) {
     const image = zipStep(() => zip.read(photoFile(p.id, 'image'), MAX_PHOTO_BYTES));
     const thumb = zipStep(() => zip.read(photoFile(p.id, 'thumb'), MAX_PHOTO_BYTES));
-    if (!image || !thumb) throw new BackupError(`W kopii brakuje pliku zdjęcia z ${p.date}.`);
-    if (!isJpeg(image) || !isJpeg(thumb)) throw new BackupError(`Zdjęcie z ${p.date} w kopii jest uszkodzone.`);
+    if (!image || !thumb) throw new BackupError(T.backup.photoMissing(p.date));
+    if (!isJpeg(image) || !isJpeg(thumb)) throw new BackupError(T.backup.photoDamaged(p.date));
     photoBytes.set(p.id, { image: image.buffer, thumb: thumb.buffer });
   }
 

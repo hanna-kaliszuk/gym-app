@@ -1,6 +1,7 @@
 import type { ExerciseType, Weekday } from '../db/types';
 import { parseNumber } from '../domain/numbers';
 import { REST_LIMITS, SETS_LIMITS } from '../domain/planDraft';
+import { T } from '../texts';
 
 export interface ParsedExercise {
   name: string;
@@ -206,7 +207,7 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
       };
       const missing = Object.entries(c).filter(([, i]) => i < 0).map(([k]) => k);
       if (missing.length) {
-        errors.push({ line: (table.rows[0]?.line ?? 2) - 2, message: `Brak kolumn w tabeli planów: ${missing.join(', ')}` });
+        errors.push({ line: (table.rows[0]?.line ?? 2) - 2, message: T.planFile.missingColumns(missing.join(', ')) });
         continue;
       }
       for (const { line, cells } of table.rows) {
@@ -214,16 +215,16 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
         const planName = get(c.plan);
         const rawName = get(c.name);
         if (!planName || !rawName) {
-          errors.push({ line, message: 'Brak nazwy planu lub ćwiczenia' });
+          errors.push({ line, message: T.planFile.noName });
           continue;
         }
         if (planName.length > MAX_NAME || rawName.length > MAX_NAME) {
-          errors.push({ line, message: 'Za długa nazwa planu lub ćwiczenia' });
+          errors.push({ line, message: T.planFile.nameTooLong });
           continue;
         }
         const { name, unilateral, startLoad } = parseExerciseName(rawName);
         if (!name) {
-          errors.push({ line, message: `Brak nazwy ćwiczenia: „${rawName}” to sam dopisek` });
+          errors.push({ line, message: T.planFile.onlyNote(rawName) });
           continue;
         }
         const type = TYPES[normalize(get(c.type))];
@@ -234,16 +235,16 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
 
         // The same limits as in the app: otherwise the next change of the plan would quietly cut the values.
         const problems: string[] = [];
-        if (!type) problems.push(`nieznany typ „${get(c.type)}” (ciężar, wspomaganie, powtórzenia, czas)`);
-        if (!range) problems.push(`zły limit „${get(c.limit)}” (np. 8-12 albo 30-45 s)`);
-        else if (range.lower > range.upper) problems.push('dolny limit większy od górnego');
-        else if (range.lower < 1) problems.push('dolny limit musi być co najmniej 1');
-        if (increment === null) problems.push(`zły skok „${get(c.inc)}” (np. 2,5 kg)`);
-        else if (increment <= 0) problems.push('skok musi być większy od 0');
+        if (!type) problems.push(T.planFile.unknownType(get(c.type)));
+        if (!range) problems.push(T.planFile.wrongLimit(get(c.limit)));
+        else if (range.lower > range.upper) problems.push(T.planFile.lowerAboveUpper);
+        else if (range.lower < 1) problems.push(T.planFile.lowerBelowOne);
+        if (increment === null) problems.push(T.planFile.wrongIncrement(get(c.inc)));
+        else if (increment <= 0) problems.push(T.planFile.incrementAboveZero);
         if (!Number.isInteger(sets) || sets < SETS_LIMITS.min || sets > SETS_LIMITS.max)
-          problems.push(`zła liczba serii „${get(c.sets)}” (od ${SETS_LIMITS.min} do ${SETS_LIMITS.max})`);
-        if (restSec === null) problems.push(`zła przerwa „${get(c.rest)}” (np. 150 s)`);
-        else if (restSec > REST_LIMITS.max) problems.push(`za długa przerwa „${get(c.rest)}” (najwyżej ${REST_LIMITS.max / 60} min)`);
+          problems.push(T.planFile.wrongSets(get(c.sets), SETS_LIMITS.min, SETS_LIMITS.max));
+        if (restSec === null) problems.push(T.planFile.wrongRest(get(c.rest)));
+        else if (restSec > REST_LIMITS.max) problems.push(T.planFile.restTooLong(get(c.rest), REST_LIMITS.max / 60));
         if (problems.length) {
           errors.push({ line, message: `${name}: ${problems.join('; ')}` });
           continue;
@@ -270,7 +271,7 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
           exercise.increment !== parsed.increment ||
           exercise.unilateral !== parsed.unilateral
         ) {
-          warnings.push({ line, message: `${name}: inne ustawienia niż wcześniej w pliku — użyto pierwszych` });
+          warnings.push({ line, message: T.planFile.otherSettings(name) });
         }
 
         const planKey = nameKey(planName);
@@ -280,7 +281,7 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
           plans.set(planKey, plan);
         }
         if (plan.items.some((i) => i.exercise === exercise)) {
-          errors.push({ line, message: `${name}: to ćwiczenie jest już w planie „${plan.name}”` });
+          errors.push({ line, message: T.planFile.exerciseTwice(name, plan.name) });
           continue;
         }
         plan.items.push({ exercise, sets, restSec: restSec! });
@@ -292,7 +293,7 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
         // One day, or several: "czwartek, niedziela".
         for (const day of (cells[cd] ?? '').split(',')) {
           const weekday = parseWeekday(day);
-          if (weekday === null) errors.push({ line, message: `Nieznany dzień „${day.trim()}”` });
+          if (weekday === null) errors.push({ line, message: T.planFile.unknownDay(day.trim()) });
           else dayRows.push({ plan: cells[cp] ?? '', weekday, line });
         }
       }
@@ -305,19 +306,19 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
         const weekday = parseWeekday(cells[cd] ?? '');
         const durationMin = ct >= 0 ? parseMinutes(cells[ct] ?? '') : undefined;
         if (!name) {
-          errors.push({ line, message: 'Brak nazwy aktywności' });
+          errors.push({ line, message: T.planFile.noActivityName });
           continue;
         }
         if (name.length > MAX_NAME) {
-          errors.push({ line, message: 'Za długa nazwa aktywności' });
+          errors.push({ line, message: T.planFile.activityNameTooLong });
           continue;
         }
         if (weekday === null) {
-          errors.push({ line, message: `${name}: nieznany dzień „${cells[cd] ?? ''}”` });
+          errors.push({ line, message: T.planFile.activityUnknownDay(name, cells[cd] ?? '') });
           continue;
         }
         if (durationMin === null || durationMin === 0) {
-          errors.push({ line, message: `${name}: zły czas „${cells[ct] ?? ''}” (np. 35 min)` });
+          errors.push({ line, message: T.planFile.activityWrongTime(name, cells[ct] ?? '') });
           continue;
         }
         const key = `${nameKey(name)}|${durationMin ?? ''}`;
@@ -334,12 +335,12 @@ export function parsePlanMarkdown(text: string): ParsedPlanFile {
   for (const { plan, weekday, line } of dayRows) {
     const p = plans.get(nameKey(plan));
     if (p) p.weekdays = [...new Set([...(p.weekdays ?? []), weekday])].sort((a, b) => a - b);
-    else warnings.push({ line, message: `Dni: nie ma planu „${plan}” w pliku` });
+    else warnings.push({ line, message: T.planFile.daysOfUnknownPlan(plan) });
   }
   for (const a of activities.values()) a.weekdays.sort((x, y) => x - y);
 
   if (plans.size === 0 && activities.size === 0 && errors.length === 0) {
-    errors.push({ line: 1, message: 'Nie znaleziono tabeli planów ani aktywności' });
+    errors.push({ line: 1, message: T.planFile.noTables });
   }
 
   return {

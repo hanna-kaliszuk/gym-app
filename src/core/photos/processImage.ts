@@ -1,4 +1,5 @@
 import { UserError } from '../domain/errors';
+import { T } from '../texts';
 
 /**
  * Progress-photo processing (spec decision 11): scale to ≤ 2000 px JPEG plus a 400 px
@@ -50,11 +51,11 @@ function encode(source: CanvasImageSource, w: number, h: number): Promise<Blob> 
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new UserError('Brak obsługi obrazów');
+  if (!ctx) throw new UserError(T.photo.notSupported);
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, 0, 0, w, h);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new UserError('Nie udało się zapisać zdjęcia'))), 'image/jpeg', QUALITY),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new UserError(T.photo.notSaved))), 'image/jpeg', QUALITY),
   );
 }
 
@@ -63,7 +64,7 @@ export async function processPhoto(file: Blob): Promise<ProcessedPhoto> {
   try {
     image = await decode(file);
   } catch {
-    throw new UserError('Nie udało się odczytać zdjęcia');
+    throw new UserError(T.photo.notRead);
   }
   const srcW = 'naturalWidth' in image ? image.naturalWidth : image.width;
   const srcH = 'naturalHeight' in image ? image.naturalHeight : image.height;

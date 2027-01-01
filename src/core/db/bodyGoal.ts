@@ -4,6 +4,7 @@ import type { Measurement } from './types';
 import { goalView, pastGoals, valueOn, type BodyGoal, type BodyMonths, type FinishedBodyGoal, type PastBodyGoal } from '../domain/bodyGoal';
 import { DEFAULT_REMINDERS, type BodyReminders } from '../domain/bodyReminders';
 import { metricSeries } from '../domain/progress';
+import { T } from '../texts';
 
 /* The goal, the period of the charts and the reminders are settings, so they are in every backup. */
 
@@ -40,7 +41,7 @@ export const seriesOf = async (db: GymDB, metricId: string): Promise<Measurement
 export async function chooseGoalMetric(db: GymDB, metricId: string): Promise<void> {
   await db.transaction('rw', [db.settings, db.metrics, db.measurements], async () => {
     const metric = await db.metrics.get(metricId);
-    if (!metric || metric.archived) throw new UserError('Nie ma takiego pomiaru');
+    if (!metric || metric.archived) throw new UserError(T.body.measurementMissing);
     if ((await bodyGoal(db))?.metricId === metricId) return;
     const start = (await seriesOf(db, metricId)).at(-1)?.value ?? null;
     const goal: BodyGoal = { metricId, start, target: null, startDate: null, endDate: null };
@@ -54,16 +55,16 @@ type GoalChange = Partial<Pick<BodyGoal, 'start' | 'target' | 'startDate' | 'end
 export async function changeGoal(db: GymDB, change: GoalChange, today: string): Promise<void> {
   await db.transaction('rw', [db.settings, db.measurements], async () => {
     const old = await bodyGoal(db);
-    if (!old) throw new UserError('Najpierw wybierz pomiar');
+    if (!old) throw new UserError(T.goal.chooseMetric);
     const goal: BodyGoal = { ...old, ...change };
     for (const v of [change.start, change.target])
-      if (v !== undefined && (v === null || !Number.isFinite(v) || v <= 0)) throw new UserError('Wartość musi być większa od 0');
-    for (const d of [change.startDate, change.endDate]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new UserError('Zła data');
+      if (v !== undefined && (v === null || !Number.isFinite(v) || v <= 0)) throw new UserError(T.errors.valueAboveZero);
+    for (const d of [change.startDate, change.endDate]) if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new UserError(T.errors.wrongDate);
     const start = goal.start ?? (await seriesOf(db, goal.metricId))[0]?.value;
-    if (goal.target !== null && goal.target === start) throw new UserError('Wartość docelowa musi różnić się od początkowej');
-    if (change.startDate && change.startDate > today) throw new UserError('Data startu nie może być z przyszłości');
-    if (change.endDate && change.endDate <= today) throw new UserError('Data realizacji celu musi dotyczyć przyszłości');
-    if (goal.startDate && goal.endDate && goal.endDate <= goal.startDate) throw new UserError('Data celu musi być po dacie startu');
+    if (goal.target !== null && goal.target === start) throw new UserError(T.goal.targetSameAsStart);
+    if (change.startDate && change.startDate > today) throw new UserError(T.goal.startInFuture);
+    if (change.endDate && change.endDate <= today) throw new UserError(T.goal.endNotInFuture);
+    if (goal.startDate && goal.endDate && goal.endDate <= goal.startDate) throw new UserError(T.goal.endBeforeStart);
     await db.settings.put({ key: GOAL_KEY, value: goal });
     // The chart of the last goal stays only until the next one is set; then it is in the archive alone.
     if (goal.target !== null && (await lastBodyGoal(db))) {
@@ -88,11 +89,11 @@ export async function goalStartThen(db: GymDB): Promise<Measurement | null> {
 export async function finishGoal(db: GymDB, today: string): Promise<void> {
   await db.transaction('rw', [db.settings, db.measurements], async () => {
     const goal = await bodyGoal(db);
-    if (!goal) throw new UserError('Nie ma celu');
+    if (!goal) throw new UserError(T.goal.missing);
     const series = await seriesOf(db, goal.metricId);
     const months = await bodyMonths(db);
     const view = goalView(goal, series, months, today);
-    if (!view) throw new UserError('Najpierw ustaw cel');
+    if (!view) throw new UserError(T.goal.setFirst);
     // One by one: a goal from before 2026-12-31.2 may have more fields, which mean nothing now.
     const { metricId, target, startDate, endDate } = goal;
     const finished: PastBodyGoal = { id: newId(), metricId, start: view.start, target, startDate, endDate, finishedOn: today, reached: view.reached, months };
